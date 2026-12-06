@@ -3,7 +3,7 @@ title: Rendering
 status: approved
 owner: Lead developer
 last_updated: 2026-12-06
-decisions: [DEC-0002]
+decisions: [DEC-0002, DEC-0024]
 ---
 
 # Rendering
@@ -35,6 +35,13 @@ PixiJS v8 (pinned) with the WebGL renderer by default. Rendering reads simulatio
 | REN-05 | Danger (Gloom, preview tint) is readable at the lowest tier (VIS-R01). |
 | REN-06 | Shaders live in `render/shaders/` as GLSL files with a short header comment naming the VIS rule they implement. |
 | REN-07 | Style palettes live in `render/styles/` and are pure data, so the PH3 style test and later palette variants (EP-009, accessibility palettes) are just new entries. |
+| REN-08 | The canvas fills the screen and follows its size and device pixel ratio; the stage is laid out in CSS pixels, so world and UI sizes don't depend on the phone's pixel density. |
+
+## Display
+
+`render/display.ts` owns the PixiJS renderer and the root stage (DEC-0024). The canvas sits in a fixed, full-screen `#game` element (under the notch too) with `touch-action: none`. A `ResizeObserver` on that element catches rotation, window resizes and mobile toolbars; a device-pixel-ratio media query catches zoom and screen changes. On either, the renderer is resized and the frame is redrawn at once so the screen never flashes black. The sizing rules are a pure function (`render/display-size.ts`) with unit tests.
+
+There is no PixiJS ticker. The game's own loop calls `display.render()` (PH0.3, TEC-10). Add `?debug` to the URL for a developer test pattern (`debug/display-check.ts`) showing the size, resolution and renderer in use.
 
 ## Quality tiers
 

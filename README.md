@@ -8,7 +8,7 @@ You play a flock of tiny lights in an endless dark hollow, and you steer it by c
 
 ## Status
 
-PH0 (setup) is in progress: PH0.1 (project tooling) is done. Next step: **PH0.2** (PixiJS full-screen canvas). See the [status board](docs/roadmap/phases.md#status-board).
+PH0 (setup) is in progress: PH0.1 (project tooling) and PH0.2 (full-screen PixiJS canvas) are done. Next step: **PH0.3** (fixed-step loop, performance overlay and tuning panel). See the [status board](docs/roadmap/phases.md#status-board).
 
 ## Development
 
@@ -20,6 +20,7 @@ npx playwright install chromium   # once, for the smoke tests
 npm run dev       # dev server, also reachable from a phone on the same Wi-Fi
 npm run check     # type check, lint, format check, unit tests, build
 npm run e2e       # Playwright smoke test in a phone viewport
+npm run screenshot  # phone-sized portrait and landscape PNGs of the built game (default ?debug) in test-results/screenshots
 ```
 
 ## Starting a development session

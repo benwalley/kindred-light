@@ -52,9 +52,9 @@ export default tseslint.config(
     },
   },
 
-  // Tool configs and tests run in Node.
+  // Tool configs, scripts and tests run in Node.
   {
-    files: ['*.config.{js,ts}', 'tests/**/*.ts'],
+    files: ['*.config.{js,ts}', 'tests/**/*.ts', 'scripts/**/*.mjs'],
     languageOptions: { globals: { ...globals.node } },
   },
 

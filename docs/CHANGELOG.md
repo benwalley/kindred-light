@@ -15,10 +15,13 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Added
 
+- Full-screen canvas (PH0.2): PixiJS 8.23.0, WebGL, follows rotation, window resizes and mobile toolbars, draws at the device pixel ratio capped at 2 (REN-02, REN-08). Add `?debug` to the URL for a developer test pattern showing the size and resolution in use. No visible change for players: the screen is still black (DEC-0024).
+- `npm run screenshot`: builds the game and saves phone-sized portrait and landscape screenshots, so dev sessions can check what the screen looks like (PH0.2).
 - Project setup (PH0.1): Vite, TypeScript (strict), ESLint, Prettier, Vitest and Playwright, with `npm run check` running type check, lint, format check, unit tests and build. The sim import-boundary rule (STD-01, TEC-01, SIM-01, STD-03) is enforced by ESLint and by a DOM-free type check of `src/sim`, and a test proves the lint rules fire. A Playwright smoke test boots the built app in a phone viewport. No visible change yet: the page is black (DEC-0023).
 
 ### Docs
 
+- Recorded the canvas choices for PH0.2 (DEC-0024); added REN-08 and a Display section to rendering.md; marked PH0.2 done.
 - Recorded the tooling choices for PH0.1 (DEC-0023); marked PH0.1 done and PH0 in progress; noted the second sim boundary check in TEC-01; added development commands to the README.
 
 - Accepted meeting settlements from orbit (DEC-0020): no landing on populated rocks; give or attack from orbit; attacking destroys the residents and makes **Bound** sparks from the light left over; fight the Gloom from orbit; orbiting a friendly settlement heals; a joining settlement brings everyone and its rock becomes your outpost; any empty rock can be resettled. Strays are found only by going to look, befrienders stay and raise trust, settlers make a small outpost (DEC-0021). Ring 4 gets deep wells (DEC-0022). Rewrote species-and-trust, gloom, controls, outposts and related docs ("take" is now "attack"); closed OQ-17 to OQ-21; added OQ-22.
