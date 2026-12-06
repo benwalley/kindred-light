@@ -15,6 +15,7 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Added
 
+- CI and preview builds (PH0.5): every push is type checked, linted, format checked, tested (unit, contract, knockout and Playwright smoke tests) and built, and the bundle is checked against the 500 KB budget (PERF-06, `npm run size`; 174 KB now). If it passes, the build is published to GitHub Pages: `/kindred-light/` lists the builds, `/main/` is main, `/b/<branch>/` each branch (DEC-0028). Tuning panel edits are now kept per build, so one preview's edits never change another's.
 - Simulation skeleton (PH0.4): the game loop now steps a real simulation pipeline. Systems declare contracts (what they read, own, consume and emit), the step order is checked whenever it is built or a system is switched off (MOD-08), events pass between systems through a typed-array buffer, render and UI read through queries (MOD-06), and debug invariants run after every system in the dev server and with `?debug` (MOD-09). Shared contract suites (MOD-04) and knockout runs (MOD-07) are in place and wait for the first systems (DEC-0026). No visible change: the pipeline has no systems yet.
 - Game loop (PH0.3): the screen now redraws every frame, and the simulation runs at a fixed 120 steps a second underneath it, with at most 6 catch-up steps per frame; slow time (CTL-04) and pause (TEC-12) are supported, and nothing runs while the app is in the background (TEC-10, TEC-11, DEC-0025). No visible change for players: the simulation is still empty.
 - `src/config/tuning.ts` (STD-02): every gameplay number with its range, unit and rule ID. Starts with `sim.hz`, `sim.maxStepsPerFrame` and `time.slowFactor`.
@@ -26,6 +27,7 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Docs
 
+- Recorded the CI and preview layout for PH0.5 (DEC-0028); added the preview URLs to workflow.md and the README, SAV-09 (the world save is scoped by build path) to save-system.md, and when the sim benchmark joins CI to testing-strategy.md.
 - Hosting for preview and release builds is GitHub Pages (DEC-0027, closes OQ-08); updated PH0.5 and the workflow's CI steps.
 - Recorded the system skeleton choices for PH0.4 (DEC-0026), including how events reach systems that run earlier in the step; added "How the skeleton implements this" to modularity.md; updated the Events section of simulation.md, the folder layout and loop notes in architecture.md, and the contract and knockout sections of testing-strategy.md; marked PH0.4 done.
 - Recorded the loop and tuning choices for PH0.3 (DEC-0025); added REN-09 (load PixiJS object types before creating the renderer); loop notes in architecture.md; overlay notes in rendering.md and performance-budget.md; filled in `sim.maxStepsPerFrame` and the "Current" values in tuning-reference.md; marked PH0.3 done.

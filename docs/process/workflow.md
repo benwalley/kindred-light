@@ -3,7 +3,7 @@ title: Workflow
 status: review
 owner: Lead developer
 last_updated: 2026-12-06
-decisions: [DEC-0010, DEC-0027]
+decisions: [DEC-0010, DEC-0027, DEC-0028]
 ---
 
 # Workflow
@@ -42,19 +42,33 @@ Runs on every push and PR:
 2. Type check, lint (including the import-boundary rule), format check.
 3. Unit, determinism, content validation and save tests.
 4. Sim benchmark (compare to `main`).
-5. Build; check bundle size against PERF-06.
+5. Build; check bundle size against PERF-06 (`npm run size`).
 6. Playwright smoke tests on the built app.
-7. Deploy a **preview URL** for the branch (STD-09). Hosted on GitHub Pages (DEC-0027).
+7. Deploy a **preview URL** for the branch (STD-09). Hosted on GitHub Pages (DEC-0027), laid out as below (DEC-0028).
 
 Nightly: balance bots on several seeds, with a report artifact.
+
+**As built (PH0.5, DEC-0028):** `.github/workflows/ci.yml` runs steps 1–3, 5 and 6 on every push to every branch (pull requests come from branches here, so they are covered by the same runs), building at the preview's sub-path so the smoke tests check the build that is deployed. Step 7 runs in a separate job, the only one allowed to write, using `scripts/pages/deploy.mjs`. Step 4 arrives with the first sim systems (PH1.2), the nightly bots with PH6.5.
+
+### Preview URLs
+
+GitHub Pages serves one site per repository, so builds share it by folder. The `gh-pages` branch holds the site as a single commit, rebuilt on every deploy.
+
+| URL | What |
+|---|---|
+| `https://benwalley.github.io/kindred-light/` | Index of every build on the site, with commit and time, and a `?debug` link for each |
+| `…/kindred-light/main/` | The latest build of `main` |
+| `…/kindred-light/b/<branch-slug>/` | The latest build of a branch; the slug is the branch name in lowercase with `-` for anything else (`feat/PH1.2-flock` → `feat-ph1-2-flock`) |
+
+A branch's preview is removed at the next deploy after the branch is deleted. Each build folder has a `build.json` saying which commit it is. All builds share one origin, so anything kept on the device is scoped by build path (tuning panel edits now, the world save from PH4).
 
 ## Environments
 
 | Environment | Built from | Purpose |
 |---|---|---|
-| Preview | Every branch and PR | Phone testing for each step |
-| Main preview | `main` | Current playable build for playtesters |
-| Release | Tagged releases | Public build (from PH9) |
+| Preview | Every branch and PR | Phone testing for each step (`/b/<branch-slug>/`) |
+| Main preview | `main` | Current playable build for playtesters (`/main/`) |
+| Release | Tagged releases | Public build (from PH9; the site root) |
 
 Debug overlay and tuning panel are available in preview builds behind a toggle, and stripped or hidden in release builds.
 

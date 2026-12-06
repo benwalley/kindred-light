@@ -1,10 +1,13 @@
 import { defineConfig, devices } from '@playwright/test';
 
 const PORT = 4173;
+/** CI builds and tests at the preview's sub-path, so the tested build is the deployed one (PH0.5). */
+const BASE_PATH = process.env['BASE_PATH'] ?? '/';
 
 /**
  * End-to-end smoke tests in a phone-sized viewport with touch (testing-strategy.md).
- * They run against the production build, served by `vite preview`.
+ * They run against the production build, served by `vite preview`. Tests open pages with
+ * relative URLs (`./`, `./?debug`) so they work under any base path.
  */
 export default defineConfig({
   testDir: 'tests/e2e',
@@ -12,7 +15,7 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? 'github' : 'list',
   use: {
-    baseURL: `http://localhost:${PORT}`,
+    baseURL: `http://localhost:${PORT}${BASE_PATH}`,
     trace: 'retain-on-failure',
   },
   projects: [
@@ -29,7 +32,7 @@ export default defineConfig({
   ],
   webServer: {
     command: `npx vite build && npx vite preview --port ${PORT} --strictPort`,
-    url: `http://localhost:${PORT}`,
+    url: `http://localhost:${PORT}${BASE_PATH}`,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
   },

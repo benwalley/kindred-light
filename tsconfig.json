@@ -19,6 +19,8 @@
     "allowImportingTsExtensions": true,
     "resolveJsonModule": true,
     "skipLibCheck": true,
+    // Tests import the Node scripts in scripts/ (plain .mjs, not type-checked themselves).
+    "allowJs": true,
     "noEmit": true
   },
   "include": ["src", "tests", "vite.config.ts", "playwright.config.ts", "eslint.config.js"]

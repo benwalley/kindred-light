@@ -15,7 +15,7 @@ async function overlayTick(page: Page): Promise<number> {
   return Number((text ?? '').replaceAll(',', ''));
 }
 
-for (const url of ['/', '/?debug']) {
+for (const url of ['./', './?debug']) {
   test(`PH0.4: the simulation pipeline builds and keeps running at ${url} (MOD-08, MOD-09)`, async ({
     page,
   }) => {

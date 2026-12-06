@@ -25,7 +25,7 @@ async function canvasSize(page: Page) {
 
 test('PH0.1: the built app boots in a phone viewport without errors', async ({ page }) => {
   const errors = collectErrors(page);
-  await page.goto('/');
+  await page.goto('./');
 
   await expect(page).toHaveTitle('Kindred Light');
   await expect(page.locator('html')).toHaveAttribute('data-boot', 'ok');
@@ -36,7 +36,7 @@ test('PH0.2: a WebGL canvas fills the screen at a device pixel ratio capped at 2
   page,
 }) => {
   const errors = collectErrors(page);
-  await page.goto('/');
+  await page.goto('./');
   await expect(page.locator('html')).toHaveAttribute('data-boot', 'ok');
   await expect(page.locator('html')).toHaveAttribute('data-renderer', 'webgl');
 
@@ -52,7 +52,7 @@ test('PH0.2: a WebGL canvas fills the screen at a device pixel ratio capped at 2
 
 test('PH0.2: the canvas follows the screen when it rotates', async ({ page }) => {
   const errors = collectErrors(page);
-  await page.goto('/?debug');
+  await page.goto('./?debug');
   await expect(page.locator('html')).toHaveAttribute('data-boot', 'ok');
 
   await page.setViewportSize({ width: 844, height: 390 });

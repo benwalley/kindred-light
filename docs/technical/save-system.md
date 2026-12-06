@@ -3,7 +3,7 @@ title: Save system
 status: approved
 owner: Lead developer
 last_updated: 2026-12-06
-decisions: [DEC-0004, DEC-0014, DEC-0016]
+decisions: [DEC-0004, DEC-0014, DEC-0016, DEC-0028]
 ---
 
 # Save system
@@ -22,6 +22,7 @@ One persistent world per device, saved locally in IndexedDB. A broken save would
 | SAV-06 | Device-only preferences (quality tier, volume, reduced motion) live in a separate store and are not part of the world save. |
 | SAV-07 | The game asks the browser for persistent storage (`navigator.storage.persist()`) after the player has invested some time (for example after the first beacon), not at boot. |
 | SAV-08 | No accounts and no network sync in the current plan (DEC-0004). Local export and import of the save file is planned ([EP-033](../roadmap/backlog.md)). |
+| SAV-09 | The IndexedDB database name includes the build's base path (`import.meta.env.BASE_URL`): preview builds share one origin on GitHub Pages, and a branch preview must never read, migrate or overwrite main's world (DEC-0028). |
 
 ## Save sections
 

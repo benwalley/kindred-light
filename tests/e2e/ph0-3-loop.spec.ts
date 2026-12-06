@@ -36,7 +36,7 @@ async function stepsPerSecond(page: Page, windows = 4): Promise<number> {
 }
 
 async function openDebug(page: Page): Promise<void> {
-  await page.goto('/?debug');
+  await page.goto('./?debug');
   await expect(page.locator('html')).toHaveAttribute('data-boot', 'ok');
   // Wait for the first half-second summary.
   await expect.poll(() => overlayTick(page)).toBeGreaterThan(0);
@@ -50,7 +50,7 @@ test('PH0.3: without ?debug there is no overlay or panel, and the debug code is 
   page.on('request', (req) => {
     if (req.resourceType() === 'script') scripts.push(req.url());
   });
-  await page.goto('/');
+  await page.goto('./');
   await expect(page.locator('html')).toHaveAttribute('data-boot', 'ok');
   await page.waitForTimeout(300);
 

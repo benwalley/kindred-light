@@ -8,7 +8,7 @@ You play a flock of tiny lights in an endless dark hollow, and you steer it by c
 
 ## Status
 
-PH0 (setup) is in progress: PH0.1 (project tooling), PH0.2 (full-screen PixiJS canvas), PH0.3 (game loop, performance overlay and tuning panel) and PH0.4 (the simulation's system skeleton) are done. Next step: **PH0.5** (CI and preview deploys). See the [status board](docs/roadmap/phases.md#status-board).
+PH0 (setup) is in progress: PH0.1 (project tooling), PH0.2 (full-screen PixiJS canvas), PH0.3 (game loop, performance overlay and tuning panel) and PH0.4 (the simulation's system skeleton) are done; PH0.5 (CI and preview deploys) is built and goes live with its first deploy. Next step: **PH0.6** (PR template and docs workflow). See the [status board](docs/roadmap/phases.md#status-board).
 
 ## Development
 
@@ -18,12 +18,17 @@ Needs Node 24 (see `.nvmrc`).
 npm install                       # once
 npx playwright install chromium   # once, for the smoke tests
 npm run dev       # dev server, also reachable from a phone on the same Wi-Fi
-npm run check     # type check, lint, format check, unit tests, build
+npm run check     # type check, lint, format check, unit tests, build, bundle size
+npm run size      # gzipped JS size against the 500 KB budget (PERF-06), after a build
 npm run e2e       # Playwright smoke test in a phone viewport
 npm run screenshot  # phone-sized portrait and landscape PNGs of the built game (default ?debug) in test-results/screenshots
 ```
 
 Add `?debug` to the game's URL for the developer tools: a display test pattern, the performance overlay (top left) and the tuning panel (**Tune**, top right). Tuning panel edits are kept on that device until you press **Reset all**; to make one permanent, copy it from **Changes** into `src/config/tuning.ts`.
+
+## Preview builds
+
+Every push to GitHub is checked by CI and, if it passes, published to GitHub Pages: <https://benwalley.github.io/kindred-light/> lists every build, with `main` at `/main/` and each branch at `/b/<branch-name>/` (DEC-0028, [workflow](docs/process/workflow.md#preview-urls)).
 
 ## Starting a development session
 

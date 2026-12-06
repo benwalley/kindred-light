@@ -3,7 +3,7 @@ title: Testing strategy
 status: approved
 owner: Lead developer
 last_updated: 2026-12-06
-decisions: [DEC-0003, DEC-0014, DEC-0016, DEC-0019, DEC-0026]
+decisions: [DEC-0003, DEC-0014, DEC-0016, DEC-0019, DEC-0026, DEC-0028]
 ---
 
 # Testing strategy
@@ -77,8 +77,8 @@ Each bot runs several seeds for one to three simulated hours. Reports track ligh
 
 ## Performance
 
-- A micro-benchmark steps 300 and 1,000 sparks for 1,200 ticks and records ms per step. CI fails when the median regresses more than 15% against the main branch (threshold tunable).
-- CI fails when the gzipped bundle exceeds PERF-06.
+- A micro-benchmark steps 300 and 1,000 sparks for 1,200 ticks and records ms per step. CI fails when the median regresses more than 15% against the main branch (threshold tunable). Added to CI with the first sim systems (PH1.2, DEC-0028).
+- CI fails when the gzipped bundle exceeds PERF-06 (`npm run size`, DEC-0028).
 
 ## End-to-end smoke
 
