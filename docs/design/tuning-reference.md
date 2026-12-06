@@ -3,12 +3,12 @@ title: Starting numbers (tuning reference)
 status: living
 owner: Lead developer
 last_updated: 2026-12-06
-decisions: [DEC-0016, DEC-0017, DEC-0022]
+decisions: [DEC-0016, DEC-0017, DEC-0022, DEC-0025]
 ---
 
 # Starting numbers
 
-Every gameplay number lives in `src/config/tuning.ts` and on the hidden debug tuning panel ([STD-02](../process/development-standards.md)). This page lists the **starting values** from the design. Once the tuning file exists, it is the source of truth; when values change there, update the "Current" column here at each phase gate (or generate this table from the tuning file, see [EP-041](../roadmap/backlog.md)).
+Every gameplay number lives in `src/config/tuning.ts` and on the hidden debug tuning panel ([STD-02](../process/development-standards.md)). This page lists the **starting values** from the design. The tuning file exists since PH0.3 (DEC-0025) and each key is added by the step that first uses it; for keys already there, the file is the source of truth; when values change there, update the "Current" column here at each phase gate (or generate this table from the tuning file, see [EP-041](../roadmap/backlog.md)).
 
 Units: px are CSS pixels at the reference zoom; s is simulation seconds.
 
@@ -23,7 +23,7 @@ Units: px are CSS pixels at the reference zoom; s is simulation seconds.
 | `grab.growTime` | Real-time hold to reach `grab.reachHeld` (CTL-10) | 1 s | — | UI-001 rev 3 |
 | `input.swipeDeadZone` | Shorter than this is a tap | 16 px | — | Fall prototype |
 | `input.swipeFullLength` | Swipe length for full strength | 150 px | — | Design |
-| `time.slowFactor` | Time scale while finger is down | 0.18 | — | Fall prototype |
+| `time.slowFactor` | Time scale while finger is down | 0.18 | 0.18 | Fall prototype |
 | `input.pinchThreshold` | Pinch distance before info view engages | TBD | — | PH4 |
 
 ## Flock
@@ -67,8 +67,8 @@ Starting values below come from the approved flock mockup [UI-001 rev 3 and rev 
 | `deepWell.pull` | Deep well pull as a multiple of `rock.pull` (DEC-0022) | TBD in PH8 (several times) | — |
 | `settlement.resettleTime` | Play time near an empty rock before new residents arrive (SOC-57) | TBD in PH6 | — |
 | `stray.*` | Stray travel rate outside the active radius and choice weights per species (FLK-70 to FLK-74) | TBD in PH5–PH7 | — |
-| `sim.hz` | Fixed simulation rate | 120 | — |
-| `sim.maxStepsPerFrame` | Cap on catch-up steps | TBD in PH0 | — |
+| `sim.hz` | Fixed simulation rate | 120 | 120 (fixed) |
+| `sim.maxStepsPerFrame` | Cap on catch-up steps (TEC-11) | 6 (keeps real time down to 20 fps; DEC-0025) | 6 |
 | `flock.countPH1` | Sparks in the PH1 test | 100 | — |
 | `flock.maxActiveLaunch` | Active simulated sparks at launch | 300 | — |
 | `flock.maxActiveStretch` | Stretch goal | 1,000 | — |

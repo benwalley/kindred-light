@@ -3,7 +3,7 @@ title: Rendering
 status: approved
 owner: Lead developer
 last_updated: 2026-12-06
-decisions: [DEC-0002, DEC-0024]
+decisions: [DEC-0002, DEC-0024, DEC-0025]
 ---
 
 # Rendering
@@ -36,12 +36,13 @@ PixiJS v8 (pinned) with the WebGL renderer by default. Rendering reads simulatio
 | REN-06 | Shaders live in `render/shaders/` as GLSL files with a short header comment naming the VIS rule they implement. |
 | REN-07 | Style palettes live in `render/styles/` and are pure data, so the PH3 style test and later palette variants (EP-009, accessibility palettes) are just new entries. |
 | REN-08 | The canvas fills the screen and follows its size and device pixel ratio; the stage is laid out in CSS pixels, so world and UI sizes don't depend on the phone's pixel density. |
+| REN-09 | Code that is loaded later (a lazily loaded screen, the debug tools) must be imported **before** the renderer is created if it draws a kind of PixiJS object nothing else uses yet (`Text`, `Graphics`, `Mesh`...). PixiJS 8 registers how to draw each kind when its module is imported, and a renderer only knows the kinds registered when it was made; otherwise the first frame throws (DEC-0025). |
 
 ## Display
 
 `render/display.ts` owns the PixiJS renderer and the root stage (DEC-0024). The canvas sits in a fixed, full-screen `#game` element (under the notch too) with `touch-action: none`. A `ResizeObserver` on that element catches rotation, window resizes and mobile toolbars; a device-pixel-ratio media query catches zoom and screen changes. On either, the renderer is resized and the frame is redrawn at once so the screen never flashes black. The sizing rules are a pure function (`render/display-size.ts`) with unit tests.
 
-There is no PixiJS ticker. The game's own loop calls `display.render()` (PH0.3, TEC-10). Add `?debug` to the URL for a developer test pattern (`debug/display-check.ts`) showing the size, resolution and renderer in use.
+There is no PixiJS ticker. The game's own loop (`app/loop.ts`) calls `display.render()` every frame (PH0.3, TEC-10). Add `?debug` to the URL for a developer test pattern (`debug/display-check.ts`) showing the size, resolution and renderer in use.
 
 ## Quality tiers
 
@@ -59,6 +60,8 @@ The player can override the tier in Settings. The tier choice is stored per devi
 ## Measuring
 
 The debug overlay shows frame time, sim time, render time, spark count, draw calls and current tier ([STD-07](../process/development-standards.md)). Mobile bloom must be measured carefully: even optimized approaches can take several milliseconds of a 16 ms frame ([Arm on mobile post-processing](https://developer.arm.com/community/arm-community-blogs/b/mobile-graphics-and-gaming-blog/posts/post-processing-effects-for-mobile-at-gdc18)).
+
+The overlay is on with `?debug` (top left), with the tuning panel behind **Tune** (top right). It updates twice a second with the average and peak (▲) of that half second; numbers over budget turn red. Draw calls are counted by wrapping the WebGL draw functions, so they read `n/a` on the WebGPU or Canvas renderers. Spark count arrives in PH1.2 and the tier in PH3.3 (DEC-0025).
 
 ## Future
 

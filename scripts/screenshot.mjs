@@ -1,5 +1,6 @@
-// Screenshots of the built game in a phone-sized browser, portrait and landscape, so a dev
-// session can check what the screen looks like (development aid, not a test).
+// Screenshots of the built game in a phone-sized browser, portrait and landscape (and, with
+// ?debug, the tuning panel open), so a dev session can check what the screen looks like
+// (development aid, not a test).
 //
 // Usage: npm run screenshot -- [query] [outDir]
 //   query   URL query string, default "?debug"
@@ -44,6 +45,17 @@ try {
     await page.setViewportSize(size);
     await page.waitForTimeout(250);
     const file = resolve(outDir, `${name}.png`);
+    await page.screenshot({ path: file });
+    console.log(file);
+  }
+
+  // With ?debug, also capture the tuning panel open (PH0.3).
+  const tune = page.locator('.kl-tune-button');
+  if ((await tune.count()) > 0) {
+    await page.setViewportSize(PHONE);
+    await tune.click();
+    await page.waitForTimeout(250);
+    const file = resolve(outDir, 'portrait-tuning.png');
     await page.screenshot({ path: file });
     console.log(file);
   }

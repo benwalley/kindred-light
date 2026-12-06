@@ -2,14 +2,29 @@ import { Container, Graphics, Text } from 'pixi.js';
 import type { Display } from '../render/display';
 import type { DisplaySize } from '../render/display-size';
 
+/** One lap of the loop-check dot takes this many sim seconds. */
+const DOT_LAP_SECONDS = 4;
+
+export interface DisplayCheck {
+  /** Moves the loop-check dot to where it is `simSeconds` into the run. */
+  update(simSeconds: number): void;
+  destroy(): void;
+}
+
 /**
  * A developer-only test pattern for checking the canvas on a phone (PH0.2): the edge frame
  * should touch every screen edge, the circle should be round in both orientations, grid lines
  * should look crisp, and the label shows the size and resolution actually in use.
+ *
+ * A dot circles the ring once every 4 sim seconds (PH0.3). It is driven by simulation time,
+ * so it should glide without stutter, slow down with Slow time and stop with Pause.
  */
-export function addDisplayCheck(display: Display): () => void {
+export function addDisplayCheck(display: Display): DisplayCheck {
   const layer = new Container({ label: 'debug:display-check' });
   const lines = new Graphics();
+  const dot = new Graphics().circle(0, 0, 7).fill(0x6bffb0);
+  let ring = { x: 0, y: 0, radius: 0 };
+  let lastSimSeconds = 0;
   const label = new Text({
     text: '',
     style: {
@@ -21,7 +36,7 @@ export function addDisplayCheck(display: Display): () => void {
     },
   });
   label.anchor.set(0.5, 0);
-  layer.addChild(lines, label);
+  layer.addChild(lines, dot, label);
   display.stage.addChild(layer);
 
   const draw = (size: DisplaySize): void => {
@@ -31,7 +46,7 @@ export function addDisplayCheck(display: Display): () => void {
 
     const deviceRatio = window.devicePixelRatio;
     label.text = [
-      'PH0.2 display check',
+      'Display check',
       `${w} × ${h} CSS px`,
       `drawing at ${formatRatio(size.resolution)} (device ${formatRatio(deviceRatio)})`,
       `canvas ${size.pixelWidth} × ${size.pixelHeight} px`,
@@ -82,13 +97,27 @@ export function addDisplayCheck(display: Display): () => void {
     lines.stroke({ width: 1, color: 0xffd36b });
 
     label.position.set(cx, cy + radius + gap);
+    ring = { x: cx, y: cy, radius };
+    update(lastSimSeconds);
+  };
+
+  const update = (simSeconds: number): void => {
+    lastSimSeconds = simSeconds;
+    const angle = (simSeconds / DOT_LAP_SECONDS) * Math.PI * 2 - Math.PI / 2;
+    dot.position.set(
+      ring.x + Math.cos(angle) * ring.radius,
+      ring.y + Math.sin(angle) * ring.radius,
+    );
   };
 
   draw(display.size);
   const unsubscribe = display.onResize(draw);
-  return () => {
-    unsubscribe();
-    layer.destroy({ children: true });
+  return {
+    update,
+    destroy() {
+      unsubscribe();
+      layer.destroy({ children: true });
+    },
   };
 }
 

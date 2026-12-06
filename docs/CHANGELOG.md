@@ -15,12 +15,17 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Added
 
+- Game loop (PH0.3): the screen now redraws every frame, and the simulation runs at a fixed 120 steps a second underneath it, with at most 6 catch-up steps per frame; slow time (CTL-04) and pause (TEC-12) are supported, and nothing runs while the app is in the background (TEC-10, TEC-11, DEC-0025). No visible change for players: the simulation is still empty.
+- `src/config/tuning.ts` (STD-02): every gameplay number with its range, unit and rule ID. Starts with `sim.hz`, `sim.maxStepsPerFrame` and `time.slowFactor`.
+- Developer tools with `?debug` (STD-07): a performance overlay (fps, frame, sim and render time with peaks, steps per frame, draw calls, tick, time scale, dropped time; over-budget numbers in red), and a **Tune** panel generated from the tuning file, with Slow time and Pause switches. Panel edits apply live and are kept on the device. The display check's dot now circles once every 4 sim seconds. The tools download only with `?debug`.
+- `npm run screenshot` also captures the tuning panel open.
 - Full-screen canvas (PH0.2): PixiJS 8.23.0, WebGL, follows rotation, window resizes and mobile toolbars, draws at the device pixel ratio capped at 2 (REN-02, REN-08). Add `?debug` to the URL for a developer test pattern showing the size and resolution in use. No visible change for players: the screen is still black (DEC-0024).
 - `npm run screenshot`: builds the game and saves phone-sized portrait and landscape screenshots, so dev sessions can check what the screen looks like (PH0.2).
 - Project setup (PH0.1): Vite, TypeScript (strict), ESLint, Prettier, Vitest and Playwright, with `npm run check` running type check, lint, format check, unit tests and build. The sim import-boundary rule (STD-01, TEC-01, SIM-01, STD-03) is enforced by ESLint and by a DOM-free type check of `src/sim`, and a test proves the lint rules fire. A Playwright smoke test boots the built app in a phone viewport. No visible change yet: the page is black (DEC-0023).
 
 ### Docs
 
+- Recorded the loop and tuning choices for PH0.3 (DEC-0025); added REN-09 (load PixiJS object types before creating the renderer); loop notes in architecture.md; overlay notes in rendering.md and performance-budget.md; filled in `sim.maxStepsPerFrame` and the "Current" values in tuning-reference.md; marked PH0.3 done.
 - Recorded the canvas choices for PH0.2 (DEC-0024); added REN-08 and a Display section to rendering.md; marked PH0.2 done.
 - Recorded the tooling choices for PH0.1 (DEC-0023); marked PH0.1 done and PH0 in progress; noted the second sim boundary check in TEC-01; added development commands to the README.
 

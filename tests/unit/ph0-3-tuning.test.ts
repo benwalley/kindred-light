@@ -1,0 +1,145 @@
+import { describe, expect, it } from 'vitest';
+import { createTuning, tuningSpec } from '../../src/config/tuning';
+import {
+  applyTuningValues,
+  changedTuningValues,
+  findTuningSpec,
+  getTuningValue,
+  listTuningEntries,
+  setTuningValue,
+} from '../../src/config/tuning-paths';
+import { loadTuningOverrides, saveTuningOverrides } from '../../src/debug/tuning-overrides';
+
+function memoryStorage(): Storage {
+  const data = new Map<string, string>();
+  return {
+    get length() {
+      return data.size;
+    },
+    clear: () => data.clear(),
+    getItem: (key) => data.get(key) ?? null,
+    key: (i) => [...data.keys()][i] ?? null,
+    removeItem: (key) => void data.delete(key),
+    setItem: (key, value) => void data.set(key, value),
+  };
+}
+
+describe('STD-02: tuning file', () => {
+  const entries = listTuningEntries();
+
+  it('lists every value with its dotted path', () => {
+    expect(entries.map((e) => e.path)).toEqual([
+      'sim.hz',
+      'sim.maxStepsPerFrame',
+      'time.slowFactor',
+    ]);
+  });
+
+  it.each(entries.map((e) => [e.path, e.spec] as const))(
+    '%s: starting value sits inside a sensible range, with a unit, note and rule ID',
+    (_path, spec) => {
+      expect(spec.min).toBeLessThanOrEqual(spec.value);
+      expect(spec.value).toBeLessThanOrEqual(spec.max);
+      expect(spec.step).toBeGreaterThan(0);
+      expect(spec.unit).not.toBe('');
+      expect(spec.note).not.toBe('');
+      expect(spec.ref).toMatch(/[A-Z]{2,4}-\d+/);
+    },
+  );
+
+  it('starts from the documented values (tuning-reference.md)', () => {
+    const tuning = createTuning();
+    expect(tuning.sim.hz).toBe(120);
+    expect(tuning.sim.maxStepsPerFrame).toBe(6);
+    expect(tuning.time.slowFactor).toBe(0.18);
+  });
+
+  it('SIM-04: the sim rate is fixed and cannot be edited live', () => {
+    expect(tuningSpec.sim.hz.live).toBe(false);
+    const tuning = createTuning();
+    expect(setTuningValue(tuning, 'sim.hz', 60)).toBeUndefined();
+    expect(tuning.sim.hz).toBe(120);
+  });
+
+  it('gives each game its own copy', () => {
+    const a = createTuning();
+    const b = createTuning();
+    setTuningValue(a, 'time.slowFactor', 0.3);
+    expect(b.time.slowFactor).toBe(0.18);
+  });
+});
+
+describe('PH0.3: tuning by path', () => {
+  it('reads and writes values, clamped to their range', () => {
+    const tuning = createTuning();
+    expect(getTuningValue(tuning, 'time.slowFactor')).toBe(0.18);
+    expect(setTuningValue(tuning, 'time.slowFactor', 0.4)).toBe(0.4);
+    expect(tuning.time.slowFactor).toBe(0.4);
+    expect(setTuningValue(tuning, 'time.slowFactor', 7)).toBe(1);
+    expect(setTuningValue(tuning, 'time.slowFactor', -1)).toBe(0.05);
+  });
+
+  it('ignores unknown paths, branches and invalid numbers', () => {
+    const tuning = createTuning();
+    for (const path of ['nope', 'sim', 'sim.nope', 'sim.hz.value', '', 'toString', '__proto__']) {
+      expect(findTuningSpec(path)).toBeUndefined();
+      expect(setTuningValue(tuning, path, 1)).toBeUndefined();
+    }
+    expect(setTuningValue(tuning, 'time.slowFactor', Number.NaN)).toBeUndefined();
+    expect(getTuningValue(tuning, 'sim')).toBeUndefined();
+    expect(tuning).toEqual(createTuning());
+  });
+
+  it('lists only values that differ from tuning.ts', () => {
+    const tuning = createTuning();
+    expect(changedTuningValues(tuning)).toEqual({});
+    setTuningValue(tuning, 'sim.maxStepsPerFrame', 4);
+    expect(changedTuningValues(tuning)).toEqual({ 'sim.maxStepsPerFrame': 4 });
+  });
+
+  it('applies a saved map, skipping anything it does not recognise', () => {
+    const tuning = createTuning();
+    const applied = applyTuningValues(tuning, {
+      'time.slowFactor': 0.25,
+      'sim.hz': 30,
+      'gone.key': 3,
+      'sim.maxStepsPerFrame': 'lots',
+    });
+    expect(applied).toEqual(['time.slowFactor']);
+    expect(tuning.time.slowFactor).toBe(0.25);
+    expect(tuning.sim.hz).toBe(120);
+    expect(applyTuningValues(tuning, null)).toEqual([]);
+    expect(applyTuningValues(tuning, 'x')).toEqual([]);
+  });
+});
+
+describe('PH0.3: tuning panel edits are kept on the device', () => {
+  it('saves changed values and loads them into a fresh game', () => {
+    const storage = memoryStorage();
+    const first = createTuning();
+    setTuningValue(first, 'time.slowFactor', 0.3);
+    saveTuningOverrides(first, storage);
+
+    const second = createTuning();
+    expect(loadTuningOverrides(second, storage)).toEqual(['time.slowFactor']);
+    expect(second.time.slowFactor).toBe(0.3);
+  });
+
+  it('clears saved edits when everything is back to tuning.ts', () => {
+    const storage = memoryStorage();
+    const tuning = createTuning();
+    setTuningValue(tuning, 'time.slowFactor', 0.3);
+    saveTuningOverrides(tuning, storage);
+    setTuningValue(tuning, 'time.slowFactor', 0.18);
+    saveTuningOverrides(tuning, storage);
+    expect(storage.length).toBe(0);
+  });
+
+  it('ignores corrupt saved data', () => {
+    const storage = memoryStorage();
+    storage.setItem('kindred-light:debug:tuning', '{not json');
+    const tuning = createTuning();
+    expect(loadTuningOverrides(tuning, storage)).toEqual([]);
+    expect(tuning).toEqual(createTuning());
+  });
+});

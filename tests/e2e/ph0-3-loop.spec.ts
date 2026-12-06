@@ -1,0 +1,138 @@
+import { expect, test, type Page } from '@playwright/test';
+
+function collectErrors(page: Page): string[] {
+  const errors: string[] = [];
+  page.on('pageerror', (err) => errors.push(err.message));
+  page.on('console', (msg) => {
+    if (msg.type() === 'error') errors.push(msg.text());
+  });
+  return errors;
+}
+
+/** The overlay's tick count (it refreshes twice a second). */
+async function overlayTick(page: Page): Promise<number> {
+  const text = await page.locator('[data-stat="tick"]').textContent();
+  return Number((text ?? '').replaceAll(',', ''));
+}
+
+/** Waits for the overlay's next half-second update and returns its tick count. */
+async function nextOverlayTick(page: Page): Promise<number> {
+  const before = await page.locator('[data-stat="tick"]').textContent();
+  await expect(page.locator('[data-stat="tick"]')).not.toHaveText(before ?? '', { timeout: 3000 });
+  return overlayTick(page);
+}
+
+/**
+ * Sim steps per real second, from the overlay. Its summaries cover half a second of frames
+ * each, so the tick change across whole summaries gives the rate. The first update is skipped
+ * in case it straddles a change just made.
+ */
+async function stepsPerSecond(page: Page, windows = 4): Promise<number> {
+  await nextOverlayTick(page);
+  const start = await nextOverlayTick(page);
+  let end = start;
+  for (let i = 0; i < windows; i++) end = await nextOverlayTick(page);
+  return (end - start) / (windows * 0.5);
+}
+
+async function openDebug(page: Page): Promise<void> {
+  await page.goto('/?debug');
+  await expect(page.locator('html')).toHaveAttribute('data-boot', 'ok');
+  // Wait for the first half-second summary.
+  await expect.poll(() => overlayTick(page)).toBeGreaterThan(0);
+}
+
+test('PH0.3: without ?debug there is no overlay or panel, and the debug code is not loaded', async ({
+  page,
+}) => {
+  const errors = collectErrors(page);
+  const scripts: string[] = [];
+  page.on('request', (req) => {
+    if (req.resourceType() === 'script') scripts.push(req.url());
+  });
+  await page.goto('/');
+  await expect(page.locator('html')).toHaveAttribute('data-boot', 'ok');
+  await page.waitForTimeout(300);
+
+  await expect(page.locator('.kl-overlay')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /^Tune/ })).toHaveCount(0);
+  expect(scripts.length).toBeGreaterThan(0);
+  expect(scripts.filter((url) => url.includes('debug-tools'))).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test('PH0.3: the overlay shows frame and sim time, and the loop runs at 120 steps a second (STD-07, SIM-04)', async ({
+  page,
+}) => {
+  const errors = collectErrors(page);
+  await openDebug(page);
+
+  for (const stat of ['fps', 'frame', 'sim', 'render', 'steps', 'draws', 'tick', 'time']) {
+    await expect(page.locator(`[data-stat="${stat}"]`)).not.toHaveText(/^\s*–\s*$/);
+  }
+  await expect(page.locator('[data-stat="draws"]')).toHaveText(/^\d+$/);
+
+  const rate = await stepsPerSecond(page);
+  expect(rate).toBeGreaterThan(100);
+  expect(rate).toBeLessThan(140);
+  expect(errors).toEqual([]);
+});
+
+test('PH0.3: the tuning panel edits a live value (slow time at tuning.time.slowFactor, CTL-04)', async ({
+  page,
+}) => {
+  const errors = collectErrors(page);
+  await openDebug(page);
+
+  await page.getByRole('button', { name: 'Tune' }).click();
+  const panel = page.getByRole('region', { name: 'Tuning panel' });
+  await expect(panel).toBeVisible();
+  await expect(panel.getByRole('spinbutton', { name: 'sim.hz' })).toBeDisabled();
+
+  // Slow time at the default 0.18: about 22 steps a second.
+  await panel.getByRole('checkbox', { name: 'Slow time' }).check();
+  await expect(page.locator('[data-stat="time"]')).toHaveText('0.18');
+  const slow = await stepsPerSecond(page);
+  expect(slow).toBeGreaterThan(15);
+  expect(slow).toBeLessThan(30);
+
+  // Edit the factor live: about 60 steps a second.
+  const box = panel.getByRole('spinbutton', { name: 'time.slowFactor' });
+  await box.fill('0.5');
+  await box.press('Enter');
+  await expect(page.locator('[data-stat="time"]')).toHaveText('0.50');
+  const edited = await stepsPerSecond(page);
+  expect(edited).toBeGreaterThan(48);
+  expect(edited).toBeLessThan(72);
+
+  // The edit is marked, kept across a reload, and can be reset.
+  await expect(panel.locator('[data-entry="time.slowFactor"]')).toHaveAttribute('data-changed');
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-boot', 'ok');
+  await expect(page.getByRole('button', { name: 'Tune · 1' })).toBeVisible();
+  await page.getByRole('button', { name: 'Tune · 1' }).click();
+  await expect(panel.getByRole('spinbutton', { name: 'time.slowFactor' })).toHaveValue('0.5');
+  await panel.getByRole('button', { name: 'Reset all' }).click();
+  await expect(panel.getByRole('spinbutton', { name: 'time.slowFactor' })).toHaveValue('0.18');
+  expect(errors).toEqual([]);
+});
+
+test('PH0.3: pause stops the simulation but the screen keeps drawing (TEC-12)', async ({
+  page,
+}) => {
+  const errors = collectErrors(page);
+  await openDebug(page);
+  await page.getByRole('button', { name: 'Tune' }).click();
+  await page.getByRole('checkbox', { name: 'Pause' }).check();
+  await expect(page.locator('[data-stat="time"]')).toHaveText('0.00');
+
+  // The overlay keeps updating (frames are drawn) but the tick stands still.
+  const fps = page.locator('[data-stat="fps"]');
+  await fps.evaluate((el) => (el.textContent = 'x'));
+  await expect(fps).toHaveText(/^\s*\d+$/);
+  const before = await overlayTick(page);
+  await page.waitForTimeout(1500);
+  expect(await overlayTick(page)).toBe(before);
+  expect(Number(await fps.textContent())).toBeGreaterThan(0);
+  expect(errors).toEqual([]);
+});

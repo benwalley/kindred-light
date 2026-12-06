@@ -3,7 +3,7 @@ title: Technical architecture
 status: approved
 owner: Lead developer
 last_updated: 2026-12-06
-decisions: [DEC-0001, DEC-0002, DEC-0003, DEC-0004, DEC-0011, DEC-0014, DEC-0016, DEC-0020, DEC-0023]
+decisions: [DEC-0001, DEC-0002, DEC-0003, DEC-0004, DEC-0011, DEC-0014, DEC-0016, DEC-0020, DEC-0023, DEC-0025]
 ---
 
 # Technical architecture
@@ -110,7 +110,9 @@ tests/
 |---|---|
 | TEC-10 | The loop is driven by `requestAnimationFrame`. When the page is hidden, the simulation does not run (NO-06). |
 | TEC-11 | The step cap per frame is a tuning value. If it is hit, sim time is dropped, never queued. |
-| TEC-12 | The Journal and pause states stop the simulation completely (INF-05). |
+| TEC-12 | The Journal and pause states stop the simulation completely (INF-05). The screen keeps drawing. |
+
+The loop lives in `app/loop.ts` and the step arithmetic in `app/fixed-step.ts`, a pure clock with unit tests (DEC-0025). The loop owns no game state: boot (`main.ts`) gives it a `step` and a `render` function. It reads `tuning.sim.maxStepsPerFrame` (starts at 6) and `tuning.time.slowFactor` live every frame; `sim.hz` is fixed when the loop is created (SIM-04). When the page comes back from hidden, elapsed time is forgotten rather than caught up (NO-06). Until the pipeline exists (PH0.4) a step does nothing.
 
 ## Input
 

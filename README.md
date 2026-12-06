@@ -8,7 +8,7 @@ You play a flock of tiny lights in an endless dark hollow, and you steer it by c
 
 ## Status
 
-PH0 (setup) is in progress: PH0.1 (project tooling) and PH0.2 (full-screen PixiJS canvas) are done. Next step: **PH0.3** (fixed-step loop, performance overlay and tuning panel). See the [status board](docs/roadmap/phases.md#status-board).
+PH0 (setup) is in progress: PH0.1 (project tooling), PH0.2 (full-screen PixiJS canvas) and PH0.3 (game loop, performance overlay and tuning panel) are done. Next step: **PH0.4** (the simulation's system skeleton). See the [status board](docs/roadmap/phases.md#status-board).
 
 ## Development
 
@@ -22,6 +22,8 @@ npm run check     # type check, lint, format check, unit tests, build
 npm run e2e       # Playwright smoke test in a phone viewport
 npm run screenshot  # phone-sized portrait and landscape PNGs of the built game (default ?debug) in test-results/screenshots
 ```
+
+Add `?debug` to the game's URL for the developer tools: a display test pattern, the performance overlay (top left) and the tuning panel (**Tune**, top right). Tuning panel edits are kept on that device until you press **Reset all**; to make one permanent, copy it from **Changes** into `src/config/tuning.ts`.
 
 ## Starting a development session
 
