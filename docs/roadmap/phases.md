@@ -3,7 +3,7 @@ title: Development phases
 status: approved
 owner: Project owner
 last_updated: 2026-12-06
-decisions: [DEC-0006, DEC-0012, DEC-0013, DEC-0014, DEC-0015, DEC-0016, DEC-0017, DEC-0018, DEC-0019, DEC-0020, DEC-0021, DEC-0022, DEC-0023, DEC-0024, DEC-0025, DEC-0026, DEC-0027, DEC-0028, DEC-0029]
+decisions: [DEC-0006, DEC-0012, DEC-0013, DEC-0014, DEC-0015, DEC-0016, DEC-0017, DEC-0018, DEC-0019, DEC-0020, DEC-0021, DEC-0022, DEC-0023, DEC-0024, DEC-0025, DEC-0026, DEC-0027, DEC-0028, DEC-0029, DEC-0030]
 ---
 
 # Development phases
@@ -41,8 +41,8 @@ Status values: Not started, In progress, At gate, Done.
 | PH0.2 | Add PixiJS v8 (pinned) with a full-screen canvas that handles resize and device pixel ratio (capped at 2). **Done 2026-12-06** (DEC-0024). |
 | PH0.3 | Add the fixed-step loop (120 Hz, capped catch-up), the performance overlay, the debug tuning panel and `config/tuning.ts`. **Done 2026-12-06** (DEC-0025). |
 | PH0.4 | Add the system skeleton: `sim/pipeline.ts` with startup validation, system contracts, the event buffer, the queries layer, debug invariants, and empty contract and knockout test suites ([modularity.md](../technical/modularity.md), DEC-0014). **Done 2026-12-06** (DEC-0026). |
-| PH0.5 | Set up CI (type check, lint, tests, build, bundle size) and preview deploys on every push, hosted on GitHub Pages (DEC-0027, closes [OQ-08](../open-questions.md)). **Built 2026-12-06** (DEC-0028): `/` lists the builds, `/main/` is main, `/b/<branch>/` each branch. Done once the first deploy is live. |
-| PH0.6 | Confirm the docs workflow (decision log, changelog) for commits straight to `main` (DEC-0029). The PR template exists and is kept for the occasional PR. |
+| PH0.5 | Set up CI (type check, lint, tests, build, bundle size) and preview deploys on every push, hosted on GitHub Pages (DEC-0027, closes [OQ-08](../open-questions.md)). **Built 2026-12-06** (DEC-0028): `/` lists the builds, `/main/` is main, `/b/<branch>/` each branch. The first deploy ran and filled `gh-pages`; done once the owner points Pages at that branch ([one-time setup](../process/workflow.md#preview-urls)) and the preview opens on the phone. |
+| PH0.6 | Confirm the docs workflow (decision log, changelog) for commits straight to `main` (DEC-0029). The PR template exists and is kept for the occasional PR. **Done 2026-12-06** (DEC-0030): `npm run docs:check` in `npm run check` and CI; the definition of done moves to each step's hand-over ([workflow](../process/workflow.md#landing-a-step-on-main)). |
 
 **Gate:** an empty scene runs at 60 fps on the test phone and deploys automatically.
 

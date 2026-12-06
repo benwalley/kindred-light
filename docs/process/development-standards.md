@@ -3,7 +3,7 @@ title: Development standards
 status: approved
 owner: Project owner
 last_updated: 2026-12-06
-decisions: [DEC-0005, DEC-0007, DEC-0008, DEC-0014, DEC-0015, DEC-0029]
+decisions: [DEC-0005, DEC-0007, DEC-0008, DEC-0014, DEC-0015, DEC-0029, DEC-0030]
 ---
 
 # Development standards
@@ -23,7 +23,7 @@ These rules protect the five pillars and the performance budget. Every session w
 | STD-07 | **Keep an on-screen performance overlay** (frame time, sim time, spark count, draw calls) behind a debug toggle. |
 | STD-08 | **Write unit tests for simulation rules:** impact thresholds, light loss, trust changes, chunk generation determinism, save round trips. |
 | STD-09 | **Ship a playable build at the end of every step** and deploy it to a preview URL. |
-| STD-10 | **Record decisions** in `docs/DECISIONS.md` (one line per decision: date, what, why) and keep `docs/CHANGELOG.md` current. |
+| STD-10 | **Record decisions** in `docs/DECISIONS.md` (one line per decision: date, what, why) and keep `docs/CHANGELOG.md` current. `npm run docs:check` checks the mechanics (DEC-0030). |
 | STD-11 | **Keep changes small:** one step, feature or fix per commit (or per PR, when one is used), with a short note on how to test it on a phone in the step's hand-over (DEC-0029). |
 | STD-12 | **Respect reduced motion** and keep tap targets at least 44 px. |
 | STD-13 | **Reference IDs.** Commits, PRs and tests name the rule, phase step, epic or decision they touch (for example `PH2.2`, `LGT-03`, `DEC-0012`). |

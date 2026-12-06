@@ -41,6 +41,8 @@ jobs:
         run: npm run lint
       - name: Format check
         run: npm run format:check
+      - name: Docs check (decision log, records, references, links; DEC-0030)
+        run: npm run docs:check
       - name: Unit, contract and knockout tests
         run: npm test
       - name: Build

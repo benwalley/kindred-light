@@ -3,6 +3,7 @@ title: Documentation guide
 status: living
 owner: Project owner
 last_updated: 2026-12-06
+decisions: [DEC-0010, DEC-0030]
 ---
 
 # Kindred Light documentation
@@ -115,6 +116,7 @@ This is the normal, expected way the docs evolve. Nothing here is frozen except 
 4. **Follow the ripple.** Check the matching rows in the [impact checklist](#impact-checklist) below.
 5. **Close questions.** If the decision answers an open question, mark it closed in [open-questions.md](open-questions.md) with the decision ID.
 6. **Log it.** Add a line under "Docs" in [CHANGELOG.md](CHANGELOG.md).
+7. **Check it.** Run `npm run docs:check` (also part of `npm run check` and CI). It catches the mechanical slips: a missing header, a log line out of order, a supersede pointing nowhere, a record out of step with its log line, an ID or link that leads nowhere (DEC-0030).
 
 A coding agent asked to "change X" follows the same steps; see [AGENTS.md](../AGENTS.md).
 

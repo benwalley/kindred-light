@@ -3,7 +3,7 @@ title: Workflow
 status: review
 owner: Lead developer
 last_updated: 2026-12-06
-decisions: [DEC-0010, DEC-0027, DEC-0028, DEC-0029]
+decisions: [DEC-0010, DEC-0027, DEC-0028, DEC-0029, DEC-0030]
 ---
 
 # Workflow
@@ -26,6 +26,19 @@ docs: record ring order change (DEC-0012)
 ```
 
 Types: `feat`, `fix`, `perf`, `refactor`, `test`, `docs`, `build`, `ci`, `chore`, `tune` (tuning-only changes).
+
+## Landing a step on main
+
+Without a PR, the definition of done is checked in two places (DEC-0030):
+
+- **By machine, before every push:** `npm run check` runs the type check, lint, format check, **docs check**, unit tests, build and bundle size; `npm run e2e` too when the app changed. The docs check (`npm run docs:check`) fails on a doc without its header, a decision log line out of order or with an unknown status, a supersede pointing nowhere, a decision record out of step with its log line or the records index, a `DEC-nnnn` or `OQ-nn` that doesn't exist, or a relative link to a missing file or heading.
+- **By judgement, in the hand-over:** the message that ends each step gives the owner:
+  1. what changed, with the IDs it touches;
+  2. the preview link (`/kindred-light/main/`, once CI is green) and 2–5 things to try on the phone;
+  3. the definition-of-done items that apply, ticked or explained ([development-standards.md](development-standards.md#definition-of-done-for-any-task)): new numbers in `tuning.ts`, tests, saves still load, changelog, docs and decisions, mockup approval for anything visible, contracts, accessibility;
+  4. anything the owner needs to decide or do.
+
+The step is done when the owner has tried it, not when it is pushed.
 
 ## Pull requests
 
@@ -60,6 +73,8 @@ GitHub Pages serves one site per repository, so builds share it by folder. The `
 | `https://benwalley.github.io/kindred-light/` | Index of every build on the site, with commit and time, and a `?debug` link for each |
 | `…/kindred-light/main/` | The latest build of `main` |
 | `…/kindred-light/b/<branch-slug>/` | The latest build of a branch; the slug is the branch name in lowercase with `-` for anything else (`feat/PH1.2-flock` → `feat-ph1-2-flock`) |
+
+**One-time setup:** in the repository's **Settings → Pages**, set **Source** to *Deploy from a branch*, **Branch** to `gh-pages` and the folder to `/ (root)`. Pages then serves whatever the deploy job pushes. Serving from `main` instead makes GitHub try to build the docs with Jekyll, which fails and serves nothing. The `gh-pages` branch carries a `.nojekyll` file so its files are served as they are.
 
 A branch's preview is removed at the next deploy after the branch is deleted. Each build folder has a `build.json` saying which commit it is. All builds share one origin, so anything kept on the device is scoped by build path (tuning panel edits now, the world save from PH4).
 

@@ -22,7 +22,7 @@ Kindred Light is a single-player mobile web game: you steer a flock of tiny ligh
 - Inside a phase, do one numbered step at a time. After each step, give the owner a preview link and a short list of what to try on their phone.
 - Never change a design pillar or remove a feature without asking the owner first. If something in the design doesn't work in practice, explain why and propose an alternative.
 - Put every gameplay number in `src/config/tuning.ts` and on the debug tuning panel so feel can be tuned together.
-- Keep `docs/DECISIONS.md` and `docs/CHANGELOG.md` up to date.
+- Keep `docs/DECISIONS.md` and `docs/CHANGELOG.md` up to date. `npm run check` includes `npm run docs:check`, which fails on log, record, ID and link slips (DEC-0030).
 - Ask the owner when a choice is genuinely theirs (look, feel, naming, scope, pillars). Decide sensible technical details yourself and record them in `docs/DECISIONS.md`.
 - Reference IDs (`PH2.3`, `LGT-03`, `DEC-0012`, `EP-014`) in commits, PRs and test names.
 - **UI needs approval first.** When work changes what the player sees, make a phone-viewable mockup (interactive if it moves), save its source in `prototypes/`, share it, and stop that UI work until the owner approves. Record it in [docs/design/ui-mockups.md](docs/design/ui-mockups.md). The UI being good matters a lot to the owner.

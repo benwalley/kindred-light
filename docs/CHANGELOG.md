@@ -15,6 +15,8 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Added
 
+- Docs check (PH0.6): `npm run docs:check`, part of `npm run check` and CI, fails on a doc without its header, a decision log out of order or with an unknown status, a supersede that points nowhere, a decision record out of step with its log line or the records index, a `DEC-nnnn` or `OQ-nn` that doesn't exist (in docs, code or tests), a relative link to a missing file or heading, or a changelog without an Unreleased section (DEC-0030). No visible change.
+
 - CI and preview builds (PH0.5): every push is type checked, linted, format checked, tested (unit, contract, knockout and Playwright smoke tests) and built, and the bundle is checked against the 500 KB budget (PERF-06, `npm run size`; 174 KB now). If it passes, the build is published to GitHub Pages: `/kindred-light/` lists the builds, `/main/` is main, `/b/<branch>/` each branch (DEC-0028). Tuning panel edits are now kept per build, so one preview's edits never change another's.
 - Simulation skeleton (PH0.4): the game loop now steps a real simulation pipeline. Systems declare contracts (what they read, own, consume and emit), the step order is checked whenever it is built or a system is switched off (MOD-08), events pass between systems through a typed-array buffer, render and UI read through queries (MOD-06), and debug invariants run after every system in the dev server and with `?debug` (MOD-09). Shared contract suites (MOD-04) and knockout runs (MOD-07) are in place and wait for the first systems (DEC-0026). No visible change: the pipeline has no systems yet.
 - Game loop (PH0.3): the screen now redraws every frame, and the simulation runs at a fixed 120 steps a second underneath it, with at most 6 catch-up steps per frame; slow time (CTL-04) and pause (TEC-12) are supported, and nothing runs while the app is in the background (TEC-10, TEC-11, DEC-0025). No visible change for players: the simulation is still empty.
@@ -26,6 +28,8 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 - Project setup (PH0.1): Vite, TypeScript (strict), ESLint, Prettier, Vitest and Playwright, with `npm run check` running type check, lint, format check, unit tests and build. The sim import-boundary rule (STD-01, TEC-01, SIM-01, STD-03) is enforced by ESLint and by a DOM-free type check of `src/sim`, and a test proves the lint rules fire. A Playwright smoke test boots the built app in a phone viewport. No visible change yet: the page is black (DEC-0023).
 
 ### Docs
+
+- Confirmed the docs workflow for commits straight to `main` (PH0.6, DEC-0030): added "Landing a step on main" to workflow.md (what the machine checks, what each step's hand-over gives the owner) and the one-time GitHub Pages setting; added step 7 "Check it" to the docs README's change steps; noted the check in STD-10 and AGENTS.md; gave the decision records index its header; moved a note out of DEC-0017's status cell; marked PH0.6 done.
 
 - Work is now committed straight to `main`, without feature branches or PRs by default; CI checks every push and the owner reviews each step on the `main` preview (DEC-0029). Updated workflow.md, STD-11 and STD-16, PH0.6 and OQ-15.
 - Recorded the CI and preview layout for PH0.5 (DEC-0028); added the preview URLs to workflow.md and the README, SAV-09 (the world save is scoped by build path) to save-system.md, and when the sim benchmark joins CI to testing-strategy.md.

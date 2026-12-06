@@ -1,3 +1,11 @@
+---
+title: Decision records
+status: living
+owner: Project owner
+last_updated: 2026-12-06
+decisions: [DEC-0030]
+---
+
 # Decision records
 
 Full records for decisions big enough to need context, options and consequences. The index of **all** decisions, big and small, is [../DECISIONS.md](../DECISIONS.md).
