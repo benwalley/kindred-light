@@ -1,0 +1,97 @@
+---
+title: The world
+status: approved
+owner: Project owner
+last_updated: 2026-12-06
+decisions: [DEC-0011, DEC-0017, DEC-0019, DEC-0020, DEC-0022]
+---
+
+# The world
+
+The world is an endless 2D hollow of floating rock, generated in chunks from one seed around your home (**P4**). The farther from home, the stranger the physics: each ring adds one new rule and one new species, so learning never stops.
+
+## Rings outward from home
+
+| Ring | Distance from home (screens) | New rule introduced | New species to meet | First built in |
+|---|---|---|---|---|
+| 1. Hearthfield | 0 to 3 | Stone grips, gentle gravity, plenty of light | Glimmers (the basic sparks) | PH4 |
+| 2. Frostdrift | 3 to 8 | Ice rocks: no grip, landings slide | Clingers (sticky) | PH4 |
+| 3. Bloomreach | 8 to 15 | Spring rocks throw the flock | Puffs (floaty) | PH4 |
+| 4. The Wells | 15 to 25 | Deep wells: rocks or empty points whose pull is strong enough to trap the flock in orbit until it slingshots out (DEC-0022). Every rock pulls a little everywhere (DEC-0017). | Stones (heavy) | PH8 |
+| 5. Streamways | 25 to 40 | Currents: rivers of gravity that carry the flock | Menders (healers) | PH8 |
+| 6. Stillness | 40 to 60 | Still zones: your swipe does nothing, so momentum is everything | Beacons-folk (bright) | PH8 |
+| 7 and beyond | 60+ | Mixes of earlier rules, plus rare new ones (zero-g seas, split gravity) added in updates | Rare species | Post-1.0 ([EP-001](../roadmap/backlog.md)) |
+
+Names are working names ([OQ-01](../open-questions.md)). Distances are starting guesses for tuning.
+
+| ID | Rule |
+|---|---|
+| WLD-01 | Each ring introduces exactly one new physics rule and one new species. |
+| WLD-02 | Rings blend at their edges and each chunk picks from its ring's palette, so no two areas look alike. |
+| WLD-03 | The same seed always generates the same world ([GEN rules](../technical/world-generation.md)). |
+| WLD-04 | Difficulty rises with distance from home, never with time played. Near home is always gentle. |
+| WLD-05 | Each new ring must teach its rule without any text (gate for PH8). The first encounter is a safe, obvious example of the rule. |
+| WLD-06 | Rings, rock types and species are data, not code branches, so new ones can be added in updates without touching the core ([content-pipeline.md](../technical/content-pipeline.md), DEC-0011). |
+
+## What sits in the world
+
+| Thing | Description |
+|---|---|
+| **Rocks** | Stone, ice, spring, cracked (heavy sparks break it), and deep wells. Every rock pulls sparks gently ([rock pull](#rock-pull)). Plain shapes (circles and rounded boxes) keep collisions cheap. |
+| **Settlements** | Rocks with a hearth and a species living on them. Each has a hearth light level and a trust level toward you. You meet them from orbit; you can't land on them. See [species-and-trust.md](species-and-trust.md). |
+| **Gloom rocks** | Settlements the Gloom has latched onto. They show how much shadow covers them. See [gloom.md](gloom.md). |
+| **Beacons** | Dead lights. Feed one enough light and it lights its whole region for good: the Gloom can't grow there, your flock heals there, and hidden things appear. |
+| **Loose light** | Drifting motes that the flock collects by passing through them. |
+| **Home** | Your first rock. It grows as species settle there. |
+| **Outposts** | Rocks where you left part of your flock. See [outposts.md](outposts.md). |
+
+### Rock types
+
+| Type | Behavior | Ring |
+|---|---|---|
+| Stone | Grips: sparks settle quickly. | 1+ |
+| Ice | No grip: landings slide. | 2+ |
+| Spring | Throws the flock away along its normal. | 3+ |
+| Cracked | Breaks when enough heavy (Stone) sparks hit it hard enough, opening routes. | 4+ |
+| Deep well | A rock or empty point with a far stronger pull than ordinary rocks; can trap the flock in orbit (DEC-0022). | 4+ |
+
+## Rock pull
+
+Every rock draws sparks in a little, so a flock can land on it, be caught in orbit around it, or slingshot past it (DEC-0017). Shown in mockup [UI-001 rev 4](ui-mockups.md#registry).
+
+| ID | Rule |
+|---|---|
+| WLD-40 | Every rock pulls each nearby spark toward its center. The pull is stronger for bigger rocks, falls off with the square of distance, and fades to nothing at about four radii. |
+| WLD-41 | The pull is slight: it bends a passing flock, catches a slow one into orbit or onto the surface, and throws a fast one around in a slingshot. It never holds a flock against a full-strength swipe (except deep wells, DEC-0022). |
+| WLD-42 | Rock pull is a world force on each spark's own motion, not a flocking force, and the slow-motion preview includes it (FLK-50). |
+| WLD-43 | Each rock's field is readable: a faint halo around the rock shows roughly how far its pull reaches. |
+| WLD-44 | Populated rocks hold visitors in orbit instead of letting them land ([SOC-50](species-and-trust.md#meeting-a-settlement-from-orbit), DEC-0020). |
+
+## Beacons
+
+| ID | Rule |
+|---|---|
+| WLD-10 | Each region has one beacon. Feeding it enough collected light lights the region permanently. |
+| WLD-11 | A lit region: the Gloom cannot grow there, your flock heals slowly there, and hidden things appear (paths, settlements, loose light). |
+| WLD-12 | A half-fed beacon keeps its progress forever and shows as unfinished business on the map. |
+| WLD-13 | Lighting a beacon is a big moment: strongest light, a short slow-down, a swell of sound ([progression.md](progression.md#the-big-moments)). |
+
+## Home
+
+| ID | Rule |
+|---|---|
+| WLD-20 | Home is the first lit rock and the origin of the world seed. |
+| WLD-21 | Home grows as species settle there, increasing healing speed and how many sparks the flock can hold (flock capacity). |
+| WLD-22 | The memory sky above home shows lost veterans as named stars ([progression.md](progression.md)). |
+
+## Time and change
+
+| ID | Rule |
+|---|---|
+| WLD-30 | The world only changes while you play, and only near you (an active radius of chunks around the flock). |
+| WLD-31 | Nothing decays while you are away (NO-06). Closing the app freezes the world exactly. |
+| WLD-32 | Exception: sparks on their own (strays, FLK-70) keep travelling and choosing while you play, even beyond the active radius, on a cheap low-rate path ([simulation.md](../technical/simulation.md#strays)). They stop when the app closes. |
+
+## Future extensions
+
+Ring 7+ mixes and rare rules ([EP-001](../roadmap/backlog.md)), zero-g seas ([EP-002](../roadmap/backlog.md)), split gravity ([EP-003](../roadmap/backlog.md)), new rock types ([EP-004](../roadmap/backlog.md)), hand-authored landmarks inside the generated world ([EP-006](../roadmap/backlog.md)), wordless lore ([EP-007](../roadmap/backlog.md)).

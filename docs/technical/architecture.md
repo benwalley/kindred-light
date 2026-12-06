@@ -1,0 +1,142 @@
+---
+title: Technical architecture
+status: approved
+owner: Lead developer
+last_updated: 2026-12-06
+decisions: [DEC-0001, DEC-0002, DEC-0003, DEC-0004, DEC-0011, DEC-0014, DEC-0016, DEC-0020, DEC-0023]
+---
+
+# Technical architecture
+
+Kindred Light is a TypeScript web app built with Vite, rendered with PixiJS v8, with a pure, deterministic simulation kept completely separate from rendering. It installs to the home screen as a PWA and saves locally.
+
+## Stack
+
+| Area | Choice | Why |
+|---|---|---|
+| Language and build | TypeScript (strict) and Vite | Fast builds, type safety for the simulation |
+| Rendering | PixiJS v8, version pinned, WebGL renderer by default | Fast 2D batching, custom shaders and filters, WebGL and WebGPU backends ([PixiJS v8 launch](https://pixijs.com/blog/pixi-v8-launches)); auto-detect now defaults to WebGL ([PixiJS releases](https://github.com/pixijs/pixijs/releases)) |
+| Shaders | Custom PixiJS filters and meshes in GLSL | Nebula, bloom, light map, Gloom |
+| Simulation | Plain TypeScript over typed arrays, fixed 120 Hz step | Deterministic, testable, fast |
+| Neighbor and collision lookup | Spatial hash grid | Avoids checking every pair, which is what makes thousands of agents feasible ([boids with spatial hashing](https://ij8-roadmap.pages.dev/sources/boids-spatial-hash.md)) |
+| Saving | IndexedDB (through a tiny wrapper), versioned schema with migrations | One persistent world, safe upgrades |
+| Install and offline | PWA manifest and service worker | Full screen from the home screen, works offline |
+| Audio (PH8) | Web Audio API | Soft procedural chimes, low cost |
+| Tests | Vitest for the simulation, Playwright smoke tests in a phone-sized viewport | Catch physics and save regressions |
+| Lint and format | ESLint and Prettier | Consistent code across years and contributors |
+
+Dependencies are kept few on purpose. Adding a runtime dependency needs a line in [DECISIONS.md](../DECISIONS.md) with its gzipped size.
+
+## Layers and boundaries
+
+```mermaid
+flowchart TB
+  subgraph Browser
+    Input[input/ gestures] -->|Commands| App
+    App[app/ boot + loop] -->|step with commands| Sim
+    Sim[sim/ pure simulation] -->|state, read-only| Render[render/ PixiJS]
+    Sim -->|events| Render
+    Sim -->|events| Audio[platform/audio]
+    Sim -->|snapshot| Save[save/ IndexedDB]
+    Save -->|load| Sim
+    UI[ui/ DOM Journal, map, settings] -->|reads| Sim
+    UI -->|Commands| App
+    Content[content/ data registries] --> Sim
+    Content --> Render
+    Config[config/tuning.ts] --> Sim
+    Config --> Render
+  end
+```
+
+| ID | Rule |
+|---|---|
+| TEC-01 | `sim/` imports nothing from `render/`, `ui/`, `input/`, `platform/` or any browser/DOM API. Enforced by ESLint import and global rules, and by type-checking `src/sim` alone with no DOM or Node types (`tsconfig.sim.json`) ([STD-01](../process/development-standards.md), DEC-0023). |
+| TEC-02 | `render/` and `ui/` read simulation state and events; they never mutate it. All changes go through commands. |
+| TEC-03 | Input is turned into **commands** before reaching the simulation. The sim's only inputs are: the save it was loaded from, the tuning config, the content registries, and the ordered list of commands with their tick numbers. |
+| TEC-04 | The simulation reports what happened through an **event buffer** per step (impact, scatter, spark out, captured, freed, trust changed, joined, beacon lit, veteran promoted, and so on). Render effects, audio, veteran histories and the Journal timeline consume events; none of them poll for changes. |
+| TEC-05 | `content/` holds data (species, rings, rock types, name parts) with types and validation; adding content never means adding branches in sim code (DEC-0011). |
+| TEC-06 | Platform-specific code (audio, haptics, storage persistence, wake lock, install prompt) lives in `platform/` behind small interfaces so it can be stubbed in tests and swapped for native wrappers later ([EP-032](../roadmap/backlog.md)). |
+| TEC-07 | Behavior is split into systems with written contracts, single writers per field, swappable strategies with contract tests, and switch-off-able optional systems. Full rules: [modularity.md](modularity.md) (DEC-0014). |
+
+## Folder layout
+
+The original plan's layout, with three additions marked `+` (DEC-0011).
+
+```text
+src/
+  main.ts            boot, quality detection, loop
+  app/             + loop orchestration, command queue, scene state (play / map / journal / home)
+  config/tuning.ts   every gameplay number in one place
+  content/         + data registries: species, rings, rock types, name parts (validated)
+  sim/               pure simulation, no rendering imports
+    flock.ts         sparks as typed arrays: pos, vel, light, species, flags
+    physics.ts       gravity, collisions, impacts, scatter
+    world/           chunk generation, rings, rocks, beacons, gloom
+    social/          settlements, trust, kin, rivals, joining
+    veterans.ts      names, histories, memory sky
+    events.ts      + per-step event buffer
+    commands.ts    + command types
+    rng.ts           seeded random, the only randomness allowed in sim
+    pipeline.ts    + system order, validated at startup (MOD-08)
+    flocking/      + GrabModel and FlockingModel interfaces; touch/uniform grabs; blend, crowd, murmurationOnly and leadStream models; groups
+    queries/       + read-only views for render and UI (MOD-06)
+  render/            reads sim state, never changes it
+    shaders/         nebula, bloom, lightmap, gloom, trails (GLSL)
+    styles/          the four style-test palettes
+    camera.ts
+  input/             swipe, tap, hold, grab, give/attack gesture
+  platform/        + audio, haptics, storage persistence, PWA install, visibility
+  save/              IndexedDB, schema versions, migrations
+  ui/                home screen, map, Journal, settings (minimal DOM)
+  debug/           + performance overlay, tuning panel (excluded from release bundle where possible)
+tests/
+  unit/              sim rules, named by rule ID
+  contracts/         shared suites per swappable interface (MOD-04)
+  knockout/          run with each optional system disabled (MOD-07)
+  determinism/       seed and replay hashes
+  saves/             golden save files per schema version + migration tests
+  balance/           kind vs greedy bots
+  e2e/               Playwright, phone viewport
+```
+
+## Frame loop
+
+1. Read input and turn it into one command (new gravity, float, give, attack, leave, recall).
+2. Run fixed 120 Hz simulation steps for the elapsed time (capped, so a slow frame never explodes the physics). While the finger is down, sim time advances at the slow-motion factor.
+3. Render the latest state: background, world, light map, sparks, bloom, UI. Optionally interpolate positions between the last two steps for smoothness.
+4. Every 5 seconds, and when the app is hidden (`visibilitychange` / `pagehide`), save changed chunks and flock state.
+
+| ID | Rule |
+|---|---|
+| TEC-10 | The loop is driven by `requestAnimationFrame`. When the page is hidden, the simulation does not run (NO-06). |
+| TEC-11 | The step cap per frame is a tuning value. If it is hit, sim time is dropped, never queued. |
+| TEC-12 | The Journal and pause states stop the simulation completely (INF-05). |
+
+## Input
+
+| Gesture state | Becomes |
+|---|---|
+| Finger down | `slowTime(on)` and preview begins (preview uses a cloned sim state stepped ahead, never the live one) |
+| Swipe released beyond dead zone | `setGravity(angle, strength)` |
+| Tap | `float()` |
+| Hold on a rock + drag | Orbiting a settlement: `give(rockId, amount)` / `attack(rockId)`. Resting on an empty rock or your outpost: `leave(rockId, count)` / `recall(rockId, count)` |
+| Pinch / Journal | UI state change only; sim pauses or slows, no sim command |
+
+Input uses Pointer Events with `touch-action: none` on the canvas, and handles multi-touch for pinch.
+
+## Scene states
+
+`boot → home → play ⇄ map ⇄ journal`, with `play` as the default after boot. Home is a place in the world (the first rock) and also a view of the memory sky; switching never reloads the world.
+
+## Threading
+
+The simulation runs on the main thread at launch. Because it uses typed arrays and takes only commands as input, it can move to a Web Worker later without redesign ([EP-040](../roadmap/backlog.md)).
+
+## Where the details live
+
+- Simulation internals: [simulation.md](simulation.md)
+- World generation and chunks: [world-generation.md](world-generation.md)
+- Rendering and quality tiers: [rendering.md](rendering.md)
+- Saving: [save-system.md](save-system.md)
+- Systems, contracts and safe change: [modularity.md](modularity.md)
+- Budgets: [performance-budget.md](performance-budget.md)

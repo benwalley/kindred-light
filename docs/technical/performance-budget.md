@@ -1,0 +1,50 @@
+---
+title: Performance budget
+status: approved
+owner: Lead developer
+last_updated: 2026-12-06
+decisions: []
+---
+
+# Performance budget
+
+Target a mid-range phone (about iPhone 12 or Pixel 6 class) at 60 fps, with automatic fallback to 30 fps on weaker devices. The official test device is still to be chosen ([OQ-05](../open-questions.md)).
+
+## Budgets
+
+| ID | Item | Budget |
+|---|---|---|
+| PERF-01 | Simulation per frame | 4 ms or less |
+| PERF-02 | Rendering per frame | 8 ms or less |
+| PERF-03 | Active simulated sparks | 300 at launch, 1,000 as a stretch goal |
+| PERF-04 | Draw calls | Under 50 |
+| PERF-05 | Bloom and light map | Half resolution or lower; light map at quarter resolution |
+| PERF-06 | JavaScript bundle | Under 500 KB gzipped, excluding audio |
+| PERF-07 | GPU texture memory | Under 64 MB |
+| PERF-08 | Time to first interactive frame (installed, warm) | Under 2 s on the test device (target) |
+| PERF-09 | Save write | Under 4 ms of main-thread time per autosave |
+| PERF-10 | Journal open | Under 100 ms to show |
+
+## Rules
+
+- A feature that breaks a budget gets a cheaper version or a quality-tier fallback before it merges ([STD-D06](../process/development-standards.md)).
+- Desktop numbers don't count. Every phase gate is measured on the real test phone.
+- PixiJS's advice for slower mobiles: antialiasing off, opaque background, masks and filters are expensive ([PixiJS performance tips](https://pixijs.com/8.x/guides/concepts/performance-tips)).
+- Mobile bloom takes real time even when optimized ([Arm](https://developer.arm.com/community/arm-community-blogs/b/mobile-graphics-and-gaming-blog/posts/post-processing-effects-for-mobile-at-gdc18)); measure it on its own.
+
+## Device matrix
+
+| Role | Device | Notes |
+|---|---|---|
+| Official test device | TBD ([OQ-05](../open-questions.md)) | Gate measurements |
+| Low-end check | A budget Android phone (about 3–4 years old) | PH3 tiers and PH9 pass |
+| iPhone check | iPhone 12 class or the official device | Safari/WebKit behavior, no vibration |
+| Tablet | Any recent iPad | Layout check only |
+| Desktop | Chrome, Safari, Firefox | Must work; not a gate |
+
+## How we measure
+
+- The debug overlay (frame time, sim time, render time, spark count, draw calls, tier) is the first tool.
+- A sim micro-benchmark in CI steps 300 and 1,000 sparks for a fixed number of ticks and fails if it regresses by more than an agreed margin ([testing-strategy.md](testing-strategy.md#performance)).
+- Bundle size is checked in CI against PERF-06.
+- Phase gates record measured numbers in the playtest report ([templates/playtest-report.md](../templates/playtest-report.md)).

@@ -1,0 +1,61 @@
+---
+title: The Gloom
+status: approved
+owner: Project owner
+last_updated: 2026-12-06
+decisions: [DEC-0019, DEC-0020]
+---
+
+# The Gloom
+
+The Gloom is darkness that spreads. It is the world's pressure, not a villain with a face: it is always light pushing back dark.
+
+## Behavior
+
+| ID | Rule |
+|---|---|
+| GLM-01 | The Gloom grows where light is low: far from beacons and near hearths that have been drained. |
+| GLM-02 | It drifts slowly between nearby rocks and latches onto weak settlements, turning them into **Gloom rocks**. |
+| GLM-03 | The Gloom cannot grow inside a lit region (a lit beacon's area or an outpost's light). |
+| GLM-04 | Attacking a settlement strengthens the Gloom nearby ([species-and-trust.md](species-and-trust.md)). |
+| GLM-05 | The Gloom only changes while you play, and only near you (WLD-30, NO-06). |
+| GLM-06 | The Gloom presses on weak or isolated outposts and can take over a small outpost far from light, after a visible warning ([outposts.md](outposts.md#stakes)). |
+
+## Freeing a rock
+
+| ID | Rule |
+|---|---|
+| GLM-10 | Push back a Gloom rock's shadow with enough total light to outweigh it. If people still live there, you fight the Gloom from orbit (you can't land, SOC-50); if no one does, you land on it. Bright sparks (Beacons-folk) count double. It is always light pushing back dark (GLM-23). |
+| GLM-11 | Shadow strength is shown visually (how much of the rock is covered, how thick the writhing is), never as a number during play. |
+| GLM-12 | When freed, the shadow shrinks and flees in a big, slowed-down burst of light. This is the game's signature moment and gets real effort ([progression.md](progression.md#the-big-moments)). |
+| GLM-13 | A freed settlement gives a small light gift, a large trust gain (kin gain too), and often sends one or two sparks to join you right away. |
+| GLM-14 | Sparks captured by that rock are released back to your flock when it is freed. |
+
+## Strays and the Gloom
+
+| ID | Rule |
+|---|---|
+| GLM-15 | Strays (DEC-0019, [FLK-74](flock-and-light.md#strays-sparks-on-their-own)) that reach a Gloom rock choose for themselves: they may attack the Gloom, spending their light against its shadow, or orbit and be slowly picked off (captured, GLM-21). Brave species and bright sparks attack more often. |
+
+## Danger
+
+| ID | Rule |
+|---|---|
+| GLM-20 | Sparks touching a Gloom cloud lose light slowly. |
+| GLM-21 | Sparks that go out next to the Gloom are captured instead of lost, and can be freed later ("rescue as redemption"). |
+| GLM-22 | The Gloom is readable at a glance against the dark background at every quality tier (VIS-R01). |
+| GLM-23 | No fighting animation: the interaction is always light pushing back dark. |
+
+## Look
+
+Inky, slowly writhing noise with a faint violet edge and a slight warp of whatever is behind it. See [visual-direction.md](visual-direction.md).
+
+## Tuning questions for PH5
+
+- How fast does the Gloom spread relative to how fast a kind player can light regions?
+- How much shadow does a "large" Gloom rock carry, so freeing it needs a full, healthy flock but not perfection?
+- How long does the freeing slow-down last before it stops feeling good?
+
+## Future extensions
+
+Gloom variants such as Gloom hearts that seed new clouds, slow-moving storms, and tendrils that reach for passing flocks ([EP-008](../roadmap/backlog.md)).

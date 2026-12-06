@@ -1,0 +1,36 @@
+---
+title: Changelog
+status: living
+owner: Lead developer
+last_updated: 2026-12-06
+---
+
+# Changelog
+
+All notable changes to the game and its docs. Newest first. Builds use semantic versioning (`0.<phase>.<patch>` until 1.0; see [process/workflow.md](process/workflow.md#versioning)).
+
+Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format**, **Performance**, **Docs**. Reference IDs (`PH1.2`, `LGT-03`, `DEC-0012`).
+
+## Unreleased
+
+### Added
+
+- Project setup (PH0.1): Vite, TypeScript (strict), ESLint, Prettier, Vitest and Playwright, with `npm run check` running type check, lint, format check, unit tests and build. The sim import-boundary rule (STD-01, TEC-01, SIM-01, STD-03) is enforced by ESLint and by a DOM-free type check of `src/sim`, and a test proves the lint rules fire. A Playwright smoke test boots the built app in a phone viewport. No visible change yet: the page is black (DEC-0023).
+
+### Docs
+
+- Recorded the tooling choices for PH0.1 (DEC-0023); marked PH0.1 done and PH0 in progress; noted the second sim boundary check in TEC-01; added development commands to the README.
+
+- Accepted meeting settlements from orbit (DEC-0020): no landing on populated rocks; give or attack from orbit; attacking destroys the residents and makes **Bound** sparks from the light left over; fight the Gloom from orbit; orbiting a friendly settlement heals; a joining settlement brings everyone and its rock becomes your outpost; any empty rock can be resettled. Strays are found only by going to look, befrienders stay and raise trust, settlers make a small outpost (DEC-0021). Ring 4 gets deep wells (DEC-0022). Rewrote species-and-trust, gloom, controls, outposts and related docs ("take" is now "attack"); closed OQ-17 to OQ-21; added OQ-22.
+- Added the command to start each development session to the README.
+- Added rock pull: every rock gently draws sparks in, so they can land, orbit or slingshot; the preview includes it (WLD-40 to WLD-44, DEC-0017). The owner approved mockup UI-001 rev 4. Ring 4's rule is reopened (OQ-18).
+- Accepted: a hold that starts on a rock is give/take, a hold that starts on sparks is a grab (CTL-11, DEC-0018; closes OQ-16).
+- Added strays: sparks on their own fly until they land or orbit, then choose for themselves to befriend or be attacked at settlements, settle empty rocks, or fight the Gloom or be picked off (FLK-70 to FLK-76, SOC-25, SOC-26, GLM-15, OUT-07, WLD-32, Strays system and `StrayChoiceModel`; DEC-0019).
+- Proposed: meeting settlements from orbit, with give or attack and fighting the Gloom from orbit; no landing on populated rocks (SOC-50 to SOC-55, CTL-12, DEC-0020). Added OQ-17 (reworded) and OQ-18 to OQ-21.
+- Changed the flock (DEC-0016, supersedes DEC-0013): much slower; a swipe pulls the sparks near where it starts, holding first grabs more, the pull spreads through touching sparks and each spark keeps its pull, so groups can go different ways and parts can be left behind; the flock is a murmuration that forms a stream on straight travel. Rewrote FLK rules (FLK-01 to FLK-06, FLK-30 to FLK-36, FLK-40 to FLK-46, FLK-50 to FLK-53, FLK-60 to FLK-65), controls (CTL-04, CTL-08, CTL-10, proposed CTL-11), tuning numbers, simulation models (`GrabModel`, groups), contract tests and PH1 steps. Added OQ-16 and OQ-17. The owner approved mockup UI-001 rev 3, and its values are the starting numbers.
+- Added flocking research ([research/flocking.md](research/flocking.md)) and a proposed murmuration flocking model beside the baseline, with guarantees that keep control predictable (FLK-20 to FLK-36, DEC-0013, proposed).
+- Added [technical/modularity.md](technical/modularity.md): system contracts, single writers, swappable models with contract tests, knockout tests, per-system save sections and a safe change path (DEC-0014).
+- Added the mockup-before-build rule and mockup registry ([design/ui-mockups.md](design/ui-mockups.md), STD-17, DEC-0015); marked mockup steps in the phases; added PH0.4 (system skeleton) and PH1.0/PH1.2b (flock look mockup, murmuration model).
+- Created the documentation set from the design document "Flock: game design and development plan" (2026-12-06): vision and pillars, one design doc per system, technical architecture, development standards, workflow, playtesting, roadmap with milestones and phases, long-term backlog, decision log, open questions, glossary and sources. (DEC-0010)
+- Recorded initial decisions DEC-0001 to DEC-0012; DEC-0009 to DEC-0012 are proposed and await the owner.
+- Added `AGENTS.md` and `CLAUDE.md` so AI-assisted sessions follow the project rules.

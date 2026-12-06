@@ -1,0 +1,78 @@
+---
+title: Systems, contracts and safe change
+status: approved
+owner: Lead developer
+last_updated: 2026-12-06
+decisions: [DEC-0003, DEC-0011, DEC-0014, DEC-0016, DEC-0019, DEC-0020]
+---
+
+# Systems, contracts and safe change
+
+The design will keep changing for years. This document describes how the code is split so that **changing how one thing works does not break the rest of the game**: each piece of behavior is a system with a written contract, systems talk only through shared state they are allowed to touch and through events, swappable rules sit behind interfaces with shared tests, and every optional system can be switched off without crashing the game.
+
+## The idea in one picture
+
+```mermaid
+flowchart LR
+  Cmd[Commands] --> Pipeline
+  subgraph Pipeline[Simulation pipeline, fixed order]
+    S1[Input apply] --> S1b[Grab and groups] --> S2[Forces] --> S3[Flocking model] --> S4[Integrate] --> S5[Collisions] --> S6[Impact model] --> S7[Light] --> S8[Gloom] --> S9[Social] --> S10[Outposts] --> S11[Veterans]
+  end
+  Pipeline -->|state, read-only| Queries[Queries]
+  Pipeline -->|events| Bus[Event buffer]
+  Queries --> Render
+  Queries --> UI[Journal / map]
+  Bus --> Render
+  Bus --> Audio
+  Bus --> Histories[Veteran histories / timeline]
+```
+
+## Rules
+
+| ID | Rule |
+|---|---|
+| MOD-01 | **Systems have contracts.** Every simulation system declares what state it reads, what state it writes, which commands and events it consumes, which events it emits, its tuning namespace and its content fields. Contracts live next to the code (`sim/<system>/contract.ts`) and are summarized in the table below. |
+| MOD-02 | **One writer per piece of state.** Each field (for example `light`, `trust`, `velX`) has exactly one owning system that writes it. Other systems that want to change it emit a **request** (for example `LightDelta { sparkId, amount, cause }`) that the owner applies in its turn. This stops two systems from fighting over the same value and makes "who changed this?" answerable. |
+| MOD-03 | **Swappable rules sit behind interfaces.** Rules we expect to change (grab, flocking, stray choices, impacts, healing, trust, Gloom spread, veteran promotion, chunk generation, ring rules, quality tiers, gesture mapping) are strategy interfaces with a default implementation, selected by a tuning key. A new version is written beside the old one, switched on, compared, and the old one deleted later. |
+| MOD-04 | **Contract tests for every implementation.** Each interface has one shared test suite that any implementation must pass (for example the flocking guarantees FLK-20 to FLK-22 and FLK-50 to FLK-53). A new implementation that passes is safe to plug in. |
+| MOD-05 | **Events are the integration surface.** Systems never call each other. Render effects, audio, histories, the Journal timeline and other systems react to events. Event types are append-only: add new ones freely; renaming or removing one needs a decision. Consumers ignore event types they don't know. |
+| MOD-06 | **Queries, not raw arrays, outside the sim.** Render and UI read through `sim/queries/` (for example `getSparkCard(id)`, `getColonySummary(rockId)`, `getFlockCenter()`), so the internal data layout can change without touching the Journal or renderer. The renderer may use a documented fast path for spark arrays, behind one adapter. |
+| MOD-07 | **Optional systems can be switched off.** Gloom, social, outposts, veterans, healing and murmuration effects each have `systems.<name>.enabled`. With any of them disabled, the game still runs, saves and loads. A knockout test proves this for every optional system. |
+| MOD-08 | **The pipeline is data.** The step order lives in one list (`sim/pipeline.ts`). At startup in debug builds, the pipeline is validated: every state a system reads is either persistent or written by an earlier system, and no field has two writers. |
+| MOD-09 | **Invariants are checked every step in debug builds:** no NaN or infinite values, light in 0–100, spark counts only change with a matching event, IDs unique, references valid. A broken invariant stops the debug build with the system name that broke it. |
+| MOD-10 | **Each system owns its save section.** A system serializes its own state into its own section with its own section version and migrations, so changing how outposts work migrates only the outposts section ([save-system.md](save-system.md#save-sections)). |
+| MOD-11 | **Tuning and content are namespaced per system.** `tuning.flock.*`, `tuning.impact.*`, `tuning.gloom.*`; content fields are read only by the systems that declare them. Removing a system removes its namespace cleanly. |
+| MOD-12 | **The same split applies outside the sim.** Render layers (nebula, world, Gloom, light map, trails, sparks, bloom) are independent modules that each read queries and events and can be turned off; Journal pages are independent views over queries; input gestures map to commands through one mapper. |
+
+## System contracts (first version)
+
+Update this table whenever a system is added or its contract changes.
+
+| System | Reads | Writes (owns) | Consumes | Emits | Swappable via |
+|---|---|---|---|---|---|
+| Input apply | commands | command gravity, grab point and reach, `timeScale` | `setGravity`, `float`, `slowTime` | `GravityChanged` | Gesture mapper (outside sim) |
+| Grab and groups | positions, command gravity, grab point | `held`, `gravX/Y`, `group`, group table | `GravityChanged` | `GroupSplit`, `GroupJoined` | `tuning.grab.model` |
+| Forces | `gravX/Y`, world rules, species | force accumulators | — | — | Ring rule modules |
+| Flocking model | positions, velocities, state, species, groups | flocking accumulator, `heading`, `turnRate`, `streamFactor`, smoothed velocity | — | `AgitationWave` | `tuning.flock.model` |
+| Integrate | accumulators | `posX/Y`, `velX/Y` | — | — | — |
+| Collisions | positions, velocities, rocks | contact list | — | `Contact` | — |
+| Strays | stray sparks, rocks, settlements, Gloom | stray state and coarse paths | `Contact` | `StrayArrived`, `StrayBefriended`, `StrayAttacked`, `StraySettled`, `StrayFoughtGloom`, `StrayCaptured`; trust, outpost and Gloom requests | `tuning.stray.model` |
+| Impact model | contacts, toughness | spark `state` (bounce, scatter) | `Contact` | `Impact`, `Scattered`, `LightDelta` requests | `tuning.impact.model` |
+| Light | `LightDelta` requests, healing sources | `light`, collected light pool | `LightDelta`, `give`, `attack` | `SparkOut`, `Healed` | `tuning.heal.model` |
+| Gloom | light map summary, positions | Gloom clouds, shadow, captured lists | `SparkOut` | `Captured`, `Freed`, `LightDelta` | `tuning.gloom.model` |
+| Social | events, commands | trust, kin reputation, joiners | `give`, `attack`, `Freed` | `TrustChanged`, `Joined`, `RivalChanged` | `tuning.trust.model` |
+| Outposts | commands, positions | outposts, outpost sparks, light lines | `leave`, `recall` | `OutpostFounded`, `OutpostThreatened`, `OutpostLost` | — |
+| Veterans | events, spark ages | veteran table, memory sky | most events | `VeteranPromoted`, `HistoryLine`, `VeteranLost` | `tuning.veterans.promotion` |
+| World / chunks | flock position | loaded chunks, deltas | — | `ChunkLoaded`, `BeaconLit` | `generatorVersion`, ring modules |
+
+## Changing how something works: the safe path
+
+1. **Find the owner.** Look up the system in the table above and read its contract and design doc rules.
+2. **Write the new behavior beside the old.** New strategy implementation or new system version; don't edit the old one in place if it's behind an interface.
+3. **Switch with a tuning key** so both can be compared on the phone (and, for look and feel, in a mockup first; see [UI mockups](../design/ui-mockups.md)).
+4. **Run the safety net:** contract tests, knockout tests, invariants, determinism (update the stored hash on purpose, with a reason), golden saves.
+5. **Migrate the save section** if the system's saved shape changed (MOD-10).
+6. **Record the decision** and update the design doc's rules ([docs/README.md](../README.md#how-to-change-the-docs-when-a-decision-changes)).
+7. **Delete the old implementation** once the owner is happy, in its own small PR.
+
+If a change needs a system to write state it doesn't own, or to read something no earlier system produces, that is a contract change: update the contract and this table in the same PR, and say so in the PR description.

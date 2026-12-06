@@ -1,0 +1,77 @@
+---
+title: Save system
+status: approved
+owner: Lead developer
+last_updated: 2026-12-06
+decisions: [DEC-0004, DEC-0014, DEC-0016]
+---
+
+# Save system
+
+One persistent world per device, saved locally in IndexedDB. A broken save would break pillar **P4** (one world that never ends), so saves are treated as the most sensitive data in the project.
+
+## Rules
+
+| ID | Rule |
+|---|---|
+| SAV-01 | Never break an existing save. Every schema change bumps `schemaVersion` and ships a migration from the previous version ([STD-05](../process/development-standards.md)). |
+| SAV-02 | Migrations are chained (`v1→v2→v3...`), pure, and tested against golden save files for every past version kept in `tests/saves/`. |
+| SAV-03 | Before migrating, the old save is copied to a backup store. If migration throws, the game loads the backup with the previous logic disabled and shows a calm error in the Journal, never a blank world. |
+| SAV-04 | Writes happen every 5 seconds (only changed parts) and on `visibilitychange` to hidden and on `pagehide`, in a single IndexedDB transaction so a save is never half written. |
+| SAV-05 | The save holds the seed, generator version, chunk deltas, flock, social state, veterans, memory sky, Journal timeline and meta. It never holds generated base content (GEN-04). |
+| SAV-06 | Device-only preferences (quality tier, volume, reduced motion) live in a separate store and are not part of the world save. |
+| SAV-07 | The game asks the browser for persistent storage (`navigator.storage.persist()`) after the player has invested some time (for example after the first beacon), not at boot. |
+| SAV-08 | No accounts and no network sync in the current plan (DEC-0004). Local export and import of the save file is planned ([EP-033](../roadmap/backlog.md)). |
+
+## Save sections
+
+Each simulation system owns its part of the save (MOD-10). The save is a set of **sections**, each with its own version and migrations, plus a global `schemaVersion` that changes only when the overall layout changes.
+
+| Section | Owner system | Example contents |
+|---|---|---|
+| `flock` | Flock / light | Spark arrays, collected light |
+| `world` | World / chunks | Seed, generator version, chunk deltas |
+| `gloom` | Gloom | Clouds, shadow, captured sparks |
+| `social` | Social | Trust, kin reputation, waiting joiners |
+| `outposts` | Outposts | Outposts, keepers, light lines |
+| `veterans` | Veterans | Veteran table, memory sky |
+| `journal` | Journal timeline | Timeline entries |
+
+| ID | Rule |
+|---|---|
+| SAV-10 | A system reads and writes only its own section, through its own serializer. |
+| SAV-11 | Each section has a `version` and a chain of pure migrations, tested against golden saves. Changing one system migrates only its section. |
+| SAV-12 | If a system is disabled (MOD-07), its section is kept untouched and restored when the system is turned back on. |
+| SAV-13 | A section that can't be read is quarantined into the backup store and the system starts from its default state, with a calm note in the Journal. The rest of the world still loads. |
+
+## Stores (IndexedDB object stores)
+
+| Store | Key | Contents |
+|---|---|---|
+| `meta` | `"world"` | `schemaVersion`, `generatorVersion`, seed, created/last played (for display only, never for game logic), play time |
+| `flock` | `"flock"` | Packed spark arrays (as `ArrayBuffer`s), including each spark's own pull (`gravX/Y`) and stream factor (DEC-0016); veteran table, collected light. Groups and `held` are rebuilt, not saved |
+| `chunks` | `"cx,cy"` | Delta for that chunk |
+| `social` | `"kin"` / settlement ID | Kin reputation, per-settlement trust and history |
+| `memory` | veteran ID | Lost veterans and their stories |
+| `journal` | sequence | Timeline entries for colonies and sparks |
+| `backup` | version | Copy of the save before the last migration |
+| `prefs` | key | Device preferences (SAV-06) |
+
+## Platform risk: browser storage eviction
+
+Browsers may clear site storage under pressure, and Safari on iOS may clear script-written storage for sites that are not used for a while unless the site is installed to the home screen. This is a direct threat to P4. Mitigations, in order:
+
+1. Encourage installing to the home screen (PWA) at a natural moment, without nagging.
+2. Request persistent storage (SAV-07).
+3. Offer save export/import as a file ([EP-033](../roadmap/backlog.md)).
+4. Consider an optional cloud save only with a decision on accounts ([EP-034](../roadmap/backlog.md), [OQ-09](../open-questions.md)).
+
+Verify current browser behavior at PH4 and PH9 and record findings in [DECISIONS.md](../DECISIONS.md).
+
+## Writing a migration (checklist)
+
+1. Bump `schemaVersion` in `save/schema.ts`.
+2. Add `save/migrations/vN-to-vN+1.ts` (pure function, old shape in, new shape out).
+3. Add a golden save `tests/saves/vN.json` captured from the previous build if one doesn't exist yet.
+4. Add a test that loads every golden save and migrates it to the latest version.
+5. Note the change under "Save format" in [CHANGELOG.md](../CHANGELOG.md).

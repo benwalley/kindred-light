@@ -1,0 +1,10 @@
+{
+  // The simulation, type-checked alone with no DOM or Node types, so any use of a
+  // browser or Node API fails to compile (SIM-01, STD-01, TEC-01).
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ES2023"],
+    "types": []
+  },
+  "include": ["src/sim"]
+}

@@ -1,0 +1,20 @@
+# Decision records
+
+Full records for decisions big enough to need context, options and consequences. The index of **all** decisions, big and small, is [../DECISIONS.md](../DECISIONS.md).
+
+- Name files `DEC-nnnn-short-name.md`, using the same number as the log line.
+- Start from [template.md](template.md).
+- Never delete a record. When a decision is overturned, set its status to `Superseded by DEC-nnnn` and link the new record.
+
+| Record | Status |
+|---|---|
+| [DEC-0002 Technology stack](DEC-0002-stack.md) | Accepted |
+| [DEC-0003 Pure, deterministic simulation](DEC-0003-pure-deterministic-sim.md) | Accepted |
+| [DEC-0004 Local saves only; no online features](DEC-0004-local-saves-no-online.md) | Accepted |
+| [DEC-0011 Game content as validated data](DEC-0011-content-as-data.md) | Proposed |
+| [DEC-0013 Murmuration-style flocking model](DEC-0013-murmuration-flocking.md) | Superseded by DEC-0016 |
+| [DEC-0014 Systems with contracts](DEC-0014-system-contracts.md) | Accepted |
+| [DEC-0016 Slow flock, pulled where you touch, streams when travelling straight](DEC-0016-grab-murmuration-stream.md) | Accepted |
+| [DEC-0017 Rocks pull sparks](DEC-0017-rock-pull.md) | Accepted |
+| [DEC-0019 Sparks on their own make their own choices](DEC-0019-strays-choose.md) | Accepted |
+| [DEC-0020 Meeting a settlement from orbit](DEC-0020-orbit-diplomacy.md) | Accepted |

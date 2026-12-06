@@ -1,0 +1,58 @@
+---
+title: Rendering
+status: approved
+owner: Lead developer
+last_updated: 2026-12-06
+decisions: [DEC-0002]
+---
+
+# Rendering
+
+PixiJS v8 (pinned) with the WebGL renderer by default. Rendering reads simulation state and events and never changes them (TEC-02). The look is defined in [visual-direction.md](../design/visual-direction.md).
+
+## Pipeline
+
+| Order | Pass | Resolution | Notes |
+|---|---|---|---|
+| 1 | Nebula background | Low (quarter or lower), scaled up | Layered noise shader, slow drift |
+| 2 | Parallax stars | Full | Two or three layers, cheap sprites or one mesh |
+| 3 | World: rocks as silhouettes with rim light | Full | Geometry cached per chunk; rim from light map |
+| 4 | Gloom | Half | Noise shader mesh per cloud, violet edge, slight warp |
+| 5 | Light map | Quarter | Every spark, hearth, beacon, outpost drawn as a soft light into a render texture, then multiplied over the world |
+| 6 | Trails | Full | Ribbon mesh from a per-spark ring buffer of recent positions |
+| 7 | Sparks | Full | One batched mesh or particle container, additive blending, size and brightness from light |
+| 8 | Bloom | Half or lower | Bright pass, blur, add back |
+| 9 | DOM overlay | — | Journal, map labels, settings (HTML/CSS, only when open) |
+
+## Rules
+
+| ID | Rule |
+|---|---|
+| REN-01 | Antialiasing off and an opaque background, following PixiJS advice for slower mobiles; masks and filters are treated as expensive ([PixiJS performance tips](https://pixijs.com/8.x/guides/concepts/performance-tips)). |
+| REN-02 | Device pixel ratio capped at 2. |
+| REN-03 | Draw calls stay under 50 ([performance-budget.md](performance-budget.md)). |
+| REN-04 | Every pass has a cheaper fallback, and each quality tier says which version runs (VIS-R02). |
+| REN-05 | Danger (Gloom, preview tint) is readable at the lowest tier (VIS-R01). |
+| REN-06 | Shaders live in `render/shaders/` as GLSL files with a short header comment naming the VIS rule they implement. |
+| REN-07 | Style palettes live in `render/styles/` and are pure data, so the PH3 style test and later palette variants (EP-009, accessibility palettes) are just new entries. |
+
+## Quality tiers
+
+The game measures frame time over the first seconds of play and keeps watching. It drops a tier when the frame budget is exceeded for a sustained period and may climb back after a long stable stretch (with hysteresis so it doesn't flicker).
+
+| Tier | Target | Nebula | Light map | Bloom | Trails | Sparks |
+|---|---|---|---|---|---|---|
+| T3 High | 60 fps | Animated, 3 noise layers | Quarter res | Half res, 2 blur passes | Full length | All active |
+| T2 Medium | 60 fps | Animated, 2 layers | Quarter res | Quarter res, 1 pass | Shorter | All active |
+| T1 Low | 60 fps or 30 fps | Static pre-rendered texture | Eighth res | Off (sprites carry a baked glow) | Short | All active |
+| T0 Minimum | 30 fps | Flat gradient | Eighth res | Off | Off | All active, simpler sprite |
+
+The player can override the tier in Settings. The tier choice is stored per device, not in the world save.
+
+## Measuring
+
+The debug overlay shows frame time, sim time, render time, spark count, draw calls and current tier ([STD-07](../process/development-standards.md)). Mobile bloom must be measured carefully: even optimized approaches can take several milliseconds of a 16 ms frame ([Arm on mobile post-processing](https://developer.arm.com/community/arm-community-blogs/b/mobile-graphics-and-gaming-blog/posts/post-processing-effects-for-mobile-at-gdc18)).
+
+## Future
+
+A WebGPU path for capable devices ([EP-039](../roadmap/backlog.md)), once PixiJS's WebGPU backend is proven on our target phones. WebGL stays the default until then.

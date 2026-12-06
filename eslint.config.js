@@ -1,0 +1,100 @@
+// @ts-check
+import js from '@eslint/js';
+import tseslint from 'typescript-eslint';
+import globals from 'globals';
+import prettier from 'eslint-config-prettier';
+
+/**
+ * Folders the simulation must never import (STD-01, TEC-01). The sim's only inputs are
+ * commands, tuning, content and its saved state; everything else reads from it.
+ */
+const SIM_FORBIDDEN_FOLDERS = ['render', 'ui', 'input', 'platform', 'app', 'save', 'debug'];
+
+/** Browser and runtime globals the simulation must not touch (SIM-01). */
+const SIM_FORBIDDEN_GLOBALS = [
+  'window',
+  'self',
+  'globalThis',
+  'document',
+  'navigator',
+  'location',
+  'localStorage',
+  'sessionStorage',
+  'indexedDB',
+  'fetch',
+  'performance',
+  'requestAnimationFrame',
+  'cancelAnimationFrame',
+  'setTimeout',
+  'setInterval',
+  'queueMicrotask',
+  'crypto',
+  'Date',
+  'process',
+].map((name) => ({ name, message: `SIM-01: src/sim must stay pure; '${name}' is not allowed.` }));
+
+export default tseslint.config(
+  { ignores: ['dist/', 'coverage/', 'test-results/', 'playwright-report/', 'prototypes/'] },
+
+  js.configs.recommended,
+  ...tseslint.configs.strict,
+
+  {
+    languageOptions: {
+      ecmaVersion: 2023,
+      sourceType: 'module',
+      globals: { ...globals.browser },
+    },
+    rules: {
+      '@typescript-eslint/no-explicit-any': 'error',
+      '@typescript-eslint/consistent-type-imports': 'error',
+      '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
+    },
+  },
+
+  // Tool configs and tests run in Node.
+  {
+    files: ['*.config.{js,ts}', 'tests/**/*.ts'],
+    languageOptions: { globals: { ...globals.node } },
+  },
+
+  // STD-01 / TEC-01 / SIM-01 / STD-03: the simulation is pure and deterministic.
+  {
+    files: ['src/sim/**/*.ts'],
+    languageOptions: { globals: {} },
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [{ name: 'pixi.js', message: 'STD-01: src/sim must not import rendering.' }],
+          patterns: [
+            {
+              group: ['pixi.js/*', '@pixi/*'],
+              message: 'STD-01: src/sim must not import rendering.',
+            },
+            {
+              group: SIM_FORBIDDEN_FOLDERS.flatMap((f) => [`**/${f}`, `**/${f}/**`]),
+              message:
+                'STD-01 / TEC-01: src/sim must not import render, ui, input, platform, app, save or debug code.',
+            },
+            {
+              group: ['node:*', 'fs', 'path', 'os', 'crypto'],
+              message: 'SIM-01: src/sim must not import Node APIs.',
+            },
+          ],
+        },
+      ],
+      'no-restricted-globals': ['error', ...SIM_FORBIDDEN_GLOBALS],
+      'no-restricted-properties': [
+        'error',
+        {
+          object: 'Math',
+          property: 'random',
+          message: 'STD-03 / SIM-06: use the seeded rng streams, never Math.random.',
+        },
+      ],
+    },
+  },
+
+  prettier,
+);

@@ -1,0 +1,65 @@
+---
+title: "Research: bird flocking physics"
+status: review
+owner: Lead developer
+last_updated: 2026-12-06
+decisions: [DEC-0013, DEC-0016]
+---
+
+# Research: bird flocking physics
+
+What real flocks (especially starling murmurations) and the classic models tell us, and what Kindred Light should borrow to make the flock look alive without hurting control or fairness. The design that comes out of this is in [flock-and-light.md](../design/flock-and-light.md#how-the-flock-moves-together-murmuration); the code structure is in [simulation.md](../technical/simulation.md#movement-and-flocking-models).
+
+## Summary
+
+1. **Use a fixed number of neighbors, not a radius.** Real starlings respond to about 6–7 nearest neighbors whatever the distance. This keeps a stretched flock together and suits ours, which stretches across rocks and bunches on landing.
+2. **Give heading inertia so turns travel as waves.** In real flocks a turn starts with a few birds and sweeps across the group like a sound wave. That needs each bird to have turning momentum, not just a direction.
+3. **Make the wave visible as light.** Agitation waves in murmurations are waves of *orientation*: birds roll, and the change in visible wing area makes a dark band sweep across the flock. Our version: a spark brightens and stretches while it turns, so a turn becomes a **ripple of light** across the flock. This is the "cool looking" core and fits the game's identity.
+4. **Keep the physics honest by making flocking momentum-neutral.** Flocking forces only rearrange sparks *relative to each other*; their sum is removed within each group, so a group's center moves exactly as its sparks' pulls dictate. The swipe stays predictable and the preview path stays truthful (CTL-04, PRG-06).
+5. **Let the shape change with state.** The same rules with different weights give a swirling mill, a loose swarm, or a tight parallel stream. We can map these to floating, resting and falling.
+6. **Aim for "marginal opacity".** Real flocks settle at a density where you can still see a fair amount of sky through them. As a target, our flock's glow should cover roughly a third of its area: dense enough to bloom, open enough to read individual sparks.
+
+## Findings
+
+| Finding | Source | Use in Kindred Light |
+|---|---|---|
+| Three local rules (separation, alignment, cohesion) produce convincing flocks. | [Reynolds, Boids (1987)](https://www.red3d.com/cwr/boids/) | Baseline "Crowd" model; the original plan's FLK-01. |
+| Particles at constant speed that copy their neighbors' average heading plus noise switch from disorder to collective motion as noise drops. | [Vicsek et al., PRL 1995](https://arxiv.org/abs/cond-mat/0611743) | A small, tunable **heading noise** keeps the flock shimmering instead of frozen. Turning it down makes the flock look calmer and more disciplined. |
+| Repulsion, orientation and attraction zones produce swarm, torus (milling around an empty core), and parallel groups depending on the width of the orientation zone. The current state also depends on recent history ("collective memory"). | [Couzin et al., J. Theor. Biol. 2002](https://www.cs.princeton.edu/courses/archive/fall24/cos597C/bib/couzinKJRF.pdf) | Map states to play: **floating → mill/torus** (a slow living swirl), **resting → loose swarm**, **falling hard → parallel stream**. Blend weights over time so history shows. |
+| Starlings interact with a fixed number of neighbors (six to seven), not all neighbors within a distance. This keeps cohesion when density changes. | [Ballerini et al., PNAS 2008](https://pmc.ncbi.nlm.nih.gov/articles/PMC2234121) | **Topological neighbors** (k nearest, start k = 7). A flock spread across a rock field stays one flock instead of breaking into clumps. |
+| Six or seven neighbors is the best trade-off between cohesion and individual effort, and the best number depends on flock thickness, not size. | [Young et al., PLoS Comput. Biol. 2013](https://pmc.ncbi.nlm.nih.gov/articles/PMC3561045) | k is a tuning value; our flock is effectively 2D, so test 5–8. |
+| Velocity correlations span the whole flock regardless of its size (scale-free), and flocks are highly ordered (polarization about 0.96), poised to respond strongly to disturbances. | [Cavagna et al., PNAS 2010](https://pmc.ncbi.nlm.nih.gov/articles/PMC2900681) | A disturbance at one edge (an impact, the Gloom) should visibly travel through the **whole** flock, not just nearby sparks. |
+| Turns start with a few birds and spread through the flock linearly and almost undamped, at about 20–40 m/s. Modeling this requires **behavioral inertia** (turning momentum). | [Attanasi et al., Nature Physics 2014](https://pmc.ncbi.nlm.nih.gov/articles/PMC4173114) | Each spark has a heading plus a turn rate (a "spin" that alignment pushes on). This turns a swipe into a wave across the flock. |
+| Waves of agitation in murmurations are orientation waves made by zigzag (skitter) motion; they likely show up because a rolling bird changes its visible wing area. Waves damp over time. | [Hemelrijk et al. 2015](https://link.springer.com/doi/10.1007/s00265-015-1891-3), [Storms et al. 2019](https://link.springer.com/10.1007/s00265-019-2734-4) | **Light waves:** a spark's brightness and stretch follow its turn rate, so orientation waves read as waves of light. Damp them with a tunable falloff. Danger nearby (the Gloom) can trigger a small agitation wave as a telegraph. |
+| Large flocks self-organize to "marginal opacity": an observer sees a substantial fraction of sky through the flock (about 0.3–0.4 in measured starling flocks). Birds respond to the flock's projection as well as to nearest neighbors. | [Pearce et al., PNAS 2014](https://arxiv.org/pdf/1407.2414) | A **density target** for tuning separation and spark glow size: glow coverage about 30–40% of the flock's area. A weak long-range pull toward the flock's visible gaps can keep big flocks from clumping. |
+
+## What we must not break
+
+| Constraint | From | How the model respects it |
+|---|---|---|
+| One gesture moves the flock predictably | P1, CTL-04 | Flocking is momentum-neutral within each group; the preview follows the held sparks, which glow while the finger is down, so you see what you are moving. |
+| Losses must feel caused by the player | PRG-06, LGT-07 | Each spark's speed relative to the flock's mean is capped, and flocking fades out near surfaces, so a landing's impact speed is set by the player's swipe, not by a random swirl. |
+| Gravity still rules | FLK-02 | Each spark's pull and collisions dominate where groups go. The murmuration lives in the flock's shape, shimmer and waves; the stream in how it travels straight (DEC-0016). |
+| Performance budget | PERF-01, PERF-03 | k-nearest via the spatial hash is about O(N·k). 300 sparks × 7 neighbors is cheap; 1,000 needs measuring. |
+| Determinism | SIM-02 | Heading noise uses the seeded `rng.stream("flock")`. |
+
+## Open questions to answer with the mockup and in PH1
+
+- Does the light-wave effect read on a phone at 100–300 sparks, or does it need more sparks to look like a murmuration?
+- How strong can internal motion be before players feel the flock "doesn't do what I swiped"?
+- Should a swipe's turn spread as a visible wave starting from the side the swipe began (a nice touch), or only show through orientation?
+- Does milling while floating feel alive or distracting?
+
+## What the owner chose (DEC-0016)
+
+After seeing mockup UI-001 rev 1 and rev 2, the owner asked for a much slower flock that keeps the murmuration, forms a dense stream when travelling straight, and is pulled from where the swipe starts rather than all at once, with a longer hold grabbing more. This research answers the last open question above: yes, a swipe's effect starts from the side it began, and goes further than a visible wave; it is a real pull on those sparks first.
+
+| Idea | From | Used as |
+|---|---|---|
+| Information spreads through the flock by neighbors | Attanasi 2014, Cavagna 2010 | The pull spreads through touching sparks (FLK-42), so a strong small grab can outrun it and tear part of the flock away (FLK-45) |
+| Flocks switch between swarm, mill and parallel states | Couzin 2002 | Murmuration while turning or floating, stream after steady straight travel (FLK-34, FLK-60) |
+| Path and leader following | [Reynolds 1999](https://www.red3d.com/cwr/steer/) | Streaming sparks follow the nearest spark ahead, so the stream follows its own path (FLK-61, FLK-62) |
+
+## Murmuration model rules (kept as an alternative)
+
+The murmuration rules FLK-30 to FLK-36 are now part of the default flock ([flock-and-light.md](../design/flock-and-light.md#how-the-flock-moves-together-murmuration)). They can still run alone under uniform gravity as the `murmurationOnly` model with the `uniform` grab, which is what UI-001 rev 1 showed. The lead-from-the-front stream from rev 2 is kept as `leadStream` ([simulation.md](../technical/simulation.md#movement-and-flocking-models)).

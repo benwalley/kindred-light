@@ -1,0 +1,49 @@
+---
+title: Seeing information and the Journal
+status: approved
+owner: Project owner
+last_updated: 2026-12-06
+decisions: []
+---
+
+# Seeing information
+
+Play shows no numbers or panels. Information comes in three layers, each deeper than the last: zoom in for a quick look, zoom out for the map, and open the Journal for every detail down to a single spark.
+
+## Gestures for information
+
+| Gesture | What you see |
+|---|---|
+| Pinch in on the flock | Time nearly freezes and the flock spreads out. Species show as shapes, light as brightness, veterans show their names. Tap a spark for its page. |
+| Pinch in on a rock | A small glowing card: who lives there, how they feel about you, hearth brightness, what they need, and one line of your history with them. |
+| Pinch out | The map: lit regions, outposts and light lines, each settlement's mood, rivals, and unfinished business. Tap anything for its card. |
+
+## The Journal button
+
+One small, faint glyph sits in the top corner at about 40% opacity, with a 44 px touch area. It glows softly when something new is worth seeing (a new species met, a veteran's new story), never with a number badge. Tapping it pauses the game: the world freezes and dims behind a glass panel. Here, and only here, numbers appear.
+
+| Page | What it shows | Built in |
+|---|---|---|
+| Flock | Total followers, split by species as a row of colored dots; total and average light; how many sparks your home can support; your veterans; how many are hurt and how badly. Tap a species to list all its members. | PH7 |
+| A single spark | Every spark has a generated name. Its page shows species, light, toughness, how long it has been with you, where it joined, and counts of notable moments. Veterans add their written history. Actions: mark as a favorite (its trail glows so you can spot it in play) or make it an outpost keeper. | PH7 |
+| Colonies | Every settlement and outpost you know, sortable by distance, mood or need. | PH6 |
+| A single colony | Species, population, hearth light, trust shown as a word (Grateful, Friendly, Wary, Afraid, Rival) with its warmth glyph, its kin, what it needs, and a timeline of everything you did there (freed, gifts, takes). Outposts add growth, keeper and Gloom pressure. "Show on map" jumps to it. | PH6 (outposts PH7) |
+| Species | Every species you have met: traits, toughness, where they live, and your reputation with their kin. Species you haven't met show as silhouettes. | PH6 |
+| Memory | The memory sky as a list: lost veterans, when and where they went out, and their stories. | PH7 |
+| Settings | Feel settings, quality, sound, and accessibility options. | PH4 (grows each phase) |
+
+## Rules
+
+| ID | Rule |
+|---|---|
+| INF-01 | The Journal is HTML and CSS over the paused canvas, so it costs nothing while you play. |
+| INF-02 | Play itself never shows numbers; the Journal is where you go to study (NO-09). |
+| INF-03 | Every row in the Journal links to the thing itself: a spark to its page, a colony to the map. |
+| INF-04 | The Journal glyph never shows a count badge, only a soft glow. |
+| INF-05 | Opening the Journal pauses the simulation completely. |
+| INF-06 | The Journal is fully usable with screen readers and system text size (see [accessibility.md](accessibility.md)). |
+| INF-07 | The map shows "unfinished business" markers: a Gloom rock you passed, a half-full beacon, a rival you could win back, joiners waiting, a veteran one moment from a new story line. |
+
+## Future extensions
+
+Photo mode from the pinch-in view ([EP-014](../roadmap/backlog.md)), memory sky constellations ([EP-018](../roadmap/backlog.md)), Journal milestones ([EP-027](../roadmap/backlog.md)).

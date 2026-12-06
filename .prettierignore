@@ -1,0 +1,9 @@
+dist/
+coverage/
+test-results/
+playwright-report/
+package-lock.json
+# Docs and mockups are hand-written; Prettier would reflow their tables and prose.
+docs/
+prototypes/
+*.md
