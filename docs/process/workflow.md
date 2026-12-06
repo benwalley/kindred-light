@@ -3,7 +3,7 @@ title: Workflow
 status: review
 owner: Lead developer
 last_updated: 2026-12-06
-decisions: [DEC-0010, DEC-0027, DEC-0028]
+decisions: [DEC-0010, DEC-0027, DEC-0028, DEC-0029]
 ---
 
 # Workflow
@@ -11,7 +11,8 @@ decisions: [DEC-0010, DEC-0027, DEC-0028]
 ## Branches
 
 - `main` is always playable and deployable.
-- Short-lived branches named `<type>/<id>-<short-name>`, for example `feat/PH1.2-flock-arrays`, `fix/LGT-03-loss-rounding`, `docs/DEC-0012-ring-order`.
+- **Commit straight to `main`** (DEC-0029). Run `npm run check` (and `npm run e2e` when the change touches the app) before pushing; CI checks every push and deploys `main` to `/kindred-light/main/`, where the owner reviews each step on the phone.
+- Branches are optional, for risky experiments. When used: short-lived branches named `<type>/<id>-<short-name>`, for example `feat/PH1.2-flock-arrays`, `fix/LGT-03-loss-rounding`, `docs/DEC-0012-ring-order`.
 - Branches live days, not weeks. Large features land behind a debug flag rather than on a long branch.
 
 ## Commits
@@ -28,7 +29,7 @@ Types: `feat`, `fix`, `perf`, `refactor`, `test`, `docs`, `build`, `ci`, `chore`
 
 ## Pull requests
 
-Every PR uses the template in `.github/pull_request_template.md`:
+Optional since DEC-0029: work normally lands on `main` directly. When a PR is used, it uses the template in `.github/pull_request_template.md`:
 
 - What changed and which IDs it touches.
 - **How to test it on a phone** (STD-11).

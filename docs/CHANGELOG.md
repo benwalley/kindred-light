@@ -27,6 +27,7 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Docs
 
+- Work is now committed straight to `main`, without feature branches or PRs by default; CI checks every push and the owner reviews each step on the `main` preview (DEC-0029). Updated workflow.md, STD-11 and STD-16, PH0.6 and OQ-15.
 - Recorded the CI and preview layout for PH0.5 (DEC-0028); added the preview URLs to workflow.md and the README, SAV-09 (the world save is scoped by build path) to save-system.md, and when the sim benchmark joins CI to testing-strategy.md.
 - Hosting for preview and release builds is GitHub Pages (DEC-0027, closes OQ-08); updated PH0.5 and the workflow's CI steps.
 - Recorded the system skeleton choices for PH0.4 (DEC-0026), including how events reach systems that run earlier in the step; added "How the skeleton implements this" to modularity.md; updated the Events section of simulation.md, the folder layout and loop notes in architecture.md, and the contract and knockout sections of testing-strategy.md; marked PH0.4 done.

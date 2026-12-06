@@ -28,7 +28,7 @@ Add `?debug` to the game's URL for the developer tools: a display test pattern, 
 
 ## Preview builds
 
-Every push to GitHub is checked by CI and, if it passes, published to GitHub Pages: <https://benwalley.github.io/kindred-light/> lists every build, with `main` at `/main/` and each branch at `/b/<branch-name>/` (DEC-0028, [workflow](docs/process/workflow.md#preview-urls)).
+Work is committed straight to `main` (DEC-0029). Every push is checked by CI and, if it passes, published to GitHub Pages: the current game is at <https://benwalley.github.io/kindred-light/main/>, and <https://benwalley.github.io/kindred-light/> lists every build, including any branch at `/b/<branch-name>/` (DEC-0028, [workflow](docs/process/workflow.md#preview-urls)).
 
 ## Starting a development session
 

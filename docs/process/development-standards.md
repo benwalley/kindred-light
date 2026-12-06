@@ -3,7 +3,7 @@ title: Development standards
 status: approved
 owner: Project owner
 last_updated: 2026-12-06
-decisions: [DEC-0005, DEC-0007, DEC-0008, DEC-0014, DEC-0015]
+decisions: [DEC-0005, DEC-0007, DEC-0008, DEC-0014, DEC-0015, DEC-0029]
 ---
 
 # Development standards
@@ -24,12 +24,12 @@ These rules protect the five pillars and the performance budget. Every session w
 | STD-08 | **Write unit tests for simulation rules:** impact thresholds, light loss, trust changes, chunk generation determinism, save round trips. |
 | STD-09 | **Ship a playable build at the end of every step** and deploy it to a preview URL. |
 | STD-10 | **Record decisions** in `docs/DECISIONS.md` (one line per decision: date, what, why) and keep `docs/CHANGELOG.md` current. |
-| STD-11 | **Keep pull requests small:** one feature or fix each, with a short note on how to test it on a phone. |
+| STD-11 | **Keep changes small:** one step, feature or fix per commit (or per PR, when one is used), with a short note on how to test it on a phone in the step's hand-over (DEC-0029). |
 | STD-12 | **Respect reduced motion** and keep tap targets at least 44 px. |
 | STD-13 | **Reference IDs.** Commits, PRs and tests name the rule, phase step, epic or decision they touch (for example `PH2.2`, `LGT-03`, `DEC-0012`). |
 | STD-14 | **Docs change with behavior.** A PR that changes how something plays or is built updates the matching doc in the same PR ([docs/README.md](../README.md#how-to-change-the-docs-when-a-decision-changes)). |
 | STD-15 | **Few dependencies.** A new runtime dependency needs a decision line with its purpose and gzipped size. |
-| STD-16 | **Every PR is reviewed** before merge (by the owner, another developer or an automated review), and CI is green. |
+| STD-16 | **Every change is reviewed and CI is green.** Work lands on `main` directly (DEC-0029): it passes `npm run check` before it is pushed, CI must stay green, and the owner reviews each step on the `main` preview. A PR, when one is used, is reviewed before merge. |
 | STD-17 | **Mock up UI first and get approval.** Anything that changes what the player sees starts with a phone-viewable mockup; building waits for the owner's explicit approval ([ui-mockups.md](../design/ui-mockups.md)). |
 | STD-18 | **Change behavior through contracts.** Respect system ownership, put changeable rules behind interfaces with contract tests, and keep optional systems switch-off-able ([modularity.md](../technical/modularity.md)). |
 
