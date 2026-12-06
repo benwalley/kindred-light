@@ -8,7 +8,7 @@ You play a flock of tiny lights in an endless dark hollow, and you steer it by c
 
 ## Status
 
-PH0 (setup) is in progress: PH0.1 (project tooling), PH0.2 (full-screen PixiJS canvas), PH0.3 (game loop, performance overlay and tuning panel) and PH0.4 (the simulation's system skeleton) are done; PH0.6 (docs workflow for commits to `main`) is done too. PH0.5 (CI and preview deploys) is built and its first deploy ran; the preview goes live once GitHub Pages is set to serve the `gh-pages` branch ([one-time setup](docs/process/workflow.md#preview-urls)). Then the **PH0 gate**: an empty scene at 60 fps on the test phone, deployed automatically. See the [status board](docs/roadmap/phases.md#status-board).
+PH0 (setup) is at its gate: PH0.1 (project tooling), PH0.2 (full-screen PixiJS canvas), PH0.3 (game loop, performance overlay and tuning panel) and PH0.4 (the simulation's system skeleton), PH0.5 (CI and preview deploys, live at <https://benwalley.github.io/kindred-light/main/>) and PH0.6 (docs workflow for commits to `main`) are done. Next: the owner confirms the **PH0 gate** (an empty scene at 60 fps on the test phone, deployed automatically) before PH1 starts. See the [status board](docs/roadmap/phases.md#status-board).
 
 ## Development
 

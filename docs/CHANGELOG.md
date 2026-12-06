@@ -29,7 +29,7 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Docs
 
-- Confirmed the docs workflow for commits straight to `main` (PH0.6, DEC-0030): added "Landing a step on main" to workflow.md (what the machine checks, what each step's hand-over gives the owner) and the one-time GitHub Pages setting; added step 7 "Check it" to the docs README's change steps; noted the check in STD-10 and AGENTS.md; gave the decision records index its header; moved a note out of DEC-0017's status cell; marked PH0.6 done.
+- Confirmed the docs workflow for commits straight to `main` (PH0.6, DEC-0030): added "Landing a step on main" to workflow.md (what the machine checks, what each step's hand-over gives the owner) and the one-time GitHub Pages setting; added step 7 "Check it" to the docs README's change steps; noted the check in STD-10 and AGENTS.md; gave the decision records index its header; moved a note out of DEC-0017's status cell; marked PH0.6 done. The first preview deploys are live, so PH0.5 is done and PH0 is at its gate.
 
 - Work is now committed straight to `main`, without feature branches or PRs by default; CI checks every push and the owner reviews each step on the `main` preview (DEC-0029). Updated workflow.md, STD-11 and STD-16, PH0.6 and OQ-15.
 - Recorded the CI and preview layout for PH0.5 (DEC-0028); added the preview URLs to workflow.md and the README, SAV-09 (the world save is scoped by build path) to save-system.md, and when the sim benchmark joins CI to testing-strategy.md.
