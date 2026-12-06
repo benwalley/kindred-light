@@ -3,7 +3,7 @@ title: Technical architecture
 status: approved
 owner: Lead developer
 last_updated: 2026-12-06
-decisions: [DEC-0001, DEC-0002, DEC-0003, DEC-0004, DEC-0011, DEC-0014, DEC-0016, DEC-0020, DEC-0023, DEC-0025]
+decisions: [DEC-0001, DEC-0002, DEC-0003, DEC-0004, DEC-0011, DEC-0014, DEC-0016, DEC-0020, DEC-0023, DEC-0025, DEC-0026]
 ---
 
 # Technical architecture
@@ -78,6 +78,9 @@ src/
     commands.ts    + command types
     rng.ts           seeded random, the only randomness allowed in sim
     pipeline.ts    + system order, validated at startup (MOD-08)
+    system.ts      + system contract and step context types (MOD-01)
+    state.ts       + sim state and its field catalogue (saved or per step)
+    invariants.ts  + debug invariants (MOD-09)
     flocking/      + GrabModel and FlockingModel interfaces; touch/uniform grabs; blend, crowd, murmurationOnly and leadStream models; groups
     queries/       + read-only views for render and UI (MOD-06)
   render/            reads sim state, never changes it
@@ -112,7 +115,7 @@ tests/
 | TEC-11 | The step cap per frame is a tuning value. If it is hit, sim time is dropped, never queued. |
 | TEC-12 | The Journal and pause states stop the simulation completely (INF-05). The screen keeps drawing. |
 
-The loop lives in `app/loop.ts` and the step arithmetic in `app/fixed-step.ts`, a pure clock with unit tests (DEC-0025). The loop owns no game state: boot (`main.ts`) gives it a `step` and a `render` function. It reads `tuning.sim.maxStepsPerFrame` (starts at 6) and `tuning.time.slowFactor` live every frame; `sim.hz` is fixed when the loop is created (SIM-04). When the page comes back from hidden, elapsed time is forgotten rather than caught up (NO-06). Until the pipeline exists (PH0.4) a step does nothing.
+The loop lives in `app/loop.ts` and the step arithmetic in `app/fixed-step.ts`, a pure clock with unit tests (DEC-0025). The loop owns no game state: boot (`main.ts`) gives it a `step` and a `render` function. It reads `tuning.sim.maxStepsPerFrame` (starts at 6) and `tuning.time.slowFactor` live every frame; `sim.hz` is fixed when the loop is created (SIM-04). When the page comes back from hidden, elapsed time is forgotten rather than caught up (NO-06). Each step calls `sim.step()` (`createSim` in `sim/index.ts`); if a debug check halts the simulation, the loop stops and `<html data-sim>` changes from `running` to `halted` (DEC-0026).
 
 ## Input
 

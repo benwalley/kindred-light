@@ -8,7 +8,7 @@ You play a flock of tiny lights in an endless dark hollow, and you steer it by c
 
 ## Status
 
-PH0 (setup) is in progress: PH0.1 (project tooling), PH0.2 (full-screen PixiJS canvas) and PH0.3 (game loop, performance overlay and tuning panel) are done. Next step: **PH0.4** (the simulation's system skeleton). See the [status board](docs/roadmap/phases.md#status-board).
+PH0 (setup) is in progress: PH0.1 (project tooling), PH0.2 (full-screen PixiJS canvas), PH0.3 (game loop, performance overlay and tuning panel) and PH0.4 (the simulation's system skeleton) are done. Next step: **PH0.5** (CI and preview deploys). See the [status board](docs/roadmap/phases.md#status-board).
 
 ## Development
 

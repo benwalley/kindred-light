@@ -3,7 +3,7 @@ title: Simulation
 status: approved
 owner: Lead developer
 last_updated: 2026-12-06
-decisions: [DEC-0003, DEC-0013, DEC-0014, DEC-0016, DEC-0017, DEC-0019, DEC-0020]
+decisions: [DEC-0003, DEC-0013, DEC-0014, DEC-0016, DEC-0017, DEC-0019, DEC-0020, DEC-0026]
 ---
 
 # Simulation
@@ -151,4 +151,8 @@ Commands are logged in debug builds so any session can be replayed exactly ([EP-
 
 ## Events
 
-Each step fills an event buffer (`{ type, tick, sparkId?, rockId?, value? }`) that consumers drain after the step. Event types are an enum in `sim/events.ts`; adding one is cheap, renaming one is a breaking change for consumers.
+Each step fills an event buffer (`{ type, tick, sparkId?, rockId?, value? }`, plus the index of the system that emitted it) that consumers drain after the step. Event types are an enum in `sim/events.ts`; adding one is cheap, renaming one is a breaking change for consumers. The numbers are never saved.
+
+- **Between systems:** a system sees each event of a type it consumes exactly once, at its next turn after it was emitted. Events from earlier systems arrive in the same step; events from later systems arrive on the next step (for example the Gloom's `LightDelta` requests reach Light one step later). See [modularity.md](modularity.md#how-the-skeleton-implements-this) (DEC-0026).
+- **Outside the sim:** `sim.createEventReader(types)` gives render, audio and histories a reader; read it after every step. The buffer keeps the last full step and the current one, so a reader that falls further behind counts what it missed.
+- **Storage:** typed-array columns that grow by doubling and are compacted at the start of each step, so steady play allocates nothing (SIM-05).

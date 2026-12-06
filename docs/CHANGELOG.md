@@ -15,6 +15,7 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Added
 
+- Simulation skeleton (PH0.4): the game loop now steps a real simulation pipeline. Systems declare contracts (what they read, own, consume and emit), the step order is checked whenever it is built or a system is switched off (MOD-08), events pass between systems through a typed-array buffer, render and UI read through queries (MOD-06), and debug invariants run after every system in the dev server and with `?debug` (MOD-09). Shared contract suites (MOD-04) and knockout runs (MOD-07) are in place and wait for the first systems (DEC-0026). No visible change: the pipeline has no systems yet.
 - Game loop (PH0.3): the screen now redraws every frame, and the simulation runs at a fixed 120 steps a second underneath it, with at most 6 catch-up steps per frame; slow time (CTL-04) and pause (TEC-12) are supported, and nothing runs while the app is in the background (TEC-10, TEC-11, DEC-0025). No visible change for players: the simulation is still empty.
 - `src/config/tuning.ts` (STD-02): every gameplay number with its range, unit and rule ID. Starts with `sim.hz`, `sim.maxStepsPerFrame` and `time.slowFactor`.
 - Developer tools with `?debug` (STD-07): a performance overlay (fps, frame, sim and render time with peaks, steps per frame, draw calls, tick, time scale, dropped time; over-budget numbers in red), and a **Tune** panel generated from the tuning file, with Slow time and Pause switches. Panel edits apply live and are kept on the device. The display check's dot now circles once every 4 sim seconds. The tools download only with `?debug`.
@@ -25,6 +26,7 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Docs
 
+- Recorded the system skeleton choices for PH0.4 (DEC-0026), including how events reach systems that run earlier in the step; added "How the skeleton implements this" to modularity.md; updated the Events section of simulation.md, the folder layout and loop notes in architecture.md, and the contract and knockout sections of testing-strategy.md; marked PH0.4 done.
 - Recorded the loop and tuning choices for PH0.3 (DEC-0025); added REN-09 (load PixiJS object types before creating the renderer); loop notes in architecture.md; overlay notes in rendering.md and performance-budget.md; filled in `sim.maxStepsPerFrame` and the "Current" values in tuning-reference.md; marked PH0.3 done.
 - Recorded the canvas choices for PH0.2 (DEC-0024); added REN-08 and a Display section to rendering.md; marked PH0.2 done.
 - Recorded the tooling choices for PH0.1 (DEC-0023); marked PH0.1 done and PH0 in progress; noted the second sim boundary check in TEC-01; added development commands to the README.

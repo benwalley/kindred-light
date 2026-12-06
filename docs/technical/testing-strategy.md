@@ -3,7 +3,7 @@ title: Testing strategy
 status: approved
 owner: Lead developer
 last_updated: 2026-12-06
-decisions: [DEC-0003, DEC-0014, DEC-0016, DEC-0019]
+decisions: [DEC-0003, DEC-0014, DEC-0016, DEC-0019, DEC-0026]
 ---
 
 # Testing strategy
@@ -32,7 +32,7 @@ Tests name the rule they check: `it("LGT-03: hard impact loses light in proporti
 
 ## Contract tests
 
-One shared suite per interface (`tests/contracts/<interface>.contract.ts`), run against every registered implementation. Adding an implementation to the registry automatically runs it through the suite.
+One shared suite per interface (`tests/contracts/<interface>.contract.ts`), run against every registered implementation with `contractSuite()` from `tests/contracts/harness.ts`. Adding an implementation to the registry automatically runs it through the suite; a suite with no implementations yet shows as a to-do. The first suite, `sim-system.contract.ts`, runs every system in the game's pipeline (DEC-0026).
 
 | Interface | Contract checks (examples) |
 |---|---|
@@ -46,6 +46,8 @@ One shared suite per interface (`tests/contracts/<interface>.contract.ts`), run 
 ## Knockout tests
 
 For each optional system: disable it, run a scripted session of a few minutes, save, reload, and check invariants. A failing knockout test means some other system depends on that system without saying so in its contract.
+
+Knockout runs live in `tests/knockout/*.knockout.ts` and use `runKnockout()` from `tests/knockout/harness.ts`, which also checks a run with every optional system off. New optional systems in the pipeline are picked up automatically. Save and reload join the run with saves (PH4.5).
 
 ## Determinism
 

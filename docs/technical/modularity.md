@@ -3,7 +3,7 @@ title: Systems, contracts and safe change
 status: approved
 owner: Lead developer
 last_updated: 2026-12-06
-decisions: [DEC-0003, DEC-0011, DEC-0014, DEC-0016, DEC-0019, DEC-0020]
+decisions: [DEC-0003, DEC-0011, DEC-0014, DEC-0016, DEC-0019, DEC-0020, DEC-0026]
 ---
 
 # Systems, contracts and safe change
@@ -43,6 +43,20 @@ flowchart LR
 | MOD-10 | **Each system owns its save section.** A system serializes its own state into its own section with its own section version and migrations, so changing how outposts work migrates only the outposts section ([save-system.md](save-system.md#save-sections)). |
 | MOD-11 | **Tuning and content are namespaced per system.** `tuning.flock.*`, `tuning.impact.*`, `tuning.gloom.*`; content fields are read only by the systems that declare them. Removing a system removes its namespace cleanly. |
 | MOD-12 | **The same split applies outside the sim.** Render layers (nebula, world, Gloom, light map, trails, sparks, bloom) are independent modules that each read queries and events and can be turned off; Journal pages are independent views over queries; input gestures map to commands through one mapper. |
+
+## How the skeleton implements this
+
+Built in PH0.4 (DEC-0026). Where each rule lives in the code:
+
+| Rule | Code |
+|---|---|
+| MOD-01 contracts | `SystemContract` in `sim/system.ts`: `name`, `summary`, `reads`, `writes`, `commands`, `consumes`, `emits`, `tuning`, `content`, `optional`. Fields are named from the catalogue in `sim/state.ts`, where each is marked **saved** (persists between steps and in the save) or rebuilt every step. |
+| MOD-02 one writer | Checked when the pipeline is built. The pipeline itself owns `tick`. |
+| MOD-05 events | `sim/events.ts`. Each system sees each event of a type it consumes **exactly once, at its next turn** after it was emitted: from earlier systems in the same step, from later systems on the next step. A system sees only the commands and event types its contract lists; with debug checks on, emitting an unlisted type stops the build. |
+| MOD-06 queries | `sim/queries/`. `createSim` returns `queries` and `createEventReader`; the app never touches the state. |
+| MOD-07 switching off | `tuning.systems.<name>.enabled`, read before every step. Switching a system on or off re-validates the pipeline, so a hidden dependency fails with a message naming both systems. A system switched back on skips events from while it was off. |
+| MOD-08 pipeline as data | `SYSTEMS` in `sim/pipeline.ts`. Validated every time it is built or a switch changes: one writer per field; each read is the system's own field, a saved field, or written earlier this step by a running system; every consumed event has an emitter; required systems stay on; tuning namespaces exist. |
+| MOD-09 invariants | `sim/invariants.ts`. With debug checks on (dev server, `?debug`, tests), every invariant runs after every system and on the state as loaded; the first failure halts the sim and names the system. |
 
 ## System contracts (first version)
 

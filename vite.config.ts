@@ -12,7 +12,12 @@ export default defineConfig({
     target: 'es2022',
   },
   test: {
-    include: ['tests/**/*.test.ts'],
+    // Unit tests, shared contract suites (MOD-04) and knockout runs (MOD-07).
+    include: [
+      'tests/**/*.test.ts',
+      'tests/contracts/**/*.contract.ts',
+      'tests/knockout/**/*.knockout.ts',
+    ],
     exclude: ['tests/e2e/**', 'node_modules/**'],
   },
 });

@@ -1,0 +1,265 @@
+/**
+ * The event buffer (TEC-04, MOD-05): how systems tell each other, and the renderer, audio and
+ * Journal, what happened. Systems never call each other.
+ *
+ * Event types are **append-only**: add new ones freely at the end; renaming or removing one
+ * needs a decision. Consumers ignore types they don't know. The numbers are internal to one
+ * build and are never saved; if an event ever needs to be stored, store its name.
+ *
+ * Who sees what (DEC-0026):
+ * - A system sees every event of the types it consumes **exactly once**, at its next turn
+ *   after the event was emitted. Events from earlier systems arrive in the same step; events
+ *   from later systems (for example a `LightDelta` request from the Gloom, which runs after
+ *   Light) arrive on the next step.
+ * - The buffer keeps the events of the step that just ended plus the current step, so nothing
+ *   is lost between a system's turns.
+ * - Readers outside the sim (render, audio, histories) read after every step.
+ *
+ * Storage is a structure of typed arrays that grows by doubling and is compacted at the start
+ * of each step, so steady play allocates nothing (SIM-05).
+ */
+
+export const EventType = {
+  /** Input apply: the command gravity changed. */
+  GravityChanged: 1,
+  /** Grab and groups: a group split in two (FLK-44). */
+  GroupSplit: 2,
+  /** Grab and groups: two groups joined. */
+  GroupJoined: 3,
+  /** Flocking model: a turning wave passed through the flock (FLK-32). */
+  AgitationWave: 4,
+  /** Collisions: a spark touched a rock. */
+  Contact: 5,
+  /** Strays: a stray reached a rock (FLK-70 to FLK-76). */
+  StrayArrived: 6,
+  StrayBefriended: 7,
+  StrayAttacked: 8,
+  StraySettled: 9,
+  StrayFoughtGloom: 10,
+  StrayCaptured: 11,
+  /** Impact model: a landing was hard enough to matter (LGT-01 to LGT-04). */
+  Impact: 12,
+  /** Impact model: a spark was knocked loose. */
+  Scattered: 13,
+  /** Request to the Light system to change a spark's light (MOD-02). `value` is the amount. */
+  LightDelta: 14,
+  /** Light: a spark's light reached zero. */
+  SparkOut: 15,
+  Healed: 16,
+  /** Gloom: a spark was captured (GLM-14). */
+  Captured: 17,
+  /** Gloom: a rock was freed (GLM-12). */
+  Freed: 18,
+  /** Social: trust with a settlement changed. */
+  TrustChanged: 19,
+  Joined: 20,
+  RivalChanged: 21,
+  /** Outposts. */
+  OutpostFounded: 22,
+  OutpostThreatened: 23,
+  OutpostLost: 24,
+  /** Veterans. */
+  VeteranPromoted: 25,
+  HistoryLine: 26,
+  VeteranLost: 27,
+  /** World and chunks. */
+  ChunkLoaded: 28,
+  BeaconLit: 29,
+} as const;
+
+export type EventTypeName = keyof typeof EventType;
+export type EventTypeId = (typeof EventType)[EventTypeName];
+
+/** One more than the largest event type number: the size of per-type lookup tables. */
+export const EVENT_TYPE_LIMIT = Math.max(...Object.values(EventType)) + 1;
+
+const NAMES: readonly string[] = (() => {
+  const names: string[] = [];
+  for (const [name, id] of Object.entries(EventType)) names[id] = name;
+  return names;
+})();
+
+/** The name of an event type, for messages and debugging. */
+export function eventTypeName(type: number): string {
+  return NAMES[type] ?? `unknown event type ${type}`;
+}
+
+/** Marks a missing spark or rock ID in an event. */
+export const NO_ID = 0xffffffff;
+
+/** Who emitted an event that no system emitted (for example the pipeline itself or a test). */
+export const NO_SOURCE = 0xffff;
+
+/** A lookup table by event type: 1 for each type in `types`, 0 for the rest. */
+export function typeTable(types: Iterable<number>): Uint8Array {
+  const table = new Uint8Array(EVENT_TYPE_LIMIT);
+  for (const type of types) table[type] = 1;
+  return table;
+}
+
+const INITIAL_CAPACITY = 256;
+
+export class EventBuffer {
+  type = new Uint16Array(INITIAL_CAPACITY);
+  tick = new Uint32Array(INITIAL_CAPACITY);
+  sparkId = new Uint32Array(INITIAL_CAPACITY);
+  rockId = new Uint32Array(INITIAL_CAPACITY);
+  value = new Float64Array(INITIAL_CAPACITY);
+  /** Index of the emitting system in the pipeline, or NO_SOURCE. Answers "who did this?". */
+  source = new Uint16Array(INITIAL_CAPACITY);
+
+  /** Sequence number of the event stored at index 0. */
+  private first = 0;
+  private count = 0;
+  /** Sequence number of the first event of the current step. */
+  private currentStepStart = 0;
+
+  /** Sequence number of the oldest event still kept. */
+  get start(): number {
+    return this.first;
+  }
+
+  /** Sequence number the next event will get. */
+  get end(): number {
+    return this.first + this.count;
+  }
+
+  /** Sequence number of the first event emitted in the current step. */
+  get stepStart(): number {
+    return this.currentStepStart;
+  }
+
+  /** Index into the arrays for a sequence number between `start` and `end`. */
+  indexOf(seq: number): number {
+    return seq - this.first;
+  }
+
+  /**
+   * Starts a new step: forgets everything older than the step that just ended, then marks
+   * where the new step's events begin.
+   */
+  beginStep(): void {
+    const drop = this.currentStepStart - this.first;
+    if (drop > 0) {
+      const keep = this.count - drop;
+      this.type.copyWithin(0, drop, this.count);
+      this.tick.copyWithin(0, drop, this.count);
+      this.sparkId.copyWithin(0, drop, this.count);
+      this.rockId.copyWithin(0, drop, this.count);
+      this.value.copyWithin(0, drop, this.count);
+      this.source.copyWithin(0, drop, this.count);
+      this.first += drop;
+      this.count = keep;
+    }
+    this.currentStepStart = this.end;
+  }
+
+  push(type: number, tick: number, sparkId: number, rockId: number, value: number, source: number) {
+    if (this.count === this.type.length) this.grow();
+    const i = this.count++;
+    this.type[i] = type;
+    this.tick[i] = tick;
+    this.sparkId[i] = sparkId;
+    this.rockId[i] = rockId;
+    this.value[i] = value;
+    this.source[i] = source;
+  }
+
+  private grow(): void {
+    const capacity = this.type.length * 2;
+    const resize = <T extends Uint16Array | Uint32Array | Float64Array>(
+      old: T,
+      make: (n: number) => T,
+    ): T => {
+      const next = make(capacity);
+      next.set(old);
+      return next;
+    };
+    this.type = resize(this.type, (n) => new Uint16Array(n));
+    this.tick = resize(this.tick, (n) => new Uint32Array(n));
+    this.sparkId = resize(this.sparkId, (n) => new Uint32Array(n));
+    this.rockId = resize(this.rockId, (n) => new Uint32Array(n));
+    this.value = resize(this.value, (n) => new Float64Array(n));
+    this.source = resize(this.source, (n) => new Uint16Array(n));
+  }
+}
+
+/**
+ * Reads the events of chosen types that arrived since this reader last opened. Allocation
+ * free: call `open()`, then `while (reader.next()) { ...reader.type, reader.value... }`.
+ */
+export class EventReader {
+  /** Events this reader never saw because it opened too late (outside-sim readers only). */
+  missed = 0;
+
+  private readonly wanted: Uint8Array;
+  private cursor: number;
+  private pos = 0;
+  private limit = 0;
+  private index = -1;
+
+  constructor(
+    private readonly buffer: EventBuffer,
+    types: Iterable<number>,
+  ) {
+    this.wanted = typeTable(types);
+    this.cursor = buffer.end;
+  }
+
+  /** Whether this reader receives events of `type`. */
+  wants(type: number): boolean {
+    return this.wanted[type] === 1;
+  }
+
+  /** Makes the events emitted since the last `open()` readable, and marks them as read. */
+  open(): void {
+    if (this.cursor < this.buffer.start) {
+      this.missed += this.buffer.start - this.cursor;
+      this.cursor = this.buffer.start;
+    }
+    this.pos = this.cursor;
+    this.limit = this.buffer.end;
+    this.cursor = this.limit;
+    this.index = -1;
+  }
+
+  /** Skips everything emitted so far, so the next `open()` sees only newer events. */
+  skipToEnd(): void {
+    this.cursor = this.buffer.end;
+    this.pos = this.limit = this.cursor;
+    this.index = -1;
+  }
+
+  /** Moves to the next wanted event. Returns false when there are no more. */
+  next(): boolean {
+    const b = this.buffer;
+    while (this.pos < this.limit) {
+      const i = b.indexOf(this.pos++);
+      if (this.wanted[b.type[i] ?? 0] === 1) {
+        this.index = i;
+        return true;
+      }
+    }
+    this.index = -1;
+    return false;
+  }
+
+  get type(): number {
+    return this.buffer.type[this.index] ?? 0;
+  }
+  get tick(): number {
+    return this.buffer.tick[this.index] ?? 0;
+  }
+  get sparkId(): number {
+    return this.buffer.sparkId[this.index] ?? NO_ID;
+  }
+  get rockId(): number {
+    return this.buffer.rockId[this.index] ?? NO_ID;
+  }
+  get value(): number {
+    return this.buffer.value[this.index] ?? 0;
+  }
+  get source(): number {
+    return this.buffer.source[this.index] ?? NO_SOURCE;
+  }
+}

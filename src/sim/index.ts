@@ -6,6 +6,102 @@
  * by ESLint (eslint.config.js) and by type-checking this folder alone with no DOM
  * or Node types (tsconfig.sim.json).
  *
- * Systems, the pipeline, events and queries arrive in PH0.4.
+ * `createSim` is the one entry point the app uses: it builds the pipeline of systems
+ * (pipeline.ts), steps it with commands, and offers read-only queries and event readers.
+ * How the parts fit: docs/technical/modularity.md.
  */
-export {};
+import type { Tuning } from '../config/tuning';
+import { NO_COMMANDS, type Command } from './commands';
+import { EventReader, type EventTypeId } from './events';
+import { CORE_INVARIANTS } from './invariants';
+import { createPipeline, SYSTEMS } from './pipeline';
+import { createQueries, type SimQueries } from './queries';
+import { createState, PIPELINE_WRITES, STATE_FIELDS, type SimState } from './state';
+import type { SimSystem } from './system';
+
+export interface SimOptions {
+  /** Live tuning values; edits apply from the next step (STD-02). */
+  readonly tuning: Tuning;
+  /**
+   * Debug checks (MOD-09): invariants after every system, contract enforcement. On in the dev
+   * server, with `?debug` and in tests; off for players.
+   */
+  readonly checks?: boolean;
+  /** The step order. Defaults to the game's pipeline; tests may supply their own. */
+  readonly systems?: readonly SimSystem[];
+  /** Starting state, for example a loaded save. Defaults to a new world. */
+  readonly state?: SimState;
+  /**
+   * Whether an optional system runs (MOD-07). Defaults to `tuning.systems.<name>.enabled`
+   * (anything but 0 or false is on; a missing key is on).
+   */
+  readonly isEnabled?: (name: string) => boolean;
+}
+
+export interface Sim {
+  readonly queries: SimQueries;
+  /**
+   * The error that stopped the simulation (a broken invariant or contract, debug checks
+   * only), or undefined. Once set, `step` does nothing.
+   */
+  readonly halted: Error | undefined;
+  /** Runs one fixed step with this tick's commands (TEC-03). */
+  step(commands?: readonly Command[]): void;
+  /**
+   * A reader for events of these types, for render, audio and histories (TEC-04). Read it
+   * after every step; it starts with events emitted after it was created.
+   */
+  createEventReader(types: Iterable<EventTypeId>): EventReader;
+}
+
+export function createSim(options: SimOptions): Sim {
+  const { tuning } = options;
+  const checks = options.checks ?? false;
+  const state = options.state ?? createState();
+  const pipeline = createPipeline({
+    systems: options.systems ?? SYSTEMS,
+    fields: STATE_FIELDS,
+    pipelineWrites: PIPELINE_WRITES,
+    tuningNamespaces: Object.keys(tuning),
+    tuning,
+    checks,
+    invariants: CORE_INVARIANTS,
+    isEnabled: options.isEnabled ?? tuningSwitch(tuning),
+  });
+  if (checks) pipeline.checkInvariants(state, 'load');
+
+  let halted: Error | undefined;
+
+  return {
+    queries: createQueries(state, tuning, () => pipeline.active),
+    get halted() {
+      return halted;
+    },
+    step(commands = NO_COMMANDS) {
+      if (halted) return;
+      try {
+        pipeline.step(state, commands);
+      } catch (error) {
+        halted = error instanceof Error ? error : new Error(String(error));
+        throw halted;
+      }
+    },
+    createEventReader: (types) => new EventReader(pipeline.events, types),
+  };
+}
+
+/** Reads `tuning.systems.<name>.enabled` without allocating (MOD-07). */
+function tuningSwitch(tuning: Tuning): (name: string) => boolean {
+  const systems: unknown = (tuning as unknown as Record<string, unknown>)['systems'];
+  return (name) => {
+    if (typeof systems !== 'object' || systems === null) return true;
+    const node: unknown = (systems as Record<string, unknown>)[name];
+    if (typeof node !== 'object' || node === null) return true;
+    const enabled: unknown = (node as Record<string, unknown>)['enabled'];
+    return enabled !== 0 && enabled !== false;
+  };
+}
+
+export type { Command } from './commands';
+export { EventType, type EventTypeId, type EventReader } from './events';
+export type { SimQueries } from './queries';

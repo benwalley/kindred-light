@@ -3,13 +3,15 @@ import { createTuning } from './config/tuning';
 import type { DebugTools } from './debug/debug-tools';
 import { isDebugEnabled } from './debug/flags';
 import { createDisplay } from './render/display';
+import { createSim } from './sim';
 
 /**
- * Boot: create the full-screen canvas (PH0.2), the live tuning values and the fixed-step game
- * loop (PH0.3), then start the loop. With `?debug` the developer tools (performance overlay,
+ * Boot: create the full-screen canvas (PH0.2), the live tuning values, the simulation (PH0.4)
+ * and the fixed-step game loop (PH0.3), then start the loop. With `?debug` the developer tools (performance overlay,
  * tuning panel, display check) are loaded too, as a separate download.
  *
- * `data-boot` on <html> tells the smoke tests how boot went: `ok` or `error`.
+ * `data-boot` on <html> tells the smoke tests how boot went: `ok` or `error`. `data-sim` says
+ * whether the simulation is `running` or `halted` by a debug check (MOD-09).
  */
 async function boot(): Promise<void> {
   const host = document.getElementById('game');
@@ -24,11 +26,23 @@ async function boot(): Promise<void> {
 
   const display = await createDisplay(host);
   const tuning = createTuning();
+  const debugEnabled = debugTools !== undefined;
+  // Debug checks (invariants, contracts) run in the dev server and with ?debug (MOD-09).
+  const sim = createSim({ tuning, checks: import.meta.env.DEV || debugEnabled });
 
   const loop = createLoop(
     {
-      // The simulation pipeline arrives in PH0.4; until then a step does nothing.
-      step: () => undefined,
+      step: () => {
+        if (sim.halted) return;
+        try {
+          sim.step();
+        } catch (error) {
+          // A broken invariant or contract stops the debug build, naming the system (MOD-09).
+          loop.stop();
+          document.documentElement.dataset['sim'] = 'halted';
+          console.error('Kindred Light: the simulation stopped', error);
+        }
+      },
       // Frames start only after loop.start(), so `debug` is set by then.
       render: (alpha) => {
         debug?.beforeRender(alpha);
@@ -41,6 +55,7 @@ async function boot(): Promise<void> {
   const debug: DebugTools | undefined = debugTools?.startDebugTools(display, tuning, loop);
   loop.start();
 
+  document.documentElement.dataset['sim'] = 'running';
   document.documentElement.dataset['renderer'] = display.renderer.name;
   document.documentElement.dataset['boot'] = 'ok';
 }
