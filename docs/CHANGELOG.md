@@ -26,6 +26,7 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Docs
 
+- Hosting for preview and release builds is GitHub Pages (DEC-0027, closes OQ-08); updated PH0.5 and the workflow's CI steps.
 - Recorded the system skeleton choices for PH0.4 (DEC-0026), including how events reach systems that run earlier in the step; added "How the skeleton implements this" to modularity.md; updated the Events section of simulation.md, the folder layout and loop notes in architecture.md, and the contract and knockout sections of testing-strategy.md; marked PH0.4 done.
 - Recorded the loop and tuning choices for PH0.3 (DEC-0025); added REN-09 (load PixiJS object types before creating the renderer); loop notes in architecture.md; overlay notes in rendering.md and performance-budget.md; filled in `sim.maxStepsPerFrame` and the "Current" values in tuning-reference.md; marked PH0.3 done.
 - Recorded the canvas choices for PH0.2 (DEC-0024); added REN-08 and a Display section to rendering.md; marked PH0.2 done.

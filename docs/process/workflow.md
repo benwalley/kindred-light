@@ -3,7 +3,7 @@ title: Workflow
 status: review
 owner: Lead developer
 last_updated: 2026-12-06
-decisions: [DEC-0010]
+decisions: [DEC-0010, DEC-0027]
 ---
 
 # Workflow
@@ -44,7 +44,7 @@ Runs on every push and PR:
 4. Sim benchmark (compare to `main`).
 5. Build; check bundle size against PERF-06.
 6. Playwright smoke tests on the built app.
-7. Deploy a **preview URL** for the branch (STD-09). Hosting provider is open ([OQ-08](../open-questions.md)).
+7. Deploy a **preview URL** for the branch (STD-09). Hosted on GitHub Pages (DEC-0027).
 
 Nightly: balance bots on several seeds, with a report artifact.
 

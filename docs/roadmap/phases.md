@@ -3,7 +3,7 @@ title: Development phases
 status: approved
 owner: Project owner
 last_updated: 2026-12-06
-decisions: [DEC-0006, DEC-0012, DEC-0013, DEC-0014, DEC-0015, DEC-0016, DEC-0017, DEC-0018, DEC-0019, DEC-0020, DEC-0021, DEC-0022, DEC-0023, DEC-0024, DEC-0025, DEC-0026]
+decisions: [DEC-0006, DEC-0012, DEC-0013, DEC-0014, DEC-0015, DEC-0016, DEC-0017, DEC-0018, DEC-0019, DEC-0020, DEC-0021, DEC-0022, DEC-0023, DEC-0024, DEC-0025, DEC-0026, DEC-0027]
 ---
 
 # Development phases
@@ -41,7 +41,7 @@ Status values: Not started, In progress, At gate, Done.
 | PH0.2 | Add PixiJS v8 (pinned) with a full-screen canvas that handles resize and device pixel ratio (capped at 2). **Done 2026-12-06** (DEC-0024). |
 | PH0.3 | Add the fixed-step loop (120 Hz, capped catch-up), the performance overlay, the debug tuning panel and `config/tuning.ts`. **Done 2026-12-06** (DEC-0025). |
 | PH0.4 | Add the system skeleton: `sim/pipeline.ts` with startup validation, system contracts, the event buffer, the queries layer, debug invariants, and empty contract and knockout test suites ([modularity.md](../technical/modularity.md), DEC-0014). **Done 2026-12-06** (DEC-0026). |
-| PH0.5 | Set up CI (type check, lint, tests, build, bundle size) and preview deploys on every push. Choose the host ([OQ-08](../open-questions.md)). |
+| PH0.5 | Set up CI (type check, lint, tests, build, bundle size) and preview deploys on every push, hosted on GitHub Pages (DEC-0027, closes [OQ-08](../open-questions.md)). |
 | PH0.6 | Add the PR template and confirm the docs workflow (decision log, changelog). |
 
 **Gate:** an empty scene runs at 60 fps on the test phone and deploys automatically.

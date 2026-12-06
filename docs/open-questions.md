@@ -18,7 +18,7 @@ Things not yet decided. Each has a "decide by" point so it never blocks work by 
 | <a id="oq-05"></a>OQ-05 | Which phone is the official test device for the performance budget? | Every gate's performance check | Before PH0 gate | Owner | Open |
 | <a id="oq-06"></a>OQ-06 | Which visual style: Nebula, Ember, Aurora, Abyss, or a combination? | The game's look from PH4 on | PH3 gate | Owner | Open |
 | <a id="oq-07"></a>OQ-07 | Legal check that the trust web does not infringe the Nemesis patent. | Launch risk (RISK-07) | Before PH9 release | Owner | Open |
-| <a id="oq-08"></a>OQ-08 | Hosting for preview and release builds (for example GitHub Pages, Cloudflare Pages, Netlify, Vercel). | PH0 preview deploys, release URL | PH0.4 | Lead developer (recommend), owner (approve) | Open |
+| <a id="oq-08"></a>OQ-08 | Hosting for preview and release builds (for example GitHub Pages, Cloudflare Pages, Netlify, Vercel). | PH0 preview deploys, release URL | PH0.4 | Lead developer (recommend), owner (approve) | Closed: GitHub Pages (DEC-0027) |
 | <a id="oq-09"></a>OQ-09 | How to protect the save from browser storage eviction beyond PWA install and persistent storage: export/import only, or an optional cloud backup? | P4 depends on the save surviving | PH4 gate (measure), PH9 (decide) | Owner | Open |
 | <a id="oq-10"></a>OQ-10 | Portrait only, or also landscape on phones? | Camera framing, Journal layout | PH1 | Owner | Open |
 | <a id="oq-11"></a>OQ-11 | Code and asset license: private, source-available, or open source? | Contributors, mod support, store terms | Before any public repo or release | Owner | Open |
