@@ -25,6 +25,10 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 - Debug builds: the display check is off by default, with a **Display check** switch on the tuning panel; `window.klDebug` gives tests a read-only look at the flock.
 - The e2e check that the loop runs 120 steps a second now times steps against the page's own clock (`window.klDebug.tick()`), so it stays accurate when frames are slow, as with software WebGL in CI (PH1.1, SIM-04).
 
+### Performance
+
+- The play screen fills no full-screen layer each frame: the star field is small sprites and the slow-motion dim fades the stars instead of covering the screen. The first PH1.1 build drew both full screen and ran under 10 fps on CI's software renderer (PH1.1, PERF-02).
+
 ### Tuning
 
 - New keys (STD-02, DEC-0033): `gravity.full` 180 px/s², `flock.maxSpeed` 160 px/s, `grab.pullRate` 6 per s, `input.swipeDeadZone` 16 px, `input.swipeFullLength` 150 px, `input.swipeFullSnap` 0.9, `input.swipeMinStrength` 0.08, `time.slowEase` 14 per s, `preview.horizon` 2.6 s, `camera.lookAhead` 0.35 s, `camera.follow` 2.2 per s.

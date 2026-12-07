@@ -32,29 +32,47 @@ export function glowTexture(rgb: readonly [number, number, number]): Texture {
   return Texture.from(canvas);
 }
 
-/** Size of one star tile, CSS px. The canvas is drawn at twice this and shown at half scale. */
+/** Size of one star tile, CSS px: the same stars repeat every this many px. */
 export const STAR_TILE = 512;
 const STAR_COUNT = 110;
 const STAR_SEED = 778;
 
-/** A tile of faint stars (UI-002's star field), the same every time. */
-export function starTileTexture(): Texture {
-  const scale = 2;
+export interface Star {
+  /** Position in the tile, CSS px. */
+  readonly x: number;
+  readonly y: number;
+  readonly radius: number;
+  readonly alpha: number;
+}
+
+/** One tile of faint stars (UI-002's star field), the same every time. */
+export function starTile(): readonly Star[] {
+  // A tiny seeded generator: the same sky on every visit. Render-only, so not the sim's rng.
+  let seed = STAR_SEED;
+  const rnd = (): number => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const stars: Star[] = [];
+  for (let i = 0; i < STAR_COUNT; i++) {
+    const alpha = 0.15 + rnd() * 0.45;
+    const radius = rnd() * 1.1 + 0.2;
+    stars.push({ x: rnd() * STAR_TILE, y: rnd() * STAR_TILE, radius, alpha });
+  }
+  return stars;
+}
+
+/** Star colour (UI-002). */
+export const STAR_TINT = 0xdce1ff;
+
+/** A small solid dot with a soft edge, drawn at any size as a star. */
+export function dotTexture(): Texture {
+  const size = 16;
   const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = STAR_TILE * scale;
+  canvas.width = canvas.height = size;
   const ctx = canvas.getContext('2d');
   if (ctx) {
-    ctx.scale(scale, scale);
-    // A tiny seeded generator: the same sky on every visit. Render-only, so not the sim's rng.
-    let seed = STAR_SEED;
-    const rnd = (): number => (seed = (seed * 16807) % 2147483647) / 2147483647;
-    for (let i = 0; i < STAR_COUNT; i++) {
-      ctx.fillStyle = `rgba(220,225,255,${0.15 + rnd() * 0.45})`;
-      const radius = rnd() * 1.1 + 0.2;
-      ctx.beginPath();
-      ctx.arc(rnd() * STAR_TILE, rnd() * STAR_TILE, radius, 0, Math.PI * 2);
-      ctx.fill();
-    }
+    ctx.fillStyle = '#fff';
+    ctx.beginPath();
+    ctx.arc(size / 2, size / 2, size / 2 - 1, 0, Math.PI * 2);
+    ctx.fill();
   }
   return Texture.from(canvas);
 }

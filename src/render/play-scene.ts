@@ -1,11 +1,19 @@
-import { Container, Graphics, Sprite, TilingSprite } from 'pixi.js';
+import { Container, Graphics, Sprite } from 'pixi.js';
 import { tuningSpec, type Tuning } from '../config/tuning';
 import type { SwipeReading } from '../input/swipe';
 import { createFlockSummary, createPreviewPath, type PreviewPath, type SimQueries } from '../sim';
 import { followCamera, screenToWorldX, screenToWorldY, type Camera } from './camera';
 import type { Display } from './display';
 import type { FlockView } from './flock-view';
-import { glowTexture, HELD_COOL, SPARK_GOLD, STAR_TILE, starTileTexture } from './textures';
+import {
+  dotTexture,
+  glowTexture,
+  HELD_COOL,
+  SPARK_GOLD,
+  STAR_TILE,
+  STAR_TINT,
+  starTile,
+} from './textures';
 
 /**
  * The play screen in plain shapes (PH1.1, STD-D07), drawn as approved in mockups UI-001 rev 4
@@ -15,9 +23,9 @@ import { glowTexture, HELD_COOL, SPARK_GOLD, STAR_TILE, starTileTexture } from '
  * them), and a chevron shows the flock's current pull. After lifting, the last preview fades
  * as a ghost; a float sends a dashed pulse round what it floated.
  *
- * Layers, back to front: stars, dim, world (sparks, then preview and chevron), swipe mark.
- * PH1.1 holds every spark, so every spark sits above the dim while aiming; from PH1.2b sparks
- * outside the grab stay under it.
+ * Layers, back to front: stars, world (sparks, then preview and chevron), swipe mark. The dim
+ * fades what lies under it rather than covering the screen. PH1.1 holds every spark, so only
+ * the stars dim; from PH1.2b sparks outside the grab dim too.
  */
 
 /** The finger, as the scene needs it (input/gesture.ts). */
@@ -55,7 +63,6 @@ export interface PlayScene {
 
 // Placeholder palette from the mockups, until the style tests (PH3).
 const BACKGROUND = 0x05060f;
-const DIM = 0x03040c;
 const INK = 0xe9e6f5;
 const GOLD = 0xffd89a;
 const COOL = 0xbfe6ff;
@@ -98,9 +105,11 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
   const sparkTexture = glowTexture(SPARK_GOLD);
   const heldTexture = glowTexture(HELD_COOL);
 
-  const stars = new TilingSprite({ texture: starTileTexture(), width: 1, height: 1 });
-  stars.tileScale.set(0.5);
-  const dim = new Graphics();
+  // Stars are small sprites, one tile repeated to cover the screen and moved as a whole: a few
+  // thousand pixels to fill per frame instead of the whole screen (phones are fill-bound).
+  const starTexture = dotTexture();
+  const tileStars = starTile();
+  const stars = new Container({ label: 'stars' });
   const world = new Container({ label: 'world' });
   const sparks = new Container({ label: 'sparks', blendMode: 'add' });
   const aimLayer = new Graphics({ label: 'aim' });
@@ -111,7 +120,7 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
   fullGlow.visible = false;
   world.addChild(sparks, aimLayer);
   const root = new Container({ label: 'play' });
-  root.addChild(stars, dim, world, marks, fullGlow);
+  root.addChild(stars, world, marks, fullGlow);
   display.stage.addChildAt(root, 0);
 
   const sparkSprites: Sprite[] = [];
@@ -131,9 +140,21 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
 
   const layout = (): void => {
     const { cssWidth: w, cssHeight: h } = display.size;
-    stars.width = w;
-    stars.height = h;
-    dim.clear().rect(0, 0, w, h).fill(DIM);
+    // Enough tiles to cover the screen at any offset within one tile.
+    const across = Math.ceil(w / STAR_TILE) + 1;
+    const down = Math.ceil(h / STAR_TILE) + 1;
+    for (const child of stars.removeChildren()) child.destroy();
+    for (let tx = 0; tx < across; tx++) {
+      for (let ty = 0; ty < down; ty++) {
+        for (const star of tileStars) {
+          const sprite = new Sprite({ texture: starTexture, anchor: 0.5, tint: STAR_TINT });
+          sprite.position.set(star.x + tx * STAR_TILE, star.y + ty * STAR_TILE);
+          sprite.width = sprite.height = star.radius * 2;
+          sprite.alpha = star.alpha;
+          stars.addChild(sprite);
+        }
+      }
+    }
   };
   layout();
   const unsubscribeResize = display.onResize(layout);
@@ -208,18 +229,20 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
       // Camera, in real time so it glides while time is slowed (FLK-03).
       followCamera(camera, centreX, centreY, summary.velX, summary.velY, tuning.camera, seconds);
       world.position.set(w / 2 - camera.x, h / 2 - camera.y);
-      // Wrapped to one tile, so precision holds far from home.
-      stars.tilePosition.set(
-        (-(camera.x - w / 2) * STAR_PARALLAX) % STAR_TILE,
-        (-(camera.y - h / 2) * STAR_PARALLAX) % STAR_TILE,
+      // Wrapped to one tile, so the stars always cover the screen and precision holds.
+      stars.position.set(
+        wrapTile(-(camera.x - w / 2) * STAR_PARALLAX),
+        wrapTile(-(camera.y - h / 2) * STAR_PARALLAX),
       );
 
       // Dim the world with slow motion (CTL-04, UI-002 Dim world).
       const slowFactor = tuning.time.slowFactor;
       const slow =
         slowFactor < 1 ? Math.min(1, Math.max(0, (1 - options.timeScale()) / (1 - slowFactor))) : 0;
-      dim.alpha = DIM_ALPHA * slow;
-      dim.visible = dim.alpha > 0.0025;
+      // Fading what lies under the dim matches a dark wash over a flat background, without
+      // filling the whole screen again (phones are fill-bound). PH1.1: only the stars are under
+      // it; from PH1.2b sparks outside the grab fade the same way.
+      stars.alpha = 1 - DIM_ALPHA * slow;
 
       // Preview, ghost, chevron and pulses, in world space.
       aimLayer.clear();
@@ -257,8 +280,15 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
       root.destroy({ children: true });
       sparkTexture.destroy(true);
       heldTexture.destroy(true);
+      starTexture.destroy(true);
     },
   };
+}
+
+/** An offset wrapped into (-STAR_TILE, 0]. */
+function wrapTile(offset: number): number {
+  const r = offset % STAR_TILE;
+  return r > 0 ? r - STAR_TILE : r;
 }
 
 /** Preview dots, fading along the path; hollow for a float (UI-002 Dots). */
