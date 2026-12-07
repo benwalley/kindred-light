@@ -20,11 +20,12 @@ export interface DebugTools {
 
 /**
  * A read-only window onto the game for tests and the browser console, with `?debug` only:
- * `window.klDebug.flock()` and `window.klDebug.timeScale()`.
+ * `window.klDebug.flock()`, `.timeScale()` and `.tick()` (sim steps so far).
  */
 export interface DebugHook {
   flock(): { x: number; y: number; velX: number; velY: number; pullX: number; pullY: number };
   timeScale(): number;
+  tick(): number;
 }
 
 export function startDebugTools(
@@ -52,6 +53,7 @@ export function startDebugTools(
       return { x, y, velX, velY, pullX, pullY };
     },
     timeScale: () => loop.timeScale,
+    tick: () => sim.queries.getTick(),
   };
   Object.assign(window, { klDebug: hook });
 

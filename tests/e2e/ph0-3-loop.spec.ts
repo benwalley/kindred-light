@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { stepsPerSecond } from './debug-hook';
 
 function collectErrors(page: Page): string[] {
   const errors: string[] = [];
@@ -13,26 +14,6 @@ function collectErrors(page: Page): string[] {
 async function overlayTick(page: Page): Promise<number> {
   const text = await page.locator('[data-stat="tick"]').textContent();
   return Number((text ?? '').replaceAll(',', ''));
-}
-
-/** Waits for the overlay's next half-second update and returns its tick count. */
-async function nextOverlayTick(page: Page): Promise<number> {
-  const before = await page.locator('[data-stat="tick"]').textContent();
-  await expect(page.locator('[data-stat="tick"]')).not.toHaveText(before ?? '', { timeout: 3000 });
-  return overlayTick(page);
-}
-
-/**
- * Sim steps per real second, from the overlay. Its summaries cover half a second of frames
- * each, so the tick change across whole summaries gives the rate. The first update is skipped
- * in case it straddles a change just made.
- */
-async function stepsPerSecond(page: Page, windows = 4): Promise<number> {
-  await nextOverlayTick(page);
-  const start = await nextOverlayTick(page);
-  let end = start;
-  for (let i = 0; i < windows; i++) end = await nextOverlayTick(page);
-  return (end - start) / (windows * 0.5);
 }
 
 async function openDebug(page: Page): Promise<void> {

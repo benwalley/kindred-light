@@ -1,19 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-
-interface FlockReading {
-  x: number;
-  y: number;
-  velX: number;
-  velY: number;
-  pullX: number;
-  pullY: number;
-}
-
-declare global {
-  interface Window {
-    klDebug?: { flock(): FlockReading; timeScale(): number };
-  }
-}
+import './debug-hook';
 
 function collectErrors(page: Page): string[] {
   const errors: string[] = [];
