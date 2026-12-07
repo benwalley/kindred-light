@@ -100,6 +100,7 @@ describe('PH0.3: game loop', () => {
   it('CTL-04: slow time runs at tuning.time.slowFactor, read live', () => {
     const { loop, tuning, ticks, frames, runFrames } = setup();
     loop.start();
+    loop.reducedMotion = true; // switches at once, so the count is exact
     loop.slowTime = true;
     runFrames(61);
     expect(ticks.length).toBe(9); // 0.08 × 120 = 9.6 (DEC-0032)
@@ -110,6 +111,39 @@ describe('PH0.3: game loop', () => {
     runFrames(60);
     expect(ticks.length).toBeGreaterThanOrEqual(59);
     expect(ticks.length).toBeLessThanOrEqual(61);
+  });
+
+  it('PH1.1 CTL-04: time eases into and out of slow motion at time.slowEase (DEC-0033)', () => {
+    const { loop, frames, runFrames } = setup();
+    loop.start();
+    runFrames(2);
+    loop.slowTime = true;
+    runFrames(1);
+    // One 60 fps frame at 14 per second covers 1 - e^(-14/60) ≈ 21% of the way.
+    const first = frames.at(-1)?.timeScale ?? 0;
+    expect(first).toBeCloseTo(1 - 0.92 * (1 - Math.exp(-14 / 60)), 6);
+    runFrames(60); // a second: there
+    expect(frames.at(-1)?.timeScale).toBe(0.08);
+    expect(loop.timeScale).toBe(0.08);
+    loop.slowTime = false;
+    runFrames(1);
+    expect(frames.at(-1)?.timeScale).toBeGreaterThan(0.08);
+    expect(frames.at(-1)?.timeScale).toBeLessThan(0.5);
+    runFrames(60);
+    expect(frames.at(-1)?.timeScale).toBe(1);
+  });
+
+  it('PH1.1 STD-12: with reduced motion, slow time switches at once', () => {
+    const { loop, frames, runFrames } = setup();
+    loop.start();
+    loop.reducedMotion = true;
+    runFrames(2);
+    loop.slowTime = true;
+    runFrames(1);
+    expect(frames.at(-1)?.timeScale).toBe(0.08);
+    loop.slowTime = false;
+    runFrames(1);
+    expect(frames.at(-1)?.timeScale).toBe(1);
   });
 
   it('TEC-12: pause stops the simulation but keeps drawing', () => {

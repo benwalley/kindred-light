@@ -13,12 +13,25 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ## Unreleased
 
+### Added
+
+- The Fall controls at the game's speeds (PH1.1, CTL-01 to CTL-05, DEC-0033), on one spark until the flock arrives in PH1.2. Touch anywhere: time eases to 8% and the world dims; drag: a gold thread shows the swipe's strength, with a tick at full (150 px), and dots preview where the spark will go; lift: the swipe's direction becomes its gravity, at its strength. Lift without dragging past 16 px: it floats and keeps its momentum, with a dashed pulse, and the dots show hollow while a lift would float. A chevron on the spark shows its current pull while aiming, and the last preview fades out after lifting. The camera follows a little ahead, over a slow star field. Drawn as approved in UI-002 rev 2.
+- The preview is the simulation's own movement code run on a copy, so it shows exactly where the spark goes (tested point by point, FLK-50).
+- First simulation systems (DEC-0033): Input apply, Grab and Integrate, with the spark arrays, invariants for spark values, and the `previewPath`, `getFlockSummary` and `getSparkArrays` queries.
+
+### Changed
+
+- Slow motion now eases in and out (`time.slowEase`) instead of switching, as in the Fall prototype; with reduced motion it still switches at once (STD-12). It is no longer a simulation command (DEC-0033).
+- Debug builds: the display check is off by default, with a **Display check** switch on the tuning panel; `window.klDebug` gives tests a read-only look at the flock.
+
 ### Tuning
 
+- New keys (STD-02, DEC-0033): `gravity.full` 180 px/s², `flock.maxSpeed` 160 px/s, `grab.pullRate` 6 per s, `input.swipeDeadZone` 16 px, `input.swipeFullLength` 150 px, `input.swipeFullSnap` 0.9, `input.swipeMinStrength` 0.08, `time.slowEase` 14 per s, `preview.horizon` 2.6 s, `camera.lookAhead` 0.35 s, `camera.follow` 2.2 per s.
 - Slow motion while a finger is down is now 8% of real time, was 18% (`time.slowFactor` 0.08, CTL-04, DEC-0032). Debug builds: a tuning panel edit saved on the device still wins until reset.
 
 ### Docs
 
+- Recorded the PH1.1 choices (DEC-0033); updated the contract table (modularity.md), commands, step order and a new Preview section (simulation.md), the Input section (architecture.md), a Play screen section (rendering.md), the tuning reference's PH1.1 keys and current values, controls.md, and PH1.1 and PH1.4 in phases.md.
 - UI-002 approved with the recommended options (Thread, Dots, Dim world, pull chevrons while aiming), with a slower flock (top speed about 160 px/s, gravity about 180 px/s², impact limits about 55 and 105 px/s) and slow motion about 8% (DEC-0032). UI-002 rev 2 shows them, with a speed slider. Updated controls, tuning reference, flock and light, glossary, mockup registry, PH1.0 and AGENTS.md.
 - PH1 started. Mockup UI-002 (swipe, slow motion and preview, PH1.0) is published and awaiting the owner's approval: `prototypes/swipe-preview-mockup.html`, <https://claude.ai/artifact/Kt16pFAHiA1ZiR1ATQutDE>. Added to the mockup registry; the danger tint stays a separate mockup before PH2.2.
 - The official test device is the iPhone 17 (DEC-0031, closes OQ-05); added RISK-10 (the test phone is faster than the target phone). The owner confirmed the PH0 gate: PH0 is done.

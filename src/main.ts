@@ -1,4 +1,5 @@
 import { createLoop } from './app/loop';
+import { startPlay, type Play } from './app/play';
 import { createTuning } from './config/tuning';
 import type { DebugTools } from './debug/debug-tools';
 import { isDebugEnabled } from './debug/flags';
@@ -6,9 +7,10 @@ import { createDisplay } from './render/display';
 import { createSim } from './sim';
 
 /**
- * Boot: create the full-screen canvas (PH0.2), the live tuning values, the simulation (PH0.4)
- * and the fixed-step game loop (PH0.3), then start the loop. With `?debug` the developer tools (performance overlay,
- * tuning panel, display check) are loaded too, as a separate download.
+ * Boot: create the full-screen canvas (PH0.2), the live tuning values, the simulation (PH0.4),
+ * the fixed-step game loop (PH0.3) and play (PH1.1: gestures, commands, the play screen), then
+ * start the loop. With `?debug` the developer tools (performance overlay, tuning panel,
+ * display check) are loaded too, as a separate download.
  *
  * `data-boot` on <html> tells the smoke tests how boot went: `ok` or `error`. `data-sim` says
  * whether the simulation is `running` or `halted` by a debug check (MOD-09).
@@ -35,7 +37,7 @@ async function boot(): Promise<void> {
       step: () => {
         if (sim.halted) return;
         try {
-          sim.step();
+          play.step();
         } catch (error) {
           // A broken invariant or contract stops the debug build, naming the system (MOD-09).
           loop.stop();
@@ -43,8 +45,9 @@ async function boot(): Promise<void> {
           console.error('Kindred Light: the simulation stopped', error);
         }
       },
-      // Frames start only after loop.start(), so `debug` is set by then.
+      // Frames start only after loop.start(), so `play` and `debug` are set by then.
       render: (alpha) => {
+        play.render(alpha);
         debug?.beforeRender(alpha);
         display.render();
       },
@@ -52,7 +55,8 @@ async function boot(): Promise<void> {
     tuning,
   );
 
-  const debug: DebugTools | undefined = debugTools?.startDebugTools(display, tuning, loop);
+  const play: Play = startPlay(host, display, sim, loop, tuning);
+  const debug: DebugTools | undefined = debugTools?.startDebugTools(display, tuning, loop, sim);
   loop.start();
 
   document.documentElement.dataset['sim'] = 'running';

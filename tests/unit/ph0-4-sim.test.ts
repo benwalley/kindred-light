@@ -4,7 +4,7 @@ import { createSim } from '../../src/sim';
 import { EventType } from '../../src/sim/events';
 import { InvariantError } from '../../src/sim/invariants';
 import { SYSTEMS, validatePipeline } from '../../src/sim/pipeline';
-import { PIPELINE_WRITES, STATE_FIELDS } from '../../src/sim/state';
+import { createState, PIPELINE_WRITES, STATE_FIELDS } from '../../src/sim/state';
 import type { SimSystem } from '../../src/sim/system';
 
 /** A system that touches no state and emits one event a step. */
@@ -78,9 +78,9 @@ describe('PH0.4 createSim', () => {
   });
 
   it('MOD-09: checks the state as loaded', () => {
-    expect(() => createSim({ tuning: createTuning(), checks: true, state: { tick: -1 } })).toThrow(
-      /MOD-09 tick broken after load/,
-    );
+    expect(() =>
+      createSim({ tuning: createTuning(), checks: true, state: { ...createState(), tick: -1 } }),
+    ).toThrow(/MOD-09 tick broken after load/);
   });
 
   it('MOD-09: a broken invariant halts the sim, naming the system; later steps do nothing', () => {

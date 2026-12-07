@@ -3,7 +3,7 @@ title: Starting numbers (tuning reference)
 status: living
 owner: Lead developer
 last_updated: 2026-12-06
-decisions: [DEC-0016, DEC-0017, DEC-0022, DEC-0025, DEC-0032]
+decisions: [DEC-0016, DEC-0017, DEC-0022, DEC-0025, DEC-0032, DEC-0033]
 ---
 
 # Starting numbers
@@ -16,14 +16,20 @@ Units: px are CSS pixels at the reference zoom; s is simulation seconds.
 
 | Key | Meaning | Start | Current | Source |
 |---|---|---|---|---|
-| `gravity.full` | Gravity at full swipe strength | about 180 px/s² (Fall: 850; UI-001: 240) | — | DEC-0032, UI-002 rev 2 |
-| `flock.maxSpeed` | Top speed per spark | about 160 px/s (Fall: 750; UI-001: 210) | — | DEC-0032, UI-002 rev 2 |
+| `gravity.full` | Gravity at full swipe strength | about 180 px/s² (Fall: 850; UI-001: 240) | 180 | DEC-0032, UI-002 rev 2 |
+| `flock.maxSpeed` | Top speed per spark | about 160 px/s (Fall: 750; UI-001: 210) | 160 | DEC-0032, UI-002 rev 2 |
 | `grab.reachQuick` | Grab reach for a quick touch-and-drag (FLK-41) | 35 px | — | UI-001 rev 3 |
 | `grab.reachHeld` | Grab reach after a full hold (FLK-41) | 260 px | — | UI-001 rev 3 |
 | `grab.growTime` | Real-time hold to reach `grab.reachHeld` (CTL-10) | 1 s | — | UI-001 rev 3 |
-| `input.swipeDeadZone` | Shorter than this is a tap | 16 px | — | Fall prototype |
-| `input.swipeFullLength` | Swipe length for full strength | 150 px | — | Design |
+| `input.swipeDeadZone` | Shorter than this is a tap | 16 px | 16 | Fall prototype |
+| `input.swipeFullLength` | Swipe length for full strength | 150 px | 150 | Design |
+| `input.swipeFullSnap` | Strength above this counts as full | 0.9 | 0.9 | Fall prototype, DEC-0033 |
+| `input.swipeMinStrength` | Weakest pull a swipe past the dead zone gives | 0.08 | 0.08 | Fall prototype, DEC-0033 |
 | `time.slowFactor` | Time scale while finger is down | 0.08 (Fall: 0.18) | 0.08 | DEC-0032 |
+| `time.slowEase` | How fast time eases into and out of slow motion (reduced motion snaps) | 14 per s (Fall: 16) | 14 | UI-002, DEC-0033 |
+| `preview.horizon` | How far ahead the dotted path looks | 2.6 s | 2.6 | UI-002, DEC-0033 |
+| `camera.lookAhead` | The camera aims this far ahead of the flock | 0.35 s | 0.35 | UI-001, DEC-0033 |
+| `camera.follow` | How quickly the camera catches up | 2.2 per s | 2.2 | UI-001, DEC-0033 |
 | `input.pinchThreshold` | Pinch distance before info view engages | TBD | — | PH4 |
 
 ## Flock
@@ -36,7 +42,7 @@ Starting values below come from the approved flock mockup [UI-001 rev 3 and rev 
 | `grab.spreadRate` | How fast a pull passes to touching sparks (FLK-42) | 1.2 per s | — |
 | `grab.spreadDistance` | Sparks closer than this pass the pull on (FLK-42) | 24 px | — |
 | `grab.spreadKeep` | Share of the pull kept at each hand-off (FLK-42) | 0.97 | — |
-| `grab.pullRate` | How fast a held spark's gravity turns to the new pull | 6 per s × held weight | — |
+| `grab.pullRate` | How fast a held spark's gravity turns to the new pull | 6 per s × held weight | 6 (PH1.1 holds every spark fully) |
 | `group.linkDistance` | Neighbors closer than this are in the same group (FLK-44) | 30 px, +28 px at full stream | — |
 | `group.cohesion` | Pull toward the group's center (FLK-44) | 0.45 per s², fades 70% while streaming | — |
 | `group.leftBehindGap` | Distance beyond the main group's edge that counts as left behind (FLK-45) | 110 px | — |

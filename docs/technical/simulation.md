@@ -3,7 +3,7 @@ title: Simulation
 status: approved
 owner: Lead developer
 last_updated: 2026-12-06
-decisions: [DEC-0003, DEC-0013, DEC-0014, DEC-0016, DEC-0017, DEC-0019, DEC-0020, DEC-0026]
+decisions: [DEC-0003, DEC-0013, DEC-0014, DEC-0016, DEC-0017, DEC-0019, DEC-0020, DEC-0026, DEC-0033]
 ---
 
 # Simulation
@@ -44,6 +44,8 @@ Sparks are stored as a structure of arrays, sized to a capacity and reused.
 | `smoothVelX`, `smoothVelY`, `travelTurn` | `Float32Array` | Smoothed velocity and how fast its direction turns; decide whether travel is straight (FLK-60) |
 | `group` | `Uint16Array` | Group index for this step (FLK-44); rebuilt every step, never saved |
 
+PH1.1 has `posX/Y`, `velX/Y` and `gravX/Y`, for one spark, plus `sparkCount`; the other arrays arrive with the steps that need them (DEC-0033).
+
 Only sparks in the **active set** (the travelling flock, plus scattered sparks and outpost sparks within the active radius) are stepped. Outpost and captured sparks far away are stored compactly and not simulated (WLD-30).
 
 Veteran data (name, color, history lines) lives in a separate small table keyed by spark ID, since there are at most 12.
@@ -52,7 +54,7 @@ Veteran data (name, color, history lines) lives in a separate small table keyed 
 
 The step is a pipeline of systems defined in `sim/pipeline.ts`; each system has a contract ([modularity.md](modularity.md)). Default order:
 
-1. **Input apply:** commands for this tick (gravity or float with a grab point and reach, slow time).
+1. **Input apply:** commands for this tick (gravity or float with a grab point and reach). Slow time is not a command: the loop runs fewer steps per real second and the sim never knows (SIM-04, DEC-0033).
 2. **Spatial hash:** rebuild or update.
 3. **Grab and groups:** the grab model sets `held` for a new command and spreads it through touching sparks; each spark's own pull moves toward the command's gravity as fast as it is held; groups are rebuilt (see below).
 4. **Forces:** each spark's own pull, rock pull from nearby rocks (WLD-40), ring rules (deep wells, currents, still zones) and species traits.
@@ -141,13 +143,18 @@ Rocks are circles and rounded boxes only (WLD rule). New rock types change surfa
 type Command =
   | { t: "setGravity"; tick: number; angle: number; strength: number; x: number; y: number; reach: number }
   | { t: "float"; tick: number; x: number; y: number; reach: number }
-  | { t: "slowTime"; tick: number; on: boolean }
   | { t: "give"; tick: number; rockId: number; amount: number }
   | { t: "attack"; tick: number; rockId: number }
   | { t: "leave" | "recall"; tick: number; rockId: number; count: number };
 ```
 
+`angle` is in radians in screen convention (0 is right, π/2 is down) and `strength` is 0 to 1; Input apply turns them into gravity of `strength × gravity.full` (CTL-03). Commands wait in a queue in the app and apply at the very next step (CTL-05).
+
 Commands are logged in debug builds so any session can be replayed exactly ([EP-037](../roadmap/backlog.md)).
+
+## Preview
+
+The dotted path (FLK-50, CTL-04) comes from `sim/preview.ts`, read through the `previewPath` query. It starts from the held sparks' weighted centre, with their mean velocity and own pull, and steps a private one-spark copy forward with the same movement functions the systems use (`sim/motion.ts`) at the same step length and in the same order, for `preview.horizon` seconds. It never touches the live state. With one spark the path is exactly the spark's future, which a unit test checks point by point; with a flock it is the centre's. Rock pull joins it in PH1.3 (WLD-42), and the hold weights in PH1.2b (DEC-0033).
 
 ## Events
 

@@ -3,7 +3,7 @@ title: Rendering
 status: approved
 owner: Lead developer
 last_updated: 2026-12-06
-decisions: [DEC-0002, DEC-0024, DEC-0025]
+decisions: [DEC-0002, DEC-0024, DEC-0025, DEC-0033]
 ---
 
 # Rendering
@@ -42,7 +42,11 @@ PixiJS v8 (pinned) with the WebGL renderer by default. Rendering reads simulatio
 
 `render/display.ts` owns the PixiJS renderer and the root stage (DEC-0024). The canvas sits in a fixed, full-screen `#game` element (under the notch too) with `touch-action: none`. A `ResizeObserver` on that element catches rotation, window resizes and mobile toolbars; a device-pixel-ratio media query catches zoom and screen changes. On either, the renderer is resized and the frame is redrawn at once so the screen never flashes black. The sizing rules are a pure function (`render/display-size.ts`) with unit tests.
 
-There is no PixiJS ticker. The game's own loop (`app/loop.ts`) calls `display.render()` every frame (PH0.3, TEC-10). Add `?debug` to the URL for a developer test pattern (`debug/display-check.ts`) showing the size, resolution and renderer in use.
+There is no PixiJS ticker. The game's own loop (`app/loop.ts`) calls `display.render()` every frame (PH0.3, TEC-10). With `?debug`, the tuning panel's **Display check** switch shows a developer test pattern (`debug/display-check.ts`) with the size, resolution and renderer in use; it is off by default since PH1.1.
+
+## Play screen (PH1)
+
+Plain shapes until the style tests (STD-D07), drawn as approved in UI-001 rev 4 and UI-002 rev 2 by `render/play-scene.ts` (DEC-0033). Layers, back to front: a star tile at half the camera's speed, the slow-motion dim, the world (spark glows; the preview dots, ghost, pull chevron and float pulse), and the swipe mark in screen space. Sparks are read through one adapter (`render/flock-view.ts`), which keeps their positions from before the last step so each frame draws them between steps; in slow motion a step only comes every few frames. The camera (`render/camera.ts`) eases toward a point ahead of the flock in real time, so it keeps gliding while time is slowed.
 
 ## Quality tiers
 

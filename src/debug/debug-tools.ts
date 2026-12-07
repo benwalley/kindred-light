@@ -1,6 +1,7 @@
 import type { Loop } from '../app/loop';
 import type { Tuning } from '../config/tuning';
 import type { Display } from '../render/display';
+import { createFlockSummary, type Sim } from '../sim';
 import { addDisplayCheck } from './display-check';
 import { countDrawCalls } from './draw-calls';
 import { addPerfOverlay } from './perf-overlay';
@@ -17,18 +18,49 @@ export interface DebugTools {
   destroy(): void;
 }
 
-export function startDebugTools(display: Display, tuning: Tuning, loop: Loop): DebugTools {
+/**
+ * A read-only window onto the game for tests and the browser console, with `?debug` only:
+ * `window.klDebug.flock()` and `window.klDebug.timeScale()`.
+ */
+export interface DebugHook {
+  flock(): { x: number; y: number; velX: number; velY: number; pullX: number; pullY: number };
+  timeScale(): number;
+}
+
+export function startDebugTools(
+  display: Display,
+  tuning: Tuning,
+  loop: Loop,
+  sim: Sim,
+): DebugTools {
   loadTuningOverrides(tuning);
   const drawCalls = countDrawCalls(display.renderer);
   const displayCheck = addDisplayCheck(display);
   const removeOverlay = addPerfOverlay(loop, drawCalls);
-  const removePanel = addTuningPanel(loop, tuning);
+  const removePanel = addTuningPanel(loop, tuning, [
+    {
+      label: 'Display check',
+      name: 'display-check',
+      get: () => displayCheck.visible,
+      set: (on) => (displayCheck.visible = on),
+    },
+  ]);
+
+  const hook: DebugHook = {
+    flock() {
+      const { x, y, velX, velY, pullX, pullY } = sim.queries.getFlockSummary(createFlockSummary());
+      return { x, y, velX, velY, pullX, pullY };
+    },
+    timeScale: () => loop.timeScale,
+  };
+  Object.assign(window, { klDebug: hook });
 
   return {
     beforeRender(alpha) {
-      displayCheck.update((loop.tick + alpha) / tuning.sim.hz);
+      if (displayCheck.visible) displayCheck.update((loop.tick + alpha) / tuning.sim.hz);
     },
     destroy() {
+      Reflect.deleteProperty(window, 'klDebug');
       removePanel();
       removeOverlay();
       displayCheck.destroy();

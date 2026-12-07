@@ -88,8 +88,8 @@ describe('PH0.4 pipeline validation (MOD-08)', () => {
   });
 
   it('MOD-11: rejects tuning namespaces that tuning.ts does not have', () => {
-    expect(problemsOf([fakeSystem({ name: 'flock', tuning: ['sim', 'flock'] })])).toEqual([
-      "MOD-11: flock reads tuning.flock, which tuning.ts doesn't have",
+    expect(problemsOf([fakeSystem({ name: 'flock', tuning: ['sim', 'nosuchspace'] })])).toEqual([
+      "MOD-11: flock reads tuning.nosuchspace, which tuning.ts doesn't have",
     ]);
   });
 
@@ -168,9 +168,9 @@ describe('PH0.4 pipeline step', () => {
 
   it('SIM-02: with checks on, refuses a command meant for another tick', () => {
     const pipeline = fakePipeline([]);
-    expect(() => pipeline.step(fakeState(), [{ t: 'slowTime', tick: 5, on: true }])).toThrow(
-      ContractError,
-    );
+    expect(() =>
+      pipeline.step(fakeState(), [{ t: 'float', tick: 5, x: 0, y: 0, reach: 0 }]),
+    ).toThrow(ContractError);
   });
 
   describe('events between systems (MOD-05)', () => {

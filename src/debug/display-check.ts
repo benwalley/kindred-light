@@ -8,6 +8,8 @@ const DOT_LAP_SECONDS = 4;
 export interface DisplayCheck {
   /** Moves the loop-check dot to where it is `simSeconds` into the run. */
   update(simSeconds: number): void;
+  /** Shown or hidden; hidden by default since the game draws its own screen (PH1.1). */
+  visible: boolean;
   destroy(): void;
 }
 
@@ -18,6 +20,9 @@ export interface DisplayCheck {
  *
  * A dot circles the ring once every 4 sim seconds (PH0.3). It is driven by simulation time,
  * so it should glide without stutter, slow down with Slow time and stop with Pause.
+ *
+ * Off by default since the game has its own screen (PH1.1): turn it on with the tuning
+ * panel's Display check switch.
  */
 export function addDisplayCheck(display: Display): DisplayCheck {
   const layer = new Container({ label: 'debug:display-check' });
@@ -110,10 +115,17 @@ export function addDisplayCheck(display: Display): DisplayCheck {
     );
   };
 
+  layer.visible = false;
   draw(display.size);
   const unsubscribe = display.onResize(draw);
   return {
     update,
+    get visible() {
+      return layer.visible;
+    },
+    set visible(on: boolean) {
+      layer.visible = on;
+    },
     destroy() {
       unsubscribe();
       layer.destroy({ children: true });

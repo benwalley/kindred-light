@@ -10,7 +10,8 @@ import { FixedStepClock } from './fixed-step';
  *   (TEC-10, NO-06).
  * - Paused (Journal, pause): no steps, but the screen keeps drawing (TEC-12).
  * - Slow time (finger down): steps run at `tuning.time.slowFactor` of real time (CTL-04,
- *   SIM-04).
+ *   SIM-04). Time eases into and out of slow motion at `tuning.time.slowEase` per second, as
+ *   in the Fall prototype; with `reducedMotion` it switches at once (STD-12, DEC-0033).
  *
  * It owns no game state: `step` and `render` are supplied by the caller.
  */
@@ -59,6 +60,10 @@ export interface Loop {
   paused: boolean;
   /** Runs the simulation at `tuning.time.slowFactor` (CTL-04). */
   slowTime: boolean;
+  /** Switch slow time at once instead of easing (prefers-reduced-motion, STD-12). */
+  reducedMotion: boolean;
+  /** Sim seconds per real second in the last frame: 1, eased toward the slow factor, or 0. */
+  readonly timeScale: number;
   /** Steps run so far. */
   readonly tick: number;
   /** Calls `listener` after every frame with that frame's timing. Returns an unsubscribe. */
@@ -87,6 +92,9 @@ export function createLoop(
   let running = false;
   let paused = false;
   let slowTime = false;
+  let reducedMotion = false;
+  /** The eased time scale, ignoring pause. */
+  let easedScale = 1;
   let frameHandle: number | undefined;
   let lastTimestamp: number | undefined;
   let unsubscribeVisibility: (() => void) | undefined;
@@ -113,7 +121,13 @@ export function createLoop(
     const frameMs = lastTimestamp === undefined ? 0 : Math.max(0, timestamp - lastTimestamp);
     lastTimestamp = timestamp;
 
-    const timeScale = paused ? 0 : slowTime ? tuning.time.slowFactor : 1;
+    const target = slowTime ? tuning.time.slowFactor : 1;
+    // Ease by real time, frame-rate independent; the first frame after a start snaps.
+    const ease =
+      reducedMotion || frameMs === 0 ? 1 : 1 - Math.exp(-tuning.time.slowEase * (frameMs / 1000));
+    easedScale += (target - easedScale) * ease;
+    if (Math.abs(target - easedScale) < 1e-4) easedScale = target;
+    const timeScale = paused ? 0 : easedScale;
     const advance = clock.advance(frameMs / 1000, timeScale, tuning.sim.maxStepsPerFrame);
     const steps = advance.steps;
     const droppedMs = advance.droppedSeconds * 1000;
@@ -179,6 +193,15 @@ export function createLoop(
     },
     set slowTime(value: boolean) {
       slowTime = value;
+    },
+    get reducedMotion() {
+      return reducedMotion;
+    },
+    set reducedMotion(value: boolean) {
+      reducedMotion = value;
+    },
+    get timeScale() {
+      return stats.timeScale;
     },
     get tick() {
       return tick;

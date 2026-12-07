@@ -32,6 +32,17 @@ describe('STD-02: tuning file', () => {
       'sim.hz',
       'sim.maxStepsPerFrame',
       'time.slowFactor',
+      'time.slowEase',
+      'gravity.full',
+      'flock.maxSpeed',
+      'grab.pullRate',
+      'input.swipeDeadZone',
+      'input.swipeFullLength',
+      'input.swipeFullSnap',
+      'input.swipeMinStrength',
+      'preview.horizon',
+      'camera.lookAhead',
+      'camera.follow',
     ]);
   });
 
@@ -52,6 +63,11 @@ describe('STD-02: tuning file', () => {
     expect(tuning.sim.hz).toBe(120);
     expect(tuning.sim.maxStepsPerFrame).toBe(6);
     expect(tuning.time.slowFactor).toBe(0.08);
+    // PH1.1 (DEC-0032, UI-002 rev 2, the Fall prototype's swipe).
+    expect(tuning.gravity.full).toBe(180);
+    expect(tuning.flock.maxSpeed).toBe(160);
+    expect(tuning.input.swipeDeadZone).toBe(16);
+    expect(tuning.input.swipeFullLength).toBe(150);
   });
 
   it('SIM-04: the sim rate is fixed and cannot be edited live', () => {

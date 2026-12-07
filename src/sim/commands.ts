@@ -5,6 +5,12 @@
  *
  * The shapes follow docs/technical/simulation.md#commands. Systems name the command types
  * they act on in their contract (MOD-01) and only see those types in their step context.
+ *
+ * Slow motion is not a command: it changes how many steps run per real second, never what a
+ * step does (SIM-04), so the loop applies it and the sim never sees it (DEC-0033).
+ *
+ * `angle` is in radians, screen convention (0 = right, π/2 = down); `strength` is 0 to 1
+ * (CTL-03); `x`, `y` and `reach` are world px.
  */
 export type Command =
   | {
@@ -23,7 +29,6 @@ export type Command =
       readonly y: number;
       readonly reach: number;
     }
-  | { readonly t: 'slowTime'; readonly tick: number; readonly on: boolean }
   | { readonly t: 'give'; readonly tick: number; readonly rockId: number; readonly amount: number }
   | { readonly t: 'attack'; readonly tick: number; readonly rockId: number }
   | {

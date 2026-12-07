@@ -3,7 +3,7 @@ title: Systems, contracts and safe change
 status: approved
 owner: Lead developer
 last_updated: 2026-12-06
-decisions: [DEC-0003, DEC-0011, DEC-0014, DEC-0016, DEC-0019, DEC-0020, DEC-0026]
+decisions: [DEC-0003, DEC-0011, DEC-0014, DEC-0016, DEC-0019, DEC-0020, DEC-0026, DEC-0033]
 ---
 
 # Systems, contracts and safe change
@@ -60,15 +60,15 @@ Built in PH0.4 (DEC-0026). Where each rule lives in the code:
 
 ## System contracts (first version)
 
-Update this table whenever a system is added or its contract changes.
+Update this table whenever a system is added or its contract changes. **Built so far** (PH1.1, DEC-0033): Input apply; Grab and groups as `grab`, which reads `sparkCount` and `command` and writes `gravX/Y` only, holding every spark until `held`, groups and the grab models arrive (PH1.2); Integrate. Slow motion is applied by the loop, not the sim (SIM-04).
 
 | System | Reads | Writes (owns) | Consumes | Emits | Swappable via |
 |---|---|---|---|---|---|
-| Input apply | commands | command gravity, grab point and reach, `timeScale` | `setGravity`, `float`, `slowTime` | `GravityChanged` | Gesture mapper (outside sim) |
-| Grab and groups | positions, command gravity, grab point | `held`, `gravX/Y`, `group`, group table | `GravityChanged` | `GroupSplit`, `GroupJoined` | `tuning.grab.model` |
+| Input apply | commands | `command` (gravity, grab point and reach) | `setGravity`, `float` | `GravityChanged` | Gesture mapper (outside sim) |
+| Grab and groups | positions, `command` | `held`, `gravX/Y`, `group`, group table | `GravityChanged` | `GroupSplit`, `GroupJoined` | `tuning.grab.model` |
 | Forces | `gravX/Y`, world rules, species | force accumulators | — | — | Ring rule modules |
 | Flocking model | positions, velocities, state, species, groups | flocking accumulator, `heading`, `turnRate`, `streamFactor`, smoothed velocity | — | `AgitationWave` | `tuning.flock.model` |
-| Integrate | accumulators | `posX/Y`, `velX/Y` | — | — | — |
+| Integrate | accumulators (PH1.1: `gravX/Y` only) | `posX/Y`, `velX/Y` | — | — | — |
 | Collisions | positions, velocities, rocks | contact list | — | `Contact` | — |
 | Strays | stray sparks, rocks, settlements, Gloom | stray state and coarse paths | `Contact` | `StrayArrived`, `StrayBefriended`, `StrayAttacked`, `StraySettled`, `StrayFoughtGloom`, `StrayCaptured`; trust, outpost and Gloom requests | `tuning.stray.model` |
 | Impact model | contacts, toughness | spark `state` (bounce, scatter) | `Contact` | `Impact`, `Scattered`, `LightDelta` requests | `tuning.impact.model` |

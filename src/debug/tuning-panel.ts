@@ -19,7 +19,19 @@ import { saveTuningOverrides } from './tuning-overrides';
  * It also has two loop switches for checking the loop on a phone: Slow time (CTL-04) and
  * Pause (TEC-12). Developer-only, so it needs no mockup (ui-mockups.md).
  */
-export function addTuningPanel(loop: Loop, tuning: Tuning): () => void {
+/** An extra on/off switch in the panel's top section. */
+export interface DebugSwitch {
+  readonly label: string;
+  readonly name: string;
+  get(): boolean;
+  set(on: boolean): void;
+}
+
+export function addTuningPanel(
+  loop: Loop,
+  tuning: Tuning,
+  switches: readonly DebugSwitch[] = [],
+): () => void {
   ensureDebugStyles();
   const entries = listTuningEntries();
   const rows = new Map<string, EntryRow>();
@@ -56,6 +68,7 @@ export function addTuningPanel(loop: Loop, tuning: Tuning): () => void {
         () => loop.paused,
         (on) => (loop.paused = on),
       ),
+      ...switches.map((s) => loopSwitch(s.label, s.name, s.get, s.set)),
     ]),
   ]);
 

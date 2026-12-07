@@ -6,8 +6,8 @@ import type { SimState } from './state';
  * one, naming the system that broke it. The state as loaded is checked too, before the first
  * step.
  *
- * Invariants arrive with the state they protect: no NaN in the spark arrays, light in 0..100,
- * unique IDs and spark counts that change only with an event come with PH1.2 and PH2.
+ * Invariants arrive with the state they protect: light in 0..100, unique IDs and spark counts
+ * that change only with an event come with PH1.2 and PH2.
  */
 export interface Invariant<S = SimState> {
   /** Rule ID and a short name, for example `MOD-09 light range`. */
@@ -37,4 +37,41 @@ export const CORE_INVARIANTS: readonly Invariant[] = [
         ? undefined
         : `tick is ${state.tick}, expected a whole number from 0`,
   },
+  {
+    id: 'MOD-09 spark count',
+    check: (state) =>
+      Number.isSafeInteger(state.sparkCount) &&
+      state.sparkCount >= 0 &&
+      state.sparkCount <= state.posX.length
+        ? undefined
+        : `sparkCount is ${state.sparkCount}, expected 0 to ${state.posX.length}`,
+  },
+  {
+    id: 'MOD-09 finite sparks',
+    check: (state) => {
+      const arrays = SPARK_NUMBERS;
+      for (let a = 0; a < arrays.length; a++) {
+        const name = arrays[a] ?? 'posX';
+        const values = state[name];
+        for (let i = 0; i < state.sparkCount; i++) {
+          if (!Number.isFinite(values[i])) return `${name}[${i}] is ${values[i]}`;
+        }
+      }
+      const c = state.command;
+      const finite = Number.isFinite;
+      if (
+        !finite(c.gravX) ||
+        !finite(c.gravY) ||
+        !finite(c.x) ||
+        !finite(c.y) ||
+        !finite(c.reach)
+      ) {
+        return 'the gravity command holds a value that is not a finite number';
+      }
+      return undefined;
+    },
+  },
 ];
+
+/** Spark arrays that must hold finite numbers. */
+const SPARK_NUMBERS = ['posX', 'posY', 'velX', 'velY', 'gravX', 'gravY'] as const;

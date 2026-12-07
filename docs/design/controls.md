@@ -3,7 +3,7 @@ title: Controls and gestures
 status: approved
 owner: Project owner
 last_updated: 2026-12-06
-decisions: [DEC-0016, DEC-0018, DEC-0020, DEC-0032]
+decisions: [DEC-0016, DEC-0018, DEC-0020, DEC-0032, DEC-0033]
 ---
 
 # Controls and gestures
@@ -50,7 +50,7 @@ Pinching and the Journal button handle information; see [information-and-journal
 
 ## Reference feel
 
-The swipe, slow motion and preview come from the **Fall** prototype that felt good: <https://claude.ai/artifact/Nm3pmqcJGv4Vj5mkhXjTr2> (swipe dead zone 16 px, full strength at about 150 px; Fall slowed time to 18%, the game slows it to about 8%, DEC-0032). Speeds are much slower than Fall's (DEC-0016, DEC-0032): full gravity about 180 px/s² and top speed about 160 px/s (Fall: 850 and 750). How aiming looks is mockup [UI-002 rev 2](ui-mockups.md#registry), on the flock of UI-001 rev 4. All of these live in the tuning file; see [tuning-reference.md](tuning-reference.md#controls).
+The swipe, slow motion and preview come from the **Fall** prototype that felt good: <https://claude.ai/artifact/Nm3pmqcJGv4Vj5mkhXjTr2> (swipe dead zone 16 px, full strength at about 150 px; Fall slowed time to 18%, the game slows it to about 8%, DEC-0032). Speeds are much slower than Fall's (DEC-0016, DEC-0032): full gravity about 180 px/s² and top speed about 160 px/s (Fall: 850 and 750). How aiming looks is mockup [UI-002 rev 2](ui-mockups.md#registry), on the flock of UI-001 rev 4. All of these live in the tuning file; see [tuning-reference.md](tuning-reference.md#controls). Built in PH1.1, first on one spark (DEC-0033).
 
 ## Open and future
 

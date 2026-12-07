@@ -3,7 +3,7 @@ title: Development phases
 status: approved
 owner: Project owner
 last_updated: 2026-12-06
-decisions: [DEC-0006, DEC-0012, DEC-0013, DEC-0014, DEC-0015, DEC-0016, DEC-0017, DEC-0018, DEC-0019, DEC-0020, DEC-0021, DEC-0022, DEC-0023, DEC-0024, DEC-0025, DEC-0026, DEC-0027, DEC-0028, DEC-0029, DEC-0030, DEC-0031, DEC-0032]
+decisions: [DEC-0006, DEC-0012, DEC-0013, DEC-0014, DEC-0015, DEC-0016, DEC-0017, DEC-0018, DEC-0019, DEC-0020, DEC-0021, DEC-0022, DEC-0023, DEC-0024, DEC-0025, DEC-0026, DEC-0027, DEC-0028, DEC-0029, DEC-0030, DEC-0031, DEC-0032, DEC-0033]
 ---
 
 # Development phases
@@ -57,12 +57,12 @@ Status values: Not started, In progress, At gate, Done.
 | Step | Work |
 |---|---|
 | PH1.0 | Approve the flock look and feel mockup (UI-001 rev 3: grab, murmuration, stream forming, speed; **approved 2026-12-06; rev 4 adds rock pull, approved 2026-12-06**) and the swipe and preview mockup (UI-002: **approved 2026-12-06** with the recommended options; rev 2 makes the flock slower and slow motion 8%, DEC-0032). **(mockup first)** |
-| PH1.1 | Port the Fall controls at the new speeds: swipe sets gravity direction and strength, tap floats, finger down slows time, dotted path preview (CTL-01 to CTL-05). |
+| PH1.1 | Port the Fall controls at the new speeds: swipe sets gravity direction and strength, tap floats, finger down slows time, dotted path preview (CTL-01 to CTL-05). **Built 2026-12-06** (DEC-0033): on one spark until the flock arrives in PH1.2, drawn as approved in UI-002 rev 2; waiting for the owner's phone check. |
 | PH1.2 | Simulate 100 sparks as typed arrays with each spark's own pull and a spatial hash. Build the `uniform` grab and the **Crowd** flocking model first, plus the grouping harness and contract tests (FLK-20 to FLK-22, FLK-50 to FLK-53). |
 | PH1.2b | Add the `touch` grab (FLK-40 to FLK-46, CTL-10): hold weights, hold-to-grow reach, spreading, held-spark glow, reach ring and the held-sparks preview. Contract tests for `GrabModel`. |
 | PH1.2c | Add the **blend** flocking model: murmuration (FLK-30 to FLK-36) and stream forming (FLK-60 to FLK-65), including light waves and density dimming in the plain-shape renderer. |
 | PH1.3 | Collide sparks with simple rocks (circles and rounded boxes) in a hand-made test area big enough for straight runs of several seconds. Add rock pull with its halo, and include it in the preview (WLD-40 to WLD-43). |
-| PH1.4 | Camera follows the main group with look-ahead (FLK-03). |
+| PH1.4 | Camera follows the main group with look-ahead (FLK-03). A plain follow camera with look-ahead came forward into PH1.1 (DEC-0033); this step makes it follow the main group. |
 | PH1.5 | Expose all movement numbers on the tuning panel. Add the command log and a determinism test. |
 
 **Gate:** grabbing and steering 100 sparks through the test area feels good on a phone, splitting and regathering the flock is understandable, and the owner signs off on the feel and the numbers in [tuning-reference.md](../design/tuning-reference.md).

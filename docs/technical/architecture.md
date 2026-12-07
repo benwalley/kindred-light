@@ -3,7 +3,7 @@ title: Technical architecture
 status: approved
 owner: Lead developer
 last_updated: 2026-12-06
-decisions: [DEC-0001, DEC-0002, DEC-0003, DEC-0004, DEC-0011, DEC-0014, DEC-0016, DEC-0020, DEC-0023, DEC-0025, DEC-0026]
+decisions: [DEC-0001, DEC-0002, DEC-0003, DEC-0004, DEC-0011, DEC-0014, DEC-0016, DEC-0020, DEC-0023, DEC-0025, DEC-0026, DEC-0033]
 ---
 
 # Technical architecture
@@ -121,13 +121,13 @@ The loop lives in `app/loop.ts` and the step arithmetic in `app/fixed-step.ts`, 
 
 | Gesture state | Becomes |
 |---|---|
-| Finger down | `slowTime(on)` and preview begins (preview uses a cloned sim state stepped ahead, never the live one) |
-| Swipe released beyond dead zone | `setGravity(angle, strength)` |
-| Tap | `float()` |
+| Finger down | The loop eases into slow time (not a command: it never changes what a step does, SIM-04) and the preview begins (a copy stepped ahead, never the live state) |
+| Swipe released beyond dead zone | `setGravity(angle, strength, x, y, reach)`, and slow time ends |
+| Tap | `float(x, y, reach)`, and slow time ends |
 | Hold on a rock + drag | Orbiting a settlement: `give(rockId, amount)` / `attack(rockId)`. Resting on an empty rock or your outpost: `leave(rockId, count)` / `recall(rockId, count)` |
 | Pinch / Journal | UI state change only; sim pauses or slows, no sim command |
 
-Input uses Pointer Events with `touch-action: none` on the canvas, and handles multi-touch for pinch.
+Input uses Pointer Events with `touch-action: none` on the canvas, and handles multi-touch for pinch (PH4). As built in PH1.1 (DEC-0033): `input/gesture.ts` follows the first finger, `input/swipe.ts` reads a swipe (dead zone, strength), and `app/play.ts` turns them into slow time, the preview and commands, which wait in `app/command-queue.ts` for the next step. A cancelled touch commits nothing.
 
 ## Scene states
 
