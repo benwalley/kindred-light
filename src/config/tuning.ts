@@ -62,12 +62,12 @@ export const tuningSpec = {
     }),
   },
   time: {
-    slowFactor: num(0.18, {
+    slowFactor: num(0.08, {
       min: 0.05,
       max: 1,
       step: 0.01,
       unit: '×',
-      ref: 'CTL-04',
+      ref: 'CTL-04, DEC-0032',
       note: 'Time scale while a finger is down',
     }),
   },

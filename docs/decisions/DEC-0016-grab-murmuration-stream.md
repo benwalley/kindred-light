@@ -49,3 +49,4 @@ Mockup UI-001 rev 1 showed two flocking looks (Crowd and Murmuration) at the Fal
 - [x] Owner approved mockup UI-001 rev 3 on 2026-12-06 ([ui-mockups.md](../design/ui-mockups.md)).
 - [ ] Owner answers OQ-16 (hold conflict) before PH6 give/take work.
 - [x] Approved numbers recorded as starting values in [tuning-reference.md](../design/tuning-reference.md).
+- [x] Speeds lowered again to about 75% of these (gravity about 180 px/s², top speed about 160 px/s) by DEC-0032 (2026-12-06).

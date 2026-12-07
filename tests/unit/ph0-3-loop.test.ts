@@ -102,8 +102,8 @@ describe('PH0.3: game loop', () => {
     loop.start();
     loop.slowTime = true;
     runFrames(61);
-    expect(ticks.length).toBe(21); // 0.18 × 120 = 21.6
-    expect(frames.at(-1)?.timeScale).toBe(0.18);
+    expect(ticks.length).toBe(9); // 0.08 × 120 = 9.6 (DEC-0032)
+    expect(frames.at(-1)?.timeScale).toBe(0.08);
 
     setTuningValue(tuning, 'time.slowFactor', 0.5);
     ticks.length = 0;

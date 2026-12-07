@@ -54,7 +54,7 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border:0;border-radiu
 <body>
 <canvas id="c" aria-label="Flock of lights. Touch part of the flock, hold to grab more, drag to aim, lift to commit; a tap floats what you touch."></canvas>
 <div class="top">
-  <div><div class="ttl">Swipe and preview</div><div class="sub">Mockup UI-002 · flock from UI-001 rev 4 · placeholder palette</div></div>
+  <div><div class="ttl">Swipe and preview</div><div class="sub">Mockup UI-002 rev 2 · slower flock, 8% slow-mo · placeholder palette</div></div>
   <div class="chip" id="chip"><b>Drifting</b> · swarm</div>
 </div>
 <div class="hint" id="hint">Touch the flock · hold to grab more · drag to aim · lift to commit</div>
@@ -63,7 +63,8 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border:0;border-radiu
   <div class="opt"><span>Preview</span><div class="seg" role="group" aria-label="Preview style" data-k="path"><button data-v="dots">Dots</button><button data-v="ribbon">Ribbon</button></div></div>
   <div class="opt"><span>While slowed</span><div class="seg" role="group" aria-label="Slow-motion look" data-k="dim"><button data-v="dim">Dim world</button><button data-v="vig">Vignette</button><button data-v="none">None</button></div></div>
   <div class="opt"><span>Each group's pull</span><div class="seg" role="group" aria-label="Show each group's pull" data-k="pull"><button data-v="aim">While aiming</button><button data-v="always">Always</button><button data-v="off">Off</button></div></div>
-  <p class="note">Recommended: <b>Thread</b>, <b>Dots</b>, <b>Dim world</b>, <b>While aiming</b>.</p>
+  <p class="note">Approved: <b>Thread</b>, <b>Dots</b>, <b>Dim world</b>, <b>While aiming</b>. Flock speed shows top speed; gravity is a little higher (rev 1 was 210 px/s).</p>
+  <div class="row"><label for="s-sp">Flock speed</label><input id="s-sp" type="range" min="0.1" max="0.4" step="0.01"><output id="o-sp"></output></div>
   <div class="row"><label for="s-slow">Slow-mo</label><input id="s-slow" type="range" min="0.05" max="0.5" step="0.01"><output id="o-slow"></output></div>
   <div class="row"><label for="s-full">Full pull at</label><input id="s-full" type="range" min="80" max="260" step="5"><output id="o-full"></output></div>
   <div class="row"><label for="s-dead">Tap below</label><input id="s-dead" type="range" min="8" max="32" step="1"><output id="o-dead"></output></div>
@@ -82,7 +83,7 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border:0;border-radiu
 </div>
 <script>
 {
-const DEF={n:220,speed:0.28,reach:35,reachMax:260,spread:1.2,form:4,rockPull:0.45,waves:1,k:7,inertia:0.55,shimmer:0.45,slow:0.18,dead:16,full:150,horizon:2.6,grow:1};
+const DEF={n:220,speed:0.21,reach:35,reachMax:260,spread:1.2,form:4,rockPull:0.45,waves:1,k:7,inertia:0.55,shimmer:0.45,slow:0.08,dead:16,full:150,horizon:2.6,grow:1};
 const ODEF={mark:'thread',path:'dots',dim:'dim',pull:'aim',reduce:matchMedia('(prefers-reduced-motion: reduce)').matches};
 const BASE={g:850,vmax:750};
 const T={dt:1/120,sepR:15,fadeT:0.15,cell:34,gap:2.2};
@@ -286,7 +287,7 @@ function frame(now){const rdt=Math.min(.05,(now-last)/1000);last=now;
 /* ---------- options ---------- */
 const chip=document.getElementById('chip'),sheet=document.getElementById('sheet'),optB=document.getElementById('opts'),redB=document.getElementById('reduce');
 const SC={open:'sc-open',rock:'sc-rock',split:'sc-split'};
-const sl=[['slow','slow',v=>Math.round(v*100)+'%'],['full','full',v=>v+' px'],['dead','dead',v=>v+' px'],['hor','horizon',v=>v.toFixed(1)+' s'],['grow','grow',v=>v.toFixed(1)+' s']];
+const sl=[['sp','speed',v=>Math.round(v*750)+' px/s'],['slow','slow',v=>Math.round(v*100)+'%'],['full','full',v=>v+' px'],['dead','dead',v=>v+' px'],['hor','horizon',v=>v.toFixed(1)+' s'],['grow','grow',v=>v.toFixed(1)+' s']];
 function syncUI(){for(const[id,key,f]of sl){document.getElementById('s-'+id).value=P[key];document.getElementById('o-'+id).textContent=f(+P[key])}
   for(const seg of sheet.querySelectorAll('.seg[data-k]'))for(const b of seg.children)b.setAttribute('aria-pressed',String(O[seg.dataset.k]===b.dataset.v));
   redB.setAttribute('aria-pressed',String(O.reduce))}

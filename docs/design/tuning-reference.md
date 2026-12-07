@@ -3,7 +3,7 @@ title: Starting numbers (tuning reference)
 status: living
 owner: Lead developer
 last_updated: 2026-12-06
-decisions: [DEC-0016, DEC-0017, DEC-0022, DEC-0025]
+decisions: [DEC-0016, DEC-0017, DEC-0022, DEC-0025, DEC-0032]
 ---
 
 # Starting numbers
@@ -16,14 +16,14 @@ Units: px are CSS pixels at the reference zoom; s is simulation seconds.
 
 | Key | Meaning | Start | Current | Source |
 |---|---|---|---|---|
-| `gravity.full` | Gravity at full swipe strength | about 240 px/s² (Fall: 850) | — | DEC-0016, UI-001 rev 3 |
-| `flock.maxSpeed` | Top speed per spark | about 210 px/s (Fall: 750) | — | DEC-0016, UI-001 rev 3 |
+| `gravity.full` | Gravity at full swipe strength | about 180 px/s² (Fall: 850; UI-001: 240) | — | DEC-0032, UI-002 rev 2 |
+| `flock.maxSpeed` | Top speed per spark | about 160 px/s (Fall: 750; UI-001: 210) | — | DEC-0032, UI-002 rev 2 |
 | `grab.reachQuick` | Grab reach for a quick touch-and-drag (FLK-41) | 35 px | — | UI-001 rev 3 |
 | `grab.reachHeld` | Grab reach after a full hold (FLK-41) | 260 px | — | UI-001 rev 3 |
 | `grab.growTime` | Real-time hold to reach `grab.reachHeld` (CTL-10) | 1 s | — | UI-001 rev 3 |
 | `input.swipeDeadZone` | Shorter than this is a tap | 16 px | — | Fall prototype |
 | `input.swipeFullLength` | Swipe length for full strength | 150 px | — | Design |
-| `time.slowFactor` | Time scale while finger is down | 0.18 | 0.18 | Fall prototype |
+| `time.slowFactor` | Time scale while finger is down | 0.08 (Fall: 0.18) | 0.08 | DEC-0032 |
 | `input.pinchThreshold` | Pinch distance before info view engages | TBD | — | PH4 |
 
 ## Flock
@@ -78,8 +78,8 @@ Starting values below come from the approved flock mockup [UI-001 rev 3 and rev 
 | Key | Meaning | Start | Current |
 |---|---|---|---|
 | `light.max` | Light per spark | 100 | — |
-| `impact.soft` | Soft limit (scatter above) | about 70 px/s (was 250; a third of top speed) | — |
-| `impact.hard` | Hard limit (lose light above) | about 140 px/s (was 500; two thirds of top speed) | — |
+| `impact.soft` | Soft limit (scatter above) | about 55 px/s (a third of top speed; was 70, and 250 before DEC-0016) | — |
+| `impact.hard` | Hard limit (lose light above) | about 105 px/s (two thirds of top speed; was 140, and 500 before DEC-0016) | — |
 | `impact.lossPerOverspeed` | Light lost per px/s over hard limit | TBD in PH2 | — |
 | `scatter.glowTime` | Scattered spark glows before dimming | 60 s | — |
 | `scatter.regatherRadius` | Flock pull-back distance | 60 px | — |

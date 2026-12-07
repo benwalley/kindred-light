@@ -13,8 +13,13 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ## Unreleased
 
+### Tuning
+
+- Slow motion while a finger is down is now 8% of real time, was 18% (`time.slowFactor` 0.08, CTL-04, DEC-0032). Debug builds: a tuning panel edit saved on the device still wins until reset.
+
 ### Docs
 
+- UI-002 approved with the recommended options (Thread, Dots, Dim world, pull chevrons while aiming), with a slower flock (top speed about 160 px/s, gravity about 180 px/s², impact limits about 55 and 105 px/s) and slow motion about 8% (DEC-0032). UI-002 rev 2 shows them, with a speed slider. Updated controls, tuning reference, flock and light, glossary, mockup registry, PH1.0 and AGENTS.md.
 - PH1 started. Mockup UI-002 (swipe, slow motion and preview, PH1.0) is published and awaiting the owner's approval: `prototypes/swipe-preview-mockup.html`, <https://claude.ai/artifact/Kt16pFAHiA1ZiR1ATQutDE>. Added to the mockup registry; the danger tint stays a separate mockup before PH2.2.
 - The official test device is the iPhone 17 (DEC-0031, closes OQ-05); added RISK-10 (the test phone is faster than the target phone). The owner confirmed the PH0 gate: PH0 is done.
 

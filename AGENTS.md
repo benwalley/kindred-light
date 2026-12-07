@@ -43,7 +43,7 @@ If the change would break a pillar or a refusal (NO-nn), say so plainly and ask 
 
 ## Reference feel
 
-The swipe, slow motion and preview should feel like the Fall prototype: <https://claude.ai/artifact/Nm3pmqcJGv4Vj5mkhXjTr2> (slow motion at about 18% while the finger is down, swipe length sets strength, tap to float). The flock itself is much slower and is pulled from where the swipe starts (DEC-0016): gravity about 240 px/s², top speed about 210 px/s, a murmuration that forms a stream on straight travel. Rocks gently pull sparks in, so they can land, orbit or slingshot (DEC-0017). The current reference is mockup UI-001 rev 4 (approved): <https://claude.ai/artifact/6Uq9BBwMHBnT3ZYtoMdkYB>.
+The swipe, slow motion and preview should feel like the Fall prototype: <https://claude.ai/artifact/Nm3pmqcJGv4Vj5mkhXjTr2> (swipe length sets strength, tap to float), with slow motion deeper than Fall's: about 8% while the finger is down (DEC-0032). The flock itself is much slower and is pulled from where the swipe starts (DEC-0016, DEC-0032): gravity about 180 px/s², top speed about 160 px/s, a murmuration that forms a stream on straight travel. Rocks gently pull sparks in, so they can land, orbit or slingshot (DEC-0017). The current references are mockup UI-001 rev 4 for the flock: <https://claude.ai/artifact/6Uq9BBwMHBnT3ZYtoMdkYB>, and UI-002 rev 2 for swiping and the preview: <https://claude.ai/artifact/Kt16pFAHiA1ZiR1ATQutDE> (both approved; UI-002 rev 2 sets the speeds).
 
 ## Starting a new development session
 

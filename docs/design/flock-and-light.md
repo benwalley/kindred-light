@@ -3,7 +3,7 @@ title: Flock, impacts, light and healing
 status: approved
 owner: Project owner
 last_updated: 2026-12-06
-decisions: [DEC-0013, DEC-0016, DEC-0017, DEC-0019, DEC-0020, DEC-0021]
+decisions: [DEC-0013, DEC-0016, DEC-0017, DEC-0019, DEC-0020, DEC-0021, DEC-0032]
 ---
 
 # Flock, impacts, light and healing
@@ -97,9 +97,9 @@ Every spark has light from 0 to 100.
 
 | Impact speed into a surface | Result |
 |---|---|
-| Below the soft limit (about a third of top speed, about 70 px/s) | Bounce and settle. No loss. |
-| Soft to hard limit (about 70 to 140 px/s) | The spark **scatters**: it leaves the stream and drifts slowly, keeping its light. |
-| Above the hard limit (about two thirds of top speed, about 140 px/s) | The spark loses light in proportion to how far over the limit it was. |
+| Below the soft limit (about a third of top speed, about 55 px/s) | Bounce and settle. No loss. |
+| Soft to hard limit (about 55 to 105 px/s) | The spark **scatters**: it leaves the stream and drifts slowly, keeping its light. |
+| Above the hard limit (about two thirds of top speed, about 105 px/s) | The spark loses light in proportion to how far over the limit it was. |
 | Light reaches 0 | The spark goes out and is gone, unless it was next to the Gloom, in which case the Gloom captures it and it can be freed later. |
 
 > **Changed:** the limits were about 250 and 500 px/s at the old speeds. They keep the same proportions to top speed after the slowdown (DEC-0016).

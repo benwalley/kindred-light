@@ -18,7 +18,7 @@ Names marked *(working)* are not final ([OQ-01](open-questions.md)). When a name
 | **Loose light / motes** | Drifting light the flock collects by passing through. |
 | **Gravity / pull** | The direction and strength you set with a swipe. Each spark keeps the last pull it received, so different groups can be pulled different ways. |
 | **Float** | Gravity off (tap) for the group you touch. It keeps its momentum. |
-| **Slow motion / preview** | Time at about 18% while a finger is down, with a dotted path showing where the held sparks will go. |
+| **Slow motion / preview** | Time at about 8% while a finger is down (DEC-0032), with a dotted path showing where the held sparks will go. |
 | **Braking** | Swiping the opposite way before landing to cut impact speed. The core skill. |
 | **Soft limit / hard limit** | Impact speeds above which a spark scatters / loses light. Scaled by toughness. |
 | **Scatter** | A spark knocked out of the flock; drifts and glows, and can be gathered back. |

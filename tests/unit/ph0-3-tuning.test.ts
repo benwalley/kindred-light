@@ -51,7 +51,7 @@ describe('STD-02: tuning file', () => {
     const tuning = createTuning();
     expect(tuning.sim.hz).toBe(120);
     expect(tuning.sim.maxStepsPerFrame).toBe(6);
-    expect(tuning.time.slowFactor).toBe(0.18);
+    expect(tuning.time.slowFactor).toBe(0.08);
   });
 
   it('SIM-04: the sim rate is fixed and cannot be edited live', () => {
@@ -65,14 +65,14 @@ describe('STD-02: tuning file', () => {
     const a = createTuning();
     const b = createTuning();
     setTuningValue(a, 'time.slowFactor', 0.3);
-    expect(b.time.slowFactor).toBe(0.18);
+    expect(b.time.slowFactor).toBe(0.08);
   });
 });
 
 describe('PH0.3: tuning by path', () => {
   it('reads and writes values, clamped to their range', () => {
     const tuning = createTuning();
-    expect(getTuningValue(tuning, 'time.slowFactor')).toBe(0.18);
+    expect(getTuningValue(tuning, 'time.slowFactor')).toBe(0.08);
     expect(setTuningValue(tuning, 'time.slowFactor', 0.4)).toBe(0.4);
     expect(tuning.time.slowFactor).toBe(0.4);
     expect(setTuningValue(tuning, 'time.slowFactor', 7)).toBe(1);
@@ -130,7 +130,7 @@ describe('PH0.3: tuning panel edits are kept on the device', () => {
     const tuning = createTuning();
     setTuningValue(tuning, 'time.slowFactor', 0.3);
     saveTuningOverrides(tuning, storage);
-    setTuningValue(tuning, 'time.slowFactor', 0.18);
+    setTuningValue(tuning, 'time.slowFactor', 0.08);
     saveTuningOverrides(tuning, storage);
     expect(storage.length).toBe(0);
   });
