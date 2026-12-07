@@ -3,7 +3,7 @@ title: Roadmap
 status: living
 owner: Project owner
 last_updated: 2026-12-06
-decisions: [DEC-0006, DEC-0012]
+decisions: [DEC-0006, DEC-0012, DEC-0031]
 ---
 
 # Roadmap
@@ -75,5 +75,6 @@ Engineering epics (replays, seed viewer, worker simulation, WebGPU, device lab) 
 | RISK-07 | Trust web is too close to a patented system | Legal | Distinct design (DEC-0007), legal check before launch (OQ-07) | Owner |
 | RISK-08 | Generator changes move rocks under old saves | Breaks P4 | Generator versioning (GEN-05), golden saves | Lead developer |
 | RISK-09 | PixiJS major version changes | Rework | Version pinned; upgrade only by decision | Lead developer |
+| RISK-10 | The test phone (iPhone 17) is much faster than the target mid-range phone | Builds pass on the test phone but stutter for most players; breaks P5 | Leave headroom on gate numbers; low-end Android check at PH3 and PH9.3; quality tiers from PH3 (DEC-0031) | Lead developer |
 
 Review risks at each milestone.

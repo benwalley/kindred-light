@@ -3,7 +3,7 @@ title: Development phases
 status: approved
 owner: Project owner
 last_updated: 2026-12-06
-decisions: [DEC-0006, DEC-0012, DEC-0013, DEC-0014, DEC-0015, DEC-0016, DEC-0017, DEC-0018, DEC-0019, DEC-0020, DEC-0021, DEC-0022, DEC-0023, DEC-0024, DEC-0025, DEC-0026, DEC-0027, DEC-0028, DEC-0029, DEC-0030]
+decisions: [DEC-0006, DEC-0012, DEC-0013, DEC-0014, DEC-0015, DEC-0016, DEC-0017, DEC-0018, DEC-0019, DEC-0020, DEC-0021, DEC-0022, DEC-0023, DEC-0024, DEC-0025, DEC-0026, DEC-0027, DEC-0028, DEC-0029, DEC-0030, DEC-0031]
 ---
 
 # Development phases
@@ -16,7 +16,7 @@ Update this table as work moves. Estimates are rough guesses for one developer w
 
 | Phase | Milestone | Status | Estimate | Actual | Gate report |
 |---|---|---|---|---|---|
-| PH0 Setup | M0 | At gate | 2–4 days | 1 day | |
+| PH0 Setup | M0 | Done | 2–4 days | 1 day | Owner confirmed 2026-12-06 on the iPhone 17: preview opens, overlay and tuning panel work, 60 fps |
 | PH1 Flock movement | M1 | Not started | 2–3 weeks | | |
 | PH2 Light, impacts and healing | M1 | Not started | 1–2 weeks | | |
 | PH3 Visual style tests | M2 | Not started | 1–2 weeks | | |
@@ -46,7 +46,7 @@ Status values: Not started, In progress, At gate, Done.
 
 **Gate:** an empty scene runs at 60 fps on the test phone and deploys automatically.
 
-**Exit checklist:** test phone chosen ([OQ-05](../open-questions.md)); preview URL works on it; overlay shows frame and sim time; tuning panel edits a live value.
+**Exit checklist:** test phone chosen ([OQ-05](../open-questions.md), iPhone 17, DEC-0031); preview URL works on it; overlay shows frame and sim time; tuning panel edits a live value.
 
 ---
 

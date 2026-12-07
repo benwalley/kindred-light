@@ -13,6 +13,12 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ## Unreleased
 
+### Docs
+
+- The official test device is the iPhone 17 (DEC-0031, closes OQ-05); added RISK-10 (the test phone is faster than the target phone). The owner confirmed the PH0 gate: PH0 is done.
+
+## 0.0.1 (2026-12-06): PH0 Setup
+
 ### Added
 
 - Docs check (PH0.6): `npm run docs:check`, part of `npm run check` and CI, fails on a doc without its header, a decision log out of order or with an unknown status, a supersede that points nowhere, a decision record out of step with its log line or the records index, a `DEC-nnnn` or `OQ-nn` that doesn't exist (in docs, code or tests), a relative link to a missing file or heading, or a changelog without an Unreleased section (DEC-0030). No visible change.

@@ -15,7 +15,7 @@ Things not yet decided. Each has a "decide by" point so it never blocks work by 
 | <a id="oq-02"></a>OQ-02 | Who builds it: a developer working with an AI assistant, or an AI-led session that the owner reviews? | Review process, PR approval, pace estimates | Before PH0 | Owner | Open |
 | <a id="oq-03"></a>OQ-03 | How it will make money, if at all: free, one-time purchase, or optional cosmetic support. Must avoid every refusal in [vision.md](vision.md#what-we-refuse-to-do). | Scope of EP-035, store choice, any purchase UI | Before PH9 | Owner | Open |
 | <a id="oq-04"></a>OQ-04 | Music direction for PH8. | Audio design, possible composer | Start of PH8 | Owner | Open |
-| <a id="oq-05"></a>OQ-05 | Which phone is the official test device for the performance budget? | Every gate's performance check | Before PH0 gate | Owner | Open |
+| <a id="oq-05"></a>OQ-05 | Which phone is the official test device for the performance budget? | Every gate's performance check | Before PH0 gate | Owner | Closed: iPhone 17 (DEC-0031) |
 | <a id="oq-06"></a>OQ-06 | Which visual style: Nebula, Ember, Aurora, Abyss, or a combination? | The game's look from PH4 on | PH3 gate | Owner | Open |
 | <a id="oq-07"></a>OQ-07 | Legal check that the trust web does not infringe the Nemesis patent. | Launch risk (RISK-07) | Before PH9 release | Owner | Open |
 | <a id="oq-08"></a>OQ-08 | Hosting for preview and release builds (for example GitHub Pages, Cloudflare Pages, Netlify, Vercel). | PH0 preview deploys, release URL | PH0.4 | Lead developer (recommend), owner (approve) | Closed: GitHub Pages (DEC-0027) |

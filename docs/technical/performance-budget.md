@@ -3,12 +3,12 @@ title: Performance budget
 status: approved
 owner: Lead developer
 last_updated: 2026-12-06
-decisions: [DEC-0025, DEC-0028]
+decisions: [DEC-0025, DEC-0028, DEC-0031]
 ---
 
 # Performance budget
 
-Target a mid-range phone (about iPhone 12 or Pixel 6 class) at 60 fps, with automatic fallback to 30 fps on weaker devices. The official test device is still to be chosen ([OQ-05](../open-questions.md)).
+Target a mid-range phone (about iPhone 12 or Pixel 6 class) at 60 fps, with automatic fallback to 30 fps on weaker devices. The official test device is an **iPhone 17** (DEC-0031). It is much faster than the target phone, so a number that only just fits on it is over budget: leave headroom, and rely on the low-end check for the real floor.
 
 ## Budgets
 
@@ -36,9 +36,9 @@ Target a mid-range phone (about iPhone 12 or Pixel 6 class) at 60 fps, with auto
 
 | Role | Device | Notes |
 |---|---|---|
-| Official test device | TBD ([OQ-05](../open-questions.md)) | Gate measurements |
+| Official test device | iPhone 17 (DEC-0031) | Gate measurements; faster than the target, so leave headroom |
 | Low-end check | A budget Android phone (about 3–4 years old) | PH3 tiers and PH9 pass |
-| iPhone check | iPhone 12 class or the official device | Safari/WebKit behavior, no vibration |
+| iPhone check | The official device (iPhone 17) | Safari/WebKit behavior, no vibration |
 | Tablet | Any recent iPad | Layout check only |
 | Desktop | Chrome, Safari, Firefox | Must work; not a gate |
 
