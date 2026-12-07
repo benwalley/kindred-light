@@ -50,12 +50,13 @@ Status values: `Draft`, `Awaiting approval`, `Approved`, `Changes requested`, `S
 | ID | What | Phase | Mockup | Status | Decision |
 |---|---|---|---|---|---|
 | UI-001 | Flock look and feel. Rev 1: Crowd vs Murmuration (changes requested: slower, stream). Rev 2: slow lead-from-the-front stream (changes requested: keep the murmuration). **Rev 3:** slow murmuration pulled from where you touch, hold to grab more, forms a stream on straight travel, camera follows; Murmur and Stream kept for comparison (approved 2026-12-06). **Rev 4:** adds rock pull (landing, orbits, slingshots) with a faint halo, and the preview includes it | PH1 | `prototypes/flocking-mockup.html` ([open](https://claude.ai/artifact/6Uq9BBwMHBnT3ZYtoMdkYB)) | Approved (rev 4, 2026-12-06) | DEC-0013, DEC-0016, DEC-0017 |
+| UI-002 | Swipe, slow motion and preview (PH1.0, before PH1.1), on the approved UI-001 rev 4 flock. **Rev 1:** reach ring that grows while you hold still and fades once you drag (FLK-41, CTL-10); held sparks glow and stay bright; the preview always shows what lifting now would do, from the held sparks' weighted centre with gravity and rock pull, filled dots for a pull and hollow dots for a float, ending in a landing mark on a rock (FLK-50, CTL-04); a brief ghost of the committed path and a dashed ring for a tap. Options to choose between: swipe mark **Thread** (gold strength gauge along the swipe with a tick at full strength) / Arrow (on the held sparks) / Light (finger line only); preview **Dots** / Ribbon (as wide as the held group); while slowed **Dim world** / Vignette / None; each group's pull as a chevron **While aiming** / Always / Off (FLK-43). Recommended in bold. Scenes: open sky, near a rock, split flock. A reduced-motion switch (instant slow-down, no pulse growth) | PH1 | `prototypes/swipe-preview-mockup.html` ([open](https://claude.ai/artifact/Kt16pFAHiA1ZiR1ATQutDE)) | Awaiting approval | — |
 
 ## Planned mockups
 
 | What | Before step |
 |---|---|
-| Swipe, slow-motion preview and danger tint | PH1.1 / PH2.2 |
+| Danger tint on the preview (LGT-07); the swipe and slow-motion preview are UI-002 | PH2.2 |
 | The four visual styles (the style test is itself a mockup round) | PH3.2 |
 | Map, unfinished business markers, Journal shell and Settings | PH4.6 |
 | Gloom look and the freeing moment | PH5.1 / PH5.4 |

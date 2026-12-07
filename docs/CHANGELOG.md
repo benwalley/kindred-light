@@ -15,6 +15,7 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Docs
 
+- PH1 started. Mockup UI-002 (swipe, slow motion and preview, PH1.0) is published and awaiting the owner's approval: `prototypes/swipe-preview-mockup.html`, <https://claude.ai/artifact/Kt16pFAHiA1ZiR1ATQutDE>. Added to the mockup registry; the danger tint stays a separate mockup before PH2.2.
 - The official test device is the iPhone 17 (DEC-0031, closes OQ-05); added RISK-10 (the test phone is faster than the target phone). The owner confirmed the PH0 gate: PH0 is done.
 
 ## 0.0.1 (2026-12-06): PH0 Setup

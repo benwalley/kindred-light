@@ -17,7 +17,7 @@ Update this table as work moves. Estimates are rough guesses for one developer w
 | Phase | Milestone | Status | Estimate | Actual | Gate report |
 |---|---|---|---|---|---|
 | PH0 Setup | M0 | Done | 2–4 days | 1 day | Owner confirmed 2026-12-06 on the iPhone 17: preview opens, overlay and tuning panel work, 60 fps |
-| PH1 Flock movement | M1 | Not started | 2–3 weeks | | |
+| PH1 Flock movement | M1 | In progress | 2–3 weeks | | |
 | PH2 Light, impacts and healing | M1 | Not started | 1–2 weeks | | |
 | PH3 Visual style tests | M2 | Not started | 1–2 weeks | | |
 | PH4 The world | M3 | Not started | 2–4 weeks | | |
@@ -56,7 +56,7 @@ Status values: Not started, In progress, At gate, Done.
 
 | Step | Work |
 |---|---|
-| PH1.0 | Approve the flock look and feel mockup (UI-001 rev 3: grab, murmuration, stream forming, speed; **approved 2026-12-06; rev 4 adds rock pull, approved 2026-12-06**) and the swipe and preview mockup (still to do). **(mockup first)** |
+| PH1.0 | Approve the flock look and feel mockup (UI-001 rev 3: grab, murmuration, stream forming, speed; **approved 2026-12-06; rev 4 adds rock pull, approved 2026-12-06**) and the swipe and preview mockup (UI-002 rev 1, awaiting approval since 2026-12-06). **(mockup first)** |
 | PH1.1 | Port the Fall controls at the new speeds: swipe sets gravity direction and strength, tap floats, finger down slows time, dotted path preview (CTL-01 to CTL-05). |
 | PH1.2 | Simulate 100 sparks as typed arrays with each spark's own pull and a spatial hash. Build the `uniform` grab and the **Crowd** flocking model first, plus the grouping harness and contract tests (FLK-20 to FLK-22, FLK-50 to FLK-53). |
 | PH1.2b | Add the `touch` grab (FLK-40 to FLK-46, CTL-10): hold weights, hold-to-grow reach, spreading, held-spark glow, reach ring and the held-sparks preview. Contract tests for `GrabModel`. |
