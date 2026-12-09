@@ -33,16 +33,18 @@ describe('STD-02: tuning file', () => {
       'sim.maxStepsPerFrame',
       'time.slowFactor',
       'time.slowEase',
-      'gravity.full',
+      'lead.thrust',
+      'lead.topSpeed',
+      'lead.drag',
+      'lead.headingHorizon',
+      'send.safeSpeed',
       'flock.maxSpeed',
-      'grab.pullRate',
       'input.swipeDeadZone',
       'input.swipeFullLength',
       'input.swipeFullSnap',
       'input.swipeMinStrength',
-      'preview.horizon',
-      'camera.lookAhead',
-      'camera.follow',
+      'camera.zoomMin',
+      'camera.zoomMax',
     ]);
   });
 
@@ -62,12 +64,16 @@ describe('STD-02: tuning file', () => {
     const tuning = createTuning();
     expect(tuning.sim.hz).toBe(120);
     expect(tuning.sim.maxStepsPerFrame).toBe(6);
-    expect(tuning.time.slowFactor).toBe(0.08);
-    // PH1.1 (DEC-0032, UI-002 rev 2, the Fall prototype's swipe).
-    expect(tuning.gravity.full).toBe(180);
-    expect(tuning.flock.maxSpeed).toBe(160);
+    // PH1.7 (DEC-0038, UI-003 rev 2, the Fall prototype's swipe).
+    expect(tuning.time.slowFactor).toBe(0.3);
+    expect(tuning.lead.topSpeed).toBe(420);
+    expect(tuning.lead.thrust).toBe(140);
+    expect(tuning.lead.drag).toBe(0.12);
+    expect(tuning.send.safeSpeed).toBe(75);
     expect(tuning.input.swipeDeadZone).toBe(16);
     expect(tuning.input.swipeFullLength).toBe(150);
+    expect(tuning.camera.zoomMin).toBe(0.22);
+    expect(tuning.camera.zoomMax).toBe(2.2);
   });
 
   it('SIM-04: the sim rate is fixed and cannot be edited live', () => {
@@ -80,15 +86,15 @@ describe('STD-02: tuning file', () => {
   it('gives each game its own copy', () => {
     const a = createTuning();
     const b = createTuning();
-    setTuningValue(a, 'time.slowFactor', 0.3);
-    expect(b.time.slowFactor).toBe(0.08);
+    setTuningValue(a, 'time.slowFactor', 0.5);
+    expect(b.time.slowFactor).toBe(0.3);
   });
 });
 
 describe('PH0.3: tuning by path', () => {
   it('reads and writes values, clamped to their range', () => {
     const tuning = createTuning();
-    expect(getTuningValue(tuning, 'time.slowFactor')).toBe(0.08);
+    expect(getTuningValue(tuning, 'time.slowFactor')).toBe(0.3);
     expect(setTuningValue(tuning, 'time.slowFactor', 0.4)).toBe(0.4);
     expect(tuning.time.slowFactor).toBe(0.4);
     expect(setTuningValue(tuning, 'time.slowFactor', 7)).toBe(1);
@@ -133,20 +139,20 @@ describe('PH0.3: tuning panel edits are kept on the device', () => {
   it('saves changed values and loads them into a fresh game', () => {
     const storage = memoryStorage();
     const first = createTuning();
-    setTuningValue(first, 'time.slowFactor', 0.3);
+    setTuningValue(first, 'time.slowFactor', 0.25);
     saveTuningOverrides(first, storage);
 
     const second = createTuning();
     expect(loadTuningOverrides(second, storage)).toEqual(['time.slowFactor']);
-    expect(second.time.slowFactor).toBe(0.3);
+    expect(second.time.slowFactor).toBe(0.25);
   });
 
   it('clears saved edits when everything is back to tuning.ts', () => {
     const storage = memoryStorage();
     const tuning = createTuning();
-    setTuningValue(tuning, 'time.slowFactor', 0.3);
+    setTuningValue(tuning, 'time.slowFactor', 0.25);
     saveTuningOverrides(tuning, storage);
-    setTuningValue(tuning, 'time.slowFactor', 0.08);
+    setTuningValue(tuning, 'time.slowFactor', 0.3);
     saveTuningOverrides(tuning, storage);
     expect(storage.length).toBe(0);
   });

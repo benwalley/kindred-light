@@ -1,9 +1,10 @@
 /**
- * The movement rules shared by the systems and the preview (FLK-50, CTL-04): the preview runs
- * these same functions on a copy, at the same step length, so it shows exactly what the
- * systems will do. Change movement here and both follow.
+ * The movement rules shared by the systems and the heading line (UI-003): the heading line
+ * runs these same functions on a copy, at the same step length, so it shows exactly where the
+ * leader will coast. Change movement here and both follow.
  *
- * Each function works on one entry of the spark arrays and allocates nothing (SIM-05).
+ * Each function works on plain numbers or one entry of the spark arrays and allocates nothing
+ * (SIM-05).
  */
 
 /** A 2D vector to write into, so callers can reuse one. */
@@ -12,36 +13,45 @@ export interface Vec {
   y: number;
 }
 
-/**
- * The gravity a swipe asks for (CTL-03): `strength` (0 to 1) of `full`, pointing along
- * `angle` (radians, 0 = right, π/2 = down). A strength of 0 is a float.
- */
-export function swipeGravity(angle: number, strength: number, full: number, out: Vec): Vec {
-  const s = Math.min(1, Math.max(0, strength)) * full;
-  out.x = s === 0 ? 0 : Math.cos(angle) * s;
-  out.y = s === 0 ? 0 : Math.sin(angle) * s;
-  return out;
+/** What the leader's flying needs from `tuning.lead` (CTL-14). */
+export interface LeadSettings {
+  /** Push from a full-length swipe, px/s. */
+  readonly thrust: number;
+  /** The leader's top speed, px/s. */
+  readonly topSpeed: number;
+  /** Coasting drag, per second. */
+  readonly drag: number;
 }
 
 /**
- * Turns spark `i`'s own pull toward `(toX, toY)` for one step (FLK-43). `rate` is per second
- * (`grab.pullRate` × how strongly the spark is held); at `rate × dt >= 1` the pull changes at
- * once.
+ * The leader's steering in Lead for one step (CTL-14), as an acceleration written into `out`.
+ *
+ * This step's pushes `(pushX, pushY)` (strength × direction, summed) add `lead.thrust` each
+ * to the velocity `(vx, vy)`; the leader then coasts with `lead.drag` and is held to
+ * `lead.topSpeed`. The acceleration is whatever takes the velocity there in one step of `dt`,
+ * so Integrate, which owns velocity, makes the change (MOD-02). Ported from UI-003 rev 2.
  */
-export function turnPull(
-  gravX: Float32Array,
-  gravY: Float32Array,
-  i: number,
-  toX: number,
-  toY: number,
-  rate: number,
+export function leadSteer(
+  vx: number,
+  vy: number,
+  pushX: number,
+  pushY: number,
+  lead: LeadSettings,
   dt: number,
-): void {
-  const k = Math.min(1, Math.max(0, rate * dt));
-  const gx = gravX[i] ?? 0;
-  const gy = gravY[i] ?? 0;
-  gravX[i] = gx + (toX - gx) * k;
-  gravY[i] = gy + (toY - gy) * k;
+  out: Vec,
+): Vec {
+  const keep = Math.max(0, 1 - lead.drag * dt);
+  let nx = (vx + pushX * lead.thrust) * keep;
+  let ny = (vy + pushY * lead.thrust) * keep;
+  const speed = Math.hypot(nx, ny);
+  if (speed > lead.topSpeed && speed > 0) {
+    const scale = lead.topSpeed / speed;
+    nx *= scale;
+    ny *= scale;
+  }
+  out.x = (nx - vx) / dt;
+  out.y = (ny - vy) / dt;
+  return out;
 }
 
 /**

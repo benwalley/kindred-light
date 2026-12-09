@@ -1,40 +1,28 @@
-import { EventType, NO_ID } from '../events';
-import { swipeGravity, type Vec } from '../motion';
+import { EventType } from '../events';
 import type { SimState } from '../state';
 import type { SimSystem } from '../system';
 import { inputApplyContract } from './contract';
 
-const gravity: Vec = { x: 0, y: 0 };
-
 /**
- * Input apply (PH1.1). `GravityChanged` carries the swipe strength as its value: 0 for a
- * float, up to 1 for a full-strength swipe.
+ * Input apply (PH1.7). Each `thrust` adds its strength (clamped to 0..1) along its angle to
+ * the step's pushes; Steering turns them into speed. The `Thrust` event names the leader that
+ * was pushed and carries the strength, for the push ring (and sound, later).
  */
 export const inputApply: SimSystem = {
   contract: inputApplyContract,
   step(state: SimState, ctx) {
+    const thrust = state.thrust;
+    thrust.x = 0;
+    thrust.y = 0;
     const { commands } = ctx;
     for (let i = 0; i < commands.length; i++) {
       const command = commands[i];
-      if (!command) continue;
-      let strength = 0;
-      if (command.t === 'setGravity') {
-        strength = Math.min(1, Math.max(0, command.strength));
-        swipeGravity(command.angle, strength, ctx.tuning.gravity.full, gravity);
-      } else if (command.t === 'float') {
-        gravity.x = 0;
-        gravity.y = 0;
-      } else {
-        continue;
-      }
-      const target = state.command;
-      target.gravX = gravity.x;
-      target.gravY = gravity.y;
-      target.x = command.x;
-      target.y = command.y;
-      target.reach = command.reach;
-      target.tick = ctx.tick;
-      ctx.emit(EventType.GravityChanged, NO_ID, NO_ID, strength);
+      if (command?.t !== 'thrust') continue;
+      const strength = Math.min(1, Math.max(0, command.strength));
+      if (!(strength > 0) || !Number.isFinite(command.angle)) continue;
+      thrust.x += Math.cos(command.angle) * strength;
+      thrust.y += Math.sin(command.angle) * strength;
+      ctx.emit(EventType.Thrust, state.leader, undefined, strength);
     }
   },
 };

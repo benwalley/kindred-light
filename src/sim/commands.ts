@@ -6,28 +6,19 @@
  * The shapes follow docs/technical/simulation.md#commands. Systems name the command types
  * they act on in their contract (MOD-01) and only see those types in their step context.
  *
- * Slow motion is not a command: it changes how many steps run per real second, never what a
- * step does (SIM-04), so the loop applies it and the sim never sees it (DEC-0033).
+ * Slow motion, switching mode, moving the camera and zooming are not commands: they never
+ * change what a step does (SIM-04, CTL-08), so the app applies them and the sim never sees
+ * them (DEC-0033, DEC-0039).
  *
  * `angle` is in radians, screen convention (0 = right, π/2 = down); `strength` is 0 to 1
- * (CTL-03); `x`, `y` and `reach` are world px.
+ * (CTL-14). `send`, `select` and `split` arrive with PH1.9 and PH1.12.
  */
 export type Command =
   | {
-      readonly t: 'setGravity';
+      readonly t: 'thrust';
       readonly tick: number;
       readonly angle: number;
       readonly strength: number;
-      readonly x: number;
-      readonly y: number;
-      readonly reach: number;
-    }
-  | {
-      readonly t: 'float';
-      readonly tick: number;
-      readonly x: number;
-      readonly y: number;
-      readonly reach: number;
     }
   | { readonly t: 'give'; readonly tick: number; readonly rockId: number; readonly amount: number }
   | { readonly t: 'attack'; readonly tick: number; readonly rockId: number }

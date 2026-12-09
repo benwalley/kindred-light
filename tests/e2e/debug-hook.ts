@@ -1,18 +1,17 @@
 import type { Page } from '@playwright/test';
 
 /** What `window.klDebug` offers with `?debug` (src/debug/debug-tools.ts). */
-export interface FlockReading {
+export interface LeaderReading {
   x: number;
   y: number;
   velX: number;
   velY: number;
-  pullX: number;
-  pullY: number;
+  speed: number;
 }
 
 declare global {
   interface Window {
-    klDebug?: { flock(): FlockReading; timeScale(): number; tick(): number };
+    klDebug?: { leader(): LeaderReading; timeScale(): number; tick(): number; zoom(): number };
   }
 }
 

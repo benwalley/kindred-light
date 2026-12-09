@@ -1,7 +1,7 @@
 import type { Loop } from '../app/loop';
 import type { Tuning } from '../config/tuning';
 import type { Display } from '../render/display';
-import { createFlockSummary, type Sim } from '../sim';
+import { createLeaderSummary, type Sim } from '../sim';
 import { addDisplayCheck } from './display-check';
 import { countDrawCalls } from './draw-calls';
 import { addPerfOverlay } from './perf-overlay';
@@ -20,12 +20,18 @@ export interface DebugTools {
 
 /**
  * A read-only window onto the game for tests and the browser console, with `?debug` only:
- * `window.klDebug.flock()`, `.timeScale()` and `.tick()` (sim steps so far).
+ * `window.klDebug.leader()`, `.timeScale()`, `.tick()` (sim steps so far) and `.zoom()`.
  */
 export interface DebugHook {
-  flock(): { x: number; y: number; velX: number; velY: number; pullX: number; pullY: number };
+  leader(): { x: number; y: number; velX: number; velY: number; speed: number };
   timeScale(): number;
   tick(): number;
+  zoom(): number;
+}
+
+/** What the debug tools read from play (app/play.ts). */
+export interface PlayView {
+  readonly zoom: number;
 }
 
 export function startDebugTools(
@@ -33,6 +39,7 @@ export function startDebugTools(
   tuning: Tuning,
   loop: Loop,
   sim: Sim,
+  play: PlayView,
 ): DebugTools {
   loadTuningOverrides(tuning);
   const drawCalls = countDrawCalls(display.renderer);
@@ -48,12 +55,13 @@ export function startDebugTools(
   ]);
 
   const hook: DebugHook = {
-    flock() {
-      const { x, y, velX, velY, pullX, pullY } = sim.queries.getFlockSummary(createFlockSummary());
-      return { x, y, velX, velY, pullX, pullY };
+    leader() {
+      const { x, y, velX, velY, speed } = sim.queries.getLeader(createLeaderSummary());
+      return { x, y, velX, velY, speed };
     },
     timeScale: () => loop.timeScale,
     tick: () => sim.queries.getTick(),
+    zoom: () => play.zoom,
   };
   Object.assign(window, { klDebug: hook });
 

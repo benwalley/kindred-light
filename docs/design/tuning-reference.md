@@ -3,7 +3,7 @@ title: Starting numbers (tuning reference)
 status: living
 owner: Lead developer
 last_updated: 2026-12-09
-decisions: [DEC-0016, DEC-0017, DEC-0022, DEC-0025, DEC-0032, DEC-0033, DEC-0035, DEC-0038]
+decisions: [DEC-0016, DEC-0017, DEC-0022, DEC-0025, DEC-0032, DEC-0033, DEC-0035, DEC-0038, DEC-0039]
 ---
 
 # Starting numbers
@@ -14,40 +14,36 @@ Units: px are CSS pixels at the reference zoom; s is simulation seconds.
 
 ## Controls
 
-> **Changed (DEC-0035):** gravity, grab, swipe-length, slow-motion and preview values below belong to the removed gravity controls. They stay in `tuning.ts` until the new PH1 replaces that code, then they are removed. New values come from mockup UI-003.
+> **Changed (DEC-0035, DEC-0039):** the gravity controls' values (gravity, grab, preview, the follow camera) were removed from `tuning.ts` when PH1.7 built Lead; they are listed below for history. New values come from mockup UI-003 rev 2.
 
 | Key | Meaning | Start | Current | Source |
 |---|---|---|---|---|
-| `lead.topSpeed` | The leader's top speed in Lead; followers may catch up a little faster | about 420 px/s | — | DEC-0038, UI-003 rev 2 |
-| `lead.thrust` | Push from a full-length swipe (CTL-14) | about 140 px/s | — | DEC-0038, UI-003 rev 2 |
+| `lead.topSpeed` | The leader's top speed in Lead | about 420 px/s | 420 | DEC-0038, UI-003 rev 2 |
+| `lead.thrust` | Push from a full-length swipe (CTL-14) | about 140 px/s | 140 | DEC-0038, UI-003 rev 2 |
 | `input.swipeDeadZone`, `input.swipeFullLength`, `input.swipeFullSnap`, `input.swipeMinStrength` | The swipe-length curve, now for thrust (CTL-02, CTL-14) | 16 px, 150 px, 0.9, 0.08 | 16, 150, 0.9, 0.08 | Fall prototype, DEC-0038 |
-| `lead.drag` | How fast the leader slows while coasting | about 0.12 per s | — | UI-003 |
-| `time.slowFactor` | Time scale while a finger is down in Lead (CTL-19) | about 0.3 | 0.08 (old) | DEC-0038 |
-| `send.safeSpeed` | Speed of a sent group; below it avoidance always succeeds (FLK-83) | about 75 px/s | — | UI-003 |
+| `lead.drag` | How fast the leader slows while coasting | about 0.12 per s | 0.12 | UI-003 |
+| `lead.headingHorizon` | How far ahead the heading line looks | 1.6 s | 1.6 | UI-003, DEC-0039 |
+| `time.slowFactor` | Time scale while a finger is down in Lead (CTL-19) | about 0.3 | 0.3 | DEC-0038 |
+| `time.slowEase` | How fast time eases into and out of slow motion (reduced motion snaps) | 14 per s (Fall: 16) | 14 | UI-002, DEC-0033 |
+| `flock.maxSpeed` | No spark goes faster; above `lead.topSpeed` so followers can catch up | about 500 px/s (UI-003: top × 1.15 + 20) | 500 | DEC-0039 |
+| `send.safeSpeed` | Speed of a sent group; below it avoidance always succeeds (FLK-83). The speed ring's tick in Lead | about 75 px/s | 75 | UI-003 |
 | `avoid.lookAhead` | How far ahead a spark can look (FLK-82) | about 110 px | — | UI-003 |
 | `avoid.agility` | How fast a spark can turn away (FLK-82) | about 240 px/s² | — | UI-003 |
 | `input.doubleTapWindow` | Second tap within this counts as a double tap (CTL-13) | about 250 ms | — | DEC-0035 |
-| `camera.zoomMin`, `camera.zoomMax` | Farthest and closest zoom (CTL-17) | about 0.22 and 2.2 | — | UI-003 |
+| `camera.zoomMin`, `camera.zoomMax` | Farthest and closest zoom (CTL-17) | about 0.22 and 2.2 | 0.22, 2.2 | UI-003 |
 | `rock.pull` | Planet pull, as in UI-001 rev 4 (WLD-40) | 0.45 | — | UI-003 |
 
-Old controls:
+Old controls, removed from `tuning.ts` by DEC-0039:
 
-| Key | Meaning | Start | Current | Source |
-|---|---|---|---|---|
-| `gravity.full` | Gravity at full swipe strength | about 180 px/s² (Fall: 850; UI-001: 240) | 180 | DEC-0032, UI-002 rev 2 |
-| `flock.maxSpeed` | Top speed per spark | about 160 px/s (Fall: 750; UI-001: 210) | 160 | DEC-0032, UI-002 rev 2 |
-| `grab.reachQuick` | Grab reach for a quick touch-and-drag (FLK-41) | 35 px | — | UI-001 rev 3 |
-| `grab.reachHeld` | Grab reach after a full hold (FLK-41) | 260 px | — | UI-001 rev 3 |
-| `grab.growTime` | Real-time hold to reach `grab.reachHeld` (CTL-10) | 1 s | — | UI-001 rev 3 |
-| `input.swipeDeadZone` | Shorter than this is a tap | 16 px | 16 | Fall prototype |
-| `input.swipeFullLength` | Swipe length for full strength | 150 px | 150 | Design |
-| `input.swipeFullSnap` | Strength above this counts as full | 0.9 | 0.9 | Fall prototype, DEC-0033 |
-| `input.swipeMinStrength` | Weakest pull a swipe past the dead zone gives | 0.08 | 0.08 | Fall prototype, DEC-0033 |
-| `time.slowFactor` | Time scale while finger is down | 0.08 (Fall: 0.18) | 0.08 | DEC-0032 |
-| `time.slowEase` | How fast time eases into and out of slow motion (reduced motion snaps) | 14 per s (Fall: 16) | 14 | UI-002, DEC-0033 |
-| `preview.horizon` | How far ahead the dotted path looks | 2.6 s | 2.6 | UI-002, DEC-0033 |
-| `camera.lookAhead` | The camera aims this far ahead of the flock | 0.35 s | 0.35 | UI-001, DEC-0033 |
-| `camera.follow` | How quickly the camera catches up | 2.2 per s | 2.2 | UI-001, DEC-0033 |
+| Key | Meaning | Last value | Source |
+|---|---|---|---|
+| `gravity.full` | Gravity at full swipe strength | 180 px/s² (Fall: 850; UI-001: 240) | DEC-0032, UI-002 rev 2 |
+| `flock.maxSpeed` (old meaning) | Top speed per spark | 160 px/s (Fall: 750; UI-001: 210); now the limit for every spark, above | DEC-0032, UI-002 rev 2 |
+| `grab.reachQuick`, `grab.reachHeld`, `grab.growTime` | Grab reach (FLK-41, CTL-10); never built | 35 px, 260 px, 1 s | UI-001 rev 3 |
+| `grab.pullRate` | How fast a held spark's own pull turned to a new swipe (FLK-43) | 6 per s | UI-002, DEC-0033 |
+| `preview.horizon` | How far ahead the gravity preview looked | 2.6 s | UI-002, DEC-0033 |
+| `camera.lookAhead`, `camera.follow` | The follow camera's look-ahead and catch-up | 0.35 s, 2.2 per s | UI-001, DEC-0033 |
+| `time.slowFactor` (old value) | Slow motion while a finger was down | 0.08 (Fall: 0.18) | DEC-0032 |
 
 ## Flock
 
@@ -56,10 +52,7 @@ Starting values below come from the approved flock mockup [UI-001 rev 3 and rev 
 | Key | Meaning | Start | Current |
 |---|---|---|---|
 | `flock.model` | Active flocking model (alternatives: `crowd`, `murmurationOnly`, `leadStream`) | `blend` | — |
-| `grab.spreadRate` | How fast a pull passes to touching sparks (FLK-42) | 1.2 per s | — |
-| `grab.spreadDistance` | Sparks closer than this pass the pull on (FLK-42) | 24 px | — |
-| `grab.spreadKeep` | Share of the pull kept at each hand-off (FLK-42) | 0.97 | — |
-| `grab.pullRate` | How fast a held spark's gravity turns to the new pull | 6 per s × held weight | 6 (PH1.1 holds every spark fully) |
+| `grab.spreadRate`, `grab.spreadDistance`, `grab.spreadKeep` | The pull spreading through touching sparks (FLK-42); removed with the grab (DEC-0035), never built | 1.2 per s, 24 px, 0.97 | — |
 | `group.linkDistance` | Neighbors closer than this are in the same group (FLK-44) | 30 px, +28 px at full stream | — |
 | `group.cohesion` | Pull toward the group's center (FLK-44) | 0.45 per s², fades 70% while streaming | — |
 | `group.leftBehindGap` | Distance beyond the main group's edge that counts as left behind (FLK-45) | 110 px | — |

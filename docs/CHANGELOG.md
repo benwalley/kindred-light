@@ -15,12 +15,18 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Added
 
+- **Lead** on one spark, you (PH1.7, CTL-14, CTL-17, CTL-19, DEC-0039), as approved in UI-003 rev 2 (DEC-0038). Your leader glows in the middle of the screen while space moves around it. Swipe anywhere and lift: the leader gets a push along the swipe, stronger for a longer swipe (full at 150 px); pushes add up, so along your travel you go faster, across it you turn, against it you slow down, up to a top speed of about 420 px/s, and between swipes you coast. While your finger is down, time eases to about 30%; a gold thread under the finger shows the swipe's strength with a tick at full length, and a gold arrow from the leader shows the push, with a dashed line along the heading it would give. Each push leaves a gold ring where it happened. Faint dots ahead show where you will coast in the next 1.6 s, and a speed ring round the leader fills with speed, amber past the safe speed (75 px/s), where the leader warms to amber too. Pinch to zoom in and out (the mouse wheel zooms on a computer); the camera stays on you.
+- The heading line is the simulation's own movement code run on a copy, so it shows exactly where the leader coasts (tested point by point).
+- A **Steering** system and a `Thrust` event; `getLeader` and `headingPath` queries (DEC-0039).
+
 - The Fall controls at the game's speeds (PH1.1, CTL-01 to CTL-05, DEC-0033), on one spark until the flock arrives in PH1.2. Touch anywhere: time eases to 8% and the world dims; drag: a gold thread shows the swipe's strength, with a tick at full (150 px), and dots preview where the spark will go; lift: the swipe's direction becomes its gravity, at its strength. Lift without dragging past 16 px: it floats and keeps its momentum, with a dashed pulse, and the dots show hollow while a lift would float. A chevron on the spark shows its current pull while aiming, and the last preview fades out after lifting. The camera follows a little ahead, over a slow star field. Drawn as approved in UI-002 rev 2.
 - The preview is the simulation's own movement code run on a copy, so it shows exactly where the spark goes (tested point by point, FLK-50).
 - First simulation systems (DEC-0033): Input apply, Grab and Integrate, with the spark arrays, invariants for spark values, and the `previewPath`, `getFlockSummary` and `getSparkArrays` queries.
 
 ### Changed
 
+- The gravity controls are gone (DEC-0035, DEC-0039): no more pulling the flock by gravity, floating with a tap, dotted gravity preview, pull chevron or slow-motion dim. Their systems and queries went with them (Grab, the per-spark pull, `previewPath`, `getFlockSummary`). A tap does nothing until Send arrives (PH1.9).
+- Debug builds: `window.klDebug` now offers `leader()` and `zoom()` instead of `flock()`. `npm run screenshot` also captures Lead in flight and mid-swipe.
 - Slow motion now eases in and out (`time.slowEase`) instead of switching, as in the Fall prototype; with reduced motion it still switches at once (STD-12). It is no longer a simulation command (DEC-0033).
 - Debug builds: the display check is off by default, with a **Display check** switch on the tuning panel; `window.klDebug` gives tests a read-only look at the flock.
 - The e2e check that the loop runs 120 steps a second now times steps against the page's own clock (`window.klDebug.tick()`), so it stays accurate when frames are slow, as with software WebGL in CI (PH1.1, SIM-04).
@@ -31,6 +37,7 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Tuning
 
+- Lead (PH1.7, DEC-0038, DEC-0039): new keys `lead.thrust` 140 px/s, `lead.topSpeed` 420 px/s, `lead.drag` 0.12 per s, `lead.headingHorizon` 1.6 s, `send.safeSpeed` 75 px/s, `camera.zoomMin` 0.22 and `camera.zoomMax` 2.2. Slow motion while a finger is down is now about 30% (`time.slowFactor` 0.3, CTL-19). `flock.maxSpeed` is now the limit for every spark, 500 px/s (was the top speed, 160). Removed: `gravity.full`, `grab.pullRate`, `preview.horizon`, `camera.lookAhead`, `camera.follow`. Debug builds: a tuning panel edit saved on the device for a removed key is ignored; one for `time.slowFactor` or `flock.maxSpeed` still wins until reset.
 - New keys (STD-02, DEC-0033): `gravity.full` 180 px/s², `flock.maxSpeed` 160 px/s, `grab.pullRate` 6 per s, `input.swipeDeadZone` 16 px, `input.swipeFullLength` 150 px, `input.swipeFullSnap` 0.9, `input.swipeMinStrength` 0.08, `time.slowEase` 14 per s, `preview.horizon` 2.6 s, `camera.lookAhead` 0.35 s, `camera.follow` 2.2 per s.
 - Slow motion while a finger is down is now 8% of real time, was 18% (`time.slowFactor` 0.08, CTL-04, DEC-0032). Debug builds: a tuning panel edit saved on the device still wins until reset.
 

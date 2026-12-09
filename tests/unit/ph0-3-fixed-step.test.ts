@@ -49,7 +49,7 @@ describe('PH0.3: fixed-step clock', () => {
     expect(clock.advance(STEP * 0.25, 1, 6)).toMatchObject({ steps: 1 });
   });
 
-  it('CTL-04 / SIM-04: slow motion runs fewer steps of the same length', () => {
+  it('CTL-19 / SIM-04: slow motion runs fewer steps of the same length', () => {
     const clock = new FixedStepClock(STEP);
     // One real second at 18% is 0.18 sim seconds: 21.6 steps.
     const { steps } = run(clock, 60, 1 / 60, 0.18);

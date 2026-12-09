@@ -40,7 +40,7 @@ export class FixedStepClock {
   }
 
   /**
-   * Adds one frame of real time, scaled by `timeScale` (1 = normal, 0.08 = slow motion,
+   * Adds one frame of real time, scaled by `timeScale` (1 = normal, 0.3 = slow motion,
    * 0 = stopped), and says how many steps to run. Negative or invalid inputs count as zero.
    * The result object is reused: read it before the next call.
    */

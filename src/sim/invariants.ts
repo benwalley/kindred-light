@@ -38,6 +38,13 @@ export const CORE_INVARIANTS: readonly Invariant[] = [
         : `tick is ${state.tick}, expected a whole number from 0`,
   },
   {
+    id: 'MOD-09 leader',
+    check: (state) =>
+      Number.isSafeInteger(state.leader) && state.leader >= 0 && state.leader < state.sparkCount
+        ? undefined
+        : `leader is ${state.leader}, expected a spark from 0 to ${state.sparkCount - 1}`,
+  },
+  {
     id: 'MOD-09 spark count',
     check: (state) =>
       Number.isSafeInteger(state.sparkCount) &&
@@ -57,16 +64,9 @@ export const CORE_INVARIANTS: readonly Invariant[] = [
           if (!Number.isFinite(values[i])) return `${name}[${i}] is ${values[i]}`;
         }
       }
-      const c = state.command;
-      const finite = Number.isFinite;
-      if (
-        !finite(c.gravX) ||
-        !finite(c.gravY) ||
-        !finite(c.x) ||
-        !finite(c.y) ||
-        !finite(c.reach)
-      ) {
-        return 'the gravity command holds a value that is not a finite number';
+      const { thrust } = state;
+      if (!Number.isFinite(thrust.x) || !Number.isFinite(thrust.y)) {
+        return "the step's thrust holds a value that is not a finite number";
       }
       return undefined;
     },
@@ -74,4 +74,4 @@ export const CORE_INVARIANTS: readonly Invariant[] = [
 ];
 
 /** Spark arrays that must hold finite numbers. */
-const SPARK_NUMBERS = ['posX', 'posY', 'velX', 'velY', 'gravX', 'gravY'] as const;
+const SPARK_NUMBERS = ['posX', 'posY', 'velX', 'velY', 'steerX', 'steerY'] as const;

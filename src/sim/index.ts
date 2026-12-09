@@ -104,5 +104,5 @@ function tuningSwitch(tuning: Tuning): (name: string) => boolean {
 
 export type { Command } from './commands';
 export { EventType, type EventTypeId, type EventReader } from './events';
-export { createFlockSummary, type FlockSummary, type SimQueries } from './queries';
-export { createPreviewPath, type PreviewPath } from './preview';
+export { createLeaderSummary, type LeaderSummary, type SimQueries } from './queries';
+export { createHeadingPath, type HeadingPath } from './heading';

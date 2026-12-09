@@ -3,12 +3,12 @@ title: Testing strategy
 status: approved
 owner: Lead developer
 last_updated: 2026-12-09
-decisions: [DEC-0003, DEC-0014, DEC-0016, DEC-0019, DEC-0026, DEC-0028, DEC-0035]
+decisions: [DEC-0003, DEC-0014, DEC-0016, DEC-0019, DEC-0026, DEC-0028, DEC-0035, DEC-0039]
 ---
 
 # Testing strategy
 
-> **Changed (DEC-0035):** the parts of this doc about gravity commands (`setGravity`, `float`), the grab, per-spark pull and the gravity preview describe the PH1.1 build. The new PH1 replaces them with Send and Lead commands (`thrust`, `send`, `select`, `split`) and **Steering** and **Avoidance** systems behind interfaces with contract tests. Those parts are rewritten as that code lands.
+> **Changed (DEC-0035, DEC-0039):** gravity steering is gone. Since PH1.7 the leader flies by `thrust` commands through the **Steering** system, and the heading line replaced the gravity preview. The rest of the new PH1 (`send`, `select`, `split`, the follow model, **Avoidance**) is described here as it is built.
 
 Emergent systems are cheap to code but need heavy testing and playtesting. Automated tests protect rules, determinism and saves; playtests protect feel ([playtesting.md](../process/playtesting.md)).
 
@@ -39,7 +39,7 @@ One shared suite per interface (`tests/contracts/<interface>.contract.ts`), run 
 | Interface | Contract checks (examples) |
 |---|---|
 | `FlockingModel` | Sum of flocking accelerations is zero within ε for each group (FLK-20); speed relative to the group mean never exceeds the cap (FLK-21); zero flocking at contact (FLK-22); non-flocking sparks untouched (FLK-53); identical results for identical input and no allocations during `step` (FLK-52); `streamFactor` stays in 0..1 and falls while turning (FLK-60); handles 0, 1 and capacity sparks and several groups |
-| `GrabModel` | `held` stays in 0..1; the sparks nearest the touch are held most (FLK-40); a larger reach never holds fewer sparks (FLK-41); spreading never passes a pull across a gap wider than `grab.spreadDistance` and never raises a spark above its strongest neighbor (FLK-42); `uniform` holds everyone fully; deterministic |
+| `GrabModel` | Removed with the grab (DEC-0035). The steering model's suite (follow, FLK-80) arrives with PH1.8 |
 | `ImpactModel` | Below soft limit never scatters or loses light; outcome monotonic in impact speed; toughness scales limits |
 | `TrustModel` | Trust stays in −100..+100; kindness beats greed in the bot comparison (SOC-40) |
 | `StrayChoiceModel` | Pure and seeded: same stray, rock and seed give the same choice; only offers choices that fit the rock (no settling on populated rocks, no Gloom fight without Gloom); never writes state directly |

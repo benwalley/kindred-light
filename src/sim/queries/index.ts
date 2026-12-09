@@ -1,5 +1,5 @@
 import type { Tuning } from '../../config/tuning';
-import { createPreviewer, type PreviewPath } from '../preview';
+import { createHeadingPredictor, type HeadingPath } from '../heading';
 import type { SimState } from '../state';
 
 /**
@@ -25,10 +25,10 @@ export interface SimQueries {
    * (render/flock-view.ts).
    */
   getSparkArrays(): SparkArrays;
-  /** The flock's centre, mean velocity, mean own pull and radius, written into `out`. */
-  getFlockSummary(out: FlockSummary): FlockSummary;
-  /** The honest preview (FLK-50): see sim/preview.ts. */
-  previewPath(angle: number, strength: number, path: PreviewPath): void;
+  /** The leader spark you fly (DEC-0036), written into `out`. */
+  getLeader(out: LeaderSummary): LeaderSummary;
+  /** The heading line (UI-003): where the leader coasts with no more pushes. See sim/heading.ts. */
+  headingPath(path: HeadingPath): void;
 }
 
 export interface SparkArrays {
@@ -36,26 +36,23 @@ export interface SparkArrays {
   readonly posY: Float32Array;
   readonly velX: Float32Array;
   readonly velY: Float32Array;
-  readonly gravX: Float32Array;
-  readonly gravY: Float32Array;
 }
 
-export interface FlockSummary {
-  /** Mean position, world px. */
+export interface LeaderSummary {
+  /** Spark index, or -1 when there is no leader. */
+  index: number;
+  /** Position, world px. */
   x: number;
   y: number;
-  /** Mean velocity, px/s. */
+  /** Velocity, px/s. */
   velX: number;
   velY: number;
-  /** Mean own pull, px/s² (FLK-43). */
-  pullX: number;
-  pullY: number;
-  /** Farthest spark from the centre, px. */
-  radius: number;
+  /** Speed, px/s. */
+  speed: number;
 }
 
-export function createFlockSummary(): FlockSummary {
-  return { x: 0, y: 0, velX: 0, velY: 0, pullX: 0, pullY: 0, radius: 0 };
+export function createLeaderSummary(): LeaderSummary {
+  return { index: -1, x: 0, y: 0, velX: 0, velY: 0, speed: 0 };
 }
 
 export function createQueries(
@@ -63,7 +60,7 @@ export function createQueries(
   tuning: Tuning,
   activeSystems: () => readonly string[],
 ): SimQueries {
-  const previewer = createPreviewer(state, tuning);
+  const heading = createHeadingPredictor(state, tuning);
   return {
     getTick: () => state.tick,
     getSimSeconds: () => state.tick / tuning.sim.hz,
@@ -71,30 +68,21 @@ export function createQueries(
     getSparkCount: () => state.sparkCount,
     // The state's arrays are replaced only when it grows (not yet), so this stays current.
     getSparkArrays: () => state,
-    getFlockSummary(out) {
-      const n = state.sparkCount;
-      out.x = out.y = out.velX = out.velY = out.pullX = out.pullY = out.radius = 0;
-      if (n === 0) return out;
-      for (let i = 0; i < n; i++) {
-        out.x += state.posX[i] ?? 0;
-        out.y += state.posY[i] ?? 0;
-        out.velX += state.velX[i] ?? 0;
-        out.velY += state.velY[i] ?? 0;
-        out.pullX += state.gravX[i] ?? 0;
-        out.pullY += state.gravY[i] ?? 0;
+    getLeader(out) {
+      const i = state.leader;
+      if (i < 0 || i >= state.sparkCount) {
+        out.index = -1;
+        out.x = out.y = out.velX = out.velY = out.speed = 0;
+        return out;
       }
-      out.x /= n;
-      out.y /= n;
-      out.velX /= n;
-      out.velY /= n;
-      out.pullX /= n;
-      out.pullY /= n;
-      for (let i = 0; i < n; i++) {
-        const d = Math.hypot((state.posX[i] ?? 0) - out.x, (state.posY[i] ?? 0) - out.y);
-        if (d > out.radius) out.radius = d;
-      }
+      out.index = i;
+      out.x = state.posX[i] ?? 0;
+      out.y = state.posY[i] ?? 0;
+      out.velX = state.velX[i] ?? 0;
+      out.velY = state.velY[i] ?? 0;
+      out.speed = Math.hypot(out.velX, out.velY);
       return out;
     },
-    previewPath: (angle, strength, path) => previewer.predict(angle, strength, path),
+    headingPath: (path) => heading.predict(path),
   };
 }

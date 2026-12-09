@@ -3,12 +3,12 @@ title: Systems, contracts and safe change
 status: approved
 owner: Lead developer
 last_updated: 2026-12-09
-decisions: [DEC-0003, DEC-0011, DEC-0014, DEC-0016, DEC-0019, DEC-0020, DEC-0026, DEC-0033, DEC-0035]
+decisions: [DEC-0003, DEC-0011, DEC-0014, DEC-0016, DEC-0019, DEC-0020, DEC-0026, DEC-0033, DEC-0035, DEC-0039]
 ---
 
 # Systems, contracts and safe change
 
-> **Changed (DEC-0035):** the parts of this doc about gravity commands (`setGravity`, `float`), the grab, per-spark pull and the gravity preview describe the PH1.1 build. The new PH1 replaces them with Send and Lead commands (`thrust`, `send`, `select`, `split`) and **Steering** and **Avoidance** systems behind interfaces with contract tests. Those parts are rewritten as that code lands.
+> **Changed (DEC-0035, DEC-0039):** gravity steering is gone. Since PH1.7 the leader flies by `thrust` commands through the **Steering** system, and the heading line replaced the gravity preview. The rest of the new PH1 (`send`, `select`, `split`, the follow model, **Avoidance**) is described here as it is built.
 
 The design will keep changing for years. This document describes how the code is split so that **changing how one thing works does not break the rest of the game**: each piece of behavior is a system with a written contract, systems talk only through shared state they are allowed to touch and through events, swappable rules sit behind interfaces with shared tests, and every optional system can be switched off without crashing the game.
 
@@ -18,7 +18,7 @@ The design will keep changing for years. This document describes how the code is
 flowchart LR
   Cmd[Commands] --> Pipeline
   subgraph Pipeline[Simulation pipeline, fixed order]
-    S1[Input apply] --> S1b[Grab and groups] --> S2[Forces] --> S3[Flocking model] --> S4[Integrate] --> S5[Collisions] --> S6[Impact model] --> S7[Light] --> S8[Gloom] --> S9[Social] --> S10[Outposts] --> S11[Veterans]
+    S1[Input apply] --> S1b[Steering] --> S2[Forces] --> S3[Flocking model] --> S4[Integrate] --> S5[Collisions] --> S6[Impact model] --> S7[Light] --> S8[Gloom] --> S9[Social] --> S10[Outposts] --> S11[Veterans]
   end
   Pipeline -->|state, read-only| Queries[Queries]
   Pipeline -->|events| Bus[Event buffer]
@@ -35,7 +35,7 @@ flowchart LR
 |---|---|
 | MOD-01 | **Systems have contracts.** Every simulation system declares what state it reads, what state it writes, which commands and events it consumes, which events it emits, its tuning namespace and its content fields. Contracts live next to the code (`sim/<system>/contract.ts`) and are summarized in the table below. |
 | MOD-02 | **One writer per piece of state.** Each field (for example `light`, `trust`, `velX`) has exactly one owning system that writes it. Other systems that want to change it emit a **request** (for example `LightDelta { sparkId, amount, cause }`) that the owner applies in its turn. This stops two systems from fighting over the same value and makes "who changed this?" answerable. |
-| MOD-03 | **Swappable rules sit behind interfaces.** Rules we expect to change (grab, flocking, stray choices, impacts, healing, trust, Gloom spread, veteran promotion, chunk generation, ring rules, quality tiers, gesture mapping) are strategy interfaces with a default implementation, selected by a tuning key. A new version is written beside the old one, switched on, compared, and the old one deleted later. |
+| MOD-03 | **Swappable rules sit behind interfaces.** Rules we expect to change (steering, avoidance, flocking, stray choices, impacts, healing, trust, Gloom spread, veteran promotion, chunk generation, ring rules, quality tiers, gesture mapping) are strategy interfaces with a default implementation, selected by a tuning key. A new version is written beside the old one, switched on, compared, and the old one deleted later. |
 | MOD-04 | **Contract tests for every implementation.** Each interface has one shared test suite that any implementation must pass (for example the flocking guarantees FLK-20 to FLK-22 and FLK-50 to FLK-53). A new implementation that passes is safe to plug in. |
 | MOD-05 | **Events are the integration surface.** Systems never call each other. Render effects, audio, histories, the Journal timeline and other systems react to events. Event types are append-only: add new ones freely; renaming or removing one needs a decision. Consumers ignore event types they don't know. |
 | MOD-06 | **Queries, not raw arrays, outside the sim.** Render and UI read through `sim/queries/` (for example `getSparkCard(id)`, `getColonySummary(rockId)`, `getFlockCenter()`), so the internal data layout can change without touching the Journal or renderer. The renderer may use a documented fast path for spark arrays, behind one adapter. |
@@ -62,15 +62,15 @@ Built in PH0.4 (DEC-0026). Where each rule lives in the code:
 
 ## System contracts (first version)
 
-Update this table whenever a system is added or its contract changes. **Built so far** (PH1.1, DEC-0033): Input apply; Grab and groups as `grab`, which reads `sparkCount` and `command` and writes `gravX/Y` only, holding every spark until `held`, groups and the grab models arrive (PH1.2); Integrate. Slow motion is applied by the loop, not the sim (SIM-04).
+Update this table whenever a system is added or its contract changes. **Built so far** (PH1.7, DEC-0039): Input apply, which reads `leader` and writes the step's `thrust`; Steering, which reads `sparkCount`, `leader`, `velX/Y` and `thrust` and writes `steerX/Y`, for the leader only until the follow model arrives (PH1.8); Integrate. Grab and groups (PH1.1) was removed with the gravity controls (DEC-0035). Slow motion, mode, camera and zoom are applied outside the sim (SIM-04, CTL-08).
 
 | System | Reads | Writes (owns) | Consumes | Emits | Swappable via |
 |---|---|---|---|---|---|
-| Input apply | commands | `command` (gravity, grab point and reach) | `setGravity`, `float` | `GravityChanged` | Gesture mapper (outside sim) |
-| Grab and groups | positions, `command` | `held`, `gravX/Y`, `group`, group table | `GravityChanged` | `GroupSplit`, `GroupJoined` | `tuning.grab.model` |
-| Forces | `gravX/Y`, world rules, species | force accumulators | — | — | Ring rule modules |
+| Input apply | commands, `leader` | `thrust` (the step's pushes) | `thrust` (later `send`, `select`, `split`) | `Thrust` (later `GroupSplit`, `GroupJoined`) | Gesture mapper (outside sim) |
+| Steering | `leader`, velocities, `thrust` (later groups, destinations) | `steerX/Y` | — | — | `tuning.steer.model` (from PH1.8: `follow`) |
+| Forces | world rules, species | force accumulators | — | — | Ring rule modules |
 | Flocking model | positions, velocities, state, species, groups | flocking accumulator, `heading`, `turnRate`, `streamFactor`, smoothed velocity | — | `AgitationWave` | `tuning.flock.model` |
-| Integrate | accumulators (PH1.1: `gravX/Y` only) | `posX/Y`, `velX/Y` | — | — | — |
+| Integrate | accumulators (PH1.7: `steerX/Y` only) | `posX/Y`, `velX/Y`, capped at `flock.maxSpeed` | — | — | — |
 | Collisions | positions, velocities, rocks | contact list | — | `Contact` | — |
 | Strays | stray sparks, rocks, settlements, Gloom | stray state and coarse paths | `Contact` | `StrayArrived`, `StrayBefriended`, `StrayAttacked`, `StraySettled`, `StrayFoughtGloom`, `StrayCaptured`; trust, outpost and Gloom requests | `tuning.stray.model` |
 | Impact model | contacts, toughness | spark `state` (bounce, scatter) | `Contact` | `Impact`, `Scattered`, `LightDelta` requests | `tuning.impact.model` |

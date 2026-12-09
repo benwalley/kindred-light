@@ -9,7 +9,7 @@ import { FixedStepClock } from './fixed-step';
  * - Hidden page: no frames and no steps; on return, the time away is forgotten, not caught up
  *   (TEC-10, NO-06).
  * - Paused (Journal, pause): no steps, but the screen keeps drawing (TEC-12).
- * - Slow time (finger down): steps run at `tuning.time.slowFactor` of real time (CTL-04,
+ * - Slow time (finger down): steps run at `tuning.time.slowFactor` of real time (CTL-19,
  *   SIM-04). Time eases into and out of slow motion at `tuning.time.slowEase` per second, as
  *   in the Fall prototype; with `reducedMotion` it switches at once (STD-12, DEC-0033).
  *
@@ -58,7 +58,7 @@ export interface Loop {
   readonly running: boolean;
   /** Stops the simulation but keeps drawing (TEC-12). */
   paused: boolean;
-  /** Runs the simulation at `tuning.time.slowFactor` (CTL-04). */
+  /** Runs the simulation at `tuning.time.slowFactor` (CTL-19). */
   slowTime: boolean;
   /** Switch slow time at once instead of easing (prefers-reduced-motion, STD-12). */
   reducedMotion: boolean;

@@ -154,22 +154,22 @@ describe('PH0.4 pipeline step', () => {
   it('gives each system only the command types in its contract', () => {
     const seen: string[] = [];
     const pipeline = fakePipeline([
-      fakeSystem({ name: 'input', commands: ['setGravity', 'float'] }, (_, ctx) => {
+      fakeSystem({ name: 'input', commands: ['thrust'] }, (_, ctx) => {
         for (const c of ctx.commands) seen.push(c.t);
       }),
     ]);
     const commands: Command[] = [
-      { t: 'float', tick: 0, x: 0, y: 0, reach: 1 },
+      { t: 'thrust', tick: 0, angle: 0, strength: 1 },
       { t: 'give', tick: 0, rockId: 1, amount: 2 },
     ];
     pipeline.step(fakeState(), commands);
-    expect(seen).toEqual(['float']);
+    expect(seen).toEqual(['thrust']);
   });
 
   it('SIM-02: with checks on, refuses a command meant for another tick', () => {
     const pipeline = fakePipeline([]);
     expect(() =>
-      pipeline.step(fakeState(), [{ t: 'float', tick: 5, x: 0, y: 0, reach: 0 }]),
+      pipeline.step(fakeState(), [{ t: 'thrust', tick: 5, angle: 0, strength: 1 }]),
     ).toThrow(ContractError);
   });
 

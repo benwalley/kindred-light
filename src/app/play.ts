@@ -3,26 +3,28 @@ import { attachGesture } from '../input/gesture';
 import type { Display } from '../render/display';
 import { FlockView } from '../render/flock-view';
 import { createPlayScene } from '../render/play-scene';
-import type { Sim } from '../sim';
+import { EventType, type Sim } from '../sim';
 import { CommandQueue } from './command-queue';
 import type { Loop } from './loop';
 
 /**
- * Play (PH1.1): the Fall controls at the game's speeds (CTL-01 to CTL-05).
+ * Play (PH1.7): Lead on one spark, you, as approved in UI-003 rev 2 (DEC-0038, DEC-0039).
  *
- * - Finger down: time eases to `time.slowFactor` and the preview starts (CTL-04).
- * - Lift past the dead zone: a `setGravity` command with the swipe's angle and strength
- *   (CTL-03); inside it: a `float` (CTL-02). Either applies at the very next step (CTL-05).
- * - A cancelled touch commits nothing.
- *
- * The grab point is where the finger first touched, in world px. PH1.1 holds every spark, so
- * the reach is 0 until the touch grab (PH1.2b, CTL-10).
+ * - Finger down: time eases to `time.slowFactor`, about 30%, so you can aim (CTL-19).
+ * - Lift past the dead zone: a `thrust` command with the swipe's angle and strength (CTL-14),
+ *   applied at the very next step (CTL-05). A tap does nothing yet; double tap switches to
+ *   Send from PH1.9 (CTL-13).
+ * - Pinch (or the mouse wheel) zooms; the camera stays on the leader (CTL-17). Zoom is view
+ *   state, never a command (CTL-08).
+ * - A cancelled touch, or one that becomes a pinch, commits nothing.
  */
 export interface Play {
   /** Runs one sim step with the commands waiting for it. */
   step(): void;
   /** Draws a frame. */
   render(alpha: number): void;
+  /** The camera's zoom, for debug tools and tests. */
+  readonly zoom: number;
   destroy(): void;
 }
 
@@ -35,6 +37,7 @@ export function startPlay(
 ): Play {
   const queue = new CommandQueue();
   const flock = new FlockView(sim.queries);
+  const thrusts = sim.createEventReader([EventType.Thrust]);
   const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
   const applyMotion = (): void => {
     loop.reducedMotion = motionQuery.matches;
@@ -42,30 +45,22 @@ export function startPlay(
   applyMotion();
   motionQuery.addEventListener('change', applyMotion);
 
-  const grabPoint = { x: 0, y: 0 };
   const gesture = attachGesture(host, tuning, {
-    start(x, y) {
-      scene.screenToWorld(x, y, grabPoint);
+    start() {
       loop.slowTime = true;
     },
     end(reading) {
       loop.slowTime = false;
-      if (reading.isTap) {
-        queue.push({ t: 'float', x: grabPoint.x, y: grabPoint.y, reach: 0 });
-      } else {
-        queue.push({
-          t: 'setGravity',
-          angle: reading.angle,
-          strength: reading.strength,
-          x: grabPoint.x,
-          y: grabPoint.y,
-          reach: 0,
-        });
+      if (!reading.isTap) {
+        queue.push({ t: 'thrust', angle: reading.angle, strength: reading.strength });
       }
-      scene.committed(reading);
     },
     cancel() {
       loop.slowTime = false;
+    },
+    zoom(factor) {
+      // In Lead the camera stays on the leader, so the pinch's centre doesn't move it.
+      scene.zoomBy(factor);
     },
   });
 
@@ -75,7 +70,6 @@ export function startPlay(
     tuning,
     flock,
     aim: gesture,
-    timeScale: () => loop.timeScale,
     reducedMotion: () => motionQuery.matches,
   });
 
@@ -85,13 +79,19 @@ export function startPlay(
     step() {
       flock.capture();
       sim.step(queue.take(sim.queries.getTick()));
+      // Each push leaves a ring where it happened (UI-003).
+      thrusts.open();
+      while (thrusts.next()) scene.pushed(thrusts.value);
     },
     render(alpha) {
       const now = performance.now();
-      // Real time since the last frame, capped so a stall doesn't fling the camera.
+      // Real time since the last frame, capped so a stall doesn't skip effects.
       const seconds = lastRender === undefined ? 0 : Math.min(0.1, (now - lastRender) / 1000);
       lastRender = now;
       scene.draw(alpha, seconds);
+    },
+    get zoom() {
+      return scene.camera.zoom;
     },
     destroy() {
       gesture.destroy();

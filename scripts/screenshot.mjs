@@ -49,6 +49,33 @@ try {
     console.log(file);
   }
 
+  // Lead (PH1.7): flying after two pushes (heading line, speed ring), then mid-swipe (thread,
+  // push arrow), in portrait.
+  await page.setViewportSize(PHONE);
+  await page.waitForTimeout(250);
+  for (const [dx, dy] of [
+    [200, -60],
+    [160, 120],
+  ]) {
+    await page.mouse.move(195, 500);
+    await page.mouse.down();
+    await page.mouse.move(195 + dx, 500 + dy, { steps: 6 });
+    await page.mouse.up();
+    await page.waitForTimeout(150);
+  }
+  await page.waitForTimeout(400);
+  let file = resolve(outDir, 'portrait-flying.png');
+  await page.screenshot({ path: file });
+  console.log(file);
+  await page.mouse.move(120, 600);
+  await page.mouse.down();
+  await page.mouse.move(60, 470, { steps: 6 });
+  await page.waitForTimeout(300);
+  file = resolve(outDir, 'portrait-swiping.png');
+  await page.screenshot({ path: file });
+  console.log(file);
+  await page.mouse.up();
+
   // With ?debug, also capture the tuning panel open (PH0.3).
   const tune = page.locator('.kl-tune-button');
   if ((await tune.count()) > 0) {

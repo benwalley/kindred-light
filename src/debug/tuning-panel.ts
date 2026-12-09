@@ -16,7 +16,7 @@ import { saveTuningOverrides } from './tuning-overrides';
  * apply live and are kept on this device (tuning-overrides.ts). Values that differ from
  * tuning.ts are highlighted, and "Changes" shows them as JSON to copy into tuning.ts.
  *
- * It also has two loop switches for checking the loop on a phone: Slow time (CTL-04) and
+ * It also has two loop switches for checking the loop on a phone: Slow time (CTL-19) and
  * Pause (TEC-12). Developer-only, so it needs no mockup (ui-mockups.md).
  */
 /** An extra on/off switch in the panel's top section. */

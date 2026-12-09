@@ -20,7 +20,7 @@
  */
 
 export const EventType = {
-  /** Input apply: the command gravity changed. */
+  /** No longer emitted: gravity steering was removed (DEC-0035, DEC-0039). Kept so numbers stay. */
   GravityChanged: 1,
   /** Grab and groups: a group split in two (FLK-44). */
   GroupSplit: 2,
@@ -65,6 +65,8 @@ export const EventType = {
   /** World and chunks. */
   ChunkLoaded: 28,
   BeaconLit: 29,
+  /** Input apply: the leader was pushed (CTL-14). `value` is the push's strength, 0 to 1. */
+  Thrust: 30,
 } as const;
 
 export type EventTypeName = keyof typeof EventType;

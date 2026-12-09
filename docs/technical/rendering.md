@@ -3,12 +3,12 @@ title: Rendering
 status: approved
 owner: Lead developer
 last_updated: 2026-12-09
-decisions: [DEC-0002, DEC-0024, DEC-0025, DEC-0033, DEC-0035]
+decisions: [DEC-0002, DEC-0024, DEC-0025, DEC-0033, DEC-0035, DEC-0039]
 ---
 
 # Rendering
 
-> **Changed (DEC-0035):** the parts of this doc about gravity commands (`setGravity`, `float`), the grab, per-spark pull and the gravity preview describe the PH1.1 build. The new PH1 replaces them with Send and Lead commands (`thrust`, `send`, `select`, `split`) and **Steering** and **Avoidance** systems behind interfaces with contract tests. Those parts are rewritten as that code lands.
+> **Changed (DEC-0035, DEC-0039):** gravity steering is gone. Since PH1.7 the leader flies by `thrust` commands through the **Steering** system, and the heading line replaced the gravity preview. The rest of the new PH1 (`send`, `select`, `split`, the follow model, **Avoidance**) is described here as it is built.
 
 PixiJS v8 (pinned) with the WebGL renderer by default. Rendering reads simulation state and events and never changes them (TEC-02). The look is defined in [visual-direction.md](../design/visual-direction.md).
 
@@ -48,7 +48,7 @@ There is no PixiJS ticker. The game's own loop (`app/loop.ts`) calls `display.re
 
 ## Play screen (PH1)
 
-Plain shapes until the style tests (STD-D07), drawn as approved in UI-001 rev 4 and UI-002 rev 2 by `render/play-scene.ts` (DEC-0033). Layers, back to front: the star field at half the camera's speed, the world (spark glows; the preview dots, ghost, pull chevron and float pulse), and the swipe mark in screen space. Nothing fills the whole screen each frame, because phones are limited by how many pixels they fill: the stars are one tile of small sprites repeated to cover the screen and moved as a whole, and the slow-motion dim fades what lies under it (the stars now; from PH1.2b also sparks outside the grab) instead of laying a dark layer over the screen, which looks the same over the flat background. Sparks are read through one adapter (`render/flock-view.ts`), which keeps their positions from before the last step so each frame draws them between steps; in slow motion a step only comes every few frames. The camera (`render/camera.ts`) eases toward a point ahead of the flock in real time, so it keeps gliding while time is slowed.
+Plain shapes until the style tests (STD-D07), drawn as approved in UI-001 rev 4 and UI-003 rev 2 by `render/play-scene.ts` (DEC-0039). Layers, back to front: the star field at half the camera's speed, the heading line, the sparks (your leader's warm glow and white core, amber above the safe speed), then the speed ring, the push arrow and new-heading line, the thread under the finger and the push rings. Everything is placed in screen pixels from world positions, so zoom changes spacing but not line widths, and far-off world coordinates never reach the GPU. Sparks keep a minimum size when zoomed out (UI-003). Nothing fills the whole screen each frame, because phones are limited by how many pixels they fill: the stars are one tile of small sprites repeated to cover the screen and moved as a whole. Sparks are read through one adapter (`render/flock-view.ts`), which keeps their positions from before the last step so each frame draws them between steps; in slow motion a step only comes every few frames. The camera (`render/camera.ts`) sits on the leader as drawn, so it stays exactly mid-screen, with a zoom from pinch; the heading line is shifted by the same in-between amount so its dots don't shimmer. The approved mockups' slow-motion dim (UI-002) is gone, since UI-003 has none.
 
 ## Quality tiers
 

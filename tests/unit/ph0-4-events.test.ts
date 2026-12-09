@@ -51,6 +51,7 @@ describe('PH0.4 event types (MOD-05)', () => {
       'VeteranLost',
       'ChunkLoaded',
       'BeaconLit',
+      'Thrust',
     ]);
   });
 

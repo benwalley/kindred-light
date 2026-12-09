@@ -3,7 +3,7 @@ title: Controls and gestures
 status: approved
 owner: Project owner
 last_updated: 2026-12-09
-decisions: [DEC-0018, DEC-0020, DEC-0035, DEC-0036, DEC-0038]
+decisions: [DEC-0018, DEC-0020, DEC-0035, DEC-0036, DEC-0038, DEC-0039]
 ---
 
 # Controls and gestures
@@ -68,6 +68,8 @@ The selected group follows the leader and avoids planets on its own. Above the s
 ## Reference feel
 
 Mockup **UI-003 rev 2** (Send, Lead, groups and zoom; approved, DEC-0038): <https://claude.ai/artifact/WD6L3FptCvYfXNyjKrbqkT>. The flock's look stays UI-001 rev 4. Top speed in Lead is about 420 px/s, a full push about 140 px/s, the safe speed about 75 px/s. All numbers live in the tuning file ([tuning-reference.md](tuning-reference.md#controls)).
+
+**As built:** Lead on your own spark since PH1.7 (DEC-0039): swipe to push, slow motion while a finger is down, the heading line, the speed ring and pinch zoom. A second finger turns a swipe into a pinch, and a pinch never pushes. Until Send arrives (PH1.9) a tap does nothing. On a computer the mouse wheel zooms too, for testing.
 
 The earlier gravity controls were based on the **Fall** prototype (<https://claude.ai/artifact/Nm3pmqcJGv4Vj5mkhXjTr2>) and mockup UI-002; both are history now (DEC-0035).
 

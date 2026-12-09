@@ -3,12 +3,12 @@ title: Technical architecture
 status: approved
 owner: Lead developer
 last_updated: 2026-12-09
-decisions: [DEC-0001, DEC-0002, DEC-0003, DEC-0004, DEC-0011, DEC-0014, DEC-0016, DEC-0020, DEC-0023, DEC-0025, DEC-0026, DEC-0033, DEC-0035]
+decisions: [DEC-0001, DEC-0002, DEC-0003, DEC-0004, DEC-0011, DEC-0014, DEC-0016, DEC-0020, DEC-0023, DEC-0025, DEC-0026, DEC-0033, DEC-0035, DEC-0039]
 ---
 
 # Technical architecture
 
-> **Changed (DEC-0035):** the parts of this doc about gravity commands (`setGravity`, `float`), the grab, per-spark pull and the gravity preview describe the PH1.1 build. The new PH1 replaces them with Send and Lead commands (`thrust`, `send`, `select`, `split`) and **Steering** and **Avoidance** systems behind interfaces with contract tests. Those parts are rewritten as that code lands.
+> **Changed (DEC-0035, DEC-0039):** gravity steering is gone. Since PH1.7 the leader flies by `thrust` commands through the **Steering** system, and the heading line replaced the gravity preview. The rest of the new PH1 (`send`, `select`, `split`, the follow model, **Avoidance**) is described here as it is built.
 
 Kindred Light is a TypeScript web app built with Vite, rendered with PixiJS v8, with a pure, deterministic simulation kept completely separate from rendering. It installs to the home screen as a PWA and saves locally.
 
@@ -106,7 +106,7 @@ tests/
 
 ## Frame loop
 
-1. Read input and turn it into one command (new gravity, float, give, attack, leave, recall).
+1. Read input and turn it into one command (thrust, send, select, split, give, attack, leave, recall).
 2. Run fixed 120 Hz simulation steps for the elapsed time (capped, so a slow frame never explodes the physics). While the finger is down, sim time advances at the slow-motion factor.
 3. Render the latest state: background, world, light map, sparks, bloom, UI. Optionally interpolate positions between the last two steps for smoothness.
 4. Every 5 seconds, and when the app is hidden (`visibilitychange` / `pagehide`), save changed chunks and flock state.
@@ -123,13 +123,13 @@ The loop lives in `app/loop.ts` and the step arithmetic in `app/fixed-step.ts`, 
 
 | Gesture state | Becomes |
 |---|---|
-| Finger down | The loop eases into slow time (not a command: it never changes what a step does, SIM-04) and the preview begins (a copy stepped ahead, never the live state) |
-| Swipe released beyond dead zone | `setGravity(angle, strength, x, y, reach)`, and slow time ends |
-| Tap | `float(x, y, reach)`, and slow time ends |
+| Finger down (Lead) | The loop eases into slow time, about 30% (CTL-19; not a command: it never changes what a step does, SIM-04) |
+| Swipe released beyond dead zone (Lead) | `thrust(angle, strength)`, and slow time ends |
+| Tap | Nothing yet; from PH1.9 a double tap switches mode and a tap in Send sends (CTL-13) |
 | Hold on a rock + drag | Orbiting a settlement: `give(rockId, amount)` / `attack(rockId)`. Resting on an empty rock or your outpost: `leave(rockId, count)` / `recall(rockId, count)` |
-| Pinch / Journal | UI state change only; sim pauses or slows, no sim command |
+| Pinch / Journal | View state only (zoom, CTL-17) or the sim pauses; no sim command |
 
-Input uses Pointer Events with `touch-action: none` on the canvas, and handles multi-touch for pinch (PH4). As built in PH1.1 (DEC-0033): `input/gesture.ts` follows the first finger, `input/swipe.ts` reads a swipe (dead zone, strength), and `app/play.ts` turns them into slow time, the preview and commands, which wait in `app/command-queue.ts` for the next step. A cancelled touch commits nothing.
+Input uses Pointer Events with `touch-action: none` on the canvas. As built in PH1.7 (DEC-0039): `input/gesture.ts` follows the first finger as a swipe or tap; a second finger cancels the swipe and starts a pinch, and no swipe starts again until every finger has lifted; the mouse wheel zooms too, for testing on a computer. `input/swipe.ts` reads a swipe (dead zone, strength), and `app/play.ts` turns them into slow time, zoom and commands, which wait in `app/command-queue.ts` for the next step. A cancelled touch commits nothing.
 
 ## Scene states
 

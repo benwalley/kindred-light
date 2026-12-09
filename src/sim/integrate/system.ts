@@ -6,10 +6,10 @@ import { integrateContract } from './contract';
 export const integrate: SimSystem = {
   contract: integrateContract,
   step(state: SimState, ctx) {
-    const { posX, posY, velX, velY, gravX, gravY } = state;
+    const { posX, posY, velX, velY, steerX, steerY } = state;
     const maxSpeed = ctx.tuning.flock.maxSpeed;
     for (let i = 0; i < state.sparkCount; i++) {
-      moveSpark(posX, posY, velX, velY, i, gravX[i] ?? 0, gravY[i] ?? 0, maxSpeed, ctx.dt);
+      moveSpark(posX, posY, velX, velY, i, steerX[i] ?? 0, steerY[i] ?? 0, maxSpeed, ctx.dt);
     }
   },
 };

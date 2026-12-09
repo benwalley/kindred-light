@@ -8,7 +8,7 @@ import { createSim } from './sim';
 
 /**
  * Boot: create the full-screen canvas (PH0.2), the live tuning values, the simulation (PH0.4),
- * the fixed-step game loop (PH0.3) and play (PH1.1: gestures, commands, the play screen), then
+ * the fixed-step game loop (PH0.3) and play (PH1.7: Lead, gestures, commands, the play screen), then
  * start the loop. With `?debug` the developer tools (performance overlay, tuning panel,
  * display check) are loaded too, as a separate download.
  *
@@ -56,7 +56,13 @@ async function boot(): Promise<void> {
   );
 
   const play: Play = startPlay(host, display, sim, loop, tuning);
-  const debug: DebugTools | undefined = debugTools?.startDebugTools(display, tuning, loop, sim);
+  const debug: DebugTools | undefined = debugTools?.startDebugTools(
+    display,
+    tuning,
+    loop,
+    sim,
+    play,
+  );
   loop.start();
 
   document.documentElement.dataset['sim'] = 'running';

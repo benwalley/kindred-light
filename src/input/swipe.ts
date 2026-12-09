@@ -1,19 +1,19 @@
 import type { Tuning } from '../config/tuning';
 
 /**
- * What a swipe means (CTL-02, CTL-03), from how far the finger has moved since it touched.
- * Pure, so the gesture, the swipe mark and the preview all read a swipe the same way.
+ * What a swipe means (CTL-02, CTL-14), from how far the finger has moved since it touched.
+ * Pure, so the gesture, the thread and the push arrow all read a swipe the same way.
  *
- * Ported from the Fall prototype: shorter than the dead zone is a tap (a float); past it,
- * strength grows linearly to full at `swipeFullLength`, snaps to full above `swipeFullSnap`,
- * and never drops below `swipeMinStrength`.
+ * Ported from the Fall prototype, as UI-003 rev 2 uses it for the push (DEC-0038): shorter
+ * than the dead zone is a tap; past it, strength grows linearly to full at `swipeFullLength`,
+ * snaps to full above `swipeFullSnap`, and never drops below `swipeMinStrength`.
  */
 export interface SwipeReading {
   /** Finger travel since touching, CSS px. */
   length: number;
-  /** True while the swipe is still inside the dead zone: lifting now floats (CTL-02). */
+  /** True while the swipe is still inside the dead zone: lifting now is a tap (CTL-02). */
   isTap: boolean;
-  /** 0 for a tap, else `swipeMinStrength` to 1 (CTL-03). */
+  /** 0 for a tap, else `swipeMinStrength` to 1 (CTL-14). */
   strength: number;
   /** Direction of the swipe in radians, screen convention (0 = right, π/2 = down). */
   angle: number;
@@ -38,7 +38,7 @@ export function readSwipe(
   return out;
 }
 
-/** Strength (0 to 1) of a swipe `length` px long: 0 inside the dead zone (CTL-02, CTL-03). */
+/** Strength (0 to 1) of a swipe `length` px long: 0 inside the dead zone (CTL-02, CTL-14). */
 export function swipeStrength(length: number, input: Tuning['input']): number {
   const dead = input.swipeDeadZone;
   if (!(length >= dead)) return 0;

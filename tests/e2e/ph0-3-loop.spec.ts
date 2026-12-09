@@ -59,7 +59,7 @@ test('PH0.3: the overlay shows frame and sim time, and the loop runs at 120 step
   expect(errors).toEqual([]);
 });
 
-test('PH0.3: the tuning panel edits a live value (slow time at tuning.time.slowFactor, CTL-04)', async ({
+test('PH0.3: the tuning panel edits a live value (slow time at tuning.time.slowFactor, CTL-19)', async ({
   page,
 }) => {
   const errors = collectErrors(page);
@@ -70,12 +70,12 @@ test('PH0.3: the tuning panel edits a live value (slow time at tuning.time.slowF
   await expect(panel).toBeVisible();
   await expect(panel.getByRole('spinbutton', { name: 'sim.hz' })).toBeDisabled();
 
-  // Slow time at the default 0.08 (DEC-0032): about 10 steps a second.
+  // Slow time at the default 0.3 (DEC-0038): about 36 steps a second.
   await panel.getByRole('checkbox', { name: 'Slow time' }).check();
-  await expect(page.locator('[data-stat="time"]')).toHaveText('0.08');
+  await expect(page.locator('[data-stat="time"]')).toHaveText('0.30');
   const slow = await stepsPerSecond(page);
-  expect(slow).toBeGreaterThan(5);
-  expect(slow).toBeLessThan(15);
+  expect(slow).toBeGreaterThan(28);
+  expect(slow).toBeLessThan(44);
 
   // Edit the factor live: about 60 steps a second.
   const box = panel.getByRole('spinbutton', { name: 'time.slowFactor' });
@@ -94,7 +94,7 @@ test('PH0.3: the tuning panel edits a live value (slow time at tuning.time.slowF
   await page.getByRole('button', { name: 'Tune · 1' }).click();
   await expect(panel.getByRole('spinbutton', { name: 'time.slowFactor' })).toHaveValue('0.5');
   await panel.getByRole('button', { name: 'Reset all' }).click();
-  await expect(panel.getByRole('spinbutton', { name: 'time.slowFactor' })).toHaveValue('0.08');
+  await expect(panel.getByRole('spinbutton', { name: 'time.slowFactor' })).toHaveValue('0.3');
   expect(errors).toEqual([]);
 });
 

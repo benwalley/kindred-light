@@ -3,13 +3,17 @@ import { Texture } from 'pixi.js';
 /**
  * Plain-shape textures for PH1 (STD-D07), drawn once on a 2D canvas: the soft glow every spark
  * is drawn with, and the star tile behind the world. Colours and falloff follow the approved
- * mockups (UI-001 rev 4, UI-002 rev 2); the real look arrives with the style tests (PH3).
+ * mockups (UI-001 rev 4, UI-003 rev 2); the real look arrives with the style tests (PH3).
  */
 
 /** Gold spark glow (UI-001). */
 export const SPARK_GOLD = [255, 216, 154] as const;
-/** Cool glow for what you hold (UI-002). */
-export const HELD_COOL = [200, 235, 255] as const;
+/** The leader's warmer glow (UI-003). */
+export const LEADER_GOLD = [255, 206, 120] as const;
+/** The leader's bright core (UI-003). */
+export const CORE_WHITE = [255, 255, 255] as const;
+/** Amber glow of a spark going faster than the safe speed (UI-003, FLK-84). */
+export const RUSH_AMBER = [255, 150, 80] as const;
 
 const GLOW_SIZE = 64;
 
@@ -45,7 +49,7 @@ export interface Star {
   readonly alpha: number;
 }
 
-/** One tile of faint stars (UI-002's star field), the same every time. */
+/** One tile of faint stars (the mockups' star field), the same every time. */
 export function starTile(): readonly Star[] {
   // A tiny seeded generator: the same sky on every visit. Render-only, so not the sim's rng.
   let seed = STAR_SEED;
@@ -59,7 +63,7 @@ export function starTile(): readonly Star[] {
   return stars;
 }
 
-/** Star colour (UI-002). */
+/** Star colour (the mockups'). */
 export const STAR_TINT = 0xdce1ff;
 
 /** A small solid dot with a soft edge, drawn at any size as a star. */
