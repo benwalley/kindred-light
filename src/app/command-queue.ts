@@ -11,7 +11,7 @@ export type PendingCommand = Command extends infer C
  * Commands waiting for the next simulation step (TEC-03, CTL-08). Gestures push commands as
  * they happen; the loop's next step takes them all, stamped with that step's tick, so a
  * command always applies at the very next step (CTL-05) and a logged list replays exactly
- * (SIM-02, PH1.5).
+ * (SIM-02, PH1.13).
  */
 export class CommandQueue {
   private readonly pending: PendingCommand[] = [];

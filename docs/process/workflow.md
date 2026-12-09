@@ -2,7 +2,7 @@
 title: Workflow
 status: review
 owner: Lead developer
-last_updated: 2026-12-06
+last_updated: 2026-12-09
 decisions: [DEC-0010, DEC-0027, DEC-0028, DEC-0029, DEC-0030]
 ---
 
@@ -62,7 +62,7 @@ Runs on every push and PR:
 
 Nightly: balance bots on several seeds, with a report artifact.
 
-**As built (PH0.5, DEC-0028):** `.github/workflows/ci.yml` runs steps 1–3, 5 and 6 on every push to every branch (pull requests come from branches here, so they are covered by the same runs), building at the preview's sub-path so the smoke tests check the build that is deployed. Step 7 runs in a separate job, the only one allowed to write, using `scripts/pages/deploy.mjs`. Step 4 arrives with the first sim systems (PH1.2), the nightly bots with PH6.5.
+**As built (PH0.5, DEC-0028):** `.github/workflows/ci.yml` runs steps 1–3, 5 and 6 on every push to every branch (pull requests come from branches here, so they are covered by the same runs), building at the preview's sub-path so the smoke tests check the build that is deployed. Step 7 runs in a separate job, the only one allowed to write, using `scripts/pages/deploy.mjs`. Step 4 arrives with the flock (PH1.8), the nightly bots with PH6.5.
 
 ### Preview URLs
 

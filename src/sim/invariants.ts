@@ -7,7 +7,7 @@ import type { SimState } from './state';
  * step.
  *
  * Invariants arrive with the state they protect: light in 0..100, unique IDs and spark counts
- * that change only with an event come with PH1.2 and PH2.
+ * that change only with an event come with PH1.8 and PH2.
  */
 export interface Invariant<S = SimState> {
   /** Rule ID and a short name, for example `MOD-09 light range`. */

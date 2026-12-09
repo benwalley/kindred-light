@@ -49,4 +49,5 @@ Removed: swipe-sets-gravity, tap-to-float, the grab (FLK-40 to FLK-46, CTL-10), 
 
 - [x] Docs updated: vision, controls, flock-and-light, information-and-journal, onboarding, glossary, tuning-reference, ui-mockups, phases, AGENTS.md
 - [x] Mockup UI-003 approved (DEC-0038)
-- [ ] Code: replace `input/`, `sim/grab/`, `sim/input-apply/`, `sim/preview.ts`; add Steering and Avoidance systems with contract tests; update the technical docs as they are built
+- [x] Code: replace `input/`, `sim/grab/`, `sim/input-apply/`, `sim/preview.ts`; add the Steering system (PH1.7, DEC-0039)
+- [ ] Code: the follow model (PH1.8), Send (PH1.9), the Avoidance system with contract tests (PH1.10), groups (PH1.12); update the technical docs as they are built

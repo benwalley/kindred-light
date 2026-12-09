@@ -9,7 +9,7 @@ import { FrameStatsWindow, type FrameSummary, type Spread } from './frame-stats'
  * sim time. Numbers over budget turn red (performance-budget.md). Updates twice a second
  * with the average and peak (▲) of that half second. Developer-only; never blocks touches.
  *
- * Spark count arrives with the flock (PH1.2) and the tier with quality tiers (PH3.3); until
+ * Spark count arrives with the flock (PH1.8) and the tier with quality tiers (PH3.3); until
  * then they show "–".
  */
 

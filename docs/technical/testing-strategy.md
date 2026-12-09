@@ -79,7 +79,7 @@ Each bot runs several seeds for one to three simulated hours. Reports track ligh
 
 ## Performance
 
-- A micro-benchmark steps 300 and 1,000 sparks for 1,200 ticks and records ms per step. CI fails when the median regresses more than 15% against the main branch (threshold tunable). Added to CI with the first sim systems (PH1.2, DEC-0028).
+- A micro-benchmark steps 300 and 1,000 sparks for 1,200 ticks and records ms per step. CI fails when the median regresses more than 15% against the main branch (threshold tunable). Added to CI with the flock (PH1.8, DEC-0028), when there are sparks enough to measure.
 - CI fails when the gzipped bundle exceeds PERF-06 (`npm run size`, DEC-0028).
 
 ## End-to-end smoke

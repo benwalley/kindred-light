@@ -10,7 +10,7 @@ import { contractSuite } from './harness';
  * Every system in the game's pipeline keeps the system contract (MOD-01, MOD-04). Adding a
  * system to `SYSTEMS` runs it through these checks.
  *
- * To come with the spark arrays (PH1.2): a system writes only the fields it owns (MOD-02),
+ * To come with the flock (PH1.8): a system writes only the fields it owns (MOD-02),
  * checked by comparing every other field before and after its turn.
  */
 const SECONDS = 2;

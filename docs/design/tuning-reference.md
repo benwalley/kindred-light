@@ -45,6 +45,24 @@ Old controls, removed from `tuning.ts` by DEC-0039:
 | `camera.lookAhead`, `camera.follow` | The follow camera's look-ahead and catch-up | 0.35 s, 2.2 per s | UI-001, DEC-0033 |
 | `time.slowFactor` (old value) | Slow motion while a finger was down | 0.08 (Fall: 0.18) | DEC-0032 |
 
+## Following (PH1.8)
+
+Starting values for the follow model (FLK-80), from the approved mockup UI-003 rev 2 (`prototypes/send-lead-mockup.html`, `step()`). Each follower steers toward its own place in a slowly turning swarm just behind the leader, plus most of the leader's velocity, and turns no faster than its agility. The stream along the leader's trail in the same code is PH1.11 (FLK-60). Key names are proposals until PH1.8 adds them.
+
+| Key | Meaning | Start | Current |
+|---|---|---|---|
+| `follow.behind` | The swarm's centre sits this far behind the leader, as seconds of its velocity | 0.18 s | — |
+| `follow.radius`, `follow.radiusPerSpark` | Swarm radius: `radius` + `radiusPerSpark` × √(sparks + 1); each spark keeps a place at a random share of it (share = random^0.7) | 16 px, 5.2 px | — |
+| `follow.spin` | How fast the places turn round the swarm's centre | 0.25 rad/s | — |
+| `follow.gain` | Wanted velocity per px from its place | 2.2 per s | — |
+| `follow.matchLeader` | Share of the leader's velocity added to the wanted velocity | 0.9 | — |
+| `follow.response` | How fast velocity turns to the wanted velocity | 5 per s | — |
+| `follow.maxSpeed` | Wanted speed limit in Lead: the leader's top speed × 1.15 + 20 (`flock.maxSpeed` is the hard cap, 500) | about 500 px/s | — |
+| `avoid.agility` | Also caps the follower's steering acceleration (Controls, above) | 240 px/s² | — |
+| `flock.separation` | Push apart when closer than the radius, falling to 0 at it (UI-001's values are in the Flock table) | 9 px, 150 px/s² | — |
+| `flock.shimmer` | A little seeded wobble per spark so the swarm never looks frozen | 26 px/s² | — |
+| `flock.countPH1` | Sparks in the PH1 test (below) | 100 (UI-003 used 90) | — |
+
 ## Flock
 
 Starting values below come from the approved flock mockup [UI-001 rev 3 and rev 4](ui-mockups.md#registry) (DEC-0016, DEC-0017).
@@ -77,7 +95,7 @@ Starting values below come from the approved flock mockup [UI-001 rev 3 and rev 
 | `stream.disturbKeep` | Stream factor kept after a disturbance (FLK-65) | 0.4 | — |
 | `render.densityDim` | Glow dimming per close neighbor (FLK-64) | 0.3 | — |
 | `flock.separation` | Push apart when overlapping | radius 15 px, 6 px at full stream | — |
-| `rock.pull` | Pull at the surface of a 60 px rock, as a share of `gravity.full` (WLD-40) | 0.45 (UI-001 rev 4) | — |
+| `rock.pull` | Pull at the surface of a 60 px rock, as a share of 180 px/s² (the old `gravity.full`, WLD-40). UI-003: pull = `rock.pull` × 180 × (r / 60) × (r / d)², fading linearly to zero at 4 radii | 0.45 (UI-001 rev 4, UI-003) | — |
 | `rock.pullSizeExponent` | How pull grows with rock radius (surface pull × (r / 60)^n) | 0.5 | — |
 | `rock.pullRange` | Pull fades from 3 to 4 radii and is zero beyond (WLD-40) | 3–4 radii | — |
 | `deepWell.pull` | Deep well pull as a multiple of `rock.pull` (DEC-0022) | TBD in PH8 (several times) | — |
