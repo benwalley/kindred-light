@@ -2,7 +2,7 @@
 title: Open questions
 status: living
 owner: Project owner
-last_updated: 2026-12-06
+last_updated: 2026-12-09
 ---
 
 # Open questions
@@ -33,3 +33,12 @@ Things not yet decided. Each has a "decide by" point so it never blocks work by 
 | <a id="oq-20"></a>OQ-20 | What are sparks bound by an attack called (DEC-0020)? The owner's word was "slaves"; "Captured" already means sparks held by the Gloom. | Tone of the game (P3, P5) and the glossary | Before PH6 | Owner | Closed: Bound (DEC-0020) |
 | <a id="oq-21"></a>OQ-21 | When a settlement joins willingly (DEC-0020), does everyone join and leave the rock to you? Do emptied rocks (joined or destroyed) get resettled over time? | Settlement count, outposts, kindness balance (SOC-40) | Before PH6 | Owner | Closed: all join, rock becomes yours; any empty rock can be resettled (DEC-0020) |
 | <a id="oq-22"></a>OQ-22 | Do Bound sparks (from attacking a settlement) behave differently from willing ones: for example dimmer light, a chance to break free, or kin of the destroyed settlement hating them on sight? | Whether attacking is worth it, and P3 balance (SOC-40) | Before PH6 | Owner | Open |
+| <a id="oq-23"></a>OQ-23 | **Fighting.** How does a fight work: do sparks engage on their own near an enemy, or do you send them at it? What does it cost? Proposed: send a group at a target, they fight on their own, each hit trades light (DEC-0034 B1). | Combat is a new system; losses must stay readable (PRG-06) | Before the combat phase is planned | Owner | Open |
+| <a id="oq-24"></a>OQ-24 | **The Gloom as a species** (DEC-0034 B2). Do they move and hunt the flock? Can they ever be befriended, freed or won over? Do they still capture sparks that go out near them? | Rewrites gloom.md; affects P3 and the freeing moment | Before PH5 | Owner | Open |
+| <a id="oq-25"></a>OQ-25 | **Light capacity** (DEC-0034 B3). Which factors set how much light each spark can hold: species, age, veteran status, upgrades, others? | Light is health; every LGT rule assumes 0 to 100 today | Before PH2 | Owner | Open |
+| <a id="oq-26"></a>OQ-26 | **Upgrades** (DEC-0034 B4, B6). How are they earned, and are they per spark, per species or for the whole flock? Known so far: they raise Send's safe speed and help sparks avoid planets (DEC-0035). Must not reward time spent (NO-05). | Progression doc says knowledge matters more than upgrades; balance | Before PH6 | Owner | Open |
+| <a id="oq-27"></a>OQ-27 | **Monsters and enemies** (DEC-0034 B5). Are monsters separate from species (wild, no trust)? Are some species hostile from the start, or do enemies come only from how you treat them? | P3 (kindness compounds), the trust web | Before the combat phase is planned | Owner | Open |
+| <a id="oq-28"></a>OQ-28 | **Slow motion in Lead.** Keep time slowing while a finger is down in Lead, and how deep (8%, about 30%, none)? Tested in mockup UI-003. | Feel of flying (P1) | UI-003 approval | Owner | Open |
+| <a id="oq-29"></a>OQ-29 | **Ring encounters.** Each ring now adds one new encounter instead of a physics rule (DEC-0037). Which encounter for each ring, and which old ring rules (ice, springs, cracked rock, deep wells, currents, still zones) stay as hazards? | World plan for PH4 and PH8 (WLD-01) | Before PH4 | Owner | Open |
+| <a id="oq-30"></a>OQ-30 | **When your own spark goes out** (DEC-0036). Options: your most trusted follower takes up your light and you fly on as them; you wake at home; or the session ends.  | The player is now a spark; must stay fair and never punish absence (NO-06) | Before PH2 | Owner | Open |
+| <a id="oq-31"></a>OQ-31 | **Follower trust** (DEC-0036). How does a follower become trusted enough to lead a group: moments survived together, gifts, veteran status? How is it shown without numbers in play (NO-09)? | Leaders, veterans, NO-05 | Before PH7 | Owner | Open |

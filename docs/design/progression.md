@@ -2,8 +2,8 @@
 title: Progression, veterans and stakes
 status: approved
 owner: Project owner
-last_updated: 2026-12-06
-decisions: [DEC-0020, DEC-0022]
+last_updated: 2026-12-09
+decisions: [DEC-0020, DEC-0022, DEC-0035]
 ---
 
 # Progression and stakes
@@ -28,7 +28,7 @@ The game gets more fun over time because everything you build multiplies: more s
 
 | Loop | Time scale | What you do | What grows |
 |---|---|---|---|
-| Movement | Seconds | Swipe, float, brake, land | Your skill |
+| Movement | Seconds | Fly, send, brake, dodge | Your skill and nerve |
 | Trip | 1 to 5 minutes | Reach a rock, read it, choose to free, give, rest, settle or attack | Light, trust, flock size |
 | Region | 15 to 60 minutes | Push past the light's edge, learn the ring's new rule, fill and light its beacon | The lit map, new species |
 | Web | Hours | Build trust across kin, deal with rivals, push back the Gloom | Your reputation, allies, routes |

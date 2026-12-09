@@ -2,7 +2,8 @@
 title: Feature backlog
 status: living
 owner: Project owner
-last_updated: 2026-12-06
+last_updated: 2026-12-09
+decisions: [DEC-0035]
 ---
 
 # Feature backlog
@@ -74,7 +75,7 @@ Horizons: **H1 Deepen**, **H2 Expand**, **H3 Reach**, **H4 Explore**, **ENG** (e
 | EP-028 | Localization | Strings table, translations, layout checks | — | H3 | Yes (languages, OQ-14) | Idea |
 | EP-029 | Accessibility expansion | One-handed play, switch input, screen-reader map summaries, more palettes | P1 | H1 | No | Idea |
 | EP-030 | Tablet and desktop layouts | Landscape and large screens without changing play | P5 | H3 | No | Idea |
-| EP-031 | Controller and keyboard | Stick sets gravity direction, trigger sets strength; same commands | P1 | H3 | No | Idea |
+| EP-031 | Controller and keyboard | Stick thrusts in Lead and moves a cursor in Send; same commands | P1 | H3 | No | Idea |
 | EP-032 | App-store wrappers | Package the PWA for app stores | — | H3 | Yes (stores, fees, OQ-03) | Idea |
 | EP-033 | Save export and import | Download and restore the world save as a file | P4 | H1 | No | Idea |
 | EP-034 | Optional cloud save | Back up the world across devices | P4 | H4 | Yes (accounts, DEC-0004) | Idea |

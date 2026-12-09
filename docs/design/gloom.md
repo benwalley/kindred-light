@@ -2,11 +2,13 @@
 title: The Gloom
 status: approved
 owner: Project owner
-last_updated: 2026-12-06
-decisions: [DEC-0019, DEC-0020]
+last_updated: 2026-12-09
+decisions: [DEC-0019, DEC-0020, DEC-0034]
 ---
 
 # The Gloom
+
+> **Open:** the owner wants the Gloom to become **its own species that sucks in light** (DEC-0034). How they move, hunt, capture and whether they can be won over is [OQ-24](../open-questions.md), decided before PH5. Until then the rules below are the earlier plan.
 
 The Gloom is darkness that spreads. It is the world's pressure, not a villain with a face: it is always light pushing back dark.
 

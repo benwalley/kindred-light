@@ -2,33 +2,43 @@
 title: Controls and gestures
 status: approved
 owner: Project owner
-last_updated: 2026-12-06
-decisions: [DEC-0016, DEC-0018, DEC-0020, DEC-0032, DEC-0033]
+last_updated: 2026-12-09
+decisions: [DEC-0018, DEC-0020, DEC-0035, DEC-0036]
 ---
 
 # Controls and gestures
 
-You steer the flock by choosing which way gravity pulls, starting from the part of the flock you touch. Each spark is its own physics body with its own light and keeps the last pull it received, so one swipe can stretch the flock, tear part of it away, or send one group one way and another group another way (DEC-0016). Controls serve **P1 (one gesture, endless depth)** above everything else.
+You move the flock in one of two ways (DEC-0035). In **Lead**, you fly: your leader spark stays in the middle of the screen while space moves around it, each swipe pushes it, and the selected group follows. In **Send**, you look around freely and tap a point to send the selected group there at a safe speed. A double tap switches between them. Controls serve **P1 (easy to lead, risky to rush)** above everything else.
 
-## Play gestures
+> **Changed:** you used to steer by choosing which way gravity pulls, starting from the part of the flock you touched (DEC-0016). That is gone, along with tap-to-float, the grab and the gravity preview (DEC-0035).
+
+## Lead
 
 | Input | Effect |
 |---|---|
-| Touch part of the flock and swipe | The swipe's direction becomes "down" for the sparks near where the finger first touched, and the pull spreads to the sparks touching them ([FLK-40 to FLK-45](flock-and-light.md#the-grab-how-a-swipe-pulls-the-flock)). Swipe length sets strength: a short swipe is weak, about 150 px or more is full strength. |
-| Hold, then swipe | Holding still before dragging grows how much of the flock the swipe grabs (from about 35 px around the touch to about 260 px over about 1 second). |
-| Tap | Gravity off for the group you touch: it floats and keeps its momentum. |
-| Finger down | Time slows to about 8% speed and the rest of the world dims. The sparks you are holding glow and stay bright, a faint ring shows the grab's reach, a gold line along your swipe shows its strength, and a dotted path previews where the held sparks will go (hollow dots if lifting now would float them). Each group shows its current pull as a small chevron. Lifting the finger commits. |
+| Swipe anywhere | Pushes the leader in the swipe's direction. **The swipe's speed sets the push's strength:** a slow drag nudges, a fast flick throws. Pushes add up: along your travel you go faster, across it you turn, against it you slow down. Between swipes the leader coasts. |
+| Double tap | Switch to Send. |
+| Pinch | Zoom in or out; the camera stays on the leader. |
+
+The selected group follows the leader and avoids planets on its own. Above the safe speed, avoidance can fail and sparks can hit things (FLK-80 to FLK-84).
+
+## Send
+
+| Input | Effect |
+|---|---|
+| Tap empty space | Send the selected group there, at the safe speed. A marker shows the destination. |
+| Tap a group | Select it. |
+| Draw a loop around sparks | Split them off as a new group and select it. |
+| Drag | Move the camera. |
+| Double tap | Switch to Lead. |
+| Pinch | Zoom in or out. Zoomed all the way out is the map. |
+
+## Everywhere
+
+| Input | Effect |
+|---|---|
+| Long press on a planet, a group or a spark | Its card ([information-and-journal.md](information-and-journal.md)). |
 | Hold on a rock, then drag | On a settlement you are orbiting: drag toward the rock to **give** light, toward the flock to **attack** ([SOC-51](species-and-trust.md#meeting-a-settlement-from-orbit)). On an empty rock or your own outpost the flock rests on: drag toward the rock to **leave** sparks there, toward the flock to **call them back**. |
-
-## Information gestures
-
-Pinching and the Journal button handle information; see [information-and-journal.md](information-and-journal.md).
-
-| Input | Effect |
-|---|---|
-| Pinch in on the flock | Close look at the flock (time nearly freezes). |
-| Pinch in on a rock | That rock's card. |
-| Pinch out | The map. |
 | Journal glyph (top corner) | Pauses and opens the Journal. |
 
 ## Rules
@@ -36,23 +46,31 @@ Pinching and the Journal button handle information; see [information-and-journal
 | ID | Rule |
 |---|---|
 | CTL-01 | Play has exactly the gestures above. Any feature needing a new control is redesigned instead ([STD-D01](../process/development-standards.md)). |
-| CTL-02 | A swipe shorter than the dead zone (about 16 px) is a tap, not a swipe. |
-| CTL-03 | Swipe strength scales linearly from the dead zone up to full strength at about 150 px. (Curve shape is a tuning value.) |
-| CTL-04 | While a finger is down, time runs at about 8% (DEC-0032) and the preview path is drawn from the held sparks' weighted center using the same simulation code, so the preview never lies (FLK-50). |
-| CTL-05 | Lifting the finger commits the new gravity in the same frame. |
+| CTL-02 | A touch that moves less than the dead zone (about 16 px) is a tap, not a swipe or drag. |
+| CTL-03 | Removed: swipe length set gravity's strength (DEC-0035). See CTL-14. |
+| CTL-04 | Removed: slow motion at 8% with a dotted gravity preview while a finger is down (DEC-0035). Whether Lead keeps some slow motion is [OQ-28](../open-questions.md). |
+| CTL-05 | A swipe's push applies the moment the finger lifts. |
 | CTL-06 | Give and leave/recall drag length sets the amount; how an attack is confirmed so it never happens by accident is decided with the orbit mockup before PH6.2. The amount is shown by a light stream between flock and rock, never a number. |
 | CTL-07 | Hold-and-drag only starts when the flock is resting on that rock (empty rocks, your outposts) or orbiting it (settlements), so it can never fire by accident while just passing by. |
-| CTL-08 | Every gesture is turned into a single command before reaching the simulation (`setGravity`, `float`, `give`, `attack`, `leave`, `recall`). `setGravity` and `float` carry the grab point and reach. The sim never sees raw touches. See [architecture](../technical/architecture.md#input). |
+| CTL-08 | Every gesture is turned into a single command before reaching the simulation (`thrust`, `send`, `select`, `split`, `give`, `attack`, `leave`, `recall`). The sim never sees raw touches. Switching mode, moving the camera and zooming are view state, not sim commands. See [architecture](../technical/architecture.md#input). |
 | CTL-09 | Touch targets outside play (the Journal glyph, Journal rows) are at least 44 px. |
-| CTL-10 | The grab's reach is set by how long the finger stays still before it moves past the dead zone, measured in real time (not slowed time). Once the drag starts, the reach and the held sparks are fixed. |
-| CTL-11 | A hold that starts on a rock is give/attack (or leave/recall on your own and empty rocks); a hold that starts on sparks is a grab (DEC-0018). |
+| CTL-10 | Removed: the grab's reach grew while the finger held still (DEC-0035). |
+| CTL-11 | A hold that starts on a rock and then drags is give/attack (or leave/recall on your own and empty rocks); a long press that doesn't drag opens a card (DEC-0018, DEC-0035). |
 | CTL-12 | On a populated rock, give and attack are chosen while orbiting it (DEC-0020); CTL-07's resting rule applies to empty rocks and your own outposts. |
+| CTL-13 | **Double tap switches mode.** In Send, a single tap waits out the double-tap window (about 250 ms) before it sends, so switching never sends anyone. |
+| CTL-14 | **Thrust:** a swipe's push points along the swipe and its strength comes from the swipe's speed near release, from a slow drag (weak) to a fast flick (full). It adds to the leader's velocity, up to the leader's top speed. The leader coasts with a gentle drag. |
+| CTL-15 | **Send is always safe:** a sent group travels at the safe speed, never faster, so it always avoids what is in the way. Upgrades can raise the safe speed ([OQ-26](../open-questions.md)). |
+| CTL-16 | **One selected group:** at first the whole flock is one group. Several groups can exist; exactly one is selected. The selected group follows the leader in Lead and is sent in Send. How the leader of a group sent elsewhere is chosen is in [DEC-0036](../decisions/DEC-0036-leader-is-a-spark.md). |
+| CTL-17 | **Zoom is smooth and harmless:** pinch moves smoothly between close-up and the whole map. Zooming never pauses play or changes the simulation. |
+| CTL-18 | **No mode confusion:** the current mode is always visible (how is decided in mockup UI-003), and switching is never accidental. |
 
 ## Reference feel
 
-The swipe, slow motion and preview come from the **Fall** prototype that felt good: <https://claude.ai/artifact/Nm3pmqcJGv4Vj5mkhXjTr2> (swipe dead zone 16 px, full strength at about 150 px; Fall slowed time to 18%, the game slows it to about 8%, DEC-0032). Speeds are much slower than Fall's (DEC-0016, DEC-0032): full gravity about 180 px/s² and top speed about 160 px/s (Fall: 850 and 750). How aiming looks is mockup [UI-002 rev 2](ui-mockups.md#registry), on the flock of UI-001 rev 4. All of these live in the tuning file; see [tuning-reference.md](tuning-reference.md#controls). Built in PH1.1, first on one spark (DEC-0033).
+To be set by mockup **UI-003** (Send, Lead, groups and zoom; [ui-mockups.md](ui-mockups.md#registry)) once approved. The flock's look stays UI-001 rev 4. Starting top speed in Lead is about 160 px/s (carried from DEC-0032). All numbers live in the tuning file ([tuning-reference.md](tuning-reference.md#controls)).
+
+The earlier gravity controls were based on the **Fall** prototype (<https://claude.ai/artifact/Nm3pmqcJGv4Vj5mkhXjTr2>) and mockup UI-002; both are history now (DEC-0035).
 
 ## Open and future
 
-- Accessibility alternatives (one-handed mode, hold-to-slow toggle, switch input) must map onto the same six commands. See [accessibility.md](accessibility.md). Inputs without a precise touch point (switch, keyboard, controller) grab the main group, or the whole flock, by default.
-- Controller and keyboard support (backlog [EP-031](../roadmap/backlog.md)) maps a stick to gravity direction and a trigger to strength, using the same commands.
+- Accessibility alternatives must map onto the same commands. Send already works with any pointer; Lead needs a one-handed or switch-friendly thrust. See [accessibility.md](accessibility.md).
+- Controller and keyboard support (backlog [EP-031](../roadmap/backlog.md)): the stick thrusts in Lead and moves a cursor in Send, using the same commands.

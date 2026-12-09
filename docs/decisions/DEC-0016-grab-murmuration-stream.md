@@ -1,7 +1,7 @@
 ---
 id: DEC-0016
 title: Slow flock, pulled where you touch, streams when travelling straight
-status: Accepted
+status: Superseded by DEC-0035
 date: 2026-12-06
 deciders: [Project owner]
 supersedes: [DEC-0013]
@@ -9,6 +9,8 @@ affects: [docs/design/flock-and-light.md, docs/design/controls.md, docs/design/t
 ---
 
 # DEC-0016: Slow flock, pulled where you touch, streams when travelling straight
+
+> **Superseded by [DEC-0035](DEC-0035-send-and-lead.md):** the grab (pulled from where you touch) is gone; Send and Lead replace gravity steering. The slow murmuration and the stream carry forward.
 
 ## Context
 

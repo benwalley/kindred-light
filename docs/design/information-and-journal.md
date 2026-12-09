@@ -2,21 +2,23 @@
 title: Seeing information and the Journal
 status: approved
 owner: Project owner
-last_updated: 2026-12-06
-decisions: []
+last_updated: 2026-12-09
+decisions: [DEC-0035]
 ---
 
 # Seeing information
 
-Play shows no numbers or panels. Information comes in three layers, each deeper than the last: zoom in for a quick look, zoom out for the map, and open the Journal for every detail down to a single spark.
+Play shows no numbers or panels. Information comes in three layers, each deeper than the last: a long press for a quick look, zoom all the way out for the map, and open the Journal for every detail down to a single spark.
 
 ## Gestures for information
 
 | Gesture | What you see |
 |---|---|
-| Pinch in on the flock | Time nearly freezes and the flock spreads out. Species show as shapes, light as brightness, veterans show their names. Tap a spark for its page. |
-| Pinch in on a rock | A small glowing card: who lives there, how they feel about you, hearth brightness, what they need, and one line of your history with them. |
-| Pinch out | The map: lit regions, outposts and light lines, each settlement's mood, rivals, and unfinished business. Tap anything for its card. |
+| Long press on a group or spark | Time nearly freezes and the group spreads out. Species show as shapes, light as brightness, veterans show their names. Tap a spark for its page. |
+| Long press on a planet | A small glowing card: who lives there, how they feel about you, hearth brightness, what they need, and one line of your history with them. |
+| Pinch zoom all the way out | The map: lit regions, outposts and light lines, each settlement's mood, rivals, and unfinished business. Tap anything for its card. Zooming is smooth, so the map is just the world seen from far away (CTL-17). |
+
+> **Changed:** pinching in used to open these views. Pinch is now zoom, and the quick looks moved to a long press (DEC-0035).
 
 ## The Journal button
 
@@ -46,4 +48,4 @@ One small, faint glyph sits in the top corner at about 40% opacity, with a 44 px
 
 ## Future extensions
 
-Photo mode from the pinch-in view ([EP-014](../roadmap/backlog.md)), memory sky constellations ([EP-018](../roadmap/backlog.md)), Journal milestones ([EP-027](../roadmap/backlog.md)).
+Photo mode from the close look at a group ([EP-014](../roadmap/backlog.md)), memory sky constellations ([EP-018](../roadmap/backlog.md)), Journal milestones ([EP-027](../roadmap/backlog.md)).

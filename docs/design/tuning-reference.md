@@ -2,8 +2,8 @@
 title: Starting numbers (tuning reference)
 status: living
 owner: Lead developer
-last_updated: 2026-12-06
-decisions: [DEC-0016, DEC-0017, DEC-0022, DEC-0025, DEC-0032, DEC-0033]
+last_updated: 2026-12-09
+decisions: [DEC-0016, DEC-0017, DEC-0022, DEC-0025, DEC-0032, DEC-0033, DEC-0035]
 ---
 
 # Starting numbers
@@ -13,6 +13,21 @@ Every gameplay number lives in `src/config/tuning.ts` and on the hidden debug tu
 Units: px are CSS pixels at the reference zoom; s is simulation seconds.
 
 ## Controls
+
+> **Changed (DEC-0035):** gravity, grab, swipe-length, slow-motion and preview values below belong to the removed gravity controls. They stay in `tuning.ts` until the new PH1 replaces that code, then they are removed. New values come from mockup UI-003.
+
+| Key | Meaning | Start | Current | Source |
+|---|---|---|---|---|
+| `lead.thrust` | Push from a full-speed flick | TBD (UI-003) | — | DEC-0035 |
+| `lead.flickSlow`, `lead.flickFast` | Swipe speeds for the weakest and the full push (CTL-14) | TBD (UI-003) | — | DEC-0035 |
+| `lead.drag` | How fast the leader slows while coasting | TBD (UI-003) | — | DEC-0035 |
+| `send.safeSpeed` | Speed of a sent group; below it avoidance always succeeds (FLK-83) | TBD (UI-003) | — | DEC-0035 |
+| `avoid.lookAhead` | How far ahead a spark looks, in seconds of travel (FLK-82) | TBD (UI-003) | — | DEC-0035 |
+| `avoid.agility` | How fast a spark can turn away (FLK-82) | TBD (UI-003) | — | DEC-0035 |
+| `input.doubleTapWindow` | Second tap within this counts as a double tap (CTL-13) | about 250 ms | — | DEC-0035 |
+| `camera.zoomMin`, `camera.zoomMax` | Closest and farthest zoom (CTL-17) | TBD (UI-003) | — | DEC-0035 |
+
+Old controls:
 
 | Key | Meaning | Start | Current | Source |
 |---|---|---|---|---|
@@ -30,7 +45,6 @@ Units: px are CSS pixels at the reference zoom; s is simulation seconds.
 | `preview.horizon` | How far ahead the dotted path looks | 2.6 s | 2.6 | UI-002, DEC-0033 |
 | `camera.lookAhead` | The camera aims this far ahead of the flock | 0.35 s | 0.35 | UI-001, DEC-0033 |
 | `camera.follow` | How quickly the camera catches up | 2.2 per s | 2.2 | UI-001, DEC-0033 |
-| `input.pinchThreshold` | Pinch distance before info view engages | TBD | — | PH4 |
 
 ## Flock
 

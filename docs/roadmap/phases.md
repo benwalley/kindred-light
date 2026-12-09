@@ -3,7 +3,7 @@ title: Development phases
 status: approved
 owner: Project owner
 last_updated: 2026-12-09
-decisions: [DEC-0006, DEC-0012, DEC-0013, DEC-0014, DEC-0015, DEC-0016, DEC-0017, DEC-0018, DEC-0019, DEC-0020, DEC-0021, DEC-0022, DEC-0023, DEC-0024, DEC-0025, DEC-0026, DEC-0027, DEC-0028, DEC-0029, DEC-0030, DEC-0031, DEC-0032, DEC-0033, DEC-0034]
+decisions: [DEC-0006, DEC-0012, DEC-0013, DEC-0014, DEC-0015, DEC-0016, DEC-0017, DEC-0018, DEC-0019, DEC-0020, DEC-0021, DEC-0022, DEC-0023, DEC-0024, DEC-0025, DEC-0026, DEC-0027, DEC-0028, DEC-0029, DEC-0030, DEC-0031, DEC-0032, DEC-0033, DEC-0034, DEC-0035, DEC-0036, DEC-0037]
 ---
 
 # Development phases
@@ -17,7 +17,7 @@ Update this table as work moves. Estimates are rough guesses for one developer w
 | Phase | Milestone | Status | Estimate | Actual | Gate report |
 |---|---|---|---|---|---|
 | PH0 Setup | M0 | Done | 2–4 days | 1 day | Owner confirmed 2026-12-06 on the iPhone 17: preview opens, overlay and tuning panel work, 60 fps |
-| PH1 Flock movement | M1 | In progress (paused, DEC-0034) | 2–3 weeks | | |
+| PH1 Flock travel | M1 | In progress | 2–3 weeks | | |
 | PH2 Light, impacts and healing | M1 | Not started | 1–2 weeks | | |
 | PH3 Visual style tests | M2 | Not started | 1–2 weeks | | |
 | PH4 The world | M3 | Not started | 2–4 weeks | | |
@@ -50,26 +50,34 @@ Status values: Not started, In progress, At gate, Done.
 
 ---
 
-## PH1: Flock movement
+## PH1: Flock travel
 
-**Goal:** the toy. Grabbing and steering a slow murmuration with one gesture must feel good with plain shapes (DEC-0016).
+**Goal:** the toy. Flying your leader with the flock streaming behind (Lead), and sending it safely across space with a tap (Send), must feel good with plain shapes (DEC-0035).
 
-> **Paused after PH1.1 (DEC-0034, proposed 2026-12-09):** the owner is replacing gravity steering with Send and Lead controls. Do not build PH1.2 onward from this plan. When the owner answers the questions in [DEC-0034](../decisions/DEC-0034-travel-not-navigation.md), this phase is rewritten (a draft new PH1 is in that record).
+> **Changed (2026-12-09):** this phase was "Flock movement", built around gravity steering (DEC-0016). The owner replaced that with Send and Lead (DEC-0034, DEC-0035). Steps PH1.2 to PH1.5 are removed; the new steps start at PH1.6, because step IDs are never reused.
 
 | Step | Work |
 |---|---|
-| PH1.0 | Approve the flock look and feel mockup (UI-001 rev 3: grab, murmuration, stream forming, speed; **approved 2026-12-06; rev 4 adds rock pull, approved 2026-12-06**) and the swipe and preview mockup (UI-002: **approved 2026-12-06** with the recommended options; rev 2 makes the flock slower and slow motion 8%, DEC-0032). **(mockup first)** |
-| PH1.1 | Port the Fall controls at the new speeds: swipe sets gravity direction and strength, tap floats, finger down slows time, dotted path preview (CTL-01 to CTL-05). **Built 2026-12-06** (DEC-0033): on one spark until the flock arrives in PH1.2, drawn as approved in UI-002 rev 2; waiting for the owner's phone check. |
-| PH1.2 | Simulate 100 sparks as typed arrays with each spark's own pull and a spatial hash. Build the `uniform` grab and the **Crowd** flocking model first, plus the grouping harness and contract tests (FLK-20 to FLK-22, FLK-50 to FLK-53). |
-| PH1.2b | Add the `touch` grab (FLK-40 to FLK-46, CTL-10): hold weights, hold-to-grow reach, spreading, held-spark glow, reach ring and the held-sparks preview. Contract tests for `GrabModel`. |
-| PH1.2c | Add the **blend** flocking model: murmuration (FLK-30 to FLK-36) and stream forming (FLK-60 to FLK-65), including light waves and density dimming in the plain-shape renderer. |
-| PH1.3 | Collide sparks with simple rocks (circles and rounded boxes) in a hand-made test area big enough for straight runs of several seconds. Add rock pull with its halo, and include it in the preview (WLD-40 to WLD-43). |
-| PH1.4 | Camera follows the main group with look-ahead (FLK-03). A plain follow camera with look-ahead came forward into PH1.1 (DEC-0033); this step makes it follow the main group. |
-| PH1.5 | Expose all movement numbers on the tuning panel. Add the command log and a determinism test. |
+| PH1.0 | Approve the flock look and feel mockup (UI-001 rev 3: grab, murmuration, stream forming, speed; **approved 2026-12-06; rev 4 adds rock pull, approved 2026-12-06**) and the swipe and preview mockup (UI-002: **approved 2026-12-06** with the recommended options; rev 2 makes the flock slower and slow motion 8%, DEC-0032). **(mockup first)** UI-002 is superseded by UI-003 (DEC-0035). |
+| PH1.1 | Port the Fall controls at the new speeds (CTL-01 to CTL-05). **Built 2026-12-06** (DEC-0033), then **replaced by DEC-0035** before the phone check: the gravity controls go in PH1.7. What it added that stays: the spark arrays, the Integrate system, the command queue, the follow camera and the play scene. |
+| PH1.2 | Removed (DEC-0035): 100 sparks with each spark's own pull and the `uniform` grab. |
+| PH1.2b | Removed (DEC-0035): the `touch` grab. |
+| PH1.2c | Removed (DEC-0035): moved to PH1.11. |
+| PH1.3 | Removed (DEC-0035): moved to PH1.10. |
+| PH1.4 | Removed (DEC-0035): the camera is part of PH1.7 and PH1.9. |
+| PH1.5 | Removed (DEC-0035): moved to PH1.13. |
+| PH1.6 | **(mockup first)** Approve mockup **UI-003**: Lead (thrust by swipe speed, camera on the leader), Send (tap to send at the safe speed, free camera), double tap to switch, the selected group following and avoiding planets, the rush telegraph above the safe speed, groups by drawing a loop, and pinch zoom out to a map. Answers [OQ-28](../open-questions.md) (slow motion in Lead). |
+| PH1.7 | Lead on one spark, you: the `thrust` command (CTL-05, CTL-14), coasting, the camera centred on the leader, pinch zoom (CTL-17). Remove the gravity controls (`setGravity`, `float`, Grab, the preview). |
+| PH1.8 | 100 sparks following the leader: typed arrays, spatial hash, the **Steering** system with its `follow` model, and the **Crowd** flocking model first. Contract tests (FLK-20 to FLK-22, FLK-80). |
+| PH1.9 | Send: double tap to switch (CTL-13), free camera that pans, tap to send the selected group at the safe speed with a destination marker, milling on arrival (FLK-81, CTL-15, CTL-18). |
+| PH1.10 | Planets and avoidance: circles with pull and halo (WLD-40 to WLD-43), the **Avoidance** system with look-ahead and agility, collisions, and the rush telegraph (FLK-82 to FLK-84). Contract tests for avoidance: never fails below the safe speed. |
+| PH1.11 | The **blend** flocking model: murmuration (FLK-30 to FLK-36) and stream forming behind the leader (FLK-60 to FLK-65), with light waves and density dimming. |
+| PH1.12 | Groups: draw a loop to split, tap to select, gathering scattered sparks (CTL-16, FLK-86). |
+| PH1.13 | Every movement number on the tuning panel. Command log and a determinism test. |
 
-**Gate:** grabbing and steering 100 sparks through the test area feels good on a phone, splitting and regathering the flock is understandable, and the owner signs off on the feel and the numbers in [tuning-reference.md](../design/tuning-reference.md).
+**Gate:** flying and sending 100 sparks through a field of planets feels good on a phone; a crash at speed feels like your own choice; switching between Lead and Send is never confusing; the owner signs off on the feel and the numbers in [tuning-reference.md](../design/tuning-reference.md).
 
-**Exit checklist:** determinism test passing; sim under 4 ms at 100 sparks on the test phone (grouping and grab included); tuning values recorded in [tuning-reference.md](../design/tuning-reference.md).
+**Exit checklist:** determinism test passing; sim under 4 ms at 100 sparks on the test phone (steering, avoidance and flocking included); tuning values recorded in [tuning-reference.md](../design/tuning-reference.md).
 
 ---
 
@@ -80,7 +88,7 @@ Status values: Not started, In progress, At gate, Done.
 | Step | Work |
 |---|---|
 | PH2.1 | Give each spark light from 0 to 100, shown as brightness. |
-| PH2.2 | **(mockup first for the danger tint)** Add the three impact bands (bounce, scatter, lose light) and sparks going out (LGT-01 to LGT-04, LGT-06). Add preview tint for risky landings (LGT-07). |
+| PH2.2 | Add the three impact bands (bounce, scatter, lose light) and sparks going out (LGT-01 to LGT-04, LGT-06), with the rush telegraph approved in UI-003 (LGT-07, FLK-84). Decide what happens when your own spark goes out ([OQ-30](../open-questions.md)) and how much light each spark can hold ([OQ-25](../open-questions.md)) first. |
 | PH2.3 | Add scattering and gathering of loose sparks (FLK-10 to FLK-14), and strays leaving the active area and landing or orbiting (FLK-70, FLK-75, WLD-32). |
 | PH2.4 | Add one lit zone and one hearth that heal the flock (LGT-10). |
 | PH2.5 | Add loose light motes to collect, and the collected-light pool. |

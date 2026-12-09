@@ -2,13 +2,15 @@
 title: The world
 status: approved
 owner: Project owner
-last_updated: 2026-12-06
-decisions: [DEC-0011, DEC-0017, DEC-0019, DEC-0020, DEC-0022]
+last_updated: 2026-12-09
+decisions: [DEC-0011, DEC-0017, DEC-0019, DEC-0020, DEC-0022, DEC-0035, DEC-0037]
 ---
 
 # The world
 
-The world is an endless 2D hollow of floating rock, generated in chunks from one seed around your home (**P4**). The farther from home, the stranger the physics: each ring adds one new rule and one new species, so learning never stops.
+The world is an endless 2D universe of planets and other bodies in space, with no "down", generated in chunks from one seed around your home (**P4**, DEC-0037). The farther from home, the stranger the encounters: each ring adds one new kind of encounter (a species, a monster or a hazard), so learning never stops.
+
+> **Changed:** this was a dark hollow of floating rock where each ring added a new physics rule to steer through. With travel and meeting as the focus (DEC-0034), rings now add encounters instead (DEC-0037). New text says **planet**; "rock" below means the same thing until this doc is rewritten. The ring table below is the old plan, kept until the rings are re-planned before PH4 ([OQ-29](../open-questions.md)).
 
 ## Rings outward from home
 
@@ -26,7 +28,7 @@ Names are working names ([OQ-01](../open-questions.md)). Distances are starting 
 
 | ID | Rule |
 |---|---|
-| WLD-01 | Each ring introduces exactly one new physics rule and one new species. |
+| WLD-01 | Each ring introduces exactly one new kind of encounter: a species, a monster or a hazard (DEC-0037). |
 | WLD-02 | Rings blend at their edges and each chunk picks from its ring's palette, so no two areas look alike. |
 | WLD-03 | The same seed always generates the same world ([GEN rules](../technical/world-generation.md)). |
 | WLD-04 | Difficulty rises with distance from home, never with time played. Near home is always gentle. |
@@ -57,7 +59,7 @@ Names are working names ([OQ-01](../open-questions.md)). Distances are starting 
 
 ## Rock pull
 
-Every rock draws sparks in a little, so a flock can land on it, be caught in orbit around it, or slingshot past it (DEC-0017). Shown in mockup [UI-001 rev 4](ui-mockups.md#registry).
+Every rock draws sparks in a little, so a flock can land on it, be caught in orbit around it, or slingshot past it (DEC-0017). Since DEC-0037 this is mainly a hazard: it bends a fast flock toward a planet, which is where crashes at speed come from (FLK-83). Avoidance (FLK-82) works against it. Shown in mockup [UI-001 rev 4](ui-mockups.md#registry).
 
 | ID | Rule |
 |---|---|

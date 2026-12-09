@@ -2,8 +2,8 @@
 title: Roadmap
 status: living
 owner: Project owner
-last_updated: 2026-12-06
-decisions: [DEC-0006, DEC-0012, DEC-0031]
+last_updated: 2026-12-09
+decisions: [DEC-0006, DEC-0012, DEC-0031, DEC-0035]
 ---
 
 # Roadmap
@@ -17,7 +17,7 @@ Phases are grouped into **milestones** so there are clear, shippable points alon
 | Milestone | Phases | What you can do at the end | Why it matters |
 |---|---|---|---|
 | **M0 Foundation** | PH0 | Open a preview link on a phone; empty scene at 60 fps | Every later step ships the same way |
-| **M1 Feel** | PH1, PH2 | Steer a flock, land, scatter, lose light, heal | The toy is fun on its own; everything else rests on this |
+| **M1 Feel** | PH1, PH2 | Fly and send a flock, dodge, crash, scatter, lose light, heal | The toy is fun on its own; everything else rests on this |
 | **M2 First light** | PH3 | The same toy, in the chosen look, at budget | The game looks like itself |
 | **M3 Core loop** | PH4, PH5 | Explore a persistent generated world, light beacons, free Gloom rocks, come back tomorrow to the same world | **Base functionality complete:** the full minute-to-hour loop works end to end |
 | **M4 Kindred** | PH6, PH7 | Species, trust, rivals, veterans, memory sky, outposts, home | The game's heart: connection and your own story |
@@ -25,7 +25,7 @@ Phases are grouped into **milestones** so there are clear, shippable points alon
 
 ```mermaid
 flowchart LR
-  PH0[PH0 Setup] --> PH1[PH1 Flock movement] --> PH2[PH2 Light, impacts, healing]
+  PH0[PH0 Setup] --> PH1[PH1 Flock travel] --> PH2[PH2 Light, impacts, healing]
   PH2 --> PH3[PH3 Visual style tests] --> PH4[PH4 The world] --> PH5[PH5 The Gloom]
   PH5 --> PH6[PH6 Species and trust] --> PH7[PH7 Veterans, outposts, home]
   PH7 --> PH8[PH8 Deeper rings and sound] --> PH9[PH9 Polish and release]

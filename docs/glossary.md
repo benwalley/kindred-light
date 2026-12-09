@@ -2,7 +2,8 @@
 title: Glossary
 status: living
 owner: Project owner
-last_updated: 2026-12-06
+last_updated: 2026-12-09
+decisions: [DEC-0035, DEC-0036, DEC-0037]
 ---
 
 # Glossary
@@ -16,19 +17,21 @@ Names marked *(working)* are not final ([OQ-01](open-questions.md)). When a name
 | **Light** | A spark's health, brightness and strength against the Gloom, all at once. Also the collected pool you spend. |
 | **Collected light** | The shared pool from loose light motes and gifts; spent to heal, give, or feed beacons. |
 | **Loose light / motes** | Drifting light the flock collects by passing through. |
-| **Gravity / pull** | The direction and strength you set with a swipe. Each spark keeps the last pull it received, so different groups can be pulled different ways. |
-| **Float** | Gravity off (tap) for the group you touch. It keeps its momentum. |
-| **Slow motion / preview** | Time at about 8% while a finger is down (DEC-0032), with a dotted path showing where the held sparks will go. |
-| **Braking** | Swiping the opposite way before landing to cut impact speed. The core skill. |
+| **Lead** | The mode where you fly your leader yourself: it stays mid-screen and each swipe pushes it (DEC-0035). |
+| **Send** | The mode where you move the camera freely and tap a point to send the selected group there at the safe speed (DEC-0035). |
+| **Leader** | The spark a group follows. At first it is you; later trusted followers can lead groups you send (DEC-0036, proposed). |
+| **Thrust / push** | What a swipe gives the leader in Lead. The swipe's speed sets its strength; pushes add up. |
+| **Safe speed** | The speed below which sparks always avoid what is in the way. Send never goes faster. Upgrades can raise it. |
+| **Avoidance** | Sparks steering around planets and other things on their own; it can fail above the safe speed. |
+| **Selected group** | The one group that follows the leader or is sent. Draw a loop around sparks to split off a new group. |
+| **Braking** | Swiping against your travel to slow down before something hits. A core flying skill. |
+| **Planet** | Any body in space; older docs say **rock** (DEC-0037). |
 | **Soft limit / hard limit** | Impact speeds above which a spark scatters / loses light. Scaled by toughness. |
 | **Scatter** | A spark knocked out of the flock; drifts and glows, and can be gathered back. |
 | **Go out** | A spark's light reaches 0 and it is lost for good (unless captured). |
 | **Captured** | A spark that went out next to the Gloom; held by that Gloom rock until freed. |
-| **Grab** | Which sparks a swipe pulls: those near where the finger first touched, more if you hold before dragging. |
-| **Held** | How strongly the current swipe holds a spark (0 to 1). The hold spreads to touching sparks. |
-| **Reach** | How far from the touch the grab extends; grows while you hold still. |
-| **Group** | Sparks linked through near neighbors. The largest is the **main group**, which the camera follows. |
-| **Left behind** | Sparks torn away from the main group by a hard, small grab. They keep their old pull and light and can be gathered back. |
+| **Group** | Sparks that travel together behind one leader. At first the whole flock is one group; you split off more by drawing a loop (DEC-0035). |
+| **Left behind** | Sparks that fall too far behind their group, after a scatter or a sharp turn at speed. They keep their light and can be gathered back. |
 | **Stream / stream factor** | The dense river of light the flock becomes after a few seconds of straight travel; the stream factor (0 to 1) is how far each spark has gone from murmuration to stream. |
 | **Rock pull** | Every rock's gentle attraction on sparks, letting them land, orbit or slingshot. |
 | **Orbit** | Circling a rock under its pull. Populated rocks hold visitors in orbit instead of letting them land; you give, attack or fight the Gloom from orbit. |
@@ -40,7 +43,7 @@ Names marked *(working)* are not final ([OQ-01](open-questions.md)). When a name
 | **Flocking model** | The swappable rule set for how sparks respond to neighbors: Blend (default: murmuration plus stream), Crowd, Murmuration only, or Lead stream. |
 | **Murmuration** | The starling-inspired flocking model: nearest-neighbor alignment with turning inertia, so turns ripple across the flock as waves of light. |
 | **Light wave** | A ripple of brightness travelling through the flock as sparks turn one after another. |
-| **Momentum-neutral** | Flocking forces that cancel out over the flock, so its center moves only as gravity and collisions dictate. |
+| **Momentum-neutral** | Flocking forces that cancel out over the flock, so its center moves only as steering and collisions dictate. |
 | **System** | One piece of simulation behavior with a written contract (what it reads, owns, consumes and emits). |
 | **Contract test** | A shared test suite every implementation of a swappable rule must pass. |
 | **Knockout test** | A test that runs the game with one optional system switched off. |
@@ -74,10 +77,10 @@ Names marked *(working)* are not final ([OQ-01](open-questions.md)). When a name
 | **Memory sky** | The sky above home where lost veterans become named stars. |
 | **Unfinished business** | Map markers for things worth returning to: passed Gloom rocks, half-fed beacons, rivals, waiting joiners. |
 | **Journal** | The paused, HTML panel holding every number and detail. |
-| **Rock card** | The small glowing card from pinching in on a rock. |
+| **Rock card** | The small glowing card from a long press on a planet. |
 | **Quality tier** | T0–T3 render settings chosen from measured frame time. |
 | **Tuning file** | `src/config/tuning.ts`; home of every gameplay number. |
-| **Command** | One player intent (`setGravity`, `float`, `give`...) passed to the simulation. |
+| **Command** | One player intent (`thrust`, `send`, `give`...) passed to the simulation. |
 | **Sim event** | Something the simulation reports happened in a step (impact, freed, joined...). |
 | **Gate** | The playable-build test a phase must pass before the next one starts. |
 | **Fall prototype** | The earlier movement prototype whose feel the game starts from. |

@@ -2,11 +2,13 @@
 title: Systems, contracts and safe change
 status: approved
 owner: Lead developer
-last_updated: 2026-12-06
-decisions: [DEC-0003, DEC-0011, DEC-0014, DEC-0016, DEC-0019, DEC-0020, DEC-0026, DEC-0033]
+last_updated: 2026-12-09
+decisions: [DEC-0003, DEC-0011, DEC-0014, DEC-0016, DEC-0019, DEC-0020, DEC-0026, DEC-0033, DEC-0035]
 ---
 
 # Systems, contracts and safe change
+
+> **Changed (DEC-0035):** the parts of this doc about gravity commands (`setGravity`, `float`), the grab, per-spark pull and the gravity preview describe the PH1.1 build. The new PH1 replaces them with Send and Lead commands (`thrust`, `send`, `select`, `split`) and **Steering** and **Avoidance** systems behind interfaces with contract tests. Those parts are rewritten as that code lands.
 
 The design will keep changing for years. This document describes how the code is split so that **changing how one thing works does not break the rest of the game**: each piece of behavior is a system with a written contract, systems talk only through shared state they are allowed to touch and through events, swappable rules sit behind interfaces with shared tests, and every optional system can be switched off without crashing the game.
 

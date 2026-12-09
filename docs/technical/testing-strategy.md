@@ -2,11 +2,13 @@
 title: Testing strategy
 status: approved
 owner: Lead developer
-last_updated: 2026-12-06
-decisions: [DEC-0003, DEC-0014, DEC-0016, DEC-0019, DEC-0026, DEC-0028]
+last_updated: 2026-12-09
+decisions: [DEC-0003, DEC-0014, DEC-0016, DEC-0019, DEC-0026, DEC-0028, DEC-0035]
 ---
 
 # Testing strategy
+
+> **Changed (DEC-0035):** the parts of this doc about gravity commands (`setGravity`, `float`), the grab, per-spark pull and the gravity preview describe the PH1.1 build. The new PH1 replaces them with Send and Lead commands (`thrust`, `send`, `select`, `split`) and **Steering** and **Avoidance** systems behind interfaces with contract tests. Those parts are rewritten as that code lands.
 
 Emergent systems are cheap to code but need heavy testing and playtesting. Automated tests protect rules, determinism and saves; playtests protect feel ([playtesting.md](../process/playtesting.md)).
 
@@ -23,7 +25,7 @@ Emergent systems are cheap to code but need heavy testing and playtesting. Autom
 | Save | Vitest | Round trips and migrations from every golden save | Every commit |
 | Balance | Vitest (long-running suite) | Kindness beats greed by about one hour (SOC-40) and other balance targets | Nightly and before each phase gate |
 | Performance | Vitest bench | Sim step cost at 300 and 1,000 sparks; bundle size | Every PR (bench), every build (size) |
-| End-to-end smoke | Playwright, phone viewport | Boots, swipe changes gravity, Journal opens and pauses, save survives reload, works offline | Every PR |
+| End-to-end smoke | Playwright, phone viewport | Boots, a swipe moves the leader and a tap sends, Journal opens and pauses, save survives reload, works offline | Every PR |
 | Device | Manual on the test phone | Feel, frame time, readability | Every step and every gate |
 
 ## Naming

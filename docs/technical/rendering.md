@@ -2,11 +2,13 @@
 title: Rendering
 status: approved
 owner: Lead developer
-last_updated: 2026-12-06
-decisions: [DEC-0002, DEC-0024, DEC-0025, DEC-0033]
+last_updated: 2026-12-09
+decisions: [DEC-0002, DEC-0024, DEC-0025, DEC-0033, DEC-0035]
 ---
 
 # Rendering
+
+> **Changed (DEC-0035):** the parts of this doc about gravity commands (`setGravity`, `float`), the grab, per-spark pull and the gravity preview describe the PH1.1 build. The new PH1 replaces them with Send and Lead commands (`thrust`, `send`, `select`, `split`) and **Steering** and **Avoidance** systems behind interfaces with contract tests. Those parts are rewritten as that code lands.
 
 PixiJS v8 (pinned) with the WebGL renderer by default. Rendering reads simulation state and events and never changes them (TEC-02). The look is defined in [visual-direction.md](../design/visual-direction.md).
 

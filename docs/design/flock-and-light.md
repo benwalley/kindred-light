@@ -2,42 +2,48 @@
 title: Flock, impacts, light and healing
 status: approved
 owner: Project owner
-last_updated: 2026-12-06
-decisions: [DEC-0013, DEC-0016, DEC-0017, DEC-0019, DEC-0020, DEC-0021, DEC-0032]
+last_updated: 2026-12-09
+decisions: [DEC-0013, DEC-0016, DEC-0017, DEC-0019, DEC-0020, DEC-0021, DEC-0032, DEC-0035, DEC-0036]
 ---
 
 # Flock, impacts, light and healing
 
-The flock is the character (**P2**). One gravity moves many small bodies, each with its own light. Light is health, brightness on screen and strength against the Gloom, all at once.
+The flock is the character (**P2**). Many small bodies follow a leader, each with its own light. Light is health, brightness on screen and strength against the Gloom, all at once.
 
 ## Flock behavior
 
-The flock is a **slow murmuration that you pull by one part**. A swipe grabs the sparks nearest where your finger lands, the pull spreads through the sparks touching them, and the rest follow like a stretchy cloth. Pull too hard and part of the flock tears away and is left behind. Keep it travelling straight and it draws itself out into a dense **stream of light**; turn, float or land and it loosens back into a murmuration (DEC-0016).
+The flock is a **slow murmuration that follows its leader** (DEC-0035). In Lead it streams after the leader you fly; in Send it travels to where you tapped and mills there. Keep it travelling straight and it draws itself out into a dense **stream of light**; turn, stop or land and it loosens back into a murmuration. On its own it steers around planets, as long as it isn't going too fast.
 
 | ID | Rule |
 |---|---|
-| FLK-01 | How a swipe moves sparks (the **grab**), how sparks move around each other (the **flocking model**) and how the flock streams are separate rules, each swappable without touching anything else ([simulation.md](../technical/simulation.md#movement-and-flocking-models)). |
+| FLK-01 | How sparks follow (the **steering model**: following the leader or going to a point), how they avoid obstacles (the **avoidance model**), how sparks move around each other (the **flocking model**) and how the flock streams are separate rules, each swappable without touching anything else ([simulation.md](../technical/simulation.md#movement-and-flocking-models)). |
 | FLK-02 | The flock reads as a living murmuration that becomes a stream when it travels straight. It moves much more slowly than the original plan, and steering it is a skill. |
-| FLK-03 | The camera follows the **main group** (the largest group) with some look-ahead. Left-behind groups can go off screen. |
-| FLK-04 | The species mix changes how the flock moves: sticky sparks (Clingers) cling to walls, floaty ones (Puffs) fall slower, heavy ones (Stones) push through currents. Species can also adjust grab, spread and stream values (for example Puffs spread a pull slowly and stream loosely). See [species-and-trust.md](species-and-trust.md#species). |
-| FLK-05 | Each spark is simulated individually and keeps its own pull; there is no "flock object" with its own physics. Groups, the stream and the murmuration all emerge from per-spark rules. |
+| FLK-03 | In Lead the camera keeps the leader in the middle of the screen. In Send the camera is yours to move (CTL-08). Other groups can be off screen. |
+| FLK-04 | The species mix changes how the flock moves (to be re-thought for space and encounters, [OQ-29](../open-questions.md)): sticky sparks (Clingers) cling to walls, floaty ones (Puffs) fall slower, heavy ones (Stones) push through currents. Species can also adjust grab, spread and stream values (for example Puffs spread a pull slowly and stream loosely). See [species-and-trust.md](species-and-trust.md#species). |
+| FLK-05 | Each spark is simulated individually; there is no "flock object" with its own physics. Which group a spark belongs to is chosen by the player (CTL-16), but the stream and the murmuration emerge from per-spark rules. |
 | FLK-06 | Neighbor lookups use a spatial hash so cost grows with spark count, not its square. See [simulation.md](../technical/simulation.md). |
 
-> **Changed:** the flock was one crowd under one uniform gravity, at the Fall prototype's speeds (gravity about 850 px/s², top speed about 750 px/s). It is now much slower, it is pulled from where the swipe starts, and it streams when travelling straight ([DEC-0016](../DECISIONS.md)). This supersedes the murmuration proposal ([DEC-0013](../DECISIONS.md)), whose rules are now part of the default.
+> **Changed:** the flock was pulled by gravity from where the swipe started (DEC-0016). It now follows a leader or goes where it is sent, and avoids planets on its own ([DEC-0035](../DECISIONS.md)). The slow murmuration and the stream carry forward.
 
 Mockup: [UI-001 rev 3](ui-mockups.md#registry). Exact numbers are tuning values ([tuning-reference.md](tuning-reference.md#flock)).
 
-## The grab: how a swipe pulls the flock
+## Following and avoiding
+
+How a group travels (DEC-0035). Built in the new PH1.
 
 | ID | Rule |
 |---|---|
-| FLK-40 | **Pulled from where you touch:** a swipe's gravity is applied first to the sparks nearest the point where the finger first touched. How strongly each spark is **held** falls off with its distance from the touch (the **reach**). If the touch misses the flock, the sparks nearest the touch count as the start. |
-| FLK-41 | **Hold to grab more:** a quick touch-and-drag has a small reach (about 35 px). Holding still before dragging grows the reach to about 260 px over about 1 second. While the finger is down, held sparks glow and a faint ring shows the reach. |
-| FLK-42 | **The pull spreads through touch:** held sparks pass the pull to sparks touching them (within about 24 px), at a tunable rate (about 1.2 per second) and slightly weaker at each hand-off. Sparks that are not touching don't receive it. |
-| FLK-43 | **Each spark keeps its pull:** a spark keeps the last gravity it received until a new pull reaches it. Separate groups can therefore be sent in different directions, one swipe each. |
-| FLK-44 | **Groups:** sparks linked through neighbors closer than about 30 px (more while streaming) form a **group**. Each group pulls its own sparks gently together, so a pulled edge drags the rest along like a stretchy cloth before it tears. |
-| FLK-45 | **Left behind:** a hard, quick pull on a small grab can tear part of the flock away before the pull spreads. Sparks farther than about 110 px beyond the main group's edge are **left behind**: they keep their old pull, keep their light and rejoin when any group touches them (FLK-11). Small stragglers within that distance drift back to the main group on their own. Left-behind sparks that leave the active area become strays (FLK-70). |
-| FLK-46 | **Tap floats what you touch:** a tap holds sparks the same way, and gravity-off spreads through the touched group. A tap with a long hold floats a large area. |
+| FLK-80 | **Following:** in Lead, the selected group's sparks steer toward the leader, settling around and behind it. Moving fast, they form the stream behind the leader (FLK-60). |
+| FLK-81 | **Going to a point:** in Send, the selected group steers to the destination at the safe speed, slows as it arrives, and mills there as a murmuration until it is given somewhere else to go. |
+| FLK-82 | **Avoiding:** each spark looks ahead along its path, farther the faster it goes, and steers around planets and other obstacles, limited by how fast it can turn (its **agility**). |
+| FLK-83 | **Safe speed:** below the safe speed, avoidance always succeeds. Above it, the faster the group goes, the more sparks fail to turn in time and hit things; impacts then follow the [impact rules](#impacts). Send never goes above the safe speed (CTL-15). Upgrades can raise the safe speed and agility ([OQ-26](../open-questions.md)). |
+| FLK-84 | **Readable rush:** when a group is above the safe speed it shows it, so a crash always reads as "I went too fast" (PRG-06). How it shows is decided in mockup UI-003. |
+| FLK-85 | **Leaderless groups:** if a group's leader goes out, the group drifts, keeping its speed and milling. If no leader comes for it within a while (a tuning value), its sparks forget you and become strays (FLK-70, DEC-0036). |
+| FLK-86 | **Gathering:** a group passing within about 60 px of a leaderless group, or of scattered or left-behind sparks, takes them in: they follow its leader. |
+
+### Removed: the grab
+
+FLK-40 to FLK-46 (pulled from where you touch, hold to grab more, the pull spreading through touch, each spark keeping its own pull, groups linked by nearness, tearing away by a hard pull, tap to float) are removed by DEC-0035. Groups are now chosen by the player (CTL-16).
 
 ## How the flock moves together (murmuration)
 
@@ -47,7 +53,7 @@ These rules give the flock its look whenever it is not streaming. They come from
 |---|---|
 | FLK-30 | **Nearest neighbors, not a radius:** each spark responds to its nearest 7 neighbors (test 5 to 8), so a stretched flock stays one flock. |
 | FLK-31 | **Turning inertia:** each spark has a heading and a turn rate; neighbors push on the turn rate, so a turn spreads across the flock as a wave. |
-| FLK-32 | **Light waves:** a spark brightens and stretches while it turns, so turns read as ripples of light. A new swipe starts a wave in the held sparks. |
+| FLK-32 | **Light waves:** a spark brightens and stretches while it turns, so turns read as ripples of light. A new swipe starts a wave that runs back from the leader. |
 | FLK-33 | **Shimmer:** a small seeded heading noise and gentle wobble keep the flock alive instead of settling into a grid. |
 | FLK-34 | **Shape follows state:** floating → a slow swirl (mill); resting → a loose swarm; falling → a flowing, elongated swarm. Shapes blend over about 1 second. |
 | FLK-35 | **Density target:** spark glow covers roughly 30 to 40% of the flock's area, so it blooms but individual sparks still read. |
@@ -57,7 +63,7 @@ These rules give the flock its look whenever it is not streaming. They come from
 
 | ID | Rule |
 |---|---|
-| FLK-60 | **Stream factor:** each spark has a stream factor from 0 (murmuration) to 1 (stream). It grows while the spark has a pull, moves faster than about 30% of top speed and its smoothed heading turns slower than about 0.45 radians per second; it is full after about 4 seconds of straight travel. It falls back within about 0.8 seconds when the spark turns, floats, rests or touches a surface. |
+| FLK-60 | **Stream factor:** each spark has a stream factor from 0 (murmuration) to 1 (stream). It grows while the spark is following or being sent, moves faster than about 30% of top speed and its smoothed heading turns slower than about 0.45 radians per second; it is full after about 4 seconds of straight travel. It falls back within about 0.8 seconds when the spark turns, floats, rests or touches a surface. |
 | FLK-61 | **Becoming a stream:** as the factor grows, the murmuration's own motion, shimmer and group pull fade out. Sparks squeeze toward their line of travel and each follows the nearest spark just ahead of it, slightly offset across the width. The result is a dense, narrow river. |
 | FLK-62 | **Follows its own path:** because each spark follows the one ahead, the stream travels along the path its front took. A tight turn makes the tail cut the corner, and turning loosens the stream back into a murmuration. |
 | FLK-63 | **Light along the bends:** in the stream, brightness follows how fast a spark's travel direction turns, so each bend travels down the stream as light. |
@@ -70,13 +76,13 @@ Checked by contract tests ([testing-strategy.md](../technical/testing-strategy.m
 
 | ID | Rule |
 |---|---|
-| FLK-20 | **Momentum-neutral within each group:** flocking and stream forces sum to zero over each group, so a group's center moves only as its sparks' pulls and collisions dictate. |
+| FLK-20 | **Momentum-neutral within each group:** flocking and stream forces sum to zero over each group, so a group's center moves only as steering, avoidance and collisions dictate. |
 | FLK-21 | **Bounded internal motion:** a spark's speed relative to its group's mean velocity is capped, so flocking alone can't push a spark past the soft impact limit. The cap loosens while streaming, since the stream moves as one. |
-| FLK-22 | **Fade near surfaces:** flocking fades to zero as a spark approaches a surface, so landings are decided by the pull. |
+| FLK-22 | **Fade near surfaces:** flocking fades to zero as a spark approaches a surface, so landings are decided by steering and avoidance. |
 | FLK-23 | Removed; replaced by FLK-53 (DEC-0016). |
 | FLK-24 | Removed; replaced by FLK-52 (DEC-0016). |
-| FLK-50 | **Honest preview:** while the finger is down, the preview path is drawn from the held sparks' weighted center, using the same gravity and rock-pull code (WLD-42), and ends where it meets a rock. The glow on held sparks and the reach ring show exactly what the swipe will move. |
-| FLK-51 | **Readable danger:** anything that can hurt or lose sparks besides a direct impact (tearing part of the flock away, the tail cutting a corner) is visible as it starts and grows with something the player controls: grab size, swipe strength, turn tightness. |
+| FLK-50 | Removed: the gravity preview (DEC-0035). Whether Lead shows where the leader is heading is decided in mockup UI-003. |
+| FLK-51 | **Readable danger:** anything that can hurt or lose sparks besides a direct impact (sparks falling behind, the tail cutting a corner) is visible as it starts and grows with something the player controls: speed and turn tightness. |
 | FLK-52 | **Deterministic and allocation-free** (SIM-02, SIM-05). Shimmer and any other noise use the seeded flock stream. |
 | FLK-53 | **Only moving sparks are moved:** scattered, captured and outpost sparks are left to their own rules; regathering (FLK-11) is separate. |
 
@@ -86,18 +92,17 @@ Built behind the same interfaces so they can be switched on in the tuning panel.
 
 | Model | Look | Based on |
 |---|---|---|
-| **Uniform gravity** | Setting `grab.reach` to the whole flock: every swipe pulls every spark at once, as in the original plan | The original plan |
 | **Crowd** | Loose physical crowd; gentle boids forces, no light waves | Reynolds boids |
 | **Murmuration only** | FLK-30 to FLK-36 under uniform gravity, never streaming | Starling research |
 | **Lead stream** | A path-following stream led from the front with limited turning and wander (UI-001 rev 2) | Reynolds path following |
 
 ## Impacts
 
-Every spark has light from 0 to 100.
+Every spark has light from 0 to 100. Each spark may come to hold its own maximum ([OQ-25](../open-questions.md)).
 
 | Impact speed into a surface | Result |
 |---|---|
-| Below the soft limit (about a third of top speed, about 55 px/s) | Bounce and settle. No loss. |
+| Below the soft limit (about a third of top speed, about 55 px/s) | Bounce and settle. No loss. Sparks at the safe speed never hit anything (FLK-83). |
 | Soft to hard limit (about 55 to 105 px/s) | The spark **scatters**: it leaves the stream and drifts slowly, keeping its light. |
 | Above the hard limit (about two thirds of top speed, about 105 px/s) | The spark loses light in proportion to how far over the limit it was. |
 | Light reaches 0 | The spark goes out and is gone, unless it was next to the Gloom, in which case the Gloom captures it and it can be freed later. |
@@ -110,19 +115,19 @@ Every spark has light from 0 to 100.
 | LGT-02 | Soft and hard limits scale with each species' toughness. |
 | LGT-03 | Light loss above the hard limit is proportional to overspeed: `loss = (speed − hard) × lossPerOverspeed × (1 / toughness)`. The coefficient is a tuning value. |
 | LGT-04 | A spark at 0 light goes out permanently unless it is within Gloom range, in which case it becomes **captured** and is stored on that Gloom rock ([gloom.md](gloom.md)). |
-| LGT-05 | Braking (pulling against the direction of travel before landing), choosing how much of the flock to grab and taking wide turns are the core skills; the slow-motion preview exists to make them learnable. |
+| LGT-05 | Judging how fast you can fly through what is ahead, slowing down in time (swiping against your travel) and taking wide turns at speed are the core flying skills (DEC-0035). |
 | LGT-06 | Every light loss is visible as it happens (flash, dimming, a sound in PH8). No silent damage. |
-| LGT-07 | Danger is telegraphed: the preview path tints when the predicted landing speed is above the soft limit, and more strongly above the hard limit. (Tint style decided in PH2 playtests.) |
+| LGT-07 | Danger is telegraphed: a group above the safe speed shows it (FLK-84), more strongly the closer it is to hitting something. (Style decided in UI-003 and PH2.2.) |
 
 ## Scattering and gathering
 
 | ID | Rule |
 |---|---|
 | FLK-10 | Scattered sparks drift and glow faintly for about 60 seconds, then dim slowly. |
-| FLK-11 | Scattered and left-behind sparks rejoin when any group of the flock passes within about 60 px: the pull spreads into them (FLK-42) and they become part of that group. |
+| FLK-11 | Scattered and left-behind sparks rejoin when any group of the flock passes within about 60 px: they follow its leader (FLK-86). |
 | FLK-12 | Scattering costs time; only hard hits cost light. |
 | FLK-13 | Rival species may collect your scattered sparks before you can ([species-and-trust.md](species-and-trust.md#rivals)). |
-| FLK-14 | Left-behind sparks (FLK-45) follow the same rules as scattered ones while near: they keep their light, glow, and can be gathered back. Once out of reach they become strays (FLK-70). |
+| FLK-14 | Left-behind sparks (sparks that fall more than about 110 px behind their group, for example after a scatter or a sharp turn at speed) follow the same rules as scattered ones while near: they keep their light, glow, and can be gathered back. Once out of reach they become strays (FLK-70). |
 
 ## Strays: sparks on their own
 
@@ -130,7 +135,7 @@ Sparks that leave the flock live their own stories (DEC-0019). The player never 
 
 | ID | Rule |
 |---|---|
-| FLK-70 | **Strays:** a left-behind or scattered spark that drifts out of the active area around your flock becomes a **stray**. It keeps its pull and flies, bent by rock pull (WLD-40), until it lands on a rock or is drawn into orbit. |
+| FLK-70 | **Strays:** a left-behind or scattered spark that drifts out of the active area around your flock, or a spark of a leaderless group that has forgotten you (FLK-85), becomes a **stray**. It keeps drifting, bent by planet pull (WLD-40), until it lands on a planet or is drawn into orbit. |
 | FLK-71 | **Their own choice:** what a stray does when it arrives is chosen by the stray, from its species, character (veteran traits) and light. Choices are seeded and deterministic (SIM-02). |
 | FLK-72 | **At a populated rock:** strays orbit. Over time they may become friends with the residents, joining that settlement and raising its trust in you, or be attacked by them, depending on who lives there ([species-and-trust.md](species-and-trust.md#strays-at-settlements)). |
 | FLK-73 | **At an empty rock:** strays may settle there, making a small outpost of yours ([outposts.md](outposts.md#strays-who-settle)). |

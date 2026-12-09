@@ -4,7 +4,7 @@ This file is for anyone (human or AI) working in this repository. It overrides a
 
 ## What this project is
 
-Kindred Light is a single-player mobile web game: you steer a flock of tiny lights by choosing which way gravity pulls, free settlements from the Gloom, and earn the trust of the species who live there. TypeScript, Vite, PixiJS v8, a pure deterministic simulation, local saves, PWA.
+Kindred Light is a single-player mobile web game: you lead a flock of tiny lights through an endless universe, flying them yourself (Lead) or sending them across space with a tap (Send). You meet the species who live there, make friends and enemies, free settlements from the Gloom, and earn the trust of those who join you (DEC-0034, DEC-0035). TypeScript, Vite, PixiJS v8, a pure deterministic simulation, local saves, PWA.
 
 **The docs in [docs/](docs/README.md) are the source of truth.** Start with:
 
@@ -43,7 +43,7 @@ If the change would break a pillar or a refusal (NO-nn), say so plainly and ask 
 
 ## Reference feel
 
-The swipe, slow motion and preview should feel like the Fall prototype: <https://claude.ai/artifact/Nm3pmqcJGv4Vj5mkhXjTr2> (swipe length sets strength, tap to float), with slow motion deeper than Fall's: about 8% while the finger is down (DEC-0032). The flock itself is much slower and is pulled from where the swipe starts (DEC-0016, DEC-0032): gravity about 180 px/s², top speed about 160 px/s, a murmuration that forms a stream on straight travel. Rocks gently pull sparks in, so they can land, orbit or slingshot (DEC-0017). The current references are mockup UI-001 rev 4 for the flock: <https://claude.ai/artifact/6Uq9BBwMHBnT3ZYtoMdkYB>, and UI-002 rev 2 for swiping and the preview: <https://claude.ai/artifact/Kt16pFAHiA1ZiR1ATQutDE> (both approved; UI-002 rev 2 sets the speeds).
+Gravity steering is gone (DEC-0035): the Fall prototype and mockup UI-002 are history. The new controls are **Lead** (your leader stays mid-screen; a swipe pushes it, the swipe's speed sets the strength, pushes add up, it coasts; the selected group follows) and **Send** (free camera; tap a point to send the selected group at a safe speed), with a double tap to switch and pinch to zoom out to the map. Sparks avoid planets on their own and can fail only above the safe speed. Their feel is set by mockup **UI-003** once the owner approves it ([ui-mockups.md](docs/design/ui-mockups.md#registry)). The flock's look stays UI-001 rev 4: <https://claude.ai/artifact/6Uq9BBwMHBnT3ZYtoMdkYB> (a slow murmuration that forms a stream on straight travel, top speed about 160 px/s).
 
 ## Starting a new development session
 

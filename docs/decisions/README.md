@@ -3,7 +3,7 @@ title: Decision records
 status: living
 owner: Project owner
 last_updated: 2026-12-09
-decisions: [DEC-0030, DEC-0034]
+decisions: [DEC-0030, DEC-0034, DEC-0035, DEC-0036, DEC-0037]
 ---
 
 # Decision records
@@ -22,8 +22,11 @@ Full records for decisions big enough to need context, options and consequences.
 | [DEC-0011 Game content as validated data](DEC-0011-content-as-data.md) | Proposed |
 | [DEC-0013 Murmuration-style flocking model](DEC-0013-murmuration-flocking.md) | Superseded by DEC-0016 |
 | [DEC-0014 Systems with contracts](DEC-0014-system-contracts.md) | Accepted |
-| [DEC-0016 Slow flock, pulled where you touch, streams when travelling straight](DEC-0016-grab-murmuration-stream.md) | Accepted |
+| [DEC-0016 Slow flock, pulled where you touch, streams when travelling straight](DEC-0016-grab-murmuration-stream.md) | Superseded by DEC-0035 |
 | [DEC-0017 Rocks pull sparks](DEC-0017-rock-pull.md) | Accepted |
 | [DEC-0019 Sparks on their own make their own choices](DEC-0019-strays-choose.md) | Accepted |
 | [DEC-0020 Meeting a settlement from orbit](DEC-0020-orbit-diplomacy.md) | Accepted |
-| [DEC-0034 Travel and meeting, not navigation (scope proposal)](DEC-0034-travel-not-navigation.md) | Proposed |
+| [DEC-0034 Travel and meeting, not navigation (scope proposal)](DEC-0034-travel-not-navigation.md) | Accepted |
+| [DEC-0035 Send and Lead replace gravity steering](DEC-0035-send-and-lead.md) | Accepted |
+| [DEC-0036 The leader is a spark, and at first it is you](DEC-0036-leader-is-a-spark.md) | Proposed |
+| [DEC-0037 Space with planets; each ring adds a new encounter](DEC-0037-space-and-encounters.md) | Accepted |

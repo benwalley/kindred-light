@@ -1,7 +1,7 @@
 ---
 id: DEC-0034
 title: Travel and meeting, not navigation (scope proposal)
-status: Proposed
+status: Accepted
 date: 2026-12-09
 deciders: [Project owner]
 supersedes: []
@@ -10,7 +10,7 @@ affects: [docs/vision.md, docs/design/controls.md, docs/design/flock-and-light.m
 
 # DEC-0034: Travel and meeting, not navigation (scope proposal)
 
-**Status:** Proposed. This is a scope for the owner to answer, not yet a decision. When the owner answers the questions below, the answers become one or more `Accepted` decisions and the docs are updated then. Until then, **PH1 is paused after PH1.1**: do not build PH1.2 onward from the old plan.
+**Status:** Accepted: the direction below is the owner's. The owner answered group A on 2026-12-09: A1, A2, A4, A5, A6, A7 became [DEC-0035](DEC-0035-send-and-lead.md), A3 became [DEC-0036](DEC-0036-leader-is-a-spark.md), A8 became [DEC-0037](DEC-0037-space-and-encounters.md). Where the owner's answer differs from a recommendation below, the newer decision wins (for example: double tap switches modes, the swipe's speed sets thrust, Send never goes above the safe speed, the leader is a spark). Group B moved to [open questions](../open-questions.md) OQ-23 to OQ-27.
 
 ## Context
 
@@ -131,7 +131,7 @@ Each has a recommendation. Answer "agree" or give your own.
 
 ## Follow-up
 
-- [ ] Owner answers group A; record each answer as an `Accepted` decision and update vision, controls, flock-and-light, world, information-and-journal and phases.
+- [x] Owner answers group A; record each answer as an `Accepted` decision and update vision, controls, flock-and-light, world, information-and-journal and phases.
 - [ ] Mockup UI-003 (Send, Lead, selection, zoom) before any new controls are built.
 - [ ] Owner answers group B before the phases that need them; open-questions rows for the ones left open.
 - [ ] Changelog lines with each decision.

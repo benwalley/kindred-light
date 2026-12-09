@@ -2,11 +2,13 @@
 title: Species, trust and the social web
 status: approved
 owner: Project owner
-last_updated: 2026-12-06
-decisions: [DEC-0007, DEC-0019, DEC-0020, DEC-0021]
+last_updated: 2026-12-09
+decisions: [DEC-0007, DEC-0019, DEC-0020, DEC-0021, DEC-0034]
 ---
 
 # Species, trust and the social web
+
+> **Open:** making friends and enemies is now the heart of the game (DEC-0034). Fighting, monsters and whether any species is hostile from the start are [OQ-23](../open-questions.md) and [OQ-27](../open-questions.md). Upgrades given by species that trust you are [OQ-26](../open-questions.md).
 
 Every settlement remembers how you treated it, and every species shares news with its kin. Kindness builds slow, lasting benefits; attacking gives a fast gain and closes doors (**P3**). This web is the game's source of connection, so it must feel personal.
 

@@ -2,11 +2,13 @@
 title: Technical architecture
 status: approved
 owner: Lead developer
-last_updated: 2026-12-06
-decisions: [DEC-0001, DEC-0002, DEC-0003, DEC-0004, DEC-0011, DEC-0014, DEC-0016, DEC-0020, DEC-0023, DEC-0025, DEC-0026, DEC-0033]
+last_updated: 2026-12-09
+decisions: [DEC-0001, DEC-0002, DEC-0003, DEC-0004, DEC-0011, DEC-0014, DEC-0016, DEC-0020, DEC-0023, DEC-0025, DEC-0026, DEC-0033, DEC-0035]
 ---
 
 # Technical architecture
+
+> **Changed (DEC-0035):** the parts of this doc about gravity commands (`setGravity`, `float`), the grab, per-spark pull and the gravity preview describe the PH1.1 build. The new PH1 replaces them with Send and Lead commands (`thrust`, `send`, `select`, `split`) and **Steering** and **Avoidance** systems behind interfaces with contract tests. Those parts are rewritten as that code lands.
 
 Kindred Light is a TypeScript web app built with Vite, rendered with PixiJS v8, with a pure, deterministic simulation kept completely separate from rendering. It installs to the home screen as a PWA and saves locally.
 
