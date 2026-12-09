@@ -2,7 +2,7 @@
 title: Changelog
 status: living
 owner: Lead developer
-last_updated: 2026-12-06
+last_updated: 2026-12-09
 ---
 
 # Changelog
@@ -36,6 +36,7 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Docs
 
+- Scope proposal DEC-0034: travel and meeting become the focus instead of gravity steering (Send and Lead controls, zoom, avoidance, a Gloom species, fighting, per-spark light capacity, upgrades), with questions for the owner. PH1 is paused after PH1.1 until they are answered.
 - Recorded the PH1.1 choices (DEC-0033); updated the contract table (modularity.md), commands, step order and a new Preview section (simulation.md), the Input section (architecture.md), a Play screen section (rendering.md), the tuning reference's PH1.1 keys and current values, controls.md, and PH1.1 and PH1.4 in phases.md.
 - UI-002 approved with the recommended options (Thread, Dots, Dim world, pull chevrons while aiming), with a slower flock (top speed about 160 px/s, gravity about 180 px/s², impact limits about 55 and 105 px/s) and slow motion about 8% (DEC-0032). UI-002 rev 2 shows them, with a speed slider. Updated controls, tuning reference, flock and light, glossary, mockup registry, PH1.0 and AGENTS.md.
 - PH1 started. Mockup UI-002 (swipe, slow motion and preview, PH1.0) is published and awaiting the owner's approval: `prototypes/swipe-preview-mockup.html`, <https://claude.ai/artifact/Kt16pFAHiA1ZiR1ATQutDE>. Added to the mockup registry; the danger tint stays a separate mockup before PH2.2.

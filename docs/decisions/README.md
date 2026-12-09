@@ -2,8 +2,8 @@
 title: Decision records
 status: living
 owner: Project owner
-last_updated: 2026-12-06
-decisions: [DEC-0030]
+last_updated: 2026-12-09
+decisions: [DEC-0030, DEC-0034]
 ---
 
 # Decision records
@@ -26,3 +26,4 @@ Full records for decisions big enough to need context, options and consequences.
 | [DEC-0017 Rocks pull sparks](DEC-0017-rock-pull.md) | Accepted |
 | [DEC-0019 Sparks on their own make their own choices](DEC-0019-strays-choose.md) | Accepted |
 | [DEC-0020 Meeting a settlement from orbit](DEC-0020-orbit-diplomacy.md) | Accepted |
+| [DEC-0034 Travel and meeting, not navigation (scope proposal)](DEC-0034-travel-not-navigation.md) | Proposed |

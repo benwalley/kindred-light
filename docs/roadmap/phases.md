@@ -2,8 +2,8 @@
 title: Development phases
 status: approved
 owner: Project owner
-last_updated: 2026-12-06
-decisions: [DEC-0006, DEC-0012, DEC-0013, DEC-0014, DEC-0015, DEC-0016, DEC-0017, DEC-0018, DEC-0019, DEC-0020, DEC-0021, DEC-0022, DEC-0023, DEC-0024, DEC-0025, DEC-0026, DEC-0027, DEC-0028, DEC-0029, DEC-0030, DEC-0031, DEC-0032, DEC-0033]
+last_updated: 2026-12-09
+decisions: [DEC-0006, DEC-0012, DEC-0013, DEC-0014, DEC-0015, DEC-0016, DEC-0017, DEC-0018, DEC-0019, DEC-0020, DEC-0021, DEC-0022, DEC-0023, DEC-0024, DEC-0025, DEC-0026, DEC-0027, DEC-0028, DEC-0029, DEC-0030, DEC-0031, DEC-0032, DEC-0033, DEC-0034]
 ---
 
 # Development phases
@@ -17,7 +17,7 @@ Update this table as work moves. Estimates are rough guesses for one developer w
 | Phase | Milestone | Status | Estimate | Actual | Gate report |
 |---|---|---|---|---|---|
 | PH0 Setup | M0 | Done | 2–4 days | 1 day | Owner confirmed 2026-12-06 on the iPhone 17: preview opens, overlay and tuning panel work, 60 fps |
-| PH1 Flock movement | M1 | In progress | 2–3 weeks | | |
+| PH1 Flock movement | M1 | In progress (paused, DEC-0034) | 2–3 weeks | | |
 | PH2 Light, impacts and healing | M1 | Not started | 1–2 weeks | | |
 | PH3 Visual style tests | M2 | Not started | 1–2 weeks | | |
 | PH4 The world | M3 | Not started | 2–4 weeks | | |
@@ -53,6 +53,8 @@ Status values: Not started, In progress, At gate, Done.
 ## PH1: Flock movement
 
 **Goal:** the toy. Grabbing and steering a slow murmuration with one gesture must feel good with plain shapes (DEC-0016).
+
+> **Paused after PH1.1 (DEC-0034, proposed 2026-12-09):** the owner is replacing gravity steering with Send and Lead controls. Do not build PH1.2 onward from this plan. When the owner answers the questions in [DEC-0034](../decisions/DEC-0034-travel-not-navigation.md), this phase is rewritten (a draft new PH1 is in that record).
 
 | Step | Work |
 |---|---|
