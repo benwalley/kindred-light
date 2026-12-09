@@ -20,7 +20,7 @@ Things not yet decided. Each has a "decide by" point so it never blocks work by 
 | <a id="oq-07"></a>OQ-07 | Legal check that the trust web does not infringe the Nemesis patent. | Launch risk (RISK-07) | Before PH9 release | Owner | Open |
 | <a id="oq-08"></a>OQ-08 | Hosting for preview and release builds (for example GitHub Pages, Cloudflare Pages, Netlify, Vercel). | PH0 preview deploys, release URL | PH0.4 | Lead developer (recommend), owner (approve) | Closed: GitHub Pages (DEC-0027) |
 | <a id="oq-09"></a>OQ-09 | How to protect the save from browser storage eviction beyond PWA install and persistent storage: export/import only, or an optional cloud backup? | P4 depends on the save surviving | PH4 gate (measure), PH9 (decide) | Owner | Open |
-| <a id="oq-10"></a>OQ-10 | Portrait only, or also landscape on phones? | Camera framing, Journal layout | PH1 | Owner | Open |
+| <a id="oq-10"></a>OQ-10 | Portrait only, or also landscape on phones? | Camera framing, Journal layout | PH1 | Owner | Closed: portrait only (DEC-0041) |
 | <a id="oq-11"></a>OQ-11 | Code and asset license: private, source-available, or open source? | Contributors, mod support, store terms | Before any public repo or release | Owner | Open |
 | <a id="oq-12"></a>OQ-12 | Where do playtesters come from, and how many per gate? | Gate quality from PH5 on | PH4 | Owner | Open |
 | <a id="oq-13"></a>OQ-13 | Is opt-in crash/error reporting acceptable at release (EP-042)? | Fixing bugs on devices we don't own vs. NO-08 | PH9 | Owner | Open |

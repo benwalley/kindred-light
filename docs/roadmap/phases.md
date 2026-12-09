@@ -3,7 +3,7 @@ title: Development phases
 status: approved
 owner: Project owner
 last_updated: 2026-12-09
-decisions: [DEC-0006, DEC-0012, DEC-0013, DEC-0014, DEC-0015, DEC-0016, DEC-0017, DEC-0018, DEC-0019, DEC-0020, DEC-0021, DEC-0022, DEC-0023, DEC-0024, DEC-0025, DEC-0026, DEC-0027, DEC-0028, DEC-0029, DEC-0030, DEC-0031, DEC-0032, DEC-0033, DEC-0034, DEC-0035, DEC-0036, DEC-0037, DEC-0038, DEC-0039]
+decisions: [DEC-0006, DEC-0012, DEC-0013, DEC-0014, DEC-0015, DEC-0016, DEC-0017, DEC-0018, DEC-0019, DEC-0020, DEC-0021, DEC-0022, DEC-0023, DEC-0024, DEC-0025, DEC-0026, DEC-0027, DEC-0028, DEC-0029, DEC-0030, DEC-0031, DEC-0032, DEC-0033, DEC-0034, DEC-0035, DEC-0036, DEC-0037, DEC-0038, DEC-0039, DEC-0041]
 ---
 
 # Development phases
@@ -211,7 +211,7 @@ Status values: Not started, In progress, At gate, Done.
 | Step | Work |
 |---|---|
 | PH9.1 | **(mockup first)** Teach the game through the first few rocks only, with no text tutorial ([onboarding.md](../design/onboarding.md)). |
-| PH9.2 | Make it installable as a PWA and fully offline. |
+| PH9.2 | Make it installable as a PWA and fully offline, locked to portrait, with the approved "turn your phone" hint in landscape (DEC-0041). |
 | PH9.3 | Do a performance pass on a low-end phone and tune the quality tiers. |
 | PH9.4 | Run a balance and tuning pass from real playtest sessions. Accessibility settings complete ([accessibility.md](../design/accessibility.md)). |
 | PH9.5 | Release checklist: legal check (OQ-07), name final (OQ-01), monetization decided (OQ-03), store or hosting pages, `v1.0.0` tag. |

@@ -3,7 +3,7 @@ title: UI mockups and approval
 status: living
 owner: Project owner
 last_updated: 2026-12-09
-decisions: [DEC-0015, DEC-0016, DEC-0017, DEC-0032, DEC-0035, DEC-0038]
+decisions: [DEC-0015, DEC-0016, DEC-0017, DEC-0032, DEC-0035, DEC-0038, DEC-0041]
 ---
 
 # UI mockups and approval
@@ -60,6 +60,7 @@ Status values: `Draft`, `Awaiting approval`, `Approved`, `Changes requested`, `S
 | Danger telegraph for crashes is part of UI-003 (FLK-84, LGT-07) | PH2.2 |
 | The four visual styles (the style test is itself a mockup round) | PH3.2 |
 | Map, unfinished business markers, Journal shell and Settings | PH4.6 |
+| "Turn your phone" hint shown in landscape (DEC-0041) | PH9.2 |
 | Gloom look and the freeing moment | PH5.1 / PH5.4 |
 | Orbiting a settlement: give, attack and fighting the Gloom from orbit (DEC-0020); give/take feedback, rock cards, Colonies and Species pages | PH6.2 / PH6.4 |
 | Veterans in play, Flock / spark / Memory pages, home and memory sky, outposts and light lines | PH7.1 / PH7.3 / PH7.5 |
