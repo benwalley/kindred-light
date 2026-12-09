@@ -23,5 +23,12 @@
     "allowJs": true,
     "noEmit": true
   },
-  "include": ["src", "tests", "vite.config.ts", "playwright.config.ts", "eslint.config.js"]
+  "include": [
+    "src",
+    "tests",
+    "vite.config.ts",
+    "vitest.bench.config.ts",
+    "playwright.config.ts",
+    "eslint.config.js"
+  ]
 }

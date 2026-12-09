@@ -2,8 +2,8 @@
 title: Performance budget
 status: approved
 owner: Lead developer
-last_updated: 2026-12-06
-decisions: [DEC-0025, DEC-0028, DEC-0031]
+last_updated: 2026-12-09
+decisions: [DEC-0025, DEC-0028, DEC-0031, DEC-0042]
 ---
 
 # Performance budget
@@ -45,6 +45,6 @@ Target a mid-range phone (about iPhone 12 or Pixel 6 class) at 60 fps, with auto
 ## How we measure
 
 - The debug overlay (frame time, sim time, render time, spark count, draw calls, tier) is the first tool. Open the game with `?debug`; numbers over these budgets turn red ([rendering.md](rendering.md#measuring)).
-- A sim micro-benchmark in CI steps 300 and 1,000 sparks for a fixed number of ticks and fails if it regresses by more than an agreed margin ([testing-strategy.md](testing-strategy.md#performance)).
+- A sim micro-benchmark in CI steps 300 and 1,000 sparks for 1,200 ticks and fails if it is more than 15% slower than the commit before, on the same runner (`npm run bench`, DEC-0042, [testing-strategy.md](testing-strategy.md#performance)).
 - Bundle size is checked in CI against PERF-06 (`npm run size`, DEC-0028).
 - Phase gates record measured numbers in the playtest report ([templates/playtest-report.md](../templates/playtest-report.md)).

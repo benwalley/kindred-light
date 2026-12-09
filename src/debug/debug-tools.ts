@@ -44,7 +44,7 @@ export function startDebugTools(
   loadTuningOverrides(tuning);
   const drawCalls = countDrawCalls(display.renderer);
   const displayCheck = addDisplayCheck(display);
-  const removeOverlay = addPerfOverlay(loop, drawCalls);
+  const removeOverlay = addPerfOverlay(loop, drawCalls, () => sim.queries.getSparkCount());
   const removePanel = addTuningPanel(loop, tuning, [
     {
       label: 'Display check',

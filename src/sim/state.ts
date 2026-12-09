@@ -8,15 +8,21 @@
  * written by an earlier system before anyone reads them.
  *
  * Fields arrive with the step that first needs them. Sparks are a structure of typed arrays
- * sized to a capacity (simulation.md#spark-data-layout). PH1.7 flies one spark, the leader
- * (DEC-0036, DEC-0039); the followers, groups and flocking fields come with PH1.8.
+ * sized to a capacity (simulation.md#spark-data-layout). PH1.8: the leader you fly (DEC-0036)
+ * and the sparks following it (FLK-80), each with its own place in the swarm; groups come with
+ * PH1.12.
  */
+
+import { createRng } from './rng';
+import { SpatialGrid } from './spatial-grid';
 
 export interface SimState {
   /** Steps since the world began. Written by the pipeline at the end of each step. */
   tick: number;
   /** Sparks in use: the first `sparkCount` entries of every spark array. */
   sparkCount: number;
+  /** The world's seed: every random stream derives from it (SIM-06). */
+  seed: number;
   /** Index of the leader spark, the one you fly in Lead (DEC-0036). */
   leader: number;
   /** Spark position, px. */
@@ -25,9 +31,22 @@ export interface SimState {
   /** Spark velocity, px/s. */
   velX: Float32Array;
   velY: Float32Array;
+  /**
+   * Each spark's place in the swarm round its leader (FLK-80): an angle, rad, and a share of
+   * the swarm's radius, 0 to 1. Set when the spark is made, from the seeded `spawn` stream.
+   */
+  placeAngle: Float32Array;
+  placeShare: Float32Array;
+  /** Each spark's own number from -1 to 1, setting its shimmer's pace (and later its lane). */
+  lateral: Float32Array;
   /** Steering acceleration for this step, px/s² (Steering; rebuilt every step). */
   steerX: Float32Array;
   steerY: Float32Array;
+  /** Flocking acceleration for this step, px/s² (Flocking; rebuilt every step). */
+  flockX: Float32Array;
+  flockY: Float32Array;
+  /** Which sparks are near which, this step (Spatial hash; rebuilt every step). */
+  grid: SpatialGrid;
   /** This step's pushes, as Input apply read them (rebuilt every step). */
   thrust: Thrust;
 }
@@ -48,47 +67,101 @@ export interface FieldInfo {
 export const STATE_FIELDS = {
   tick: { saved: true, note: 'Steps since the world began' },
   sparkCount: { saved: true, note: 'Sparks in use' },
+  seed: { saved: true, note: 'World seed (SIM-06)' },
   leader: { saved: true, note: 'Index of the leader spark (DEC-0036)' },
   posX: { saved: true, note: 'Spark position x' },
   posY: { saved: true, note: 'Spark position y' },
   velX: { saved: true, note: 'Spark velocity x' },
   velY: { saved: true, note: 'Spark velocity y' },
+  placeAngle: { saved: true, note: "Angle of the spark's place in the swarm (FLK-80)" },
+  placeShare: { saved: true, note: "Share of the swarm's radius at the spark's place (FLK-80)" },
+  lateral: { saved: true, note: "The spark's own number, -1 to 1 (shimmer pace)" },
   steerX: { saved: false, note: 'Steering acceleration x this step' },
   steerY: { saved: false, note: 'Steering acceleration y this step' },
+  flockX: { saved: false, note: 'Flocking acceleration x this step' },
+  flockY: { saved: false, note: 'Flocking acceleration y this step' },
+  grid: { saved: false, note: 'Which sparks are near which this step' },
   thrust: { saved: false, note: "This step's pushes (CTL-14)" },
 } as const satisfies Record<string, FieldInfo>;
 
 export type StateField = keyof typeof STATE_FIELDS;
 
 /**
- * Fields no system writes. The pipeline advances `tick`. `sparkCount` and `leader` are set
- * when the state is made or loaded and nothing changes them yet; the systems that add and lose
- * sparks (PH2) and choose leaders (DEC-0036) take them over, and the pipeline check will then
- * insist this list lets go of them.
+ * Fields no system writes. The pipeline advances `tick`. The rest are set when the state is
+ * made or loaded and nothing changes them yet: the systems that add and lose sparks (PH2) and
+ * choose leaders (DEC-0036) take over `sparkCount`, `leader` and each new spark's place, and
+ * the pipeline check will then insist this list lets go of them.
  */
-export const PIPELINE_WRITES: readonly StateField[] = ['tick', 'sparkCount', 'leader'];
+export const PIPELINE_WRITES: readonly StateField[] = [
+  'tick',
+  'seed',
+  'sparkCount',
+  'leader',
+  'placeAngle',
+  'placeShare',
+  'lateral',
+];
+
+/** Seed of a new world until worlds are generated from one (PH4.2). */
+export const DEFAULT_SEED = 1;
 
 export interface StateOptions {
-  /** Sparks to start with. PH1.7 flies the leader alone; the flock arrives in PH1.8. */
+  /** Sparks to start with, the leader included. Defaults to the leader alone. */
   readonly sparks?: number;
   /** Room in the spark arrays. Defaults to `sparks`. */
   readonly capacity?: number;
+  /** The world's seed (SIM-06). */
+  readonly seed?: number;
+  /** Followers start at random in a disc this wide round `startX`, px. */
+  readonly startRadius?: number;
+  /** Centre of the followers' starting disc, px from the leader along x. */
+  readonly startX?: number;
 }
 
-/** A new world: the sparks start at the origin, at rest, and spark 0 leads. */
+/**
+ * A new world: spark 0 leads, at the origin, at rest. The other sparks start at rest, scattered
+ * over a disc (UI-003: 60 px wide, 30 px behind), each with its place in the swarm, all from
+ * the seeded `spawn` stream (SIM-06).
+ */
 export function createState(options: StateOptions = {}): SimState {
   const sparks = options.sparks ?? 1;
   const capacity = Math.max(sparks, options.capacity ?? sparks);
-  return {
+  const seed = options.seed ?? DEFAULT_SEED;
+  const state: SimState = {
     tick: 0,
+    seed,
     sparkCount: sparks,
     leader: 0,
     posX: new Float32Array(capacity),
     posY: new Float32Array(capacity),
     velX: new Float32Array(capacity),
     velY: new Float32Array(capacity),
+    placeAngle: new Float32Array(capacity),
+    placeShare: new Float32Array(capacity),
+    lateral: new Float32Array(capacity),
     steerX: new Float32Array(capacity),
     steerY: new Float32Array(capacity),
+    flockX: new Float32Array(capacity),
+    flockY: new Float32Array(capacity),
+    grid: new SpatialGrid(capacity),
     thrust: { x: 0, y: 0 },
   };
+  const rng = createRng(seed, 'spawn');
+  const radius = options.startRadius ?? 0;
+  const startX = options.startX ?? 0;
+  for (let i = 1; i < sparks; i++) {
+    const angle = rng.next() * TAU;
+    const r = Math.sqrt(rng.next()) * radius;
+    state.posX[i] = startX + Math.cos(angle) * r;
+    state.posY[i] = Math.sin(angle) * r;
+    state.placeAngle[i] = rng.next() * TAU;
+    // UI-003: share = random^0.7, so places crowd a little towards the edge.
+    state.placeShare[i] = rng.next() ** PLACE_SHARE_POWER;
+    state.lateral[i] = rng.next() * 2 - 1;
+  }
+  return state;
 }
+
+const TAU = Math.PI * 2;
+/** How places spread over the swarm (UI-003 rev 2): the shape of the swarm, not a feel number. */
+const PLACE_SHARE_POWER = 0.7;

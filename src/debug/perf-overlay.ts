@@ -9,8 +9,7 @@ import { FrameStatsWindow, type FrameSummary, type Spread } from './frame-stats'
  * sim time. Numbers over budget turn red (performance-budget.md). Updates twice a second
  * with the average and peak (▲) of that half second. Developer-only; never blocks touches.
  *
- * Spark count arrives with the flock (PH1.8) and the tier with quality tiers (PH3.3); until
- * then they show "–".
+ * The tier arrives with quality tiers (PH3.3); until then it shows "–".
  */
 
 /** Budgets from performance-budget.md, in ms per frame or calls per frame. */
@@ -41,7 +40,12 @@ type StatName =
   | 'time'
   | 'dropped';
 
-export function addPerfOverlay(loop: Loop, drawCalls: DrawCallCounter): () => void {
+export function addPerfOverlay(
+  loop: Loop,
+  drawCalls: DrawCallCounter,
+  /** Sparks in the simulation (PH1.8). */
+  sparkCount: () => number,
+): () => void {
   ensureDebugStyles();
   const stats = new Map<StatName, HTMLElement>();
   const stat = (name: StatName, width = 0): HTMLElement => {
@@ -74,6 +78,7 @@ export function addPerfOverlay(loop: Loop, drawCalls: DrawCallCounter): () => vo
     setTimed('render', 'renderMax', s.renderMs, BUDGET.renderMs);
     set('steps', s.steps.avg.toFixed(1));
     set('draws', drawCalls.supported ? s.drawCalls.max.toFixed(0) : 'n/a', s.drawCalls.max > BUDGET.drawCalls ? 'kl-bad' : '');
+    set('sparks', sparkCount().toFixed(0));
     set('tick', s.tick.toLocaleString('en-US'));
     set('time', s.timeScale.toFixed(2));
     set('dropped', s.droppedMs.toFixed(0), s.droppedMs > 0 ? 'kl-warn' : '');

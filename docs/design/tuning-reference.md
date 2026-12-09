@@ -3,7 +3,7 @@ title: Starting numbers (tuning reference)
 status: living
 owner: Lead developer
 last_updated: 2026-12-09
-decisions: [DEC-0016, DEC-0017, DEC-0022, DEC-0025, DEC-0032, DEC-0033, DEC-0035, DEC-0038, DEC-0039, DEC-0040]
+decisions: [DEC-0016, DEC-0017, DEC-0022, DEC-0025, DEC-0032, DEC-0033, DEC-0035, DEC-0038, DEC-0039, DEC-0040, DEC-0042]
 ---
 
 # Starting numbers
@@ -47,21 +47,25 @@ Old controls, removed from `tuning.ts` by DEC-0039:
 
 ## Following (PH1.8)
 
-Starting values for the follow model (FLK-80), from the approved mockup UI-003 rev 2 (`prototypes/send-lead-mockup.html`, `step()`). Each follower steers toward its own place in a slowly turning swarm just behind the leader, plus most of the leader's velocity, and turns no faster than its agility. The stream along the leader's trail in the same code is PH1.11 (FLK-60). Key names are proposals until PH1.8 adds them.
+Starting values for the follow model (FLK-80), from the approved mockup UI-003 rev 2 (`prototypes/send-lead-mockup.html`, `step()`), built in PH1.8 (DEC-0042). Each follower steers toward its own place in a slowly turning swarm just behind the leader, plus most of the leader's velocity, and turns no faster than its agility. The stream along the leader's trail in the same code is PH1.11 (FLK-60).
 
 | Key | Meaning | Start | Current |
 |---|---|---|---|
-| `follow.behind` | The swarm's centre sits this far behind the leader, as seconds of its velocity | 0.18 s | — |
-| `follow.radius`, `follow.radiusPerSpark` | Swarm radius: `radius` + `radiusPerSpark` × √(sparks + 1); each spark keeps a place at a random share of it (share = random^0.7) | 16 px, 5.2 px | — |
-| `follow.spin` | How fast the places turn round the swarm's centre | 0.25 rad/s | — |
-| `follow.gain` | Wanted velocity per px from its place | 2.2 per s | — |
-| `follow.matchLeader` | Share of the leader's velocity added to the wanted velocity | 0.9 | — |
-| `follow.response` | How fast velocity turns to the wanted velocity | 5 per s | — |
-| `follow.maxSpeed` | Wanted speed limit in Lead: the leader's top speed × 1.15 + 20 (`flock.maxSpeed` is the hard cap, 500) | about 500 px/s | — |
-| `avoid.agility` | Also caps the follower's steering acceleration (Controls, above) | 240 px/s² | — |
-| `flock.separation` | Push apart when closer than the radius, falling to 0 at it (UI-001's values are in the Flock table) | 9 px, 150 px/s² | — |
-| `flock.shimmer` | A little seeded wobble per spark so the swarm never looks frozen | 26 px/s² | — |
-| `flock.countPH1` | Sparks in the PH1 test (below) | 100 (UI-003 used 90) | — |
+| `follow.behind` | The swarm's centre sits this far behind the leader, as seconds of its velocity | 0.18 s | 0.18 s |
+| `follow.radius`, `follow.radiusPerSpark` | Swarm radius: `radius` + `radiusPerSpark` × √(followers + 1); each spark keeps a place at a random share of it (share = random^0.7) | 16 px, 5.2 px | 16 px, 5.2 px |
+| `follow.spin` | How fast the places turn round the swarm's centre | 0.25 rad/s | 0.25 rad/s |
+| `follow.gain` | Wanted velocity per px from its place | 2.2 per s | 2.2 per s |
+| `follow.matchLeader` | Share of the leader's velocity added to the wanted velocity | 0.9 | 0.9 |
+| `follow.response` | How fast velocity turns to the wanted velocity | 5 per s | 5 per s |
+| `follow.speedOverTop`, `follow.speedExtra` | Wanted speed limit in Lead: the leader's top speed × `speedOverTop` + `speedExtra` (`flock.maxSpeed` is the hard cap, 500) | 1.15, 20 px/s (about 500 px/s) | 1.15, 20 px/s |
+| `avoid.agility` | Also caps the follower's steering acceleration (Controls, above) | 240 px/s² | 240 px/s² |
+| `flock.separationRadius`, `flock.separation` | Crowd model: push apart when closer than the radius, falling to 0 at it (UI-001's values are in the Flock table). The radius is also the spatial hash's cell size | 9 px, 150 px/s² | 9 px, 150 px/s² |
+| `flock.shimmer` | Crowd model: a little seeded wobble per spark so the swarm never looks frozen | 26 px/s² | 26 px/s² |
+| `flock.shimmerRateX`, `flock.shimmerRateY`, `flock.shimmerSpread` | The shimmer's pace sideways and up-down, and how much each spark's pace differs | 1.7, 1.3 rad/s, 0.4 | 1.7, 1.3 rad/s, 0.4 |
+| `flock.maxRelativeSpeed` | Flocking can't push a spark faster than this against its group's mean (FLK-21); ×4 at full stream from PH1.11 | 150 px/s | 150 px/s |
+| `flock.surfaceFadeTime` | Flocking fades out below this time to contact (FLK-22); surfaces from PH1.10 | 0.15 s | 0.15 s |
+| `flock.count` | Sparks in the PH1 test, the leader included; read when a world is made | 100 (UI-003 used 90) | 100 |
+| `flock.startRadius`, `flock.startX` | A new world scatters the followers over a disc this wide, centred this far from the leader along x (seeded) | 60 px, -30 px | 60 px, -30 px |
 
 ## Flock
 
@@ -75,8 +79,8 @@ Starting values below come from the approved flock mockup [UI-001 rev 3 and rev 
 | `group.cohesion` | Pull toward the group's center (FLK-44) | 0.45 per s², fades 70% while streaming | — |
 | `group.leftBehindGap` | Distance beyond the main group's edge that counts as left behind (FLK-45) | 110 px | — |
 | `group.regatherPull` | Pull drawing small nearby stragglers back (FLK-45) | 90 px/s² | — |
-| `flock.maxRelativeSpeed` | Cap on speed relative to group mean (FLK-21) | about 150 px/s, ×4 at full stream | — |
-| `flock.surfaceFadeTime` | Time-to-contact below which flocking fades out (FLK-22) | about 0.15 s | — |
+| `flock.maxRelativeSpeed` | Cap on speed relative to group mean (FLK-21) | about 150 px/s, ×4 at full stream | 150 px/s (PH1.8) |
+| `flock.surfaceFadeTime` | Time-to-contact below which flocking fades out (FLK-22) | about 0.15 s | 0.15 s (PH1.8) |
 | `flock.murmuration.k` | Topological neighbors (FLK-30) | 7 (test 5–8) | — |
 | `flock.murmuration.turnInertia` | Heading inertia (FLK-31) | 0.55 (mockup scale) | — |
 | `flock.murmuration.waveDamping` | How fast light waves fade (FLK-32) | 5 per s | — |
@@ -103,7 +107,7 @@ Starting values below come from the approved flock mockup [UI-001 rev 3 and rev 
 | `stray.*` | Stray travel rate outside the active radius and choice weights per species (FLK-70 to FLK-74) | TBD in PH5–PH7 | — |
 | `sim.hz` | Fixed simulation rate | 120 | 120 (fixed) |
 | `sim.maxStepsPerFrame` | Cap on catch-up steps (TEC-11) | 6 (keeps real time down to 20 fps; DEC-0025) | 6 |
-| `flock.countPH1` | Sparks in the PH1 test | 100 | — |
+| `flock.count` | Sparks in the PH1 test | 100 | 100 (PH1.8) |
 | `flock.maxActiveLaunch` | Active simulated sparks at launch | 300 | — |
 | `flock.maxActiveStretch` | Stretch goal | 1,000 | — |
 

@@ -69,6 +69,32 @@ jobs:
           path: dist/
           retention-days: 1
 
+  # The sim benchmark (PH1.8, testing-strategy.md#performance): this commit against the one
+  # before, on the same runner; fails when a step got more than 15% slower (DEC-0042). Runs
+  # beside the checks, and the preview deploys without waiting for it, so a noisy runner can't
+  # hold up a phone test; a red benchmark is still a red CI, to fix before moving on (STD-16).
+  bench:
+    name: Sim benchmark
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          # The commit before is needed to compare against.
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      - name: Benchmark against the commit before (PERF-01)
+        env:
+          BASE_SHA: ${{ github.event.before }}
+        run: node scripts/bench/ci.mjs
+
   deploy:
     name: Deploy preview
     needs: checks

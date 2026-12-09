@@ -8,10 +8,12 @@ import {
   typeTable,
   type EventTypeId,
 } from './events';
+import { flocking } from './flocking/system';
 import { inputApply } from './input-apply/system';
 import { integrate } from './integrate/system';
 import type { Invariant } from './invariants';
 import { InvariantError } from './invariants';
+import { spatialHash } from './spatial-hash/system';
 import type { FieldInfo } from './state';
 import { steering } from './steering/system';
 import type { SimSystem, StepContext, SystemContract } from './system';
@@ -34,9 +36,16 @@ import type { SimSystem, StepContext, SystemContract } from './system';
 
 /**
  * The step order (simulation.md#step-order). Each system is added here with its contract and a
- * row in modularity.md's contract table. PH1.7: commands, steering, movement.
+ * row in modularity.md's contract table. PH1.8: commands, neighbours, steering, flocking,
+ * movement.
  */
-export const SYSTEMS: readonly SimSystem[] = [inputApply, steering, integrate];
+export const SYSTEMS: readonly SimSystem[] = [
+  inputApply,
+  spatialHash,
+  steering,
+  flocking,
+  integrate,
+];
 
 /** Thrown when the system list or its contracts don't fit together (MOD-08). */
 export class PipelineError extends Error {

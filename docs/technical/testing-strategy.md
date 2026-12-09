@@ -3,7 +3,7 @@ title: Testing strategy
 status: approved
 owner: Lead developer
 last_updated: 2026-12-09
-decisions: [DEC-0003, DEC-0014, DEC-0016, DEC-0019, DEC-0026, DEC-0028, DEC-0035, DEC-0039]
+decisions: [DEC-0003, DEC-0014, DEC-0016, DEC-0019, DEC-0026, DEC-0028, DEC-0035, DEC-0039, DEC-0042]
 ---
 
 # Testing strategy
@@ -34,12 +34,13 @@ Tests name the rule they check: `it("LGT-03: hard impact loses light in proporti
 
 ## Contract tests
 
-One shared suite per interface (`tests/contracts/<interface>.contract.ts`), run against every registered implementation with `contractSuite()` from `tests/contracts/harness.ts`. Adding an implementation to the registry automatically runs it through the suite; a suite with no implementations yet shows as a to-do. The first suite, `sim-system.contract.ts`, runs every system in the game's pipeline (DEC-0026).
+One shared suite per interface (`tests/contracts/<interface>.contract.ts`), run against every registered implementation with `contractSuite()` from `tests/contracts/harness.ts`. Adding an implementation to the registry automatically runs it through the suite; a suite with no implementations yet shows as a to-do. The first suite, `sim-system.contract.ts`, runs every system in the game's pipeline (DEC-0026) and, since PH1.8, checks that each writes only the fields it owns by comparing every other field before and after each of its turns (MOD-02). PH1.8 adds `steering-model.contract.ts` and `flocking-model.contract.ts` (DEC-0042).
 
 | Interface | Contract checks (examples) |
 |---|---|
-| `FlockingModel` | Sum of flocking accelerations is zero within ε for each group (FLK-20); speed relative to the group mean never exceeds the cap (FLK-21); zero flocking at contact (FLK-22); non-flocking sparks untouched (FLK-53); identical results for identical input and no allocations during `step` (FLK-52); `streamFactor` stays in 0..1 and falls while turning (FLK-60); handles 0, 1 and capacity sparks and several groups |
-| `GrabModel` | Removed with the grab (DEC-0035). The steering model's suite (follow, FLK-80) arrives with PH1.8 |
+| `FlockingModel` | Sum of flocking accelerations is zero within ε for each group, and the group's centre stays put with nothing else acting (FLK-20); speed relative to the group mean never exceeds the cap, even with separation 20× too strong (FLK-21); zero flocking at contact (FLK-22); non-flocking sparks untouched (FLK-53); identical results for identical input and no allocations during `step` (FLK-52); `streamFactor` stays in 0..1 and falls while turning (FLK-60); handles 0, 1 and capacity sparks and several groups |
+| `SteeringModel` | At rest the followers settle round the leader; travelling, their centre is behind it and their mean velocity within 5% of its own; never steers harder than `avoid.agility`; leaves the leader's entry alone (FLK-80, FLK-82) |
+| `GrabModel` | Removed with the grab (DEC-0035) |
 | `ImpactModel` | Below soft limit never scatters or loses light; outcome monotonic in impact speed; toughness scales limits |
 | `TrustModel` | Trust stays in −100..+100; kindness beats greed in the bot comparison (SOC-40) |
 | `StrayChoiceModel` | Pure and seeded: same stray, rock and seed give the same choice; only offers choices that fit the rock (no settling on populated rocks, no Gloom fight without Gloom); never writes state directly |
@@ -79,7 +80,7 @@ Each bot runs several seeds for one to three simulated hours. Reports track ligh
 
 ## Performance
 
-- A micro-benchmark steps 300 and 1,000 sparks for 1,200 ticks and records ms per step. CI fails when the median regresses more than 15% against the main branch (threshold tunable). Added to CI with the flock (PH1.8, DEC-0028), when there are sparks enough to measure.
+- A micro-benchmark (`npm run bench`, `tests/bench/sim-step.bench.ts`, kept out of `npm test`) runs the game's pipeline with debug checks off at 300 and 1,000 sparks for 1,200 ticks of flight with turns and records the median ms per step of five runs. In CI its own job (`scripts/bench/ci.mjs`) runs it on the commit and on the commit before, in turn, twice each on the same runner, keeps the faster run of each, and fails when either count is more than 15% slower (`BENCH_MAX_REGRESSION`). The preview deploys without waiting for it; a red benchmark is still a red CI to fix (PH1.8, DEC-0042). First numbers on a desktop: 0.06 ms at 300 sparks, 0.22 ms at 1,000.
 - CI fails when the gzipped bundle exceeds PERF-06 (`npm run size`, DEC-0028).
 
 ## End-to-end smoke

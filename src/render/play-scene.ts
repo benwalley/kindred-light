@@ -30,6 +30,7 @@ import {
  *
  * - Your **leader** glows warm gold in the middle of the screen, the camera on it (FLK-03),
  *   and turns amber as it goes past the safe speed (FLK-84).
+ * - Its **followers** (PH1.8, FLK-80) are softer gold sparks, drawn under it.
  * - The **heading line**: faint dots where you coast in the next 1.6 s (sim/heading.ts).
  * - The **speed ring** round you fills with speed, cool up to the safe-speed tick and amber
  *   past it.
@@ -224,7 +225,7 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
         wrapTile(-camera.y * STAR_PARALLAX * zoom),
       );
 
-      // Followers (from PH1.8), then the leader.
+      // Followers, then the leader.
       const count = flock.count;
       ensureFollowers(count);
       const half = Math.max(SPARK_HALF * zoom, SPARK_HALF_FLOOR);

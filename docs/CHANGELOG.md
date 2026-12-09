@@ -15,6 +15,10 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Added
 
+- **A hundred sparks follow you** (PH1.8, FLK-80, DEC-0042), as in UI-003 rev 2. At rest they settle round your leader in a slowly turning swarm; flying, they gather behind you and keep up, to your top speed. They keep a little apart and shimmer, so the swarm never looks frozen. Where they start is set by the world's seed, the same every time.
+- Flocking keeps its guarantees around any model (FLK-20 to FLK-22): it never moves the group as a whole, never pushes a spark faster than 150 px/s against its group, and fades near surfaces (from PH1.10). New contract suites check every steering and flocking model, and every system now proves it writes only the state it owns (MOD-02).
+- Debug builds: the overlay shows the spark count. `npm run bench` times a sim step at 300 and 1,000 sparks (0.06 and 0.22 ms on a desktop); CI compares it with the commit before.
+
 - **Lead** on one spark, you (PH1.7, CTL-14, CTL-17, CTL-19, DEC-0039), as approved in UI-003 rev 2 (DEC-0038). Your leader glows in the middle of the screen while space moves around it. Swipe anywhere and lift: the leader gets a push along the swipe, stronger for a longer swipe (full at 150 px); pushes add up, so along your travel you go faster, across it you turn, against it you slow down, up to a top speed of about 420 px/s, and between swipes you coast. While your finger is down, time eases to about 30%; a gold thread under the finger shows the swipe's strength with a tick at full length, and a gold arrow from the leader shows the push, with a dashed line along the heading it would give. Each push leaves a gold ring where it happened. Faint dots ahead show where you will coast in the next 1.6 s, and a speed ring round the leader fills with speed, amber past the safe speed (75 px/s), where the leader warms to amber too. Pinch to zoom in and out (the mouse wheel zooms on a computer); the camera stays on you.
 - The heading line is the simulation's own movement code run on a copy, so it shows exactly where the leader coasts (tested point by point).
 - A **Steering** system and a `Thrust` event; `getLeader` and `headingPath` queries (DEC-0039).
@@ -37,6 +41,7 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Tuning
 
+- Following (PH1.8, DEC-0042), from UI-003 rev 2 (tuning-reference.md#following-ph18): `follow.behind` 0.18 s, `follow.radius` 16 px, `follow.radiusPerSpark` 5.2 px, `follow.spin` 0.25 rad/s, `follow.gain` 2.2 per s, `follow.matchLeader` 0.9, `follow.response` 5 per s, `follow.speedOverTop` 1.15, `follow.speedExtra` 20 px/s, `avoid.agility` 240 px/s², `flock.count` 100, `flock.startRadius` 60 px, `flock.startX` -30 px, `flock.separationRadius` 9 px, `flock.separation` 150 px/s², `flock.shimmer` 26 px/s² (`shimmerRateX` 1.7, `shimmerRateY` 1.3 rad/s, `shimmerSpread` 0.4), `flock.maxRelativeSpeed` 150 px/s, `flock.surfaceFadeTime` 0.15 s.
 - No friction in space: the leader no longer slows while coasting (`lead.drag` 0, was 0.12 per s; CTL-14, DEC-0040). Swipe against your travel to slow down.
 - Lead (PH1.7, DEC-0038, DEC-0039): new keys `lead.thrust` 140 px/s, `lead.topSpeed` 420 px/s, `lead.drag` 0.12 per s, `lead.headingHorizon` 1.6 s, `send.safeSpeed` 75 px/s, `camera.zoomMin` 0.22 and `camera.zoomMax` 2.2. Slow motion while a finger is down is now about 30% (`time.slowFactor` 0.3, CTL-19). `flock.maxSpeed` is now the limit for every spark, 500 px/s (was the top speed, 160). Removed: `gravity.full`, `grab.pullRate`, `preview.horizon`, `camera.lookAhead`, `camera.follow`. Debug builds: a tuning panel edit saved on the device for a removed key is ignored; one for `time.slowFactor` or `flock.maxSpeed` still wins until reset.
 - New keys (STD-02, DEC-0033): `gravity.full` 180 px/s², `flock.maxSpeed` 160 px/s, `grab.pullRate` 6 per s, `input.swipeDeadZone` 16 px, `input.swipeFullLength` 150 px, `input.swipeFullSnap` 0.9, `input.swipeMinStrength` 0.08, `time.slowEase` 14 per s, `preview.horizon` 2.6 s, `camera.lookAhead` 0.35 s, `camera.follow` 2.2 per s.
@@ -44,6 +49,7 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Docs
 
+- PH1.7 done: the owner confirmed Lead on the phone. PH1.8 built (DEC-0042): step order, spark data, steering and flocking models, spatial hash and random streams (simulation.md), the contract table (modularity.md), contract suites and the benchmark (testing-strategy.md, performance-budget.md), current following values (tuning-reference.md).
 - Portrait only on phones (DEC-0041, closes OQ-10); a "turn your phone" hint for landscape is planned for PH9.2, mockup first.
 - UI-003 approved; rev 2 makes the swipe's length set the push and raises the top speed to about 420 px/s (DEC-0038, closes OQ-28). P2 confirmed: "The flock is the character, and you fly with it" (DEC-0036 accepted).
 - Mockup UI-003 (Send and Lead) for approval: `prototypes/send-lead-mockup.html` (PH1.6, DEC-0035).

@@ -3,7 +3,7 @@ title: Rendering
 status: approved
 owner: Lead developer
 last_updated: 2026-12-09
-decisions: [DEC-0002, DEC-0024, DEC-0025, DEC-0033, DEC-0035, DEC-0039]
+decisions: [DEC-0002, DEC-0024, DEC-0025, DEC-0033, DEC-0035, DEC-0039, DEC-0042]
 ---
 
 # Rendering
@@ -67,7 +67,7 @@ The player can override the tier in Settings. The tier choice is stored per devi
 
 The debug overlay shows frame time, sim time, render time, spark count, draw calls and current tier ([STD-07](../process/development-standards.md)). Mobile bloom must be measured carefully: even optimized approaches can take several milliseconds of a 16 ms frame ([Arm on mobile post-processing](https://developer.arm.com/community/arm-community-blogs/b/mobile-graphics-and-gaming-blog/posts/post-processing-effects-for-mobile-at-gdc18)).
 
-The overlay is on with `?debug` (top left), with the tuning panel behind **Tune** (top right). It updates twice a second with the average and peak (▲) of that half second; numbers over budget turn red. Draw calls are counted by wrapping the WebGL draw functions, so they read `n/a` on the WebGPU or Canvas renderers. Spark count arrives with the flock in PH1.8 and the tier in PH3.3 (DEC-0025).
+The overlay is on with `?debug` (top left), with the tuning panel behind **Tune** (top right). It updates twice a second with the average and peak (▲) of that half second; numbers over budget turn red. Draw calls are counted by wrapping the WebGL draw functions, so they read `n/a` on the WebGPU or Canvas renderers. It shows the spark count since PH1.8 (DEC-0042); the tier arrives in PH3.3 (DEC-0025).
 
 ## Future
 

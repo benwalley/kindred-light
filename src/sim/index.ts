@@ -16,7 +16,7 @@ import { EventReader, type EventTypeId } from './events';
 import { CORE_INVARIANTS } from './invariants';
 import { createPipeline, SYSTEMS } from './pipeline';
 import { createQueries, type SimQueries } from './queries';
-import { createState, PIPELINE_WRITES, STATE_FIELDS, type SimState } from './state';
+import { createState, DEFAULT_SEED, PIPELINE_WRITES, STATE_FIELDS, type SimState } from './state';
 import type { SimSystem } from './system';
 
 export interface SimOptions {
@@ -29,8 +29,13 @@ export interface SimOptions {
   readonly checks?: boolean;
   /** The step order. Defaults to the game's pipeline; tests may supply their own. */
   readonly systems?: readonly SimSystem[];
-  /** Starting state, for example a loaded save. Defaults to a new world. */
+  /**
+   * Starting state, for example a loaded save. Defaults to a new world: `flock.count` sparks
+   * from `seed`, scattered as `flock.startRadius` and `flock.startX` say.
+   */
   readonly state?: SimState;
+  /** The new world's seed (SIM-06). Ignored with `state`. */
+  readonly seed?: number;
   /**
    * Whether an optional system runs (MOD-07). Defaults to `tuning.systems.<name>.enabled`
    * (anything but 0 or false is on; a missing key is on).
@@ -57,7 +62,14 @@ export interface Sim {
 export function createSim(options: SimOptions): Sim {
   const { tuning } = options;
   const checks = options.checks ?? false;
-  const state = options.state ?? createState();
+  const state =
+    options.state ??
+    createState({
+      sparks: Math.max(1, Math.round(tuning.flock.count)),
+      seed: options.seed ?? DEFAULT_SEED,
+      startRadius: tuning.flock.startRadius,
+      startX: tuning.flock.startX,
+    });
   const pipeline = createPipeline({
     systems: options.systems ?? SYSTEMS,
     fields: STATE_FIELDS,

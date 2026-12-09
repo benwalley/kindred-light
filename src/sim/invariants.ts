@@ -7,7 +7,7 @@ import type { SimState } from './state';
  * step.
  *
  * Invariants arrive with the state they protect: light in 0..100, unique IDs and spark counts
- * that change only with an event come with PH1.8 and PH2.
+ * that change only with an event come with PH2.
  */
 export interface Invariant<S = SimState> {
   /** Rule ID and a short name, for example `MOD-09 light range`. */
@@ -74,4 +74,16 @@ export const CORE_INVARIANTS: readonly Invariant[] = [
 ];
 
 /** Spark arrays that must hold finite numbers. */
-const SPARK_NUMBERS = ['posX', 'posY', 'velX', 'velY', 'steerX', 'steerY'] as const;
+const SPARK_NUMBERS = [
+  'posX',
+  'posY',
+  'velX',
+  'velY',
+  'placeAngle',
+  'placeShare',
+  'lateral',
+  'steerX',
+  'steerY',
+  'flockX',
+  'flockY',
+] as const;
