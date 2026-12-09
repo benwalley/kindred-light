@@ -36,6 +36,7 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Docs
 
+- UI-003 approved; rev 2 makes the swipe's length set the push and raises the top speed to about 420 px/s (DEC-0038, closes OQ-28). P2 confirmed: "The flock is the character, and you fly with it" (DEC-0036 accepted).
 - Mockup UI-003 (Send and Lead) for approval: `prototypes/send-lead-mockup.html` (PH1.6, DEC-0035).
 - The owner answered the scope's control questions. **Send and Lead replace gravity steering** (DEC-0035): P1 becomes "Easy to lead, risky to rush"; controls, flock-and-light (new FLK-80 to FLK-86 for following and avoiding; the grab FLK-40 to FLK-46 removed), information-and-journal (pinch is zoom, cards on long press), onboarding, glossary, tuning-reference and AGENTS.md rewritten; PH1 becomes "Flock travel" with new steps PH1.6 to PH1.13. **The leader is a spark, at first you** (DEC-0036, proposed until the owner confirms the new P2). **Space with planets, one new encounter per ring** (DEC-0037). DEC-0016 and DEC-0032 superseded. Open questions OQ-23 to OQ-31 added. Technical docs carry a banner until the new code lands.
 - Scope proposal DEC-0034: travel and meeting become the focus instead of gravity steering (Send and Lead controls, zoom, avoidance, a Gloom species, fighting, per-spark light capacity, upgrades), with questions for the owner. PH1 is paused after PH1.1 until they are answered.

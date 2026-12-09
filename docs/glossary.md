@@ -3,7 +3,7 @@ title: Glossary
 status: living
 owner: Project owner
 last_updated: 2026-12-09
-decisions: [DEC-0035, DEC-0036, DEC-0037]
+decisions: [DEC-0035, DEC-0036, DEC-0037, DEC-0038]
 ---
 
 # Glossary
@@ -20,7 +20,7 @@ Names marked *(working)* are not final ([OQ-01](open-questions.md)). When a name
 | **Lead** | The mode where you fly your leader yourself: it stays mid-screen and each swipe pushes it (DEC-0035). |
 | **Send** | The mode where you move the camera freely and tap a point to send the selected group there at the safe speed (DEC-0035). |
 | **Leader** | The spark a group follows. At first it is you; later trusted followers can lead groups you send (DEC-0036, proposed). |
-| **Thrust / push** | What a swipe gives the leader in Lead. The swipe's speed sets its strength; pushes add up. |
+| **Thrust / push** | What a swipe gives the leader in Lead. The swipe's length sets its strength; pushes add up (DEC-0038). |
 | **Safe speed** | The speed below which sparks always avoid what is in the way. Send never goes faster. Upgrades can raise it. |
 | **Avoidance** | Sparks steering around planets and other things on their own; it can fail above the safe speed. |
 | **Selected group** | The one group that follows the leader or is sent. Draw a loop around sparks to split off a new group. |

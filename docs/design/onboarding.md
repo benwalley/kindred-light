@@ -3,7 +3,7 @@ title: Teaching without text
 status: draft
 owner: Project owner
 last_updated: 2026-12-09
-decisions: [DEC-0020, DEC-0035]
+decisions: [DEC-0020, DEC-0035, DEC-0038]
 ---
 
 # Teaching without text
@@ -24,7 +24,7 @@ The game is taught through the first few rocks only, with no text tutorial. Buil
 | Step | The player learns | How the world teaches it |
 |---|---|---|
 | 1 | Swipe pushes you (Lead) | You start alone, a single spark drifting; any swipe moves you. |
-| 2 | A faster swipe pushes harder | A loose light mote just out of reach of a gentle swipe. |
+| 2 | A longer swipe pushes harder | A loose light mote just out of reach of a short swipe. |
 | 3 | Others follow you | The first sparks you meet near home fall in behind you. |
 | 4 | Double tap to send | A cluster of motes behind a planet field, easiest to collect by sending the flock safely. |
 | 5 | Rushing hurts; slowing down helps | A tight gap between planets that is safe at an easy speed and costly at full speed, with the rush telegraph (FLK-84). |

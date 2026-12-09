@@ -3,7 +3,7 @@ title: Controls and gestures
 status: approved
 owner: Project owner
 last_updated: 2026-12-09
-decisions: [DEC-0018, DEC-0020, DEC-0035, DEC-0036]
+decisions: [DEC-0018, DEC-0020, DEC-0035, DEC-0036, DEC-0038]
 ---
 
 # Controls and gestures
@@ -16,7 +16,7 @@ You move the flock in one of two ways (DEC-0035). In **Lead**, you fly: your lea
 
 | Input | Effect |
 |---|---|
-| Swipe anywhere | Pushes the leader in the swipe's direction. **The swipe's speed sets the push's strength:** a slow drag nudges, a fast flick throws. Pushes add up: along your travel you go faster, across it you turn, against it you slow down. Between swipes the leader coasts. |
+| Swipe anywhere | Pushes the leader in the swipe's direction. **The swipe's length sets the push's strength:** a short swipe nudges, a swipe to the full-length tick (about 150 px) pushes fully (DEC-0038). While your finger is down, time slows to about 30% and a gold thread along the swipe shows its strength. Pushes add up: along your travel you go faster, across it you turn, against it you slow down. Between swipes the leader coasts. |
 | Double tap | Switch to Send. |
 | Pinch | Zoom in or out; the camera stays on the leader. |
 
@@ -48,7 +48,7 @@ The selected group follows the leader and avoids planets on its own. Above the s
 | CTL-01 | Play has exactly the gestures above. Any feature needing a new control is redesigned instead ([STD-D01](../process/development-standards.md)). |
 | CTL-02 | A touch that moves less than the dead zone (about 16 px) is a tap, not a swipe or drag. |
 | CTL-03 | Removed: swipe length set gravity's strength (DEC-0035). See CTL-14. |
-| CTL-04 | Removed: slow motion at 8% with a dotted gravity preview while a finger is down (DEC-0035). Whether Lead keeps some slow motion is [OQ-28](../open-questions.md). |
+| CTL-04 | Removed: slow motion at 8% with a dotted gravity preview while a finger is down (DEC-0035). Lead keeps a lighter slow motion (CTL-19). |
 | CTL-05 | A swipe's push applies the moment the finger lifts. |
 | CTL-06 | Give and leave/recall drag length sets the amount; how an attack is confirmed so it never happens by accident is decided with the orbit mockup before PH6.2. The amount is shown by a light stream between flock and rock, never a number. |
 | CTL-07 | Hold-and-drag only starts when the flock is resting on that rock (empty rocks, your outposts) or orbiting it (settlements), so it can never fire by accident while just passing by. |
@@ -58,15 +58,16 @@ The selected group follows the leader and avoids planets on its own. Above the s
 | CTL-11 | A hold that starts on a rock and then drags is give/attack (or leave/recall on your own and empty rocks); a long press that doesn't drag opens a card (DEC-0018, DEC-0035). |
 | CTL-12 | On a populated rock, give and attack are chosen while orbiting it (DEC-0020); CTL-07's resting rule applies to empty rocks and your own outposts. |
 | CTL-13 | **Double tap switches mode.** In Send, a single tap waits out the double-tap window (about 250 ms) before it sends, so switching never sends anyone. |
-| CTL-14 | **Thrust:** a swipe's push points along the swipe and its strength comes from the swipe's speed near release, from a slow drag (weak) to a fast flick (full). It adds to the leader's velocity, up to the leader's top speed. The leader coasts with a gentle drag. |
+| CTL-14 | **Thrust:** a swipe's push points along the swipe and its strength comes from the swipe's length: nothing below the dead zone (a tap), then linear up to full at about 150 px, snapping to full above 90% and never below 8% (DEC-0038). It adds to the leader's velocity, up to the leader's top speed. The leader coasts with a gentle drag. |
 | CTL-15 | **Send is always safe:** a sent group travels at the safe speed, never faster, so it always avoids what is in the way. Upgrades can raise the safe speed ([OQ-26](../open-questions.md)). |
 | CTL-16 | **One selected group:** at first the whole flock is one group. Several groups can exist; exactly one is selected. The selected group follows the leader in Lead and is sent in Send. How the leader of a group sent elsewhere is chosen is in [DEC-0036](../decisions/DEC-0036-leader-is-a-spark.md). |
 | CTL-17 | **Zoom is smooth and harmless:** pinch moves smoothly between close-up and the whole map. Zooming never pauses play or changes the simulation. |
-| CTL-18 | **No mode confusion:** the current mode is always visible (how is decided in mockup UI-003), and switching is never accidental. |
+| CTL-18 | **No mode confusion:** the current mode is always visible (corner marks in Send, the mode chip, and a brief Lead/Send label with a ripple when switching; UI-003), and switching is never accidental. |
+| CTL-19 | **Slow motion in Lead:** while a finger is down in Lead, time eases to about 30%, so you can aim a push. Send never slows time (DEC-0038, closes OQ-28). |
 
 ## Reference feel
 
-To be set by mockup **UI-003** (Send, Lead, groups and zoom; [ui-mockups.md](ui-mockups.md#registry)) once approved. The flock's look stays UI-001 rev 4. Starting top speed in Lead is about 160 px/s (carried from DEC-0032). All numbers live in the tuning file ([tuning-reference.md](tuning-reference.md#controls)).
+Mockup **UI-003 rev 2** (Send, Lead, groups and zoom; approved, DEC-0038): <https://claude.ai/artifact/WD6L3FptCvYfXNyjKrbqkT>. The flock's look stays UI-001 rev 4. Top speed in Lead is about 420 px/s, a full push about 140 px/s, the safe speed about 75 px/s. All numbers live in the tuning file ([tuning-reference.md](tuning-reference.md#controls)).
 
 The earlier gravity controls were based on the **Fall** prototype (<https://claude.ai/artifact/Nm3pmqcJGv4Vj5mkhXjTr2>) and mockup UI-002; both are history now (DEC-0035).
 

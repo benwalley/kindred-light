@@ -28,5 +28,5 @@ Full records for decisions big enough to need context, options and consequences.
 | [DEC-0020 Meeting a settlement from orbit](DEC-0020-orbit-diplomacy.md) | Accepted |
 | [DEC-0034 Travel and meeting, not navigation (scope proposal)](DEC-0034-travel-not-navigation.md) | Accepted |
 | [DEC-0035 Send and Lead replace gravity steering](DEC-0035-send-and-lead.md) | Accepted |
-| [DEC-0036 The leader is a spark, and at first it is you](DEC-0036-leader-is-a-spark.md) | Proposed |
+| [DEC-0036 The leader is a spark, and at first it is you](DEC-0036-leader-is-a-spark.md) | Accepted |
 | [DEC-0037 Space with planets; each ring adds a new encounter](DEC-0037-space-and-encounters.md) | Accepted |

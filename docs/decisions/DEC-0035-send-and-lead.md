@@ -30,13 +30,13 @@ The owner decided that travelling and meeting others is the focus, not navigatio
 |---|---|
 | Two modes | **Lead:** your leader spark (DEC-0036) stays in the middle of the screen while the world moves around it. **Send:** a free camera; you move around in space and tap points to send sparks there. |
 | Switching | A **double tap** switches between Lead and Send. |
-| Thrust (Lead) | A swipe gives the leader a push in the swipe's direction. **The swipe's speed sets the push's strength.** Pushes add up: a swipe along your travel makes you faster, a swipe across it turns you, a swipe against it slows you. The leader coasts between swipes. The selected group follows the leader. |
+| Thrust (Lead) | A swipe gives the leader a push in the swipe's direction. **The swipe's speed sets the push's strength** (changed by DEC-0038: the swipe's **length** sets it). Pushes add up: a swipe along your travel makes you faster, a swipe across it turns you, a swipe against it slows you. The leader coasts between swipes. The selected group follows the leader. |
 | Send speed | Send always travels at a **safe speed**, slow enough that the sparks can always avoid what is in the way. Over time the safe speed can be increased (upgrades, OQ-26). |
 | Avoidance | Sparks steer around planets and other things on their own. Above the safe speed they can fail to: some hit things and get hurt (LGT rules). So risk lives in Lead, and it is always the player's choice. |
 | Groups | At first the whole flock follows. Drawing a loop around sparks splits them off as a group. You can have several groups; one is selected at a time, and the selected group is the one that follows or is sent. |
 | Zoom | Pinch zooms smoothly in and out. Zoomed all the way out is the map. Information cards move to a long press on a thing. |
 
-Removed: swipe-sets-gravity, tap-to-float, the grab (FLK-40 to FLK-46, CTL-10), the gravity preview dots and swipe gauge (UI-002), and the per-spark pull. Carried forward from DEC-0016: a slow flock that is a murmuration while milling and a stream when travelling straight (FLK-30 to FLK-36, FLK-60 to FLK-65). Carried forward from DEC-0032: top speed about 160 px/s as the starting top speed in Lead. Whether slow motion stays while a finger is down in Lead, and how deep, is tested in mockup UI-003 ([OQ-28](../open-questions.md)).
+Removed: swipe-sets-gravity, tap-to-float, the grab (FLK-40 to FLK-46, CTL-10), the gravity preview dots and swipe gauge (UI-002), and the per-spark pull. Carried forward from DEC-0016: a slow flock that is a murmuration while milling and a stream when travelling straight (FLK-30 to FLK-36, FLK-60 to FLK-65). Carried forward from DEC-0032: top speed about 160 px/s as the starting top speed in Lead (raised to about 420 px/s by DEC-0038). Whether slow motion stays while a finger is down in Lead, and how deep, is tested in mockup UI-003 ([OQ-28](../open-questions.md); about 30%, DEC-0038).
 
 ## Consequences
 
@@ -48,5 +48,5 @@ Removed: swipe-sets-gravity, tap-to-float, the grab (FLK-40 to FLK-46, CTL-10), 
 ## Follow-up
 
 - [x] Docs updated: vision, controls, flock-and-light, information-and-journal, onboarding, glossary, tuning-reference, ui-mockups, phases, AGENTS.md
-- [ ] Mockup UI-003 approved
+- [x] Mockup UI-003 approved (DEC-0038)
 - [ ] Code: replace `input/`, `sim/grab/`, `sim/input-apply/`, `sim/preview.ts`; add Steering and Avoidance systems with contract tests; update the technical docs as they are built

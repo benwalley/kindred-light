@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Send and Lead Mockup</title>
-<meta name="claude:search" content="An interactive mockup of a space flocking game's controls. In Lead you swipe to push a glowing leader spark through a field of dark planets while a flock of lights streams behind it; in Send you tap points to send groups there, loop sparks to split them, and pinch to zoom out to a map. Night-sky toy with glowing particles, like a murmuration or a swarm in space.">
+<meta name="claude:search" content="An interactive mockup of a space flocking game's controls. In Lead you swipe to push a glowing leader spark (a longer swipe pushes harder) through a field of dark planets while a flock of lights streams behind it; in Send you tap points to send groups there, loop sparks to split them, and pinch to zoom out to a map. Night-sky toy with glowing particles, like a murmuration or a swarm in space.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600&display=swap">
 <style>
@@ -56,9 +56,9 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border:0;border-radiu
 </style>
 </head>
 <body>
-<canvas id="c" aria-label="A flock of lights in space. Lead: swipe to push your spark, a faster swipe pushes harder. Send: tap to send the selected group, tap a group to select it, draw a loop around sparks to split them, drag to look around. Double tap switches. Pinch or scroll to zoom."></canvas>
+<canvas id="c" aria-label="A flock of lights in space. Lead: swipe to push your spark, a longer swipe pushes harder. Send: tap to send the selected group, tap a group to select it, draw a loop around sparks to split them, drag to look around. Double tap switches. Pinch or scroll to zoom."></canvas>
 <div class="top">
-  <div><div class="ttl">Send and Lead</div><div class="sub">Mockup UI-003 · placeholder palette</div></div>
+  <div><div class="ttl">Send and Lead</div><div class="sub">Mockup UI-003 rev 2 · faster, swipe length sets the push</div></div>
   <div class="chip" id="chip"><b>Lead</b></div>
 </div>
 <div class="hint" id="hint"></div>
@@ -68,16 +68,16 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border:0;border-radiu
   <div class="opt"><span>Send mode shows as</span><div class="seg" role="group" aria-label="Send mode look" data-k="look"><button data-v="corners">Corners</button><button data-v="tint">Edge tint</button><button data-v="chip">Chip only</button></div></div>
   <div class="opt"><span>Heading line in Lead</span><div class="seg" role="group" aria-label="Heading line" data-k="line"><button data-v="on">On</button><button data-v="off">Off</button></div></div>
   <p class="note">Above the <b>safe speed</b> sparks can fail to dodge. Send never goes faster than it. In this mockup your own spark can't go out (OQ-30).</p>
-  <div class="row"><label for="s-top">Top speed</label><input id="s-top" type="range" min="100" max="280" step="5"><output id="o-top"></output></div>
+  <div class="row"><label for="s-top">Top speed</label><input id="s-top" type="range" min="150" max="800" step="10"><output id="o-top"></output></div>
   <div class="row"><label for="s-safe">Safe speed</label><input id="s-safe" type="range" min="40" max="160" step="5"><output id="o-safe"></output></div>
-  <div class="row"><label for="s-push">Full push</label><input id="s-push" type="range" min="30" max="180" step="5"><output id="o-push"></output></div>
-  <div class="row"><label for="s-flick">Full flick at</label><input id="s-flick" type="range" min="500" max="3000" step="50"><output id="o-flick"></output></div>
+  <div class="row"><label for="s-push">Full push</label><input id="s-push" type="range" min="40" max="400" step="10"><output id="o-push"></output></div>
+  <div class="row"><label for="s-full">Full push at</label><input id="s-full" type="range" min="60" max="300" step="5"><output id="o-full"></output></div>
   <div class="row"><label for="s-drag">Coast drag</label><input id="s-drag" type="range" min="0" max="0.6" step="0.02"><output id="o-drag"></output></div>
   <div class="row"><label for="s-look">Look ahead</label><input id="s-look" type="range" min="40" max="260" step="5"><output id="o-look"></output></div>
   <div class="row"><label for="s-agil">Agility</label><input id="s-agil" type="range" min="100" max="600" step="10"><output id="o-agil"></output></div>
   <div class="row"><label for="s-pull">Planet pull</label><input id="s-pull" type="range" min="0" max="1" step="0.05"><output id="o-pull"></output></div>
   <div class="row"><label for="s-dbl">Double tap</label><input id="s-dbl" type="range" min="180" max="400" step="10"><output id="o-dbl"></output></div>
-  <p class="note">A slow drag nudges, a fast flick throws. Pushes add up: along your travel to speed up, across it to turn, against it to slow down. Look ahead and agility are what upgrades would raise.</p>
+  <p class="note">A short swipe nudges, a long one (to the tick) pushes fully. Pushes add up: along your travel to speed up, across it to turn, against it to slow down. Look ahead and agility are what upgrades would raise.</p>
   <div class="foot"><button class="act tog" id="reduce" aria-pressed="false">Reduced motion</button><button class="act" id="reset">Reset</button></div>
 </div>
 <div class="dock">
@@ -90,11 +90,11 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border:0;border-radiu
 </div>
 <script>
 {
-const DEF={top:160,safe:75,push:90,flick:1200,drag:0.12,look:110,agil:240,pull:0.45,dbl:250,n:90};
+const DEF={top:420,safe:75,push:140,full:150,drag:0.12,look:110,agil:240,pull:0.45,dbl:250,n:90};
 const ODEF={slow:'0.3',rush:'both',look:'corners',line:'on',reduce:matchMedia('(prefers-reduced-motion: reduce)').matches};
 let P=Object.assign({},DEF),O=Object.assign({},ODEF),scene='field';
 const cv=document.getElementById('c'),ctx=cv.getContext('2d');
-const DT=1/120,CAP=200,TRN=720,FLICK0=120;
+const DT=1/120,CAP=200,TRN=720,FLICK0=120,DEAD=16;
 const px=new Float32Array(CAP),py=new Float32Array(CAP),vx=new Float32Array(CAP),vy=new Float32Array(CAP),th=new Float32Array(CAP),br=new Float32Array(CAP);
 const lit=new Float32Array(CAP),hf=new Float32Array(CAP),sc=new Float32Array(CAP),sa=new Float32Array(CAP),sr=new Float32Array(CAP),lat=new Float32Array(CAP),rank=new Int32Array(CAP),out=new Float32Array(CAP),grp=new Int32Array(CAP);
 const trX=new Float32Array(TRN),trY=new Float32Array(TRN);let trH=0;
@@ -197,7 +197,7 @@ function setScene(s){closeSheet();scene=s;seed=12345;N=0;hurt=0;lost=0;bursts.le
   camX=L.x;camY=L.y;tileKey='';updatePlanets();for(const [b,id] of Object.entries(SC))document.getElementById(id).setAttribute('aria-pressed',b===s);snap()}
 function setMode(m,quiet){mode=m;if(m==='lead'){camEase=1;L.going=false;for(const g of groups)if(g===groups[0])g.mode='follow'}
   if(!quiet)flash={t:0,text:m==='lead'?'Lead':'Send'};chip.classList.toggle('send',m==='send');
-  hint.textContent=m==='lead'?'Swipe to push · faster swipe, harder push · double tap for Send':'Tap to send · tap a group to pick it · loop sparks to split · drag to look · double tap to fly';
+  hint.textContent=m==='lead'?'Swipe to push · longer swipe, harder push · double tap for Send':'Tap to send · tap a group to pick it · loop sparks to split · drag to look · double tap to fly';
   hint.style.opacity=1;clearTimeout(hintT);hintT=setTimeout(()=>hint.style.opacity=.0,6000)}
 let hintT=0;
 
@@ -218,9 +218,9 @@ cv.addEventListener('pointermove',e=>{const p=ptrs.get(e.pointerId);if(!p)return
   if(gest==='pending'&&Math.hypot(e.clientX-swipe.x0,e.clientY-swipe.y0)>16)gest=mode==='lead'?'swipe':loop?'loop':'pan';
   if(gest==='pan'){camTo=null;camX-=(e.clientX-px0)/Z;camY-=(e.clientY-py0)/Z}
   if(gest==='loop')loop.push(toWorld(e.clientX,e.clientY))});
-function flickNow(){if(!swipe)return null;const t=performance.now(),S=swipe.s,b=S[S.length-1];let a=b;for(const q of S)if(t-q[0]<=FLICK0){a=q;break}
-  const dt=Math.max(.016,(t-a[0])/1000);let dx=b[1]-a[1],dy=b[2]-a[2];const v=Math.hypot(dx,dy)/dt;if(Math.hypot(dx,dy)<2){dx=b[1]-swipe.x0;dy=b[2]-swipe.y0}const l=Math.hypot(dx,dy);if(l<1)return null;
-  const s=clamp((v-150)/(P.flick-150),.08,1);return {ux:dx/l,uy:dy/l,s,v}}
+/* rev 2 (DEC-0038): the swipe's length sets the push, as in the Fall prototype: dead zone, linear to full, snap near full, a floor */
+function flickNow(){if(!swipe||!swipe.s.length)return null;const b=swipe.s[swipe.s.length-1],dx=b[1]-swipe.x0,dy=b[2]-swipe.y0,l=Math.hypot(dx,dy);if(l<DEAD)return null;
+  let s=Math.min(1,(l-DEAD)/(P.full-DEAD));s=s>.9?1:Math.max(s,.08);return {ux:dx/l,uy:dy/l,s,l}}
 function up(e){if(!ptrs.has(e.pointerId))return;ptrs.delete(e.pointerId);if(ptrs.size===0)down=false;
   if(gest==='pinch'){if(ptrs.size===0)gest='none';return}
   if(gest==='swipe'){const f=flickNow();if(f){L.vx+=f.ux*f.s*P.push;L.vy+=f.uy*f.s*P.push;const s=Math.hypot(L.vx,L.vy);if(s>P.top){L.vx*=P.top/s;L.vy*=P.top/s}bursts.push({x:L.x,y:L.y,t:0,push:f.s})}}
@@ -290,8 +290,11 @@ function draw(rdt){const D=DPR,mapT=clamp((.5-Z)/.18,0,1);ctx.setTransform(1,0,0
   /* your push while swiping: gold arrow from you, faint line to your new heading */
   if(gest==='swipe'){const f=flickNow();if(f){const Lg=18+60*f.s;ctx.strokeStyle='#ffd89a';ctx.fillStyle='#ffd89a';ctx.lineCap='round';ctx.globalAlpha=.9;ctx.lineWidth=2+3*f.s;const x1=LX+f.ux*Lg,y1=LY+f.uy*Lg;ctx.beginPath();ctx.moveTo(LX+f.ux*12,LY+f.uy*12);ctx.lineTo(x1,y1);ctx.stroke();
       const a=Math.atan2(f.uy,f.ux),hz=7+5*f.s;ctx.beginPath();ctx.moveTo(x1+Math.cos(a)*hz,y1+Math.sin(a)*hz);ctx.lineTo(x1+Math.cos(a+2.5)*hz,y1+Math.sin(a+2.5)*hz);ctx.lineTo(x1+Math.cos(a-2.5)*hz,y1+Math.sin(a-2.5)*hz);ctx.fill();
-      let nx=L.vx+f.ux*f.s*P.push,ny=L.vy+f.uy*f.s*P.push;const ns=Math.hypot(nx,ny);if(ns>P.top){nx*=P.top/ns;ny*=P.top/ns}ctx.globalAlpha=.35;ctx.lineWidth=1.5;ctx.setLineDash([3,5]);ctx.beginPath();ctx.moveTo(LX,LY);ctx.lineTo(LX+nx*.9*Z,LY+ny*.9*Z);ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=1;ctx.lineCap='butt'}
-    ctx.strokeStyle='rgba(233,230,245,.3)';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(swipe.x0,swipe.y0,12,0,7);ctx.stroke()}
+      let nx=L.vx+f.ux*f.s*P.push,ny=L.vy+f.uy*f.s*P.push;const ns=Math.hypot(nx,ny);if(ns>P.top){nx*=P.top/ns;ny*=P.top/ns}ctx.globalAlpha=.35;ctx.lineWidth=1.5;ctx.setLineDash([3,5]);ctx.beginPath();ctx.moveTo(LX,LY);ctx.lineTo(LX+nx*.45*Z,LY+ny*.45*Z);ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=1;ctx.lineCap='butt'}
+    ctx.strokeStyle='rgba(233,230,245,.3)';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(swipe.x0,swipe.y0,12,0,7);ctx.stroke();
+    /* the thread: a gold gauge along the swipe with a tick at full length (as approved in UI-002) */
+    if(f){const Lg=Math.min(f.l,P.full),tx=swipe.x0+f.ux*P.full,ty=swipe.y0+f.uy*P.full,full=f.s>=1;ctx.strokeStyle='#ffd89a';ctx.lineCap='round';ctx.globalAlpha=.85;ctx.lineWidth=1.5+3*f.s;ctx.beginPath();ctx.moveTo(swipe.x0+f.ux*12,swipe.y0+f.uy*12);ctx.lineTo(swipe.x0+f.ux*Lg,swipe.y0+f.uy*Lg);ctx.stroke();
+      ctx.globalAlpha=full?.95:.35;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(tx-f.uy*8,ty+f.ux*8);ctx.lineTo(tx+f.uy*8,ty-f.ux*8);ctx.stroke();ctx.globalAlpha=1;ctx.lineCap='butt'}}
   /* loop being drawn */
   if(gest==='loop'&&loop&&loop.length>1){W2();ctx.strokeStyle='rgba(191,230,255,.8)';ctx.fillStyle='rgba(191,230,255,.06)';ctx.lineWidth=1.6/Z;ctx.setLineDash([4/Z,4/Z]);ctx.beginPath();ctx.moveTo(loop[0][0],loop[0][1]);for(const p of loop)ctx.lineTo(p[0],p[1]);ctx.closePath();ctx.fill();ctx.stroke();ctx.setLineDash([])}
   /* bursts: hits, pushes, destinations, mode switch */
@@ -327,7 +330,7 @@ function frame(now){const rdt=Math.min(.05,(now-last)/1000);last=now;
 /* ---------- options ---------- */
 const chip=document.getElementById('chip'),hint=document.getElementById('hint'),sheet=document.getElementById('sheet'),optB=document.getElementById('opts'),redB=document.getElementById('reduce');
 const SC={field:'sc-field',gap:'sc-gap',groups:'sc-groups'};
-const sl=[['top','top',v=>v+' px/s'],['safe','safe',v=>v+' px/s'],['push','push',v=>v+' px/s'],['flick','flick',v=>v+' px/s'],['drag','drag',v=>(+v).toFixed(2)+'/s'],['look','look',v=>v+' px'],['agil','agil',v=>v+' px/s²'],['pull','pull',v=>(+v).toFixed(2)],['dbl','dbl',v=>v+' ms']];
+const sl=[['top','top',v=>v+' px/s'],['safe','safe',v=>v+' px/s'],['push','push',v=>v+' px/s'],['full','full',v=>v+' px'],['drag','drag',v=>(+v).toFixed(2)+'/s'],['look','look',v=>v+' px'],['agil','agil',v=>v+' px/s²'],['pull','pull',v=>(+v).toFixed(2)],['dbl','dbl',v=>v+' ms']];
 function syncUI(){for(const [id,key,f] of sl){document.getElementById('s-'+id).value=P[key];document.getElementById('o-'+id).textContent=f(+P[key])}
   for(const g of document.querySelectorAll('.sheet .seg'))for(const b of g.querySelectorAll('button'))b.setAttribute('aria-pressed',O[g.dataset.k]===b.dataset.v);redB.setAttribute('aria-pressed',O.reduce)}
 for(const [id,key,f] of sl)document.getElementById('s-'+id).addEventListener('input',e=>{P[key]=+e.target.value;document.getElementById('o-'+id).textContent=f(P[key]);snap()});
@@ -339,8 +342,8 @@ optB.onclick=()=>{const on=!sheet.classList.contains('on');sheet.classList.toggl
 for(const [s,id] of Object.entries(SC))document.getElementById(id).onclick=()=>setScene(s);
 addEventListener('resize',resize);
 function snap(){}
-window.claude?.hot?.snapshot?.(()=>({P,O,scene}));
-function start(data){if(data&&data.P){P=Object.assign({},DEF,data.P);O=Object.assign({},ODEF,data.O);scene=data.scene||scene}resize();syncUI();setScene(scene);requestAnimationFrame(t=>{last=t;frame(t)})}
+window.claude?.hot?.snapshot?.(()=>({v:2,P,O,scene}));
+function start(data){if(data&&data.P&&data.v===2){P=Object.assign({},DEF,data.P);O=Object.assign({},ODEF,data.O);scene=data.scene||scene}resize();syncUI();setScene(scene);requestAnimationFrame(t=>{last=t;frame(t)})}
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
 </script>

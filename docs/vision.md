@@ -3,7 +3,7 @@ title: Vision and design pillars
 status: approved
 owner: Project owner
 last_updated: 2026-12-09
-decisions: [DEC-0001, DEC-0005, DEC-0007, DEC-0009, DEC-0016, DEC-0034, DEC-0035, DEC-0036, DEC-0037]
+decisions: [DEC-0001, DEC-0005, DEC-0007, DEC-0009, DEC-0016, DEC-0034, DEC-0035, DEC-0036, DEC-0037, DEC-0038]
 ---
 
 # Vision and design pillars
@@ -31,9 +31,7 @@ Every feature must serve at least one pillar, and none may break any. Changing a
 | ID | Pillar | Meaning |
 |---|---|---|
 | **P1** | **Easy to lead, risky to rush.** | Moving the flock is one tap (Send) or one swipe (Lead), and flying stays fun: each swipe makes you faster or turns you. Sparks avoid danger on their own at a safe speed; rushing is your choice and your risk. All other depth comes from the world and the people in it, never from more buttons or menus (DEC-0035). |
-| **P2** | **The flock is the character.** | There is no hero. Every spark is a small life you are responsible for, and its light is its health. |
-
-> **Open:** the owner chose that the leader is a spark, and at first it is you (DEC-0036, proposed). That ends "There is no hero". Proposed new P2: "**The flock is the character, and you fly with it.** You are one spark among them. Every spark is a small life you are responsible for, and its light is its health." Waiting for the owner's confirmation.
+| **P2** | **The flock is the character, and you fly with it.** | You are one spark among them. Every spark is a small life you are responsible for, and its light is its health (DEC-0036). |
 | **P3** | **Kindness compounds, taking is quick.** | Helping others pays off slowly and grows; taking pays off now and costs you later. The world itself enforces this, with no lectures. |
 | **P4** | **One world that never ends.** | A single save, generated outward from home. Each new region adds one new kind of encounter (DEC-0037). |
 | **P5** | **Beautiful to touch.** | An ethereal, glowing space look that is a pleasure to play with on its own, and still runs smoothly on a mid-range phone. |

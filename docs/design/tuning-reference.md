@@ -3,7 +3,7 @@ title: Starting numbers (tuning reference)
 status: living
 owner: Lead developer
 last_updated: 2026-12-09
-decisions: [DEC-0016, DEC-0017, DEC-0022, DEC-0025, DEC-0032, DEC-0033, DEC-0035]
+decisions: [DEC-0016, DEC-0017, DEC-0022, DEC-0025, DEC-0032, DEC-0033, DEC-0035, DEC-0038]
 ---
 
 # Starting numbers
@@ -18,14 +18,17 @@ Units: px are CSS pixels at the reference zoom; s is simulation seconds.
 
 | Key | Meaning | Start | Current | Source |
 |---|---|---|---|---|
-| `lead.thrust` | Push from a full-speed flick | TBD (UI-003) | — | DEC-0035 |
-| `lead.flickSlow`, `lead.flickFast` | Swipe speeds for the weakest and the full push (CTL-14) | TBD (UI-003) | — | DEC-0035 |
-| `lead.drag` | How fast the leader slows while coasting | TBD (UI-003) | — | DEC-0035 |
-| `send.safeSpeed` | Speed of a sent group; below it avoidance always succeeds (FLK-83) | TBD (UI-003) | — | DEC-0035 |
-| `avoid.lookAhead` | How far ahead a spark looks, in seconds of travel (FLK-82) | TBD (UI-003) | — | DEC-0035 |
-| `avoid.agility` | How fast a spark can turn away (FLK-82) | TBD (UI-003) | — | DEC-0035 |
+| `lead.topSpeed` | The leader's top speed in Lead; followers may catch up a little faster | about 420 px/s | — | DEC-0038, UI-003 rev 2 |
+| `lead.thrust` | Push from a full-length swipe (CTL-14) | about 140 px/s | — | DEC-0038, UI-003 rev 2 |
+| `input.swipeDeadZone`, `input.swipeFullLength`, `input.swipeFullSnap`, `input.swipeMinStrength` | The swipe-length curve, now for thrust (CTL-02, CTL-14) | 16 px, 150 px, 0.9, 0.08 | 16, 150, 0.9, 0.08 | Fall prototype, DEC-0038 |
+| `lead.drag` | How fast the leader slows while coasting | about 0.12 per s | — | UI-003 |
+| `time.slowFactor` | Time scale while a finger is down in Lead (CTL-19) | about 0.3 | 0.08 (old) | DEC-0038 |
+| `send.safeSpeed` | Speed of a sent group; below it avoidance always succeeds (FLK-83) | about 75 px/s | — | UI-003 |
+| `avoid.lookAhead` | How far ahead a spark can look (FLK-82) | about 110 px | — | UI-003 |
+| `avoid.agility` | How fast a spark can turn away (FLK-82) | about 240 px/s² | — | UI-003 |
 | `input.doubleTapWindow` | Second tap within this counts as a double tap (CTL-13) | about 250 ms | — | DEC-0035 |
-| `camera.zoomMin`, `camera.zoomMax` | Closest and farthest zoom (CTL-17) | TBD (UI-003) | — | DEC-0035 |
+| `camera.zoomMin`, `camera.zoomMax` | Farthest and closest zoom (CTL-17) | about 0.22 and 2.2 | — | UI-003 |
+| `rock.pull` | Planet pull, as in UI-001 rev 4 (WLD-40) | 0.45 | — | UI-003 |
 
 Old controls:
 

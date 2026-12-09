@@ -1,7 +1,7 @@
 ---
 id: DEC-0036
 title: The leader is a spark, and at first it is you
-status: Proposed
+status: Accepted
 date: 2026-12-09
 deciders: [Project owner]
 supersedes: []
@@ -10,7 +10,7 @@ affects: [docs/vision.md, docs/design/flock-and-light.md, docs/design/controls.m
 
 # DEC-0036: The leader is a spark, and at first it is you
 
-**Status:** Proposed. The owner chose this on 2026-12-09. It changes pillar P2 ("There is no hero"), so by the project's rules the new P2 wording waits for the owner's confirmation before it is recorded as Accepted.
+**Status:** Accepted. The owner chose this on 2026-12-09 and confirmed the new P2 wording the same day.
 
 ## Context
 
@@ -29,7 +29,7 @@ Lead mode needs a leader the selected group follows (DEC-0035). DEC-0034 offered
 - **Trusted followers can lead:** once you have followers, you can send your most trusted followers to lead groups you send elsewhere.
 - **Leaderless groups drift:** if a group's leader goes out, the group drifts. If no leader comes for them, they eventually forget you and become strays (DEC-0019).
 
-**P2 proposed new wording:** "**The flock is the character, and you fly with it.** You are one spark among them. Every spark is a small life you are responsible for, and its light is its health."
+**P2 new wording:** "**The flock is the character, and you fly with it.** You are one spark among them. Every spark is a small life you are responsible for, and its light is its health."
 
 ## Still open
 
@@ -44,5 +44,5 @@ Lead mode needs a leader the selected group follows (DEC-0035). DEC-0034 offered
 
 ## Follow-up
 
-- [ ] Owner confirms the P2 wording; status becomes Accepted
+- [x] Owner confirms the P2 wording; status becomes Accepted
 - [ ] OQ-30 and OQ-31 answered before PH2 and PH7

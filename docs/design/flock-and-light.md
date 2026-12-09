@@ -3,7 +3,7 @@ title: Flock, impacts, light and healing
 status: approved
 owner: Project owner
 last_updated: 2026-12-09
-decisions: [DEC-0013, DEC-0016, DEC-0017, DEC-0019, DEC-0020, DEC-0021, DEC-0032, DEC-0035, DEC-0036]
+decisions: [DEC-0013, DEC-0016, DEC-0017, DEC-0019, DEC-0020, DEC-0021, DEC-0032, DEC-0035, DEC-0036, DEC-0038]
 ---
 
 # Flock, impacts, light and healing
@@ -17,7 +17,7 @@ The flock is a **slow murmuration that follows its leader** (DEC-0035). In Lead 
 | ID | Rule |
 |---|---|
 | FLK-01 | How sparks follow (the **steering model**: following the leader or going to a point), how they avoid obstacles (the **avoidance model**), how sparks move around each other (the **flocking model**) and how the flock streams are separate rules, each swappable without touching anything else ([simulation.md](../technical/simulation.md#movement-and-flocking-models)). |
-| FLK-02 | The flock reads as a living murmuration that becomes a stream when it travels straight. It moves much more slowly than the original plan, and steering it is a skill. |
+| FLK-02 | The flock reads as a living murmuration that becomes a stream when it travels straight. It can fly fast (top speed about 420 px/s, DEC-0038), and flying it fast without crashing is the skill. |
 | FLK-03 | In Lead the camera keeps the leader in the middle of the screen. In Send the camera is yours to move (CTL-08). Other groups can be off screen. |
 | FLK-04 | The species mix changes how the flock moves (to be re-thought for space and encounters, [OQ-29](../open-questions.md)): sticky sparks (Clingers) cling to walls, floaty ones (Puffs) fall slower, heavy ones (Stones) push through currents. Species can also adjust grab, spread and stream values (for example Puffs spread a pull slowly and stream loosely). See [species-and-trust.md](species-and-trust.md#species). |
 | FLK-05 | Each spark is simulated individually; there is no "flock object" with its own physics. Which group a spark belongs to is chosen by the player (CTL-16), but the stream and the murmuration emerge from per-spark rules. |
@@ -102,9 +102,9 @@ Every spark has light from 0 to 100. Each spark may come to hold its own maximum
 
 | Impact speed into a surface | Result |
 |---|---|
-| Below the soft limit (about a third of top speed, about 55 px/s) | Bounce and settle. No loss. Sparks at the safe speed never hit anything (FLK-83). |
-| Soft to hard limit (about 55 to 105 px/s) | The spark **scatters**: it leaves the stream and drifts slowly, keeping its light. |
-| Above the hard limit (about two thirds of top speed, about 105 px/s) | The spark loses light in proportion to how far over the limit it was. |
+| Below the soft limit (about a third of top speed, about 140 px/s) | Bounce and settle. No loss. Sparks at the safe speed never hit anything (FLK-83). |
+| Soft to hard limit (about 140 to 280 px/s) | The spark **scatters**: it leaves the stream and drifts slowly, keeping its light. |
+| Above the hard limit (about two thirds of top speed, about 280 px/s) | The spark loses light in proportion to how far over the limit it was. |
 | Light reaches 0 | The spark goes out and is gone, unless it was next to the Gloom, in which case the Gloom captures it and it can be freed later. |
 
 > **Changed:** the limits were about 250 and 500 px/s at the old speeds. They keep the same proportions to top speed after the slowdown (DEC-0016).

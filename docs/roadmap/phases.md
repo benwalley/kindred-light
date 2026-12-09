@@ -3,7 +3,7 @@ title: Development phases
 status: approved
 owner: Project owner
 last_updated: 2026-12-09
-decisions: [DEC-0006, DEC-0012, DEC-0013, DEC-0014, DEC-0015, DEC-0016, DEC-0017, DEC-0018, DEC-0019, DEC-0020, DEC-0021, DEC-0022, DEC-0023, DEC-0024, DEC-0025, DEC-0026, DEC-0027, DEC-0028, DEC-0029, DEC-0030, DEC-0031, DEC-0032, DEC-0033, DEC-0034, DEC-0035, DEC-0036, DEC-0037]
+decisions: [DEC-0006, DEC-0012, DEC-0013, DEC-0014, DEC-0015, DEC-0016, DEC-0017, DEC-0018, DEC-0019, DEC-0020, DEC-0021, DEC-0022, DEC-0023, DEC-0024, DEC-0025, DEC-0026, DEC-0027, DEC-0028, DEC-0029, DEC-0030, DEC-0031, DEC-0032, DEC-0033, DEC-0034, DEC-0035, DEC-0036, DEC-0037, DEC-0038]
 ---
 
 # Development phases
@@ -66,7 +66,7 @@ Status values: Not started, In progress, At gate, Done.
 | PH1.3 | Removed (DEC-0035): moved to PH1.10. |
 | PH1.4 | Removed (DEC-0035): the camera is part of PH1.7 and PH1.9. |
 | PH1.5 | Removed (DEC-0035): moved to PH1.13. |
-| PH1.6 | **(mockup first)** Approve mockup **UI-003**: Lead (thrust by swipe speed, camera on the leader), Send (tap to send at the safe speed, free camera), double tap to switch, the selected group following and avoiding planets, the rush telegraph above the safe speed, groups by drawing a loop, and pinch zoom out to a map. Answers [OQ-28](../open-questions.md) (slow motion in Lead). |
+| PH1.6 | **(mockup first)** Approve mockup **UI-003**: Lead (thrust by swipe length, camera on the leader), Send (tap to send at the safe speed, free camera), double tap to switch, the selected group following and avoiding planets, the rush telegraph above the safe speed, groups by drawing a loop, and pinch zoom out to a map. Answers [OQ-28](../open-questions.md) (slow motion in Lead). **Done 2026-12-09:** rev 2 approved (DEC-0038). |
 | PH1.7 | Lead on one spark, you: the `thrust` command (CTL-05, CTL-14), coasting, the camera centred on the leader, pinch zoom (CTL-17). Remove the gravity controls (`setGravity`, `float`, Grab, the preview). |
 | PH1.8 | 100 sparks following the leader: typed arrays, spatial hash, the **Steering** system with its `follow` model, and the **Crowd** flocking model first. Contract tests (FLK-20 to FLK-22, FLK-80). |
 | PH1.9 | Send: double tap to switch (CTL-13), free camera that pans, tap to send the selected group at the safe speed with a destination marker, milling on arrival (FLK-81, CTL-15, CTL-18). |
