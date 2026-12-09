@@ -19,7 +19,7 @@ export interface LeadSettings {
   readonly thrust: number;
   /** The leader's top speed, px/s. */
   readonly topSpeed: number;
-  /** Coasting drag, per second. */
+  /** Friction while coasting, per second: 0, there is none in space (DEC-0040). */
   readonly drag: number;
 }
 
@@ -27,8 +27,8 @@ export interface LeadSettings {
  * The leader's steering in Lead for one step (CTL-14), as an acceleration written into `out`.
  *
  * This step's pushes `(pushX, pushY)` (strength × direction, summed) add `lead.thrust` each
- * to the velocity `(vx, vy)`; the leader then coasts with `lead.drag` and is held to
- * `lead.topSpeed`. The acceleration is whatever takes the velocity there in one step of `dt`,
+ * to the velocity `(vx, vy)`; the leader then coasts, slowed only by `lead.drag` (0: there is
+ * no friction in space, DEC-0040), and is held to `lead.topSpeed`. The acceleration is whatever takes the velocity there in one step of `dt`,
  * so Integrate, which owns velocity, makes the change (MOD-02). Ported from UI-003 rev 2.
  */
 export function leadSteer(

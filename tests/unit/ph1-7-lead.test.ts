@@ -20,8 +20,8 @@ const HZ = 120;
 const RIGHT = 0;
 const DOWN = Math.PI / 2;
 const LEFT = Math.PI;
-/** What one step of coasting keeps: 1 - lead.drag / 120. */
-const KEEP = 1 - 0.12 / HZ;
+/** What one step of coasting keeps: 1 - lead.drag / 120, and lead.drag is 0 (DEC-0040). */
+const KEEP = 1;
 
 function thrust(tick: number, angle: number, strength: number): Command {
   return { t: 'thrust', tick, angle, strength };
@@ -125,13 +125,23 @@ describe('PH1.7 CTL-14: a push (Input apply, Steering, Integrate)', () => {
     expect(leader().speed).toBeCloseTo(tuning.lead.topSpeed, 3);
   });
 
-  it('coasts with lead.drag between pushes', () => {
+  it('DEC-0040: no friction in space: the leader keeps its speed between pushes', () => {
     const { run, leader } = newSim();
+    run(1, (tick) => [thrust(tick, 0.7, 1)]);
+    const before = leader();
+    run(HZ * 10);
+    const after = leader();
+    expect(after.velX).toBe(before.velX);
+    expect(after.velY).toBe(before.velY);
+  });
+
+  it('lead.drag, if tuned above 0, slows a coasting leader', () => {
+    const { run, leader, tuning } = newSim();
+    setTuningValue(tuning, 'lead.drag', 0.12);
     run(1, (tick) => [thrust(tick, RIGHT, 1)]);
     run(HZ * 5);
-    // 5 seconds of gentle drag: about 55% of the push is left.
-    expect(leader().velX).toBeCloseTo(140 * KEEP ** (HZ * 5 + 1), 1);
-    expect(leader().velX).toBeGreaterThan(70);
+    // 5 seconds at 0.12 per s: about 55% of the push is left (UI-003's old value).
+    expect(leader().velX).toBeCloseTo(140 * (1 - 0.12 / HZ) ** (HZ * 5 + 1), 1);
   });
 
   it('starts at rest and stays there without pushes', () => {

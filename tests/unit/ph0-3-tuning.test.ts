@@ -68,7 +68,7 @@ describe('STD-02: tuning file', () => {
     expect(tuning.time.slowFactor).toBe(0.3);
     expect(tuning.lead.topSpeed).toBe(420);
     expect(tuning.lead.thrust).toBe(140);
-    expect(tuning.lead.drag).toBe(0.12);
+    expect(tuning.lead.drag).toBe(0); // DEC-0040
     expect(tuning.send.safeSpeed).toBe(75);
     expect(tuning.input.swipeDeadZone).toBe(16);
     expect(tuning.input.swipeFullLength).toBe(150);

@@ -96,13 +96,13 @@ export const tuningSpec = {
       ref: 'CTL-14, DEC-0038',
       note: "The leader's top speed in Lead",
     }),
-    drag: num(0.12, {
+    drag: num(0, {
       min: 0,
       max: 0.6,
       step: 0.02,
       unit: 'per s',
-      ref: 'CTL-14, UI-003',
-      note: 'How fast the leader slows while coasting',
+      ref: 'CTL-14, DEC-0040',
+      note: 'Friction while coasting; 0, as there is no friction in space (UI-003 had 0.12)',
     }),
     headingHorizon: num(1.6, {
       min: 0.4,

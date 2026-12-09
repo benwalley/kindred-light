@@ -37,6 +37,7 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Tuning
 
+- No friction in space: the leader no longer slows while coasting (`lead.drag` 0, was 0.12 per s; CTL-14, DEC-0040). Swipe against your travel to slow down.
 - Lead (PH1.7, DEC-0038, DEC-0039): new keys `lead.thrust` 140 px/s, `lead.topSpeed` 420 px/s, `lead.drag` 0.12 per s, `lead.headingHorizon` 1.6 s, `send.safeSpeed` 75 px/s, `camera.zoomMin` 0.22 and `camera.zoomMax` 2.2. Slow motion while a finger is down is now about 30% (`time.slowFactor` 0.3, CTL-19). `flock.maxSpeed` is now the limit for every spark, 500 px/s (was the top speed, 160). Removed: `gravity.full`, `grab.pullRate`, `preview.horizon`, `camera.lookAhead`, `camera.follow`. Debug builds: a tuning panel edit saved on the device for a removed key is ignored; one for `time.slowFactor` or `flock.maxSpeed` still wins until reset.
 - New keys (STD-02, DEC-0033): `gravity.full` 180 px/s², `flock.maxSpeed` 160 px/s, `grab.pullRate` 6 per s, `input.swipeDeadZone` 16 px, `input.swipeFullLength` 150 px, `input.swipeFullSnap` 0.9, `input.swipeMinStrength` 0.08, `time.slowEase` 14 per s, `preview.horizon` 2.6 s, `camera.lookAhead` 0.35 s, `camera.follow` 2.2 per s.
 - Slow motion while a finger is down is now 8% of real time, was 18% (`time.slowFactor` 0.08, CTL-04, DEC-0032). Debug builds: a tuning panel edit saved on the device still wins until reset.

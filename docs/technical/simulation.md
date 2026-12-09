@@ -3,7 +3,7 @@ title: Simulation
 status: approved
 owner: Lead developer
 last_updated: 2026-12-09
-decisions: [DEC-0003, DEC-0013, DEC-0014, DEC-0016, DEC-0017, DEC-0019, DEC-0020, DEC-0026, DEC-0033, DEC-0035, DEC-0039]
+decisions: [DEC-0003, DEC-0013, DEC-0014, DEC-0016, DEC-0017, DEC-0019, DEC-0020, DEC-0026, DEC-0033, DEC-0035, DEC-0039, DEC-0040]
 ---
 
 # Simulation
@@ -57,7 +57,7 @@ The step is a pipeline of systems defined in `sim/pipeline.ts`; each system has 
 
 1. **Input apply:** commands for this tick. PH1.7: each `thrust` adds its strength along its direction to the step's pushes, which add up, and emits `Thrust` (CTL-14). Slow time, mode, camera and zoom are not commands: the loop runs fewer steps per real second and the sim never knows (SIM-04, CTL-08, DEC-0033).
 2. **Spatial hash:** rebuild or update.
-3. **Steering:** how each spark wants to move, as an acceleration (`steerX/Y`). PH1.7: the leader takes the step's pushes (`lead.thrust` each), coasts with `lead.drag` and is held to `lead.topSpeed` (`leadSteer` in `sim/motion.ts`). PH1.8 adds the swappable follow model (FLK-80), PH1.9 going to a point (FLK-81).
+3. **Steering:** how each spark wants to move, as an acceleration (`steerX/Y`). PH1.7: the leader takes the step's pushes (`lead.thrust` each), keeps its speed between them (`lead.drag` is 0: no friction in space, DEC-0040) and is held to `lead.topSpeed` (`leadSteer` in `sim/motion.ts`). PH1.8 adds the swappable follow model (FLK-80), PH1.9 going to a point (FLK-81).
 4. **Forces:** rock pull from nearby rocks (WLD-40), ring rules and species traits. Avoidance (FLK-82, PH1.10) steers round what is ahead.
 5. **Flocking model:** internal forces from neighbors, including the stream (see below).
 6. **Integrate:** velocity and position; clamp to max speed.

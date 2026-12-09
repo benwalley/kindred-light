@@ -3,7 +3,7 @@ title: Controls and gestures
 status: approved
 owner: Project owner
 last_updated: 2026-12-09
-decisions: [DEC-0018, DEC-0020, DEC-0035, DEC-0036, DEC-0038, DEC-0039]
+decisions: [DEC-0018, DEC-0020, DEC-0035, DEC-0036, DEC-0038, DEC-0039, DEC-0040]
 ---
 
 # Controls and gestures
@@ -16,7 +16,7 @@ You move the flock in one of two ways (DEC-0035). In **Lead**, you fly: your lea
 
 | Input | Effect |
 |---|---|
-| Swipe anywhere | Pushes the leader in the swipe's direction. **The swipe's length sets the push's strength:** a short swipe nudges, a swipe to the full-length tick (about 150 px) pushes fully (DEC-0038). While your finger is down, time slows to about 30% and a gold thread along the swipe shows its strength. Pushes add up: along your travel you go faster, across it you turn, against it you slow down. Between swipes the leader coasts. |
+| Swipe anywhere | Pushes the leader in the swipe's direction. **The swipe's length sets the push's strength:** a short swipe nudges, a swipe to the full-length tick (about 150 px) pushes fully (DEC-0038). While your finger is down, time slows to about 30% and a gold thread along the swipe shows its strength. Pushes add up: along your travel you go faster, across it you turn, against it you slow down. Between swipes the leader coasts and never slows on its own: there is no friction in space (DEC-0040). To slow down, swipe against your travel. |
 | Double tap | Switch to Send. |
 | Pinch | Zoom in or out; the camera stays on the leader. |
 
@@ -58,7 +58,7 @@ The selected group follows the leader and avoids planets on its own. Above the s
 | CTL-11 | A hold that starts on a rock and then drags is give/attack (or leave/recall on your own and empty rocks); a long press that doesn't drag opens a card (DEC-0018, DEC-0035). |
 | CTL-12 | On a populated rock, give and attack are chosen while orbiting it (DEC-0020); CTL-07's resting rule applies to empty rocks and your own outposts. |
 | CTL-13 | **Double tap switches mode.** In Send, a single tap waits out the double-tap window (about 250 ms) before it sends, so switching never sends anyone. |
-| CTL-14 | **Thrust:** a swipe's push points along the swipe and its strength comes from the swipe's length: nothing below the dead zone (a tap), then linear up to full at about 150 px, snapping to full above 90% and never below 8% (DEC-0038). It adds to the leader's velocity, up to the leader's top speed. The leader coasts with a gentle drag. |
+| CTL-14 | **Thrust:** a swipe's push points along the swipe and its strength comes from the swipe's length: nothing below the dead zone (a tap), then linear up to full at about 150 px, snapping to full above 90% and never below 8% (DEC-0038). It adds to the leader's velocity, up to the leader's top speed. Between pushes the leader keeps its speed and direction: there is no friction in space (DEC-0040). |
 | CTL-15 | **Send is always safe:** a sent group travels at the safe speed, never faster, so it always avoids what is in the way. Upgrades can raise the safe speed ([OQ-26](../open-questions.md)). |
 | CTL-16 | **One selected group:** at first the whole flock is one group. Several groups can exist; exactly one is selected. The selected group follows the leader in Lead and is sent in Send. How the leader of a group sent elsewhere is chosen is in [DEC-0036](../decisions/DEC-0036-leader-is-a-spark.md). |
 | CTL-17 | **Zoom is smooth and harmless:** pinch moves smoothly between close-up and the whole map. Zooming never pauses play or changes the simulation. |
