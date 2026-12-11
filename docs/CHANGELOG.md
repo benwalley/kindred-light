@@ -56,6 +56,7 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Docs
 
+- PH1.9 done: the owner confirmed Send on the phone.
 - PH1.8 done: the owner confirmed the following flock on the phone. PH1.9 built (DEC-0043): switching mode becomes a command, amending CTL-08; CTL-02 keeps a drag a drag; the group's order (simulation.md, architecture.md input table, the contract table in modularity.md); FLK-81 as built; Send's tuning (tuning-reference.md); "Order" in the glossary.
 - PH1.7 done: the owner confirmed Lead on the phone. PH1.8 built (DEC-0042): step order, spark data, steering and flocking models, spatial hash and random streams (simulation.md), the contract table (modularity.md), contract suites and the benchmark (testing-strategy.md, performance-budget.md), current following values (tuning-reference.md).
 - Portrait only on phones (DEC-0041, closes OQ-10); a "turn your phone" hint for landscape is planned for PH9.2, mockup first.
