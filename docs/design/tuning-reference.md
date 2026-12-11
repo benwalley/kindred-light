@@ -2,8 +2,8 @@
 title: Starting numbers (tuning reference)
 status: living
 owner: Lead developer
-last_updated: 2026-12-09
-decisions: [DEC-0016, DEC-0017, DEC-0022, DEC-0025, DEC-0032, DEC-0033, DEC-0035, DEC-0038, DEC-0039, DEC-0040, DEC-0042]
+last_updated: 2026-12-11
+decisions: [DEC-0016, DEC-0017, DEC-0022, DEC-0025, DEC-0032, DEC-0033, DEC-0035, DEC-0038, DEC-0039, DEC-0040, DEC-0042, DEC-0043]
 ---
 
 # Starting numbers
@@ -28,8 +28,13 @@ Units: px are CSS pixels at the reference zoom; s is simulation seconds.
 | `flock.maxSpeed` | No spark goes faster; above `lead.topSpeed` so followers can catch up | about 500 px/s (UI-003: top × 1.15 + 20) | 500 | DEC-0039 |
 | `send.safeSpeed` | Speed of a sent group; below it avoidance always succeeds (FLK-83). The speed ring's tick in Lead | about 75 px/s | 75 | UI-003 |
 | `avoid.lookAhead` | How far ahead a spark can look (FLK-82) | about 110 px | — | UI-003 |
-| `avoid.agility` | How fast a spark can turn away (FLK-82) | about 240 px/s² | — | UI-003 |
-| `input.doubleTapWindow` | Second tap within this counts as a double tap (CTL-13) | about 250 ms | — | DEC-0035 |
+| `avoid.agility` | How fast a spark can turn away (FLK-82); also the follow model's and the sent leader's steering limit | about 240 px/s² | 240 | UI-003 |
+| `input.doubleTapWindow`, `input.doubleTapReach` | A second tap within this time and this distance is a double tap; a single tap in Send waits this long (CTL-13) | about 250 ms, 34 px | 250, 34 | DEC-0035, UI-003, DEC-0043 |
+| `send.response`, `send.arriveGain` | How fast the sent leader's velocity turns to the wanted one; slowing on arrival, per px still to go (FLK-81) | 4 per s, 1.4 per s | 4, 1.4 | UI-003, DEC-0043 |
+| `send.arriveRadius` | The leader has arrived this close: the destination marker goes | 6 px | 6 | UI-003, DEC-0043 |
+| `send.leaderMargin`, `send.brake` | In Send the leader's speed is held under the safe speed × this, braking this hard above it, on top of its steering | 1.08, 240 px/s² | 1.08, 240 | UI-003, DEC-0043 |
+| `send.followMargin` | In Send a follower wants no more than the safe speed × this (CTL-15) | 1.05 | 1.05 | UI-003, DEC-0043 |
+| `camera.ease`, `camera.lockTime` | How fast the camera glides back to the leader (on switching to Lead, or the edge arrow); after a switch to Lead it locks on within this | 6 per s, 0.67 s | 6, 0.67 | UI-003, DEC-0043 |
 | `camera.zoomMin`, `camera.zoomMax` | Farthest and closest zoom (CTL-17) | about 0.22 and 2.2 | 0.22, 2.2 | UI-003 |
 | `rock.pull` | Planet pull, as in UI-001 rev 4 (WLD-40) | 0.45 | — | UI-003 |
 

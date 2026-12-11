@@ -1,7 +1,8 @@
 /**
  * The play camera: a world point at the centre of the screen and a zoom. In Lead it sits on
- * the leader, so your spark stays in the middle while space moves around it (FLK-03); PH1.9
- * gives Send a free camera. The camera is view state, never a sim command (CTL-08, CTL-17).
+ * the leader, so your spark stays in the middle while space moves around it (FLK-03); in Send
+ * it is free: a drag moves it and a pinch zooms about the fingers (PH1.9). The camera is view
+ * state, never a sim command (CTL-08, CTL-17).
  */
 export interface Camera {
   /** World point at the centre of the screen, px. */
@@ -26,6 +27,33 @@ export function createCamera(): Camera {
 export function zoomBy(camera: Camera, factor: number, range: ZoomRange): void {
   if (!(factor > 0) || !Number.isFinite(factor)) return;
   camera.zoom = clampZoom(camera.zoom * factor, range);
+}
+
+/**
+ * Zooms by `factor` about screen point `x`, `y` (CSS px) of a `width` × `height` screen: the
+ * world point under it stays under it (Send, CTL-17).
+ */
+export function zoomAt(
+  camera: Camera,
+  factor: number,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  range: ZoomRange,
+): void {
+  if (!(factor > 0) || !Number.isFinite(factor)) return;
+  const wx = screenToWorldX(camera, x, width);
+  const wy = screenToWorldY(camera, y, height);
+  camera.zoom = clampZoom(camera.zoom * factor, range);
+  camera.x = wx - (x - width / 2) / camera.zoom;
+  camera.y = wy - (y - height / 2) / camera.zoom;
+}
+
+/** Moves the camera with a finger that moved `dx`, `dy` screen px (Send). */
+export function pan(camera: Camera, dx: number, dy: number): void {
+  camera.x -= dx / camera.zoom;
+  camera.y -= dy / camera.zoom;
 }
 
 /** `zoom` kept inside the range; a range edited upside down keeps the farthest-out end. */

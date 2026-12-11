@@ -15,15 +15,16 @@ import { createSteering, STEERING_MODELS } from '../../src/sim/steering/system';
 import { contractSuite } from './harness';
 
 /**
- * Every steering model keeps FLK-80 (MOD-04): in Lead the sparks steer towards the leader,
- * settle around and behind it, and keep up with it, up to its top speed. Adding a model to
+ * Every steering model keeps FLK-80 and FLK-81 (MOD-04): in Lead the sparks steer towards the
+ * leader, settle around and behind it, and keep up with it, up to its top speed; sent, they go
+ * with it at the safe speed and mill where it stops (CTL-15). Adding a model to
  * `STEERING_MODELS` runs it through these checks.
  */
 const implementations = Object.fromEntries(
   Object.values(STEERING_MODELS).map((m): [string, () => SteeringModel] => [m.id, () => m]),
 );
 
-function flight(model: SteeringModel, pushes: number) {
+function makeSim(model: SteeringModel) {
   const tuning = createTuning();
   const sim = createSim({
     tuning,
@@ -31,6 +32,11 @@ function flight(model: SteeringModel, pushes: number) {
     systems: [inputApply, spatialHash, createSteering(model), flocking, integrate],
   });
   const step = (commands: Command[] = []) => sim.step(commands);
+  return { sim, tuning, step };
+}
+
+function flight(model: SteeringModel, pushes: number) {
+  const { sim, tuning, step } = makeSim(model);
   // Pushes to the right, one per step, then coast at that speed (no friction, DEC-0040).
   for (let k = 0; k < pushes; k++) {
     step([{ t: 'thrust', tick: sim.queries.getTick(), angle: 0, strength: 1 }]);
@@ -92,6 +98,33 @@ contractSuite('SteeringModel', implementations, (make) => {
     },
   );
 
+  it('FLK-81, CTL-15: sent, they go with the leader at about the safe speed and mill where it stops', () => {
+    const { sim, tuning, step } = makeSim(make());
+    // Let the swarm settle round the leader, then send it 600 px down and to the right.
+    for (let i = 0; i < 4 * tuning.sim.hz; i++) step();
+    const to = { x: 480, y: 360 };
+    step([{ t: 'send', tick: sim.queries.getTick(), ...to }]);
+    let fastest = 0;
+    let halfway = 0;
+    for (let i = 0; i < 16 * tuning.sim.hz; i++) {
+      step();
+      const m = measure(sim, tuning);
+      fastest = Math.max(fastest, Math.hypot(m.meanVel.x, m.meanVel.y));
+      if (!halfway && m.leader.x > to.x / 2) halfway = Math.hypot(m.centre.x, m.centre.y);
+    }
+    const { leader, centre, meanVel, farthest, swarmRadius } = measure(sim, tuning);
+    // The group travels no faster than a sent group should (CTL-15)...
+    const safe = tuning.send.safeSpeed;
+    expect(fastest).toBeLessThan(safe * tuning.send.followMargin * 1.02);
+    // ...together: halfway there, the followers are with the leader...
+    expect(halfway).toBeLessThan(swarmRadius);
+    // ...and mill round the leader where it stopped, on the point.
+    expect(Math.hypot(leader.x - to.x, leader.y - to.y)).toBeLessThan(tuning.send.arriveRadius);
+    expect(Math.hypot(centre.x, centre.y)).toBeLessThan(swarmRadius * 0.25);
+    expect(farthest).toBeLessThan(swarmRadius * 1.5);
+    expect(Math.hypot(meanVel.x, meanVel.y)).toBeLessThan(10);
+  });
+
   it("FLK-82: never steers a follower harder than its agility, and leaves the leader's entry alone", () => {
     const tuning = createTuning();
     const state = createState({ sparks: 100, seed: 4, startRadius: 200, startX: 0 });
@@ -101,7 +134,7 @@ contractSuite('SteeringModel', implementations, (make) => {
       state.velX[i] = rng.range(-400, 400);
       state.velY[i] = rng.range(-400, 400);
     }
-    const leader = { x: 300, y: -200, vx: -420, vy: 0 };
+    const leader = { x: 300, y: -200, vx: -420, vy: 0, maxSpeed: 503 };
     state.steerX.fill(7);
     state.steerY.fill(7);
     make().step(state, leader, state.steerX, state.steerY, stepContext(tuning, 360));

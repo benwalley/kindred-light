@@ -2,8 +2,8 @@
 title: Glossary
 status: living
 owner: Project owner
-last_updated: 2026-12-09
-decisions: [DEC-0035, DEC-0036, DEC-0037, DEC-0038]
+last_updated: 2026-12-11
+decisions: [DEC-0035, DEC-0036, DEC-0037, DEC-0038, DEC-0043]
 ---
 
 # Glossary
@@ -22,6 +22,7 @@ Names marked *(working)* are not final ([OQ-01](open-questions.md)). When a name
 | **Leader** | The spark a group follows. At first it is you; later trusted followers can lead groups you send (DEC-0036, proposed). |
 | **Thrust / push** | What a swipe gives the leader in Lead. The swipe's length sets its strength; pushes add up (DEC-0038). |
 | **Safe speed** | The speed below which sparks always avoid what is in the way. Send never goes faster. Upgrades can raise it. |
+| **Order** | What a group is doing: flying by your pushes (Lead), holding where it is (just switched to Send), or going to a point it was sent to (DEC-0043). |
 | **Avoidance** | Sparks steering around planets and other things on their own; it can fail above the safe speed. |
 | **Selected group** | The one group that follows the leader or is sent. Draw a loop around sparks to split off a new group. |
 | **Braking** | Swiping against your travel to slow down before something hits. A core flying skill. |
@@ -80,7 +81,7 @@ Names marked *(working)* are not final ([OQ-01](open-questions.md)). When a name
 | **Rock card** | The small glowing card from a long press on a planet. |
 | **Quality tier** | T0–T3 render settings chosen from measured frame time. |
 | **Tuning file** | `src/config/tuning.ts`; home of every gameplay number. |
-| **Command** | One player intent (`thrust`, `send`, `give`...) passed to the simulation. |
+| **Command** | One player intent (`thrust`, `send`, `mode`, `give`...) passed to the simulation. |
 | **Sim event** | Something the simulation reports happened in a step (impact, freed, joined...). |
 | **Gate** | The playable-build test a phase must pass before the next one starts. |
 | **Fall prototype** | The earlier movement prototype whose feel the game starts from. |

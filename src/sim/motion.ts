@@ -1,11 +1,13 @@
 /**
  * The movement rules shared by the systems and the heading line (UI-003): the heading line
  * runs these same functions on a copy, at the same step length, so it shows exactly where the
- * leader will coast. Change movement here and both follow.
+ * leader will go. Change movement here and both follow.
  *
  * Each function works on plain numbers or one entry of the spark arrays and allocates nothing
  * (SIM-05).
  */
+
+import type { Order } from './state';
 
 /** A 2D vector to write into, so callers can reuse one. */
 export interface Vec {
@@ -28,8 +30,9 @@ export interface LeadSettings {
  *
  * This step's pushes `(pushX, pushY)` (strength × direction, summed) add `lead.thrust` each
  * to the velocity `(vx, vy)`; the leader then coasts, slowed only by `lead.drag` (0: there is
- * no friction in space, DEC-0040), and is held to `lead.topSpeed`. The acceleration is whatever takes the velocity there in one step of `dt`,
- * so Integrate, which owns velocity, makes the change (MOD-02). Ported from UI-003 rev 2.
+ * no friction in space, DEC-0040), and is held to `lead.topSpeed`. The acceleration is
+ * whatever takes the velocity there in one step of `dt`, so Integrate, which owns velocity,
+ * makes the change (MOD-02). Ported from UI-003 rev 2.
  */
 export function leadSteer(
   vx: number,
@@ -52,6 +55,104 @@ export function leadSteer(
   out.x = (nx - vx) / dt;
   out.y = (ny - vy) / dt;
   return out;
+}
+
+/** What the leader's travel in Send needs from `tuning.send` (CTL-15, FLK-81). */
+export interface SendSettings {
+  /** Speed of a sent group, px/s. */
+  readonly safeSpeed: number;
+  /** How fast velocity turns to the wanted one, per s. */
+  readonly response: number;
+  /** Wanted speed per px still to go, per s, up to the safe speed. */
+  readonly arriveGain: number;
+  /** Speed is held under `safeSpeed` × this... */
+  readonly leaderMargin: number;
+  /** ...braking this hard above it, px/s², on top of the steering. */
+  readonly brake: number;
+}
+
+/** Everything the leader's steering reads, in any order. */
+export interface LeaderSettings {
+  readonly lead: LeadSettings;
+  readonly send: SendSettings;
+  readonly avoid: { readonly agility: number };
+}
+
+/**
+ * The leader's steering in Send for one step (CTL-15, FLK-81), as an acceleration written
+ * into `out`. Ported from UI-003 rev 2.
+ *
+ * Sent somewhere (`goto`), it wants to fly straight there at the safe speed, slowing as it
+ * arrives (`send.arriveGain` per px still to go), so it settles on the point and mills there.
+ * Holding (`hold`, just switched to Send), it wants to stop. Its velocity turns towards the
+ * wanted one at `send.response`, never harder than its agility. Its speed is held under the
+ * safe speed × `send.leaderMargin`: coming from Lead faster than that, it also brakes at
+ * `send.brake`, so from top speed it slows at about twice its agility (as UI-003 does). From
+ * PH1.10 avoidance takes its share of the agility first (FLK-82).
+ */
+export function sendSteer(
+  x: number,
+  y: number,
+  vx: number,
+  vy: number,
+  order: Readonly<Order>,
+  send: SendSettings,
+  agility: number,
+  dt: number,
+  out: Vec,
+): Vec {
+  let wantX = 0;
+  let wantY = 0;
+  if (order.kind === 'goto') {
+    const dx = order.x - x;
+    const dy = order.y - y;
+    const distance = Math.hypot(dx, dy);
+    if (distance > 0) {
+      const k = Math.min(send.arriveGain, send.safeSpeed / distance);
+      wantX = dx * k;
+      wantY = dy * k;
+    }
+  }
+  let ax = (wantX - vx) * send.response;
+  let ay = (wantY - vy) * send.response;
+  const a = Math.hypot(ax, ay);
+  if (a > agility) {
+    ax *= agility / a;
+    ay *= agility / a;
+  }
+  let nx = vx + ax * dt;
+  let ny = vy + ay * dt;
+  const speed = Math.hypot(nx, ny);
+  const cap = send.safeSpeed * send.leaderMargin;
+  if (speed > cap) {
+    const scale = Math.max(cap, speed - send.brake * dt) / speed;
+    nx *= scale;
+    ny *= scale;
+  }
+  out.x = (nx - vx) / dt;
+  out.y = (ny - vy) / dt;
+  return out;
+}
+
+/**
+ * The leader's steering for one step by its group's order: by its pushes in Lead
+ * (`leadSteer`), else by where it was sent (`sendSteer`). The Steering system and the heading
+ * line both call this, so the line always shows where the leader will really go.
+ */
+export function steerLeader(
+  x: number,
+  y: number,
+  vx: number,
+  vy: number,
+  pushX: number,
+  pushY: number,
+  order: Readonly<Order>,
+  settings: LeaderSettings,
+  dt: number,
+  out: Vec,
+): Vec {
+  if (order.kind === 'lead') return leadSteer(vx, vy, pushX, pushY, settings.lead, dt, out);
+  return sendSteer(x, y, vx, vy, order, settings.send, settings.avoid.agility, dt, out);
 }
 
 /**

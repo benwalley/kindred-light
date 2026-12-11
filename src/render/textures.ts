@@ -14,6 +14,8 @@ export const LEADER_GOLD = [255, 206, 120] as const;
 export const CORE_WHITE = [255, 255, 255] as const;
 /** Amber glow of a spark going faster than the safe speed (UI-003, FLK-84). */
 export const RUSH_AMBER = [255, 150, 80] as const;
+/** Selection glow in Send, the cool blue of the mockups (UI-003). */
+export const SELECT_COOL = [191, 230, 255] as const;
 
 const GLOW_SIZE = 64;
 

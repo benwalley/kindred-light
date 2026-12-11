@@ -1,6 +1,6 @@
 import type { Tuning } from '../../config/tuning';
 import { createHeadingPredictor, type HeadingPath } from '../heading';
-import type { SimState } from '../state';
+import type { OrderKind, SimState } from '../state';
 
 /**
  * Read-only views of the simulation for render, UI and debug tools (MOD-06, TEC-02). Code
@@ -27,8 +27,10 @@ export interface SimQueries {
   getSparkArrays(): SparkArrays;
   /** The leader spark you fly (DEC-0036), written into `out`. */
   getLeader(out: LeaderSummary): LeaderSummary;
-  /** The heading line (UI-003): where the leader coasts with no more pushes. See sim/heading.ts. */
+  /** The heading line (UI-003): where the leader goes with no more commands. See sim/heading.ts. */
   headingPath(path: HeadingPath): void;
+  /** What the leader's group is doing, Lead or Send (DEC-0043), written into `out`. */
+  getOrder(out: OrderSummary): OrderSummary;
 }
 
 export interface SparkArrays {
@@ -53,6 +55,20 @@ export interface LeaderSummary {
 
 export function createLeaderSummary(): LeaderSummary {
   return { index: -1, x: 0, y: 0, velX: 0, velY: 0, speed: 0 };
+}
+
+export interface OrderSummary {
+  /** `lead`, `hold` (just switched to Send) or `goto` (sent somewhere). */
+  kind: OrderKind;
+  /** Where the group was sent, world px (`goto` only). */
+  x: number;
+  y: number;
+  /** Sent, and the leader is within `send.arriveRadius` of the point: it is milling there. */
+  arrived: boolean;
+}
+
+export function createOrderSummary(): OrderSummary {
+  return { kind: 'lead', x: 0, y: 0, arrived: false };
 }
 
 export function createQueries(
@@ -84,5 +100,18 @@ export function createQueries(
       return out;
     },
     headingPath: (path) => heading.predict(path),
+    getOrder(out) {
+      const { order, leader } = state;
+      out.kind = order.kind;
+      out.x = order.x;
+      out.y = order.y;
+      out.arrived = false;
+      if (order.kind === 'goto' && leader >= 0 && leader < state.sparkCount) {
+        const dx = order.x - (state.posX[leader] ?? 0);
+        const dy = order.y - (state.posY[leader] ?? 0);
+        out.arrived = Math.hypot(dx, dy) < tuning.send.arriveRadius;
+      }
+      return out;
+    },
   };
 }

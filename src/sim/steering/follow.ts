@@ -10,8 +10,9 @@ import type { SteeringModel } from './model';
  * - A spark's place turns round the centre at `follow.spin`; how far out it sits is its own
  *   `placeShare` (set when it was made).
  * - Wanted velocity: `follow.gain` per px to its place, plus `follow.matchLeader` of the
- *   leader's velocity, no faster than the leader's top speed × `follow.speedOverTop` +
- *   `follow.speedExtra`. It turns towards that at `follow.response` per second.
+ *   leader's velocity, no faster than the Steering system's limit (`leader.maxSpeed`: the
+ *   leader's top speed × `follow.speedOverTop` + `follow.speedExtra` in Lead, the safe speed ×
+ *   `send.followMargin` in Send). It turns towards that at `follow.response` per second.
  *
  * Fast travel turns the swarm into a stream along the leader's trail in PH1.11 (FLK-60).
  */
@@ -29,7 +30,7 @@ export const followModel: SteeringModel = {
     const centreY = leader.y - leader.vy * f.behind;
     const matchX = leader.vx * f.matchLeader;
     const matchY = leader.vy * f.matchLeader;
-    const maxWanted = ctx.tuning.lead.topSpeed * f.speedOverTop + f.speedExtra;
+    const maxWanted = leader.maxSpeed;
     const { posX, posY, velX, velY, placeAngle, placeShare } = view;
 
     for (let i = 0; i < n; i++) {

@@ -4,14 +4,15 @@ import type { SystemContract } from '../system';
 /**
  * Input apply (modularity.md#system-contracts-first-version): turns this tick's `thrust`
  * commands into the step's pushes, which add up (CTL-14), and says so with a `Thrust` event
- * for each, carrying its strength. `send`, `select` and `split` join with PH1.9 and PH1.12.
+ * for each, carrying its strength. `send` and `mode` set the group's order (CTL-13, CTL-15,
+ * DEC-0043). `select` and `split` join with PH1.12.
  */
 export const inputApplyContract: SystemContract = {
   name: 'inputApply',
-  summary: "Turns thrust commands into this step's pushes (CTL-08, CTL-14)",
+  summary: "Turns commands into this step's pushes and the group's order (CTL-08)",
   reads: ['leader'],
-  writes: ['thrust'],
-  commands: ['thrust'],
+  writes: ['thrust', 'order'],
+  commands: ['thrust', 'send', 'mode'],
   consumes: [],
   emits: [EventType.Thrust],
   tuning: [],

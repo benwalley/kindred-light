@@ -2,8 +2,8 @@
 title: Controls and gestures
 status: approved
 owner: Project owner
-last_updated: 2026-12-09
-decisions: [DEC-0018, DEC-0020, DEC-0035, DEC-0036, DEC-0038, DEC-0039, DEC-0040]
+last_updated: 2026-12-11
+decisions: [DEC-0018, DEC-0020, DEC-0035, DEC-0036, DEC-0038, DEC-0039, DEC-0040, DEC-0043]
 ---
 
 # Controls and gestures
@@ -26,12 +26,15 @@ The selected group follows the leader and avoids planets on its own. Above the s
 
 | Input | Effect |
 |---|---|
-| Tap empty space | Send the selected group there, at the safe speed. A marker shows the destination. |
+| Tap empty space | Send the selected group there, at the safe speed. A marker shows the destination. When it arrives it mills there. |
 | Tap a group | Select it. |
 | Draw a loop around sparks | Split them off as a new group and select it. |
 | Drag | Move the camera. |
-| Double tap | Switch to Lead. |
+| Double tap | Switch to Lead. The group coasts on as it was going until you push. |
 | Pinch | Zoom in or out. Zoomed all the way out is the map. |
+| Tap the gold arrow at the edge | When you are off screen, it points to you: the camera glides back to you. |
+
+Switching to Send brings the selected group to a stop where it is, braking from any speed down to the safe speed and then to rest, until you tap somewhere to send it (UI-003, DEC-0043).
 
 ## Everywhere
 
@@ -46,13 +49,13 @@ The selected group follows the leader and avoids planets on its own. Above the s
 | ID | Rule |
 |---|---|
 | CTL-01 | Play has exactly the gestures above. Any feature needing a new control is redesigned instead ([STD-D01](../process/development-standards.md)). |
-| CTL-02 | A touch that moves less than the dead zone (about 16 px) is a tap, not a swipe or drag. |
+| CTL-02 | A touch that moves less than the dead zone (about 16 px) is a tap, not a swipe or drag. Once a touch has left the dead zone it stays a swipe or drag, even if it comes back (DEC-0043). |
 | CTL-03 | Removed: swipe length set gravity's strength (DEC-0035). See CTL-14. |
 | CTL-04 | Removed: slow motion at 8% with a dotted gravity preview while a finger is down (DEC-0035). Lead keeps a lighter slow motion (CTL-19). |
 | CTL-05 | A swipe's push applies the moment the finger lifts. |
 | CTL-06 | Give and leave/recall drag length sets the amount; how an attack is confirmed so it never happens by accident is decided with the orbit mockup before PH6.2. The amount is shown by a light stream between flock and rock, never a number. |
 | CTL-07 | Hold-and-drag only starts when the flock is resting on that rock (empty rocks, your outposts) or orbiting it (settlements), so it can never fire by accident while just passing by. |
-| CTL-08 | Every gesture is turned into a single command before reaching the simulation (`thrust`, `send`, `select`, `split`, `give`, `attack`, `leave`, `recall`). The sim never sees raw touches. Switching mode, moving the camera and zooming are view state, not sim commands. See [architecture](../technical/architecture.md#input). |
+| CTL-08 | Every gesture is turned into a single command before reaching the simulation (`thrust`, `send`, `select`, `split`, `give`, `attack`, `leave`, `recall`). The sim never sees raw touches. Moving the camera and zooming are view state, not sim commands. Switching mode is a command (`mode`), because Lead and Send move the group differently (DEC-0043). See [architecture](../technical/architecture.md#input). |
 | CTL-09 | Touch targets outside play (the Journal glyph, Journal rows) are at least 44 px. |
 | CTL-10 | Removed: the grab's reach grew while the finger held still (DEC-0035). |
 | CTL-11 | A hold that starts on a rock and then drags is give/attack (or leave/recall on your own and empty rocks); a long press that doesn't drag opens a card (DEC-0018, DEC-0035). |
@@ -69,7 +72,7 @@ The selected group follows the leader and avoids planets on its own. Above the s
 
 Mockup **UI-003 rev 2** (Send, Lead, groups and zoom; approved, DEC-0038): <https://claude.ai/artifact/WD6L3FptCvYfXNyjKrbqkT>. The flock's look stays UI-001 rev 4. Top speed in Lead is about 420 px/s, a full push about 140 px/s, the safe speed about 75 px/s. All numbers live in the tuning file ([tuning-reference.md](tuning-reference.md#controls)).
 
-**As built:** Lead on your own spark since PH1.7 (DEC-0039): swipe to push, slow motion while a finger is down, the heading line, the speed ring and pinch zoom. A second finger turns a swipe into a pinch, and a pinch never pushes. Until Send arrives (PH1.9) a tap does nothing. On a computer the mouse wheel zooms too, for testing.
+**As built:** Lead on your own spark since PH1.7 (DEC-0039): swipe to push, slow motion while a finger is down, the heading line, the speed ring and pinch zoom. A second finger turns a swipe into a pinch, and a pinch never pushes. On a computer the mouse wheel zooms too, for testing. Send since PH1.9 (DEC-0043): double tap to switch, with a ripple, a brief Lead or Send label, the mode chip (top right) and corner marks in Send; in Send a drag moves the camera, a pinch zooms about your fingers, a tap sends the whole flock (groups come with PH1.12) and the gold edge arrow glides the camera back to you. A single tap in Lead does nothing.
 
 The earlier gravity controls were based on the **Fall** prototype (<https://claude.ai/artifact/Nm3pmqcJGv4Vj5mkhXjTr2>) and mockup UI-002; both are history now (DEC-0035).
 

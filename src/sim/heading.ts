@@ -1,13 +1,14 @@
 import type { Tuning } from '../config/tuning';
-import { leadSteer, moveSpark, type Vec } from './motion';
+import { moveSpark, steerLeader, type Vec } from './motion';
 import type { SimState } from './state';
 
 /**
- * The heading line (UI-003, DEC-0038): where the leader will coast if you push no more.
+ * The heading line (UI-003, DEC-0038): where the leader will go if you give no more commands:
+ * in Lead, where it coasts; in Send, its way to where it was sent (drawn only in Lead).
  *
  * It copies the leader's position and velocity and steps the copy forward with the same
  * functions and the same step length the systems use (motion.ts), in the same order: Steering
- * with no push, then Integrate. It never touches the live state. The path is exactly where the
+ * by the group's order with no push, then Integrate. It never touches the live state. The path is exactly where the
  * leader will be after each step (tested). Planet pull joins it and the path ends at a planet
  * with PH1.10.
  */
@@ -65,7 +66,9 @@ export function createHeadingPredictor(
       const maxSpeed = tuning.flock.maxSpeed;
       const steps = Math.min(path.x.length, Math.round(tuning.lead.headingHorizon * tuning.sim.hz));
       for (let k = 0; k < steps; k++) {
-        leadSteer(velX[0] ?? 0, velY[0] ?? 0, 0, 0, tuning.lead, dt, steer);
+        const x = posX[0] ?? 0;
+        const y = posY[0] ?? 0;
+        steerLeader(x, y, velX[0] ?? 0, velY[0] ?? 0, 0, 0, state.order, tuning, dt, steer);
         steerX[0] = steer.x;
         steerY[0] = steer.y;
         moveSpark(posX, posY, velX, velY, 0, steerX[0] ?? 0, steerY[0] ?? 0, maxSpeed, dt);

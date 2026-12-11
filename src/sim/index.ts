@@ -114,7 +114,14 @@ function tuningSwitch(tuning: Tuning): (name: string) => boolean {
   };
 }
 
-export type { Command } from './commands';
+export type { Command, PlayMode } from './commands';
 export { EventType, type EventTypeId, type EventReader } from './events';
-export { createLeaderSummary, type LeaderSummary, type SimQueries } from './queries';
+export {
+  createLeaderSummary,
+  createOrderSummary,
+  type LeaderSummary,
+  type OrderSummary,
+  type SimQueries,
+} from './queries';
+export type { OrderKind } from './state';
 export { createHeadingPath, type HeadingPath } from './heading';

@@ -2,7 +2,7 @@
 title: Changelog
 status: living
 owner: Lead developer
-last_updated: 2026-12-09
+last_updated: 2026-12-11
 ---
 
 # Changelog
@@ -14,6 +14,9 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 ## Unreleased
 
 ### Added
+
+- **Send** (PH1.9, CTL-13, CTL-15, CTL-18, FLK-81, DEC-0043), as approved in UI-003 rev 2. Double tap anywhere to switch between Lead and Send: a ripple where you tapped, a brief **Lead** or **Send** label, a mode chip at the top right (`Lead · 120 px/s · safe`, or `rushing` in warm amber; `Send · you + 99`) and cool corner marks while in Send. Switching to Send brings the flock to a stop where it is; in Send the camera is yours: drag to look around, pinch to zoom about your fingers, and time never slows. Tap a point to send the flock there at the safe speed (75 px/s): a cool ring where you tapped, then a dashed gold line to a pulsing gold ring until it arrives. It slows as it arrives and mills there. The flock glows cool while it is the one you would send, with a cool ring round you. Off screen, a gold arrow at the edge points to you; tap it and the camera glides back. Double tap again for Lead: the camera glides back to you and you coast on as you were going. A single tap waits out the double-tap window before it sends, so switching never sends anyone.
+- `window.klDebug` offers `mode()` and `order()` in debug builds; `npm run screenshot` also captures Send.
 
 - **A hundred sparks follow you** (PH1.8, FLK-80, DEC-0042), as in UI-003 rev 2. At rest they settle round your leader in a slowly turning swarm; flying, they gather behind you and keep up, to your top speed. They keep a little apart and shimmer, so the swarm never looks frozen. Where they start is set by the world's seed, the same every time.
 - Flocking keeps its guarantees around any model (FLK-20 to FLK-22): it never moves the group as a whole, never pushes a spark faster than 150 px/s against its group, and fades near surfaces (from PH1.10). New contract suites check every steering and flocking model, and every system now proves it writes only the state it owns (MOD-02).
@@ -29,6 +32,9 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Changed
 
+- Switching mode is now a simulation command (`mode`), so a logged command list replays a session that switches (CTL-08, DEC-0043).
+- A touch that has left the dead zone stays a swipe or drag even if it comes back to where it started; before, lifting there counted as a tap (CTL-02, DEC-0043).
+- Debug builds: the mode chip sits below the performance overlay.
 - The gravity controls are gone (DEC-0035, DEC-0039): no more pulling the flock by gravity, floating with a tap, dotted gravity preview, pull chevron or slow-motion dim. Their systems and queries went with them (Grab, the per-spark pull, `previewPath`, `getFlockSummary`). A tap does nothing until Send arrives (PH1.9).
 - Debug builds: `window.klDebug` now offers `leader()` and `zoom()` instead of `flock()`. `npm run screenshot` also captures Lead in flight and mid-swipe.
 - Slow motion now eases in and out (`time.slowEase`) instead of switching, as in the Fall prototype; with reduced motion it still switches at once (STD-12). It is no longer a simulation command (DEC-0033).
@@ -41,6 +47,7 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Tuning
 
+- Send (PH1.9, DEC-0043), from UI-003 rev 2: new keys `send.response` 4 per s, `send.arriveGain` 1.4 per s, `send.arriveRadius` 6 px, `send.leaderMargin` 1.08, `send.brake` 240 px/s², `send.followMargin` 1.05, `input.doubleTapWindow` 250 ms, `input.doubleTapReach` 34 px, `camera.ease` 6 per s, `camera.lockTime` 0.67 s.
 - Following (PH1.8, DEC-0042), from UI-003 rev 2 (tuning-reference.md#following-ph18): `follow.behind` 0.18 s, `follow.radius` 16 px, `follow.radiusPerSpark` 5.2 px, `follow.spin` 0.25 rad/s, `follow.gain` 2.2 per s, `follow.matchLeader` 0.9, `follow.response` 5 per s, `follow.speedOverTop` 1.15, `follow.speedExtra` 20 px/s, `avoid.agility` 240 px/s², `flock.count` 100, `flock.startRadius` 60 px, `flock.startX` -30 px, `flock.separationRadius` 9 px, `flock.separation` 150 px/s², `flock.shimmer` 26 px/s² (`shimmerRateX` 1.7, `shimmerRateY` 1.3 rad/s, `shimmerSpread` 0.4), `flock.maxRelativeSpeed` 150 px/s, `flock.surfaceFadeTime` 0.15 s.
 - No friction in space: the leader no longer slows while coasting (`lead.drag` 0, was 0.12 per s; CTL-14, DEC-0040). Swipe against your travel to slow down.
 - Lead (PH1.7, DEC-0038, DEC-0039): new keys `lead.thrust` 140 px/s, `lead.topSpeed` 420 px/s, `lead.drag` 0.12 per s, `lead.headingHorizon` 1.6 s, `send.safeSpeed` 75 px/s, `camera.zoomMin` 0.22 and `camera.zoomMax` 2.2. Slow motion while a finger is down is now about 30% (`time.slowFactor` 0.3, CTL-19). `flock.maxSpeed` is now the limit for every spark, 500 px/s (was the top speed, 160). Removed: `gravity.full`, `grab.pullRate`, `preview.horizon`, `camera.lookAhead`, `camera.follow`. Debug builds: a tuning panel edit saved on the device for a removed key is ignored; one for `time.slowFactor` or `flock.maxSpeed` still wins until reset.
@@ -49,6 +56,7 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Docs
 
+- PH1.8 done: the owner confirmed the following flock on the phone. PH1.9 built (DEC-0043): switching mode becomes a command, amending CTL-08; CTL-02 keeps a drag a drag; the group's order (simulation.md, architecture.md input table, the contract table in modularity.md); FLK-81 as built; Send's tuning (tuning-reference.md); "Order" in the glossary.
 - PH1.7 done: the owner confirmed Lead on the phone. PH1.8 built (DEC-0042): step order, spark data, steering and flocking models, spatial hash and random streams (simulation.md), the contract table (modularity.md), contract suites and the benchmark (testing-strategy.md, performance-budget.md), current following values (tuning-reference.md).
 - Portrait only on phones (DEC-0041, closes OQ-10); a "turn your phone" hint for landscape is planned for PH9.2, mockup first.
 - UI-003 approved; rev 2 makes the swipe's length set the push and raises the top speed to about 420 px/s (DEC-0038, closes OQ-28). P2 confirmed: "The flock is the character, and you fly with it" (DEC-0036 accepted).

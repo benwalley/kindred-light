@@ -50,7 +50,7 @@ try {
   }
 
   // Lead (PH1.7): flying after two pushes (heading line, speed ring), then mid-swipe (thread,
-  // push arrow), in portrait.
+  // push arrow), in portrait. Then Send (PH1.9).
   await page.setViewportSize(PHONE);
   await page.waitForTimeout(250);
   for (const [dx, dy] of [
@@ -75,6 +75,31 @@ try {
   await page.screenshot({ path: file });
   console.log(file);
   await page.mouse.up();
+
+  // Send (PH1.9): just after a double tap switches (ripple, label, corners), then sent across
+  // the screen (destination line and marker), then dragged away so the edge arrow shows.
+  await page.waitForTimeout(800);
+  await page.mouse.click(195, 420);
+  await page.waitForTimeout(80);
+  await page.mouse.click(195, 420);
+  await page.waitForTimeout(250);
+  file = resolve(outDir, 'portrait-send-switch.png');
+  await page.screenshot({ path: file });
+  console.log(file);
+  await page.waitForTimeout(1500);
+  await page.mouse.click(90, 250);
+  await page.waitForTimeout(1200);
+  file = resolve(outDir, 'portrait-send.png');
+  await page.screenshot({ path: file });
+  console.log(file);
+  await page.mouse.move(100, 700);
+  await page.mouse.down();
+  await page.mouse.move(380, 300, { steps: 8 });
+  await page.mouse.up();
+  await page.waitForTimeout(300);
+  file = resolve(outDir, 'portrait-send-arrow.png');
+  await page.screenshot({ path: file });
+  console.log(file);
 
   // With ?debug, also capture the tuning panel open (PH0.3).
   const tune = page.locator('.kl-tune-button');

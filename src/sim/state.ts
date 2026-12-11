@@ -9,8 +9,8 @@
  *
  * Fields arrive with the step that first needs them. Sparks are a structure of typed arrays
  * sized to a capacity (simulation.md#spark-data-layout). PH1.8: the leader you fly (DEC-0036)
- * and the sparks following it (FLK-80), each with its own place in the swarm; groups come with
- * PH1.12.
+ * and the sparks following it (FLK-80), each with its own place in the swarm. PH1.9: the
+ * group's order, Lead or Send (DEC-0043); groups, each with its own order, come with PH1.12.
  */
 
 import { createRng } from './rng';
@@ -49,7 +49,24 @@ export interface SimState {
   grid: SpatialGrid;
   /** This step's pushes, as Input apply read them (rebuilt every step). */
   thrust: Thrust;
+  /** What the leader's group is doing: Lead, or where Send sent it (Input apply). */
+  order: Order;
 }
+
+/**
+ * What a group is doing (CTL-13, CTL-15, FLK-81, DEC-0043):
+ * - `lead`: flying by your pushes, coasting between them (CTL-14);
+ * - `hold`: you switched to Send: it brakes to a stop where it is and mills there;
+ * - `goto`: sent to world point `x`, `y`: it goes there at the safe speed and mills there.
+ */
+export interface Order {
+  kind: OrderKind;
+  /** Where it was sent, world px (`goto` only). */
+  x: number;
+  y: number;
+}
+
+export type OrderKind = 'lead' | 'hold' | 'goto';
 
 /** The pushes given this step (CTL-14). Pushes in the same step add up. */
 export interface Thrust {
@@ -82,6 +99,7 @@ export const STATE_FIELDS = {
   flockY: { saved: false, note: 'Flocking acceleration y this step' },
   grid: { saved: false, note: 'Which sparks are near which this step' },
   thrust: { saved: false, note: "This step's pushes (CTL-14)" },
+  order: { saved: true, note: "The group's order: Lead, hold or go to a point (DEC-0043)" },
 } as const satisfies Record<string, FieldInfo>;
 
 export type StateField = keyof typeof STATE_FIELDS;
@@ -119,7 +137,7 @@ export interface StateOptions {
 }
 
 /**
- * A new world: spark 0 leads, at the origin, at rest. The other sparks start at rest, scattered
+ * A new world: spark 0 leads, at the origin, at rest, in Lead. The other sparks start at rest, scattered
  * over a disc (UI-003: 60 px wide, 30 px behind), each with its place in the swarm, all from
  * the seeded `spawn` stream (SIM-06).
  */
@@ -145,6 +163,7 @@ export function createState(options: StateOptions = {}): SimState {
     flockY: new Float32Array(capacity),
     grid: new SpatialGrid(capacity),
     thrust: { x: 0, y: 0 },
+    order: { kind: 'lead', x: 0, y: 0 },
   };
   const rng = createRng(seed, 'spawn');
   const radius = options.startRadius ?? 0;

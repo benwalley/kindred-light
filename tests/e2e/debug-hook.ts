@@ -9,9 +9,23 @@ export interface LeaderReading {
   speed: number;
 }
 
+export interface OrderReading {
+  kind: 'lead' | 'hold' | 'goto';
+  x: number;
+  y: number;
+  arrived: boolean;
+}
+
 declare global {
   interface Window {
-    klDebug?: { leader(): LeaderReading; timeScale(): number; tick(): number; zoom(): number };
+    klDebug?: {
+      leader(): LeaderReading;
+      timeScale(): number;
+      tick(): number;
+      zoom(): number;
+      mode(): 'lead' | 'send';
+      order(): OrderReading;
+    };
   }
 }
 

@@ -38,6 +38,12 @@ describe('STD-02: tuning file', () => {
       'lead.drag',
       'lead.headingHorizon',
       'send.safeSpeed',
+      'send.response',
+      'send.arriveGain',
+      'send.arriveRadius',
+      'send.leaderMargin',
+      'send.brake',
+      'send.followMargin',
       'follow.behind',
       'follow.radius',
       'follow.radiusPerSpark',
@@ -64,8 +70,12 @@ describe('STD-02: tuning file', () => {
       'input.swipeFullLength',
       'input.swipeFullSnap',
       'input.swipeMinStrength',
+      'input.doubleTapWindow',
+      'input.doubleTapReach',
       'camera.zoomMin',
       'camera.zoomMax',
+      'camera.ease',
+      'camera.lockTime',
     ]);
   });
 
@@ -95,6 +105,10 @@ describe('STD-02: tuning file', () => {
     expect(tuning.input.swipeFullLength).toBe(150);
     expect(tuning.camera.zoomMin).toBe(0.22);
     expect(tuning.camera.zoomMax).toBe(2.2);
+    // PH1.9 (UI-003 rev 2, DEC-0035).
+    expect(tuning.input.doubleTapWindow).toBe(250);
+    expect(tuning.send.response).toBe(4);
+    expect(tuning.send.arriveGain).toBe(1.4);
   });
 
   it('SIM-04: the sim rate is fixed and cannot be edited live', () => {

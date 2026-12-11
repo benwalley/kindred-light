@@ -2,13 +2,13 @@
 title: Simulation
 status: approved
 owner: Lead developer
-last_updated: 2026-12-09
-decisions: [DEC-0003, DEC-0013, DEC-0014, DEC-0016, DEC-0017, DEC-0019, DEC-0020, DEC-0026, DEC-0033, DEC-0035, DEC-0039, DEC-0040, DEC-0042]
+last_updated: 2026-12-11
+decisions: [DEC-0003, DEC-0013, DEC-0014, DEC-0016, DEC-0017, DEC-0019, DEC-0020, DEC-0026, DEC-0033, DEC-0035, DEC-0039, DEC-0040, DEC-0042, DEC-0043]
 ---
 
 # Simulation
 
-> **Changed (DEC-0035, DEC-0039):** gravity steering is gone. Since PH1.7 the leader flies by `thrust` commands through the **Steering** system, and the heading line replaced the gravity preview. The rest of the new PH1 (the follow model, `send`, `select`, `split`, **Avoidance**, groups chosen by the player) is described here as it is built; the grab, per-spark pull and nearness groups below are marked removed.
+> **Changed (DEC-0035, DEC-0039):** gravity steering is gone. Since PH1.7 the leader flies by `thrust` commands through the **Steering** system, and the heading line replaced the gravity preview. The rest of the new PH1 (the follow model, `send` and `mode` (PH1.9), `select`, `split`, **Avoidance**, groups chosen by the player) is described here as it is built; the grab, per-spark pull and nearness groups below are marked removed.
 
 The simulation is pure TypeScript that turns `(state, commands) → (state, events)` at a fixed 120 Hz. It is the heart of the game and the part most worth protecting.
 
@@ -58,9 +58,9 @@ Veteran data (name, color, history lines) lives in a separate small table keyed 
 
 The step is a pipeline of systems defined in `sim/pipeline.ts`; each system has a contract ([modularity.md](modularity.md)). Default order:
 
-1. **Input apply:** commands for this tick. PH1.7: each `thrust` adds its strength along its direction to the step's pushes, which add up, and emits `Thrust` (CTL-14). Slow time, mode, camera and zoom are not commands: the loop runs fewer steps per real second and the sim never knows (SIM-04, CTL-08, DEC-0033).
+1. **Input apply:** commands for this tick, in order. PH1.7: each `thrust` adds its strength along its direction to the step's pushes, which add up, and emits `Thrust` (CTL-14); it also puts the group's **order** back to `lead`. PH1.9 (DEC-0043): `send` sets the order to `goto` its point; `mode` sets it to `hold` (Send) or `lead`. Slow time, camera and zoom are not commands: the loop runs fewer steps per real second and the sim never knows (SIM-04, CTL-08, DEC-0033).
 2. **Spatial hash:** sorts every spark into grid cells (`sim/spatial-grid.ts`, below).
-3. **Steering:** how each spark wants to move, as an acceleration (`steerX/Y`). The leader takes the step's pushes (`lead.thrust` each), keeps its speed between them (`lead.drag` is 0: no friction in space, DEC-0040) and is held to `lead.topSpeed` (`leadSteer` in `sim/motion.ts`). Every other spark follows it by the swappable steering model, `follow` (FLK-80, PH1.8), aiming at where the leader will be after this step. PH1.9 adds going to a point (FLK-81).
+3. **Steering:** how each spark wants to move, as an acceleration (`steerX/Y`). The leader takes the step's pushes (`lead.thrust` each), keeps its speed between them (`lead.drag` is 0: no friction in space, DEC-0040) and is held to `lead.topSpeed` (`leadSteer` in `sim/motion.ts`). Every other spark follows it by the swappable steering model, `follow` (FLK-80, PH1.8), aiming at where the leader will be after this step. **In Send** (PH1.9, DEC-0043) the leader steers by its order instead (`sendSteer`, from UI-003 rev 2): sent (`goto`), it wants to fly straight at the point at `send.safeSpeed`, slowing by `send.arriveGain` per px still to go, so it settles there; holding, it wants to stop. It turns towards that at `send.response`, never harder than `avoid.agility`, and its speed is held under the safe speed × `send.leaderMargin` with a further `send.brake` (from top speed it slows at about twice its agility, as in the mockup). Its followers then want no more than the safe speed × `send.followMargin`, so they go where it goes and mill where it stops (FLK-81). `steerLeader` picks the rule by the order; the heading line runs it too.
 4. **Forces:** rock pull from nearby rocks (WLD-40), ring rules and species traits. Avoidance (FLK-82, PH1.10) steers round what is ahead.
 5. **Flocking:** internal forces from neighbors by the swappable flocking model (`crowd` in PH1.8, `blend` with the stream in PH1.11), then the guarantees FLK-20 to FLK-22 (see below).
 6. **Integrate:** adds Steering's and Flocking's accelerations to velocity, clamps to `flock.maxSpeed`, then moves.
@@ -154,12 +154,14 @@ Rocks are circles and rounded boxes only (WLD rule). New rock types change surfa
 ```ts
 type Command =
   | { t: "thrust"; tick: number; angle: number; strength: number }
+  | { t: "send"; tick: number; x: number; y: number }
+  | { t: "mode"; tick: number; mode: "lead" | "send" }
   | { t: "give"; tick: number; rockId: number; amount: number }
   | { t: "attack"; tick: number; rockId: number }
   | { t: "leave" | "recall"; tick: number; rockId: number; count: number };
 ```
 
-`angle` is in radians in screen convention (0 is right, π/2 is down) and `strength` is 0 to 1 (CTL-14); Steering turns each push into `strength × lead.thrust` of speed along `angle`. A push with no strength or no direction is ignored. Commands wait in a queue in the app and apply at the very next step (CTL-05). `send`, `select` and `split` arrive with PH1.9 and PH1.12 (DEC-0039).
+`angle` is in radians in screen convention (0 is right, π/2 is down) and `strength` is 0 to 1 (CTL-14); Steering turns each push into `strength × lead.thrust` of speed along `angle`. A push with no strength or no direction is ignored, and a push puts the group back in Lead. `send` sends the group to world point `x`, `y` (CTL-15); a point that is not a number is ignored. `mode` is the player switching (CTL-13): to Send the group holds where it is, to Lead it coasts on (DEC-0043). Commands wait in a queue in the app and apply at the very next step (CTL-05). `select` and `split` arrive with PH1.12.
 
 Commands are logged in debug builds so any session can be replayed exactly ([EP-037](../roadmap/backlog.md)).
 

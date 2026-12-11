@@ -2,8 +2,8 @@
 title: Systems, contracts and safe change
 status: approved
 owner: Lead developer
-last_updated: 2026-12-09
-decisions: [DEC-0003, DEC-0011, DEC-0014, DEC-0016, DEC-0019, DEC-0020, DEC-0026, DEC-0033, DEC-0035, DEC-0039, DEC-0042]
+last_updated: 2026-12-11
+decisions: [DEC-0003, DEC-0011, DEC-0014, DEC-0016, DEC-0019, DEC-0020, DEC-0026, DEC-0033, DEC-0035, DEC-0039, DEC-0042, DEC-0043]
 ---
 
 # Systems, contracts and safe change
@@ -62,13 +62,13 @@ Built in PH0.4 (DEC-0026). Where each rule lives in the code:
 
 ## System contracts (first version)
 
-Update this table whenever a system is added or its contract changes. **Built so far** (PH1.8, DEC-0039, DEC-0042), in order: Input apply, which reads `leader` and writes the step's `thrust`; Spatial hash, which reads positions and writes `grid`; Steering, which reads `leader`, positions, velocities, places and `thrust` and writes `steerX/Y` (the leader by its pushes, everyone else by the `follow` model); Flocking, which reads positions, velocities, places, `lateral` and `grid` and writes `flockX/Y` (the `crowd` model); Integrate, which adds both. All five are required: without Flocking, sparks would pile onto one point. Every system is checked to write only what it owns (MOD-02, `sim-system.contract.ts`). Grab and groups (PH1.1) was removed with the gravity controls (DEC-0035). Slow motion, mode, camera and zoom are applied outside the sim (SIM-04, CTL-08).
+Update this table whenever a system is added or its contract changes. **Built so far** (PH1.9, DEC-0039, DEC-0042, DEC-0043), in order: Input apply, which reads `leader` and writes the step's `thrust` and the group's `order` (from `thrust`, `send` and `mode`); Spatial hash, which reads positions and writes `grid`; Steering, which reads `leader`, positions, velocities, places, `thrust` and `order` and writes `steerX/Y` (the leader by its pushes in Lead or where it was sent in Send, everyone else by the `follow` model); Flocking, which reads positions, velocities, places, `lateral` and `grid` and writes `flockX/Y` (the `crowd` model); Integrate, which adds both. All five are required: without Flocking, sparks would pile onto one point. Every system is checked to write only what it owns (MOD-02, `sim-system.contract.ts`). Grab and groups (PH1.1) was removed with the gravity controls (DEC-0035). Slow motion, camera and zoom are applied outside the sim (SIM-04, CTL-08); switching mode is a command since PH1.9 (DEC-0043).
 
 | System | Reads | Writes (owns) | Consumes | Emits | Swappable via |
 |---|---|---|---|---|---|
-| Input apply | commands, `leader` | `thrust` (the step's pushes) | `thrust` (later `send`, `select`, `split`) | `Thrust` (later `GroupSplit`, `GroupJoined`) | Gesture mapper (outside sim) |
+| Input apply | commands, `leader` | `thrust` (the step's pushes), `order` | `thrust`, `send`, `mode` (later `select`, `split`) | `Thrust` (later `GroupSplit`, `GroupJoined`) | Gesture mapper (outside sim) |
 | Spatial hash | positions | `grid` (rebuilt every step) | — | — | — |
-| Steering | `leader`, positions, velocities, places, `thrust` (later groups, destinations) | `steerX/Y` | — | — | Steering model (`follow`; a tuning key with the second model) |
+| Steering | `leader`, positions, velocities, places, `thrust`, `order` (later groups) | `steerX/Y` | — | — | Steering model (`follow`; a tuning key with the second model) |
 | Forces | world rules, species | force accumulators | — | — | Ring rule modules |
 | Flocking | positions, velocities, places, `lateral`, `grid` (later state, species, groups) | `flockX/Y` (later `heading`, `turnRate`, `streamFactor`, smoothed velocity) | — | (later `AgitationWave`) | Flocking model (`crowd`; `tuning.flock.model` with `blend`, PH1.11) |
 | Integrate | accumulators (PH1.8: `steerX/Y`, `flockX/Y`) | `posX/Y`, `velX/Y`, capped at `flock.maxSpeed` | — | — | — |

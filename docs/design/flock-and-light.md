@@ -2,8 +2,8 @@
 title: Flock, impacts, light and healing
 status: approved
 owner: Project owner
-last_updated: 2026-12-09
-decisions: [DEC-0013, DEC-0016, DEC-0017, DEC-0019, DEC-0020, DEC-0021, DEC-0032, DEC-0035, DEC-0036, DEC-0038]
+last_updated: 2026-12-11
+decisions: [DEC-0013, DEC-0016, DEC-0017, DEC-0019, DEC-0020, DEC-0021, DEC-0032, DEC-0035, DEC-0036, DEC-0038, DEC-0043]
 ---
 
 # Flock, impacts, light and healing
@@ -34,7 +34,7 @@ How a group travels (DEC-0035). Built in the new PH1.
 | ID | Rule |
 |---|---|
 | FLK-80 | **Following:** in Lead, the selected group's sparks steer toward the leader, settling around and behind it. Moving fast, they form the stream behind the leader (FLK-60). |
-| FLK-81 | **Going to a point:** in Send, the selected group steers to the destination at the safe speed, slows as it arrives, and mills there as a murmuration until it is given somewhere else to go. |
+| FLK-81 | **Going to a point:** in Send, the selected group steers to the destination at the safe speed, slows as it arrives, and mills there as a murmuration until it is given somewhere else to go. As built in PH1.9 (DEC-0043), the leader flies there and its followers keep round it; the murmuration's look comes with PH1.11. |
 | FLK-82 | **Avoiding:** each spark looks ahead along its path, farther the faster it goes, and steers around planets and other obstacles, limited by how fast it can turn (its **agility**). |
 | FLK-83 | **Safe speed:** below the safe speed, avoidance always succeeds. Above it, the faster the group goes, the more sparks fail to turn in time and hit things; impacts then follow the [impact rules](#impacts). Send never goes above the safe speed (CTL-15). Upgrades can raise the safe speed and agility ([OQ-26](../open-questions.md)). |
 | FLK-84 | **Readable rush:** when a group is above the safe speed it shows it, so a crash always reads as "I went too fast" (PRG-06). How it shows is decided in mockup UI-003. |

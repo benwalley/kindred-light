@@ -5,8 +5,9 @@ import { createSwipeReading, readSwipe, type SwipeReading } from './swipe';
  * The play gestures, from Pointer Events (CTL-01, CTL-02, CTL-05, CTL-17). It only reports
  * what the fingers did; app/play.ts turns that into slow motion, commands and zoom.
  *
- * - **One finger** touches, may drag, and lifts: a swipe, or a tap if it stayed inside the dead
- *   zone. Only the first finger counts.
+ * - **One finger** touches, may drag, and lifts: a swipe (Lead) or a pan (Send), or a tap if it
+ *   never left the dead zone. Once it has left, it stays a drag even if it comes back (CTL-02).
+ *   Only the first finger counts.
  * - **A second finger** turns the touch into a **pinch**: the swipe is cancelled (it commits
  *   nothing) and the fingers' spread zooms. No new swipe starts until every finger has lifted,
  *   so lifting one finger of a pinch never pushes.
@@ -16,8 +17,13 @@ import { createSwipeReading, readSwipe, type SwipeReading } from './swipe';
 export interface GestureHandlers {
   /** A finger touched, at screen (CSS px) `x`, `y`. */
   start(x: number, y: number): void;
-  /** The finger lifted. `reading` is the whole swipe; `isTap` means it never left the dead zone. */
-  end(reading: Readonly<SwipeReading>): void;
+  /** The finger moved to `x`, `y`; `dragging` once it has left the dead zone (CTL-02). */
+  move(x: number, y: number, dragging: boolean): void;
+  /**
+   * The finger lifted. `reading` is the whole swipe; `tap` means it never left the dead zone
+   * (a swipe that came back has no strength, but is not a tap).
+   */
+  end(reading: Readonly<SwipeReading>, tap: boolean): void;
   /** The touch was cancelled or became a pinch; nothing should be committed. */
   cancel(): void;
   /** Zoom by `factor` (above 1 is closer) around screen point `x`, `y`. */
@@ -37,6 +43,8 @@ export interface Gesture {
   readonly y: number;
   /** The swipe so far, as lifting now would read it. */
   readonly reading: Readonly<SwipeReading>;
+  /** The finger has left the dead zone during this touch: it is a drag, not a tap. */
+  readonly dragging: boolean;
   /** Drops the current touch or pinch without committing, as if cancelled. */
   cancel(): void;
   destroy(): void;
@@ -64,6 +72,7 @@ export function attachGesture(
   let startY = 0;
   let x = 0;
   let y = 0;
+  let dragging = false;
   /** Fingers of a pinch: id → screen position. At most two are followed. */
   const fingers = new Map<number, { x: number; y: number }>();
   let spread = 0;
@@ -112,6 +121,7 @@ export function attachGesture(
     pointerId = event.pointerId;
     startX = x = event.clientX;
     startY = y = event.clientY;
+    dragging = false;
     readSwipe(0, 0, tuning.input, reading);
     capture(event.pointerId);
     event.preventDefault();
@@ -123,7 +133,9 @@ export function attachGesture(
       x = event.clientX;
       y = event.clientY;
       readSwipe(x - startX, y - startY, tuning.input, reading);
+      if (!reading.isTap) dragging = true;
       event.preventDefault();
+      handlers.move(x, y, dragging);
       return;
     }
     const finger = mode === 'pinch' ? fingers.get(event.pointerId) : undefined;
@@ -155,10 +167,11 @@ export function attachGesture(
     x = event.clientX;
     y = event.clientY;
     readSwipe(x - startX, y - startY, tuning.input, reading);
+    if (!reading.isTap) dragging = true;
     if (target.hasPointerCapture(event.pointerId)) target.releasePointerCapture(event.pointerId);
     pointerId = undefined;
     mode = 'idle';
-    handlers.end(reading);
+    handlers.end(reading, !dragging);
   };
 
   const cancel = (): void => {
@@ -218,6 +231,9 @@ export function attachGesture(
       return y;
     },
     reading,
+    get dragging() {
+      return dragging;
+    },
     cancel,
     destroy() {
       cancel();

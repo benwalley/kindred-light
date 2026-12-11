@@ -2,8 +2,8 @@
 title: Technical architecture
 status: approved
 owner: Lead developer
-last_updated: 2026-12-09
-decisions: [DEC-0001, DEC-0002, DEC-0003, DEC-0004, DEC-0011, DEC-0014, DEC-0016, DEC-0020, DEC-0023, DEC-0025, DEC-0026, DEC-0033, DEC-0035, DEC-0039]
+last_updated: 2026-12-11
+decisions: [DEC-0001, DEC-0002, DEC-0003, DEC-0004, DEC-0011, DEC-0014, DEC-0016, DEC-0020, DEC-0023, DEC-0025, DEC-0026, DEC-0033, DEC-0035, DEC-0039, DEC-0043]
 ---
 
 # Technical architecture
@@ -125,11 +125,13 @@ The loop lives in `app/loop.ts` and the step arithmetic in `app/fixed-step.ts`, 
 |---|---|
 | Finger down (Lead) | The loop eases into slow time, about 30% (CTL-19; not a command: it never changes what a step does, SIM-04) |
 | Swipe released beyond dead zone (Lead) | `thrust(angle, strength)`, and slow time ends |
-| Tap | Nothing yet; from PH1.9 a double tap switches mode and a tap in Send sends (CTL-13) |
+| Double tap | `mode(lead or send)` at once; the screen switches too (CTL-13, DEC-0043) |
+| Tap (Send) | After the double-tap window: `send(x, y)` to the world point under it, or the camera glides to the leader if it is on the edge arrow (CTL-15). In Lead a single tap does nothing |
+| Drag (Send) | Moves the camera; view state only. A touch that has left the dead zone stays a drag (CTL-02) |
 | Hold on a rock + drag | Orbiting a settlement: `give(rockId, amount)` / `attack(rockId)`. Resting on an empty rock or your outpost: `leave(rockId, count)` / `recall(rockId, count)` |
-| Pinch / Journal | View state only (zoom, CTL-17) or the sim pauses; no sim command |
+| Pinch / Journal | View state only (zoom about the leader in Lead, about the fingers in Send, CTL-17) or the sim pauses; no sim command |
 
-Input uses Pointer Events with `touch-action: none` on the canvas. As built in PH1.7 (DEC-0039): `input/gesture.ts` follows the first finger as a swipe or tap; a second finger cancels the swipe and starts a pinch, and no swipe starts again until every finger has lifted; the mouse wheel zooms too, for testing on a computer. `input/swipe.ts` reads a swipe (dead zone, strength), and `app/play.ts` turns them into slow time, zoom and commands, which wait in `app/command-queue.ts` for the next step. A cancelled touch commits nothing.
+Input uses Pointer Events with `touch-action: none` on the canvas. As built in PH1.7 (DEC-0039): `input/gesture.ts` follows the first finger as a swipe or tap; a second finger cancels the swipe and starts a pinch, and no swipe starts again until every finger has lifted; the mouse wheel zooms too, for testing on a computer. `input/swipe.ts` reads a swipe (dead zone, strength), `input/taps.ts` sorts taps into double and single taps on the page clock (PH1.9), and `app/play.ts` turns them into slow time, the camera, zoom and commands, which wait in `app/command-queue.ts` for the next step. A cancelled touch commits nothing.
 
 ## Scene states
 

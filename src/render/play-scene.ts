@@ -1,23 +1,35 @@
 import { Container, Graphics, Sprite, type Texture } from 'pixi.js';
 import { tuningSpec, type Tuning } from '../config/tuning';
 import type { SwipeReading } from '../input/swipe';
-import { createHeadingPath, createLeaderSummary, type SimQueries } from '../sim';
+import {
+  createHeadingPath,
+  createLeaderSummary,
+  createOrderSummary,
+  type PlayMode,
+  type SimQueries,
+} from '../sim';
 import {
   clampZoom,
   createCamera,
+  pan,
+  screenToWorldX,
+  screenToWorldY,
   worldToScreenX,
   worldToScreenY,
+  zoomAt,
   zoomBy,
   type Camera,
 } from './camera';
 import type { Display } from './display';
 import type { FlockView } from './flock-view';
+import { createHud } from './hud';
 import {
   CORE_WHITE,
   dotTexture,
   glowTexture,
   LEADER_GOLD,
   RUSH_AMBER,
+  SELECT_COOL,
   SPARK_GOLD,
   STAR_TILE,
   STAR_TINT,
@@ -25,22 +37,27 @@ import {
 } from './textures';
 
 /**
- * The play screen in Lead, in plain shapes (PH1.7, STD-D07), drawn as approved in mockup
+ * The play screen in plain shapes (PH1.7 to PH1.9, STD-D07), drawn as approved in mockup
  * UI-003 rev 2 (DEC-0038) on the UI-001 rev 4 look:
  *
- * - Your **leader** glows warm gold in the middle of the screen, the camera on it (FLK-03),
- *   and turns amber as it goes past the safe speed (FLK-84).
+ * - Your **leader** glows warm gold, and turns amber as it goes past the safe speed (FLK-84).
  * - Its **followers** (PH1.8, FLK-80) are softer gold sparks, drawn under it.
- * - The **heading line**: faint dots where you coast in the next 1.6 s (sim/heading.ts).
- * - The **speed ring** round you fills with speed, cool up to the safe-speed tick and amber
- *   past it.
- * - While swiping: a **gold arrow** from you shows the push, a faint dashed line your new
- *   heading, and the **thread** under the finger shows the swipe's strength with a tick at full
- *   length. Each push leaves a gold ring where it happened.
+ * - **Lead:** the camera stays on the leader (FLK-03). The **heading line**: faint dots where you
+ *   coast in the next 1.6 s (sim/heading.ts). The **speed ring** round you fills with speed,
+ *   cool up to the safe-speed tick and amber past it. While swiping: a **gold arrow** from you
+ *   shows the push, a faint dashed line your new heading, and the **thread** under the finger
+ *   shows the swipe's strength with a tick at full length. Each push leaves a gold ring.
+ * - **Send** (PH1.9): the camera is free (drag, pinch). The selected group glows cool, with a
+ *   cool ring round you. A tap leaves a cool ring where it sent the group; until it arrives, a
+ *   dashed gold line runs from you to a pulsing gold ring there. When you are off screen, a
+ *   gold arrow at the edge points to you; tap it to glide back.
+ * - **Switching** (CTL-18): a ripple where you double tapped, plus the HUD's label, chip and
+ *   corner marks (render/hud.ts).
  *
- * Layers, back to front: stars (half the camera's speed), the heading line, sparks, then the
- * ring and marks. Everything is placed in screen px, so zoom changes spacing, not line widths.
- * Nothing fills the whole screen each frame (phones are fill-bound, PERF-02).
+ * Layers, back to front: stars (half the camera's speed), the heading and destination lines,
+ * selection glows, sparks, then the rings and marks. Everything is placed in screen px, so zoom
+ * changes spacing, not line widths. Nothing fills the whole screen each frame (phones are
+ * fill-bound, PERF-02).
  */
 
 /** The finger, as the scene needs it (input/gesture.ts). */
@@ -55,6 +72,8 @@ export interface AimInput {
 
 export interface PlaySceneOptions {
   readonly display: Display;
+  /** Where the HUD's DOM goes (the game's element). */
+  readonly host: HTMLElement;
   readonly queries: SimQueries;
   readonly tuning: Tuning;
   readonly flock: FlockView;
@@ -65,10 +84,29 @@ export interface PlaySceneOptions {
 
 export interface PlayScene {
   readonly camera: Readonly<Camera>;
-  /** Zooms by `factor` (above 1 is closer), within `camera.zoomMin` to `camera.zoomMax`. */
-  zoomBy(factor: number): void;
+  readonly mode: PlayMode;
+  /**
+   * Shows `mode`. A switch by double tap at screen `x`, `y` ripples there and flashes the
+   * mode's name; switching to Lead glides the camera back to your leader.
+   */
+  setMode(mode: PlayMode, x?: number, y?: number): void;
+  /**
+   * Zooms by `factor` (above 1 is closer), within `camera.zoomMin` to `camera.zoomMax`: about
+   * screen point `x`, `y` in Send, about the leader in Lead.
+   */
+  zoomBy(factor: number, x: number, y: number): void;
+  /** Moves the free camera with a finger that moved `dx`, `dy` screen px (Send). */
+  pan(dx: number, dy: number): void;
+  /** The world point under screen point `x`, `y`, written into `out`. */
+  toWorld(x: number, y: number, out: { x: number; y: number }): void;
   /** The leader was just pushed with this strength: leave a ring where it is. */
   pushed(strength: number): void;
+  /** The group was just sent to world point `x`, `y`: leave a ring there. */
+  sent(x: number, y: number): void;
+  /** Whether screen point `x`, `y` is on the edge arrow pointing to your leader (Send). */
+  onArrow(x: number, y: number): boolean;
+  /** Glides the camera to your leader (a tap on the edge arrow). */
+  recentre(): void;
   /** Draws a frame. `alpha` is how far past the last sim step; `seconds` is real time since the last frame. */
   draw(alpha: number, seconds: number): void;
   destroy(): void;
@@ -85,6 +123,11 @@ const AMBER = 0xffb070;
 const SPARK_HALF = 6.5;
 const SPARK_HALF_FLOOR = 2.6;
 const SPARK_ALPHA = 0.62;
+/** Selection glow in Send: this many times a spark's size, faint (UI-003). */
+const SELECT_SCALE = 2.2;
+const SELECT_ALPHA = 0.22;
+/** The cool ring round your leader when its group is selected in Send, screen px. */
+const SELECT_RING = 15;
 /** The leader: glow and core half-sizes at zoom 1, shrinking no further than 0.8 × (UI-003). */
 const LEADER_HALF = 22;
 const LEADER_ALPHA = 0.55;
@@ -113,14 +156,51 @@ const ARROW_GROWTH = 60;
 const NEW_HEADING_SECONDS = 0.45;
 /** Thread: ring round the touch point; the gauge starts outside it (UI-002, UI-003). */
 const TOUCH_RING = 12;
-/** Push ring life, real seconds; drawn 80% as large with reduced motion. */
-const PUSH_RING_SECONDS = 0.6;
+/**
+ * Destination (UI-003): a dashed line, 5 px dashes 6 px apart, to a ring of 7 world px that
+ * pulses 2 px either way at 4 rad/s, never drawn smaller than at zoom 0.5.
+ */
+const DEST_DASH = 5;
+const DEST_GAP = 6;
+const DEST_RING = 7;
+const DEST_PULSE = 2;
+const DEST_PULSE_RATE = 4;
+/** Edge arrow (UI-003): kept this far inside the sides, and clear of the top and bottom. */
+const EDGE_MARGIN = 30;
+const EDGE_TOP = 90;
+const EDGE_BOTTOM = 100;
+/** A tap this close to the edge arrow glides back to you; the glide ends this close. */
+const EDGE_HIT = 30;
+const GLIDE_DONE = 2;
 
-interface PushRing {
+/** Rings that grow and fade: a push, a send, a mode switch (UI-003). Real seconds, px. */
+const BURSTS = {
+  push: { seconds: 0.6, color: GOLD, width: 1.5 },
+  sent: { seconds: 0.6, color: COOL, width: 1.5 },
+  lead: { seconds: 0.7, color: GOLD, width: 2 },
+  send: { seconds: 0.7, color: COOL, width: 2 },
+} as const;
+type BurstKind = keyof typeof BURSTS;
+
+interface Burst {
+  kind: BurstKind;
+  /** World px, except a mode switch's, which is screen px. */
   x: number;
   y: number;
   strength: number;
   age: number;
+}
+
+/** Radius of a burst `f` of the way through its life, screen px (UI-003). */
+function burstRadius(burst: Burst, f: number): number {
+  switch (burst.kind) {
+    case 'push':
+      return 14 + 22 * f * (0.5 + burst.strength);
+    case 'sent':
+      return 8 + 18 * f;
+    default:
+      return 20 + 60 * f;
+  }
 }
 
 export function createPlayScene(options: PlaySceneOptions): PlayScene {
@@ -131,6 +211,7 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
   const leaderTexture = glowTexture(LEADER_GOLD);
   const coreTexture = glowTexture(CORE_WHITE);
   const rushTexture = glowTexture(RUSH_AMBER);
+  const selectTexture = glowTexture(SELECT_COOL);
   const glow = (texture: Texture, alpha: number): Sprite =>
     new Sprite({ texture, anchor: 0.5, alpha });
 
@@ -139,17 +220,20 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
   const starTexture = dotTexture();
   const tileStars = starTile();
   const stars = new Container({ label: 'stars' });
-  const under = new Graphics({ label: 'heading' });
+  const under = new Graphics({ label: 'lines' });
+  const selection = new Container({ label: 'selection', blendMode: 'add' });
   const sparks = new Container({ label: 'sparks', blendMode: 'add' });
   const leaderGlow = glow(leaderTexture, LEADER_ALPHA);
   const leaderCore = glow(coreTexture, CORE_ALPHA);
   const leaderRush = glow(rushTexture, 0);
   const marks = new Graphics({ label: 'marks' });
   const root = new Container({ label: 'play' });
-  root.addChild(stars, under, sparks, marks);
+  root.addChild(stars, under, selection, sparks, marks);
   display.stage.addChildAt(root, 0);
+  const hud = createHud(options.host);
 
   const followers: Sprite[] = [];
+  const glows: Sprite[] = [];
   sparks.addChild(leaderGlow, leaderRush, leaderCore);
   const ensureFollowers = (count: number): void => {
     if (followers.length >= count) return;
@@ -157,6 +241,9 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
       const spark = glow(sparkTexture, SPARK_ALPHA);
       followers.push(spark);
       sparks.addChild(spark);
+      const halo = glow(selectTexture, SELECT_ALPHA);
+      glows.push(halo);
+      selection.addChild(halo);
     }
     // The leader is drawn over its followers.
     sparks.addChild(leaderGlow, leaderRush, leaderCore);
@@ -185,8 +272,17 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
 
   const camera = createCamera();
   const leader = createLeaderSummary();
+  const order = createOrderSummary();
   const heading = createHeadingPath(tuningSpec.lead.headingHorizon.max, tuning.sim.hz);
-  const rings: PushRing[] = [];
+  const bursts: Burst[] = [];
+  let mode: PlayMode = 'lead';
+  hud.setMode(mode, false);
+  /** Real seconds left until the camera, gliding back after a switch to Lead, locks on. */
+  let lockLeft = 0;
+  /** Where the camera glides to in Send after a tap on the edge arrow. */
+  const glide = { on: false, x: 0, y: 0 };
+  /** The edge arrow's screen position this frame, if shown. */
+  const arrow = { on: false, x: 0, y: 0 };
   // Start on the leader.
   queries.getLeader(leader);
   camera.x = leader.x;
@@ -194,12 +290,51 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
 
   return {
     camera,
-    zoomBy(factor) {
-      zoomBy(camera, factor, tuning.camera);
+    get mode() {
+      return mode;
+    },
+    setMode(next, x, y) {
+      if (next === mode) return;
+      mode = next;
+      glide.on = false;
+      if (next === 'lead') lockLeft = tuning.camera.lockTime;
+      const announce = x !== undefined && y !== undefined;
+      hud.setMode(next, announce);
+      if (announce) bursts.push({ kind: next, x, y, strength: 0, age: 0 });
+    },
+    zoomBy(factor, x, y) {
+      // In Lead the camera stays on the leader, so the pinch's centre doesn't move it.
+      if (mode === 'lead') zoomBy(camera, factor, tuning.camera);
+      else {
+        const { cssWidth: w, cssHeight: h } = display.size;
+        zoomAt(camera, factor, x, y, w, h, tuning.camera);
+      }
+    },
+    pan(dx, dy) {
+      if (mode !== 'send') return;
+      glide.on = false;
+      pan(camera, dx, dy);
+    },
+    toWorld(x, y, out) {
+      const { cssWidth: w, cssHeight: h } = display.size;
+      out.x = screenToWorldX(camera, x, w);
+      out.y = screenToWorldY(camera, y, h);
     },
     pushed(strength) {
       queries.getLeader(leader);
-      rings.push({ x: leader.x, y: leader.y, strength, age: 0 });
+      bursts.push({ kind: 'push', x: leader.x, y: leader.y, strength, age: 0 });
+    },
+    sent(x, y) {
+      bursts.push({ kind: 'sent', x, y, strength: 0, age: 0 });
+    },
+    onArrow(x, y) {
+      return mode === 'send' && arrow.on && Math.hypot(x - arrow.x, y - arrow.y) < EDGE_HIT;
+    },
+    recentre() {
+      queries.getLeader(leader);
+      glide.on = true;
+      glide.x = leader.x;
+      glide.y = leader.y;
     },
     draw(alpha, seconds) {
       const { cssWidth: w, cssHeight: h } = display.size;
@@ -207,13 +342,32 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
       camera.zoom = clampZoom(camera.zoom, tuning.camera);
       const zoom = camera.zoom;
       queries.getLeader(leader);
+      queries.getOrder(order);
       const li = leader.index;
+      const lead = mode === 'lead';
 
-      // The camera sits on the leader, drawn between the last two steps (FLK-03).
+      // The leader drawn between the last two steps.
       const lx = li >= 0 ? flock.x(li, alpha) : leader.x;
       const ly = li >= 0 ? flock.y(li, alpha) : leader.y;
-      camera.x = lx;
-      camera.y = ly;
+      if (lead) {
+        // On the leader (FLK-03); after a switch to Lead it glides there first (UI-003).
+        if (lockLeft > 0 && !reduced) {
+          const lockTime = Math.max(1e-3, tuning.camera.lockTime);
+          const k = Math.min(1, seconds * tuning.camera.ease + (1 - lockLeft / lockTime));
+          camera.x += (lx - camera.x) * k;
+          camera.y += (ly - camera.y) * k;
+          lockLeft -= seconds;
+        } else {
+          lockLeft = 0;
+          camera.x = lx;
+          camera.y = ly;
+        }
+      } else if (glide.on) {
+        const k = reduced ? 1 : Math.min(1, seconds * tuning.camera.ease);
+        camera.x += (glide.x - camera.x) * k;
+        camera.y += (glide.y - camera.y) * k;
+        if (Math.hypot(glide.x - camera.x, glide.y - camera.y) < GLIDE_DONE) glide.on = false;
+      }
       const sx = (x: number): number => worldToScreenX(camera, x, w);
       const sy = (y: number): number => worldToScreenY(camera, y, h);
       const lsx = sx(lx);
@@ -225,17 +379,25 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
         wrapTile(-camera.y * STAR_PARALLAX * zoom),
       );
 
-      // Followers, then the leader.
+      // Followers, then the leader. In Send the selected group glows cool under its sparks.
       const count = flock.count;
       ensureFollowers(count);
       const half = Math.max(SPARK_HALF * zoom, SPARK_HALF_FLOOR);
+      selection.visible = !lead;
       for (let i = 0; i < followers.length; i++) {
         const spark = followers[i];
-        if (!spark) continue;
-        spark.visible = i < count && i !== li;
+        const halo = glows[i];
+        if (!spark || !halo) continue;
+        spark.visible = halo.visible = i < count && i !== li;
         if (!spark.visible) continue;
-        spark.position.set(sx(flock.x(i, alpha)), sy(flock.y(i, alpha)));
+        const x = sx(flock.x(i, alpha));
+        const y = sy(flock.y(i, alpha));
+        spark.position.set(x, y);
         spark.width = spark.height = half * 2;
+        if (!lead) {
+          halo.position.set(x, y);
+          halo.width = halo.height = half * 2 * SELECT_SCALE;
+        }
       }
       const scale = Math.max(zoom, LEADER_MIN_SCALE);
       const top = tuning.lead.topSpeed;
@@ -251,10 +413,10 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
       leaderRush.width = leaderRush.height = RUSH_HALF * 2 * scale;
       leaderRush.alpha = rush * RUSH_ALPHA;
 
-      // The heading line, moved by how far the drawn leader is from its last step, so the dots
-      // stay steady between steps.
       under.clear();
-      if (li >= 0 && leader.speed > HEADING_MIN_SPEED) {
+      if (lead && li >= 0 && leader.speed > HEADING_MIN_SPEED) {
+        // The heading line, moved by how far the drawn leader is from its last step, so the
+        // dots stay steady between steps.
         queries.headingPath(heading);
         const shiftX = lx - leader.x;
         const shiftY = ly - leader.y;
@@ -267,37 +429,91 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
             .fill({ color: INK, alpha: HEADING_DOT_ALPHA * fade });
         }
       }
+      if (li >= 0 && order.kind === 'goto' && !order.arrived) {
+        // Where the group was sent, until it arrives (UI-003): shown in either mode.
+        const dx = sx(order.x);
+        const dy = sy(order.y);
+        dashedLine(under, lsx, lsy, dx, dy, DEST_DASH, DEST_GAP);
+        under.stroke({ width: 1.3, color: GOLD, alpha: 0.4 });
+        const pulse = reduced ? 0 : Math.sin(queries.getSimSeconds() * DEST_PULSE_RATE);
+        const r = ((DEST_RING + DEST_PULSE * pulse) / Math.max(zoom, 0.5)) * zoom;
+        under.circle(dx, dy, r).stroke({ width: 1.3, color: GOLD, alpha: 0.7 });
+      }
 
       marks.clear();
-      if (li >= 0) drawSpeedRing(marks, lsx, lsy, leader.speed / top, safe / top);
-      if (li >= 0 && aim.active && !aim.reading.isTap) {
+      if (lead && li >= 0) drawSpeedRing(marks, lsx, lsy, leader.speed / top, safe / top);
+      if (!lead && li >= 0) {
+        marks.circle(lsx, lsy, SELECT_RING).stroke({ width: 1.5, color: COOL, alpha: 0.55 });
+      }
+      if (lead && li >= 0 && aim.active && !aim.reading.isTap) {
         drawPush(marks, lsx, lsy, leader, aim.reading, tuning.lead, zoom);
       }
-      if (aim.active && !aim.reading.isTap) drawThread(marks, aim, tuning.input.swipeFullLength);
+      if (lead && aim.active && !aim.reading.isTap) {
+        drawThread(marks, aim, tuning.input.swipeFullLength);
+      }
 
-      for (let k = rings.length - 1; k >= 0; k--) {
-        const ring = rings[k];
-        if (!ring) continue;
-        ring.age += seconds;
-        if (ring.age >= PUSH_RING_SECONDS) {
-          rings.splice(k, 1);
+      for (let k = bursts.length - 1; k >= 0; k--) {
+        const burst = bursts[k];
+        if (!burst) continue;
+        const look = BURSTS[burst.kind];
+        burst.age += seconds;
+        if (burst.age >= look.seconds) {
+          bursts.splice(k, 1);
           continue;
         }
-        const f = ring.age / PUSH_RING_SECONDS;
-        const radius = (14 + 22 * f * (0.5 + ring.strength)) * (reduced ? 0.8 : 1);
+        const f = burst.age / look.seconds;
+        const onScreen = burst.kind === 'lead' || burst.kind === 'send';
+        const x = onScreen ? burst.x : sx(burst.x);
+        const y = onScreen ? burst.y : sy(burst.y);
+        const radius = burstRadius(burst, f) * (reduced ? 0.8 : 1);
         marks
-          .circle(sx(ring.x), sy(ring.y), radius)
-          .stroke({ width: 1.5, color: GOLD, alpha: 0.7 * (1 - f) });
+          .circle(x, y, radius)
+          .stroke({ width: look.width, color: look.color, alpha: 0.7 * (1 - f) });
       }
+
+      // In Send, a gold arrow at the edge points to you when you are off screen (UI-003).
+      arrow.on = !lead && li >= 0 && (lsx < 0 || lsx > w || lsy < 0 || lsy > h);
+      if (arrow.on) {
+        arrow.x = clampTo(lsx, EDGE_MARGIN, w - EDGE_MARGIN);
+        arrow.y = clampTo(lsy, EDGE_TOP, h - EDGE_BOTTOM);
+        drawEdgeArrow(marks, arrow.x, arrow.y, Math.atan2(lsy - arrow.y, lsx - arrow.x));
+      }
+
+      hud.update(leader.speed, safe, li >= 0 ? Math.max(0, count - 1) : count);
     },
     destroy() {
       unsubscribeResize();
+      hud.destroy();
       root.destroy({ children: true });
-      for (const texture of [sparkTexture, leaderTexture, coreTexture, rushTexture, starTexture]) {
+      for (const texture of [
+        sparkTexture,
+        leaderTexture,
+        coreTexture,
+        rushTexture,
+        selectTexture,
+        starTexture,
+      ]) {
         texture.destroy(true);
       }
     },
   };
+}
+
+/** `v` kept between `lo` and `hi`; `lo` wins on a screen too small for both. */
+function clampTo(v: number, lo: number, hi: number): number {
+  return Math.max(lo, Math.min(hi, v));
+}
+
+/** The edge arrow (UI-003): a small gold triangle at `x`, `y` pointing along `angle`. */
+function drawEdgeArrow(g: Graphics, x: number, y: number, angle: number): void {
+  g.poly([
+    x + Math.cos(angle) * 11,
+    y + Math.sin(angle) * 11,
+    x + Math.cos(angle + 2.4) * 9,
+    y + Math.sin(angle + 2.4) * 9,
+    x + Math.cos(angle - 2.4) * 9,
+    y + Math.sin(angle - 2.4) * 9,
+  ]).fill({ color: GOLD, alpha: 0.9 });
 }
 
 const clamp01 = (v: number): number => Math.min(1, Math.max(0, v));
