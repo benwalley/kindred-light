@@ -1,5 +1,6 @@
 import { clearOfRocks, routeAround } from '../rocks';
 import type { SteeringModel } from './model';
+import { len } from '../vec';
 
 /** A place moved clear of a planet, and the way to it round one (reused: steps never overlap). */
 const clear = { x: 0, y: 0 };
@@ -65,7 +66,7 @@ export const followModel: SteeringModel = {
       }
       let wantX = (placeX - x) * f.gain + matchX;
       let wantY = (placeY - y) * f.gain + matchY;
-      const wanted = Math.hypot(wantX, wantY);
+      const wanted = len(wantX, wantY);
       if (wanted > maxWanted) {
         wantX *= maxWanted / wanted;
         wantY *= maxWanted / wanted;
@@ -74,7 +75,7 @@ export const followModel: SteeringModel = {
       let ax = (wantX - (velX[i] ?? 0)) * f.response;
       let ay = (wantY - (velY[i] ?? 0)) * f.response;
       // Agility caps the turn (FLK-82); the Steering system then cuts it to what avoidance left.
-      const a = Math.hypot(ax, ay);
+      const a = len(ax, ay);
       if (a > agility) {
         ax *= agility / a;
         ay *= agility / a;

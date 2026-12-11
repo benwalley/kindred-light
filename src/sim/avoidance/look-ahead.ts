@@ -1,4 +1,5 @@
 import type { AvoidanceModel } from './model';
+import { len } from '../vec';
 
 /**
  * Only planets reaching at least this far behind the spark, as a share of their radius, count
@@ -24,7 +25,7 @@ export const lookAheadModel: AvoidanceModel = {
   steer(x, y, vx, vy, rocks, avoid, out) {
     out.x = 0;
     out.y = 0;
-    const speed = Math.hypot(vx, vy);
+    const speed = len(vx, vy);
     if (!(speed >= avoid.minSpeed) || speed === 0) return out;
     const ux = vx / speed;
     const uy = vy / speed;
@@ -53,7 +54,7 @@ export const lookAheadModel: AvoidanceModel = {
       bx = (-uy * away * sideways - ux * avoid.brake) * urgency;
       by = (ux * away * sideways - uy * avoid.brake) * urgency;
     }
-    const m = Math.hypot(bx, by);
+    const m = len(bx, by);
     if (m > 0) {
       const a = avoid.agility * Math.min(1, m * avoid.urgency);
       out.x = (bx / m) * a;

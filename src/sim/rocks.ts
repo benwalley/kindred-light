@@ -1,5 +1,6 @@
 import type { Tuning } from '../config/tuning';
 import { hashName, RngStream } from './rng';
+import { len } from './vec';
 
 /**
  * Planets (PH1.10, DEC-0044): the test field, the pull, and touching a surface.
@@ -218,7 +219,7 @@ export function rockPull(
       const dy = (rocks.y[k] ?? 0) - y;
       const range = r * rock.pullRange;
       if (dx > range || dx < -range || dy > range || dy < -range) continue;
-      const d = Math.hypot(dx, dy);
+      const d = len(dx, dy);
       if (d <= r || d >= range) continue;
       const surface = strength * (r / rock.pullRadius) ** rock.pullSizeExponent;
       const a = surface * (r / d) * (r / d) * (1 - (d - r) / (fadeRadii * r));
@@ -293,7 +294,7 @@ export function touchRocks(
     const dx = (posX[i] ?? 0) - cx;
     const dy = (posY[i] ?? 0) - cy;
     if (dx > R || dx < -R || dy > R || dy < -R) continue;
-    const d = Math.hypot(dx, dy);
+    const d = len(dx, dy);
     if (d >= R || d === 0) continue;
     const nx = dx / d;
     const ny = dy / d;
@@ -332,7 +333,8 @@ export function clearOfRocks(
     const cy = rocks.y[k] ?? 0;
     const dx = out.x - cx;
     const dy = out.y - cy;
-    const d = Math.hypot(dx, dy);
+    if (dx >= R || dx <= -R || dy >= R || dy <= -R) continue;
+    const d = len(dx, dy);
     if (d >= R) continue;
     // From the very centre, any way out will do: go up.
     const nx = d > 0 ? dx / d : 0;
@@ -366,7 +368,7 @@ export function routeAround(
   out.y = ty;
   const dx = tx - x;
   const dy = ty - y;
-  const dist = Math.hypot(dx, dy);
+  const dist = len(dx, dy);
   if (dist === 0) return;
   const ux = dx / dist;
   const uy = dy / dist;
@@ -397,7 +399,7 @@ export function routeAround(
   const R = r + margin;
   const cx = (rocks.x[block] ?? 0) - x;
   const cy = (rocks.y[block] ?? 0) - y;
-  const d = Math.hypot(cx, cy);
+  const d = len(cx, cy);
   if (d === 0) return;
   const vx = cx / d;
   const vy = cy / d;
@@ -416,7 +418,7 @@ export function routeAround(
     const deep = margin > 0 ? Math.min(1, Math.max(0, (R - d) / margin)) : 1;
     ax = -vy * lean * (1 - deep) - vx * deep;
     ay = vx * lean * (1 - deep) - vy * deep;
-    const m = Math.hypot(ax, ay);
+    const m = len(ax, ay);
     if (m === 0) return;
     ax /= m;
     ay /= m;

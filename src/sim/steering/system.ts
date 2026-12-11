@@ -4,6 +4,7 @@ import type { SimSystem } from '../system';
 import { steeringContract } from './contract';
 import { followModel } from './follow';
 import type { LeaderMotion, SteeringModel } from './model';
+import { len } from '../vec';
 
 /** Steering models by id (MOD-03). A choice on the tuning panel comes with a second model. */
 export const STEERING_MODELS: Readonly<Record<string, SteeringModel>> = {
@@ -63,7 +64,7 @@ export function createSteering(model: SteeringModel): SimSystem {
         const room = steeringBudget(agility, ax, ay);
         const sx = steerX[i] ?? 0;
         const sy = steerY[i] ?? 0;
-        const a = Math.hypot(sx, sy);
+        const a = len(sx, sy);
         if (a > room) {
           steerX[i] = (sx * room) / a;
           steerY[i] = (sy * room) / a;

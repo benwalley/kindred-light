@@ -46,7 +46,8 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Performance
 
-- Planets about double a sim step's cost: 0.10 ms at 300 sparks and 0.42 ms at 1,000 on a desktop (was 0.06 and 0.21), within the 4 ms phone budget (PH1.10).
+- Lengths in the sim use `Math.sqrt` instead of `Math.hypot`, which was about 11× slower and differs between engines; a lint rule keeps it out (DEC-0045). A step at 1,000 sparks goes from 0.44 to 0.40 ms on a desktop.
+- Planets about double a sim step's cost: 0.10 ms at 300 sparks and 0.40 ms at 1,000 on a desktop (was 0.06 and 0.22), within the 4 ms phone budget (PH1.10). The benchmark job went red on that commit, as an expected cost (DEC-0045).
 - The play screen fills no full-screen layer each frame: the star field is small sprites and the slow-motion dim fades the stars instead of covering the screen. The first PH1.1 build drew both full screen and ran under 10 fps on CI's software renderer (PH1.1, PERF-02).
 
 ### Tuning
@@ -61,6 +62,7 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Docs
 
+- How to treat a benchmark that goes red because a step added new work, and `len()` for lengths in the sim (testing-strategy.md, simulation.md SIM-02, DEC-0045).
 - PH1.10 built (DEC-0044): Field, Avoidance and Forces in the step order and contract table, collisions in Integrate, the planet field and rock pull (simulation.md, modularity.md, world.md, flock-and-light.md), the heading line's hit, the planets layer (rendering.md), the avoidance contract suite (testing-strategy.md), the tuning reference's new Planets and avoidance section.
 - PH1.9 done: the owner confirmed Send on the phone.
 - PH1.8 done: the owner confirmed the following flock on the phone. PH1.9 built (DEC-0043): switching mode becomes a command, amending CTL-08; CTL-02 keeps a drag a drag; the group's order (simulation.md, architecture.md input table, the contract table in modularity.md); FLK-81 as built; Send's tuning (tuning-reference.md); "Order" in the glossary.

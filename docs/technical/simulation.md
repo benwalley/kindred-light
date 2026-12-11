@@ -3,7 +3,7 @@ title: Simulation
 status: approved
 owner: Lead developer
 last_updated: 2026-12-11
-decisions: [DEC-0003, DEC-0013, DEC-0014, DEC-0016, DEC-0017, DEC-0019, DEC-0020, DEC-0026, DEC-0033, DEC-0035, DEC-0039, DEC-0040, DEC-0042, DEC-0043, DEC-0044]
+decisions: [DEC-0003, DEC-0013, DEC-0014, DEC-0016, DEC-0017, DEC-0019, DEC-0020, DEC-0026, DEC-0033, DEC-0035, DEC-0039, DEC-0040, DEC-0042, DEC-0043, DEC-0044, DEC-0045]
 ---
 
 # Simulation
@@ -17,7 +17,7 @@ The simulation is pure TypeScript that turns `(state, commands) → (state, even
 | ID | Rule |
 |---|---|
 | SIM-01 | **Pure:** no imports of rendering, DOM, browser APIs, `Date`, `performance`, or `Math.random`. |
-| SIM-02 | **Deterministic:** the same seed, save, tuning, content and command list always produce the same state, on the same build and JS engine. Checked by hashing state in tests ([testing-strategy.md](testing-strategy.md#determinism)). |
+| SIM-02 | **Deterministic:** the same seed, save, tuning, content and command list always produce the same state, on the same build and JS engine. Checked by hashing state in tests ([testing-strategy.md](testing-strategy.md#determinism)). Lengths use `len()` from `vec.ts` (`Math.sqrt`, exactly rounded everywhere), never `Math.hypot` (lint rule, DEC-0045). |
 | SIM-03 | **World generation is stable across devices:** chunk generation uses integer hashing and integer or fixed-precision noise, never transcendental `Math` functions whose results may differ between engines. A save moved to another phone must regenerate the same world. |
 | SIM-04 | **Fixed step:** `dt = 1/120 s`. Slow motion changes how many steps run per real second, never `dt`. |
 | SIM-05 | **No per-frame allocation** in hot loops: typed arrays and object pools only ([STD-04](../process/development-standards.md)). |

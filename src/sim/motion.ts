@@ -9,6 +9,7 @@
 
 import { routeAround, type RockList } from './rocks';
 import type { Order } from './state';
+import { len } from './vec';
 
 /** A 2D vector to write into, so callers can reuse one. */
 export interface Vec {
@@ -47,7 +48,7 @@ export function leadSteer(
   const keep = Math.max(0, 1 - lead.drag * dt);
   let nx = (vx + pushX * lead.thrust) * keep;
   let ny = (vy + pushY * lead.thrust) * keep;
-  const speed = Math.hypot(nx, ny);
+  const speed = len(nx, ny);
   if (speed > lead.topSpeed && speed > 0) {
     const scale = lead.topSpeed / speed;
     nx *= scale;
@@ -109,7 +110,7 @@ export function sendSteer(
   if (order.kind === 'goto') {
     const dx = order.x - x;
     const dy = order.y - y;
-    const distance = Math.hypot(dx, dy);
+    const distance = len(dx, dy);
     if (distance > 0) {
       const k = Math.min(send.arriveGain, send.safeSpeed / distance);
       wantX = dx * k;
@@ -118,14 +119,14 @@ export function sendSteer(
   }
   let ax = (wantX - vx) * send.response;
   let ay = (wantY - vy) * send.response;
-  const a = Math.hypot(ax, ay);
+  const a = len(ax, ay);
   if (a > agility) {
     ax *= agility / a;
     ay *= agility / a;
   }
   let nx = vx + ax * dt;
   let ny = vy + ay * dt;
-  const speed = Math.hypot(nx, ny);
+  const speed = len(nx, ny);
   const cap = send.safeSpeed * send.leaderMargin;
   if (speed > cap) {
     const scale = Math.max(cap, speed - send.brake * dt) / speed;
@@ -175,7 +176,7 @@ export function steerLeader(
  * never below 0.
  */
 export function steeringBudget(agility: number, ax: number, ay: number): number {
-  return Math.max(0, agility - Math.hypot(ax, ay));
+  return Math.max(0, agility - len(ax, ay));
 }
 
 /**
@@ -196,7 +197,7 @@ export function moveSpark(
 ): void {
   let vx = (velX[i] ?? 0) + ax * dt;
   let vy = (velY[i] ?? 0) + ay * dt;
-  const speed = Math.hypot(vx, vy);
+  const speed = len(vx, vy);
   if (speed > maxSpeed && speed > 0) {
     const scale = maxSpeed / speed;
     vx *= scale;

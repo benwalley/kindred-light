@@ -92,6 +92,12 @@ export default tseslint.config(
           property: 'random',
           message: 'STD-03 / SIM-06: use the seeded rng streams, never Math.random.',
         },
+        {
+          object: 'Math',
+          property: 'hypot',
+          message:
+            'SIM-02 / PERF-01: use len() from sim/vec.ts; Math.hypot is slow and differs between engines (DEC-0045).',
+        },
       ],
     },
   },

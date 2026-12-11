@@ -2,6 +2,7 @@ import type { Tuning } from '../../config/tuning';
 import { createHeadingPredictor, type HeadingPath } from '../heading';
 import { RockField, type RockList } from '../rocks';
 import type { OrderKind, SimState } from '../state';
+import { len } from '../vec';
 
 /**
  * Read-only views of the simulation for render, UI and debug tools (MOD-06, TEC-02). Code
@@ -111,7 +112,7 @@ export function createQueries(
       out.y = state.posY[i] ?? 0;
       out.velX = state.velX[i] ?? 0;
       out.velY = state.velY[i] ?? 0;
-      out.speed = Math.hypot(out.velX, out.velY);
+      out.speed = len(out.velX, out.velY);
       return out;
     },
     headingPath: (path) => heading.predict(path),
@@ -124,7 +125,7 @@ export function createQueries(
       if (order.kind === 'goto' && leader >= 0 && leader < state.sparkCount) {
         const dx = order.x - (state.posX[leader] ?? 0);
         const dy = order.y - (state.posY[leader] ?? 0);
-        out.arrived = Math.hypot(dx, dy) < tuning.send.arriveRadius;
+        out.arrived = len(dx, dy) < tuning.send.arriveRadius;
       }
       return out;
     },
