@@ -62,6 +62,7 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Docs
 
+- PH1.10 done: the owner confirmed planets and avoidance on the phone.
 - How to treat a benchmark that goes red because a step added new work, and `len()` for lengths in the sim (testing-strategy.md, simulation.md SIM-02, DEC-0045).
 - PH1.10 built (DEC-0044): Field, Avoidance and Forces in the step order and contract table, collisions in Integrate, the planet field and rock pull (simulation.md, modularity.md, world.md, flock-and-light.md), the heading line's hit, the planets layer (rendering.md), the avoidance contract suite (testing-strategy.md), the tuning reference's new Planets and avoidance section.
 - PH1.9 done: the owner confirmed Send on the phone.
