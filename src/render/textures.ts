@@ -82,3 +82,64 @@ export function dotTexture(): Texture {
   }
   return Texture.from(canvas);
 }
+
+/** Planet hues (UI-003 rev 2): three cool ones, by the planet's look 0 to 2. */
+export const PLANET_HUES = [
+  [120, 110, 200],
+  [90, 140, 190],
+  [170, 110, 170],
+] as const;
+/** The warm start planet, where home goes in PH4.4 (UI-003's home). */
+export const START_PLANET_HUE = [255, 190, 120] as const;
+/** The faint halo showing how far a planet's pull reaches (WLD-43, UI-003). */
+export const HALO_LILAC = [150, 140, 220] as const;
+/** A halo reaches this many radii from the centre (UI-003). */
+export const HALO_RADII = 2.6;
+
+const PLANET_SIZE = 128;
+
+/**
+ * A planet's body (UI-003 rev 2): a dark disc lit faintly in its hue from the upper left. Drawn
+ * at any size; its outline is stroked separately, so its width stays the same on screen.
+ */
+export function planetTexture(rgb: readonly [number, number, number]): Texture {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = PLANET_SIZE;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    const c = PLANET_SIZE / 2;
+    const r = c - 1;
+    const [red, green, blue] = rgb;
+    ctx.beginPath();
+    ctx.arc(c, c, r, 0, Math.PI * 2);
+    ctx.fillStyle = '#05060f';
+    ctx.fill();
+    const lit = ctx.createRadialGradient(c - r * 0.4, c - r * 0.45, r * 0.1, c, c, r);
+    lit.addColorStop(0, `rgba(${red},${green},${blue},0.30)`);
+    lit.addColorStop(0.55, `rgba(${red},${green},${blue},0.10)`);
+    lit.addColorStop(1, 'rgba(4,5,12,1)');
+    ctx.fillStyle = lit;
+    ctx.fill();
+  }
+  return Texture.from(canvas);
+}
+
+/**
+ * A planet's halo (WLD-43, UI-003): full from the centre to the surface (hidden by the planet),
+ * then fading to clear at `HALO_RADII` radii. Drawn `HALO_RADII` times the planet's size.
+ */
+export function haloTexture(rgb: readonly [number, number, number]): Texture {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = PLANET_SIZE;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    const c = PLANET_SIZE / 2;
+    const [r, g, b] = rgb;
+    const gradient = ctx.createRadialGradient(c, c, 0, c, c, c);
+    gradient.addColorStop(1 / HALO_RADII, `rgba(${r},${g},${b},1)`);
+    gradient.addColorStop(1, `rgba(${r},${g},${b},0)`);
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, PLANET_SIZE, PLANET_SIZE);
+  }
+  return Texture.from(canvas);
+}

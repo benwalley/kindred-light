@@ -101,6 +101,21 @@ try {
   await page.screenshot({ path: file });
   console.log(file);
 
+  // Planets (PH1.10): zoomed out over the field (pull halos, outlines), then back in.
+  await page.mouse.move(195, 420);
+  for (let i = 0; i < 6; i++) {
+    await page.mouse.wheel(0, 240);
+    await page.waitForTimeout(40);
+  }
+  await page.waitForTimeout(300);
+  file = resolve(outDir, 'portrait-planets.png');
+  await page.screenshot({ path: file });
+  console.log(file);
+  for (let i = 0; i < 6; i++) {
+    await page.mouse.wheel(0, -240);
+    await page.waitForTimeout(40);
+  }
+
   // With ?debug, also capture the tuning panel open (PH0.3).
   const tune = page.locator('.kl-tune-button');
   if ((await tune.count()) > 0) {

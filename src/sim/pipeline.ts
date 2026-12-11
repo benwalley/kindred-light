@@ -8,7 +8,10 @@ import {
   typeTable,
   type EventTypeId,
 } from './events';
+import { avoidance } from './avoidance/system';
+import { field } from './field/system';
 import { flocking } from './flocking/system';
+import { forces } from './forces/system';
 import { inputApply } from './input-apply/system';
 import { integrate } from './integrate/system';
 import type { Invariant } from './invariants';
@@ -36,16 +39,41 @@ import type { SimSystem, StepContext, SystemContract } from './system';
 
 /**
  * The step order (simulation.md#step-order). Each system is added here with its contract and a
- * row in modularity.md's contract table. PH1.8: commands, neighbours, steering, flocking,
- * movement.
+ * row in modularity.md's contract table. PH1.10: commands, the planets near the flock,
+ * neighbours, avoidance, steering, planet pull, flocking, then movement with bounces.
  */
-export const SYSTEMS: readonly SimSystem[] = [
-  inputApply,
-  spatialHash,
-  steering,
-  flocking,
-  integrate,
-];
+const GAME_ORDER = [
+  'inputApply',
+  'field',
+  'spatialHash',
+  'avoidance',
+  'steering',
+  'forces',
+  'flocking',
+  'integrate',
+] as const;
+export type GameSystemName = (typeof GAME_ORDER)[number];
+
+export const SYSTEMS: readonly SimSystem[] = gameSystems();
+
+/**
+ * The game's step order, with any system swapped for another of the same place, so tests can
+ * run a model of their own in the real pipeline (for example `{ steering: createSteering(m) }`).
+ */
+export function gameSystems(swap: Partial<Record<GameSystemName, SimSystem>> = {}): SimSystem[] {
+  const parts: Record<GameSystemName, SimSystem> = {
+    inputApply,
+    field,
+    spatialHash,
+    avoidance,
+    steering,
+    forces,
+    flocking,
+    integrate,
+    ...swap,
+  };
+  return GAME_ORDER.map((name) => parts[name]);
+}
 
 /** Thrown when the system list or its contracts don't fit together (MOD-08). */
 export class PipelineError extends Error {

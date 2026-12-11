@@ -3,12 +3,12 @@ title: Systems, contracts and safe change
 status: approved
 owner: Lead developer
 last_updated: 2026-12-11
-decisions: [DEC-0003, DEC-0011, DEC-0014, DEC-0016, DEC-0019, DEC-0020, DEC-0026, DEC-0033, DEC-0035, DEC-0039, DEC-0042, DEC-0043]
+decisions: [DEC-0003, DEC-0011, DEC-0014, DEC-0016, DEC-0019, DEC-0020, DEC-0026, DEC-0033, DEC-0035, DEC-0039, DEC-0042, DEC-0043, DEC-0044]
 ---
 
 # Systems, contracts and safe change
 
-> **Changed (DEC-0035, DEC-0039):** gravity steering is gone. Since PH1.7 the leader flies by `thrust` commands through the **Steering** system, and the heading line replaced the gravity preview. The rest of the new PH1 (`send`, `select`, `split`, the follow model, **Avoidance**) is described here as it is built.
+> **Changed (DEC-0035, DEC-0039):** gravity steering is gone. Since PH1.7 the leader flies by `thrust` commands through the **Steering** system, and the heading line replaced the gravity preview. The rest of the new PH1 is described here as it is built: `send` and the follow model so far, **Avoidance** since PH1.10 (DEC-0044); `select` and `split` next.
 
 The design will keep changing for years. This document describes how the code is split so that **changing how one thing works does not break the rest of the game**: each piece of behavior is a system with a written contract, systems talk only through shared state they are allowed to touch and through events, swappable rules sit behind interfaces with shared tests, and every optional system can be switched off without crashing the game.
 
@@ -18,7 +18,7 @@ The design will keep changing for years. This document describes how the code is
 flowchart LR
   Cmd[Commands] --> Pipeline
   subgraph Pipeline[Simulation pipeline, fixed order]
-    S1[Input apply] --> S1b[Steering] --> S2[Forces] --> S3[Flocking model] --> S4[Integrate] --> S5[Collisions] --> S6[Impact model] --> S7[Light] --> S8[Gloom] --> S9[Social] --> S10[Outposts] --> S11[Veterans]
+    S1[Input apply] --> S1a[Field] --> S1c[Avoidance] --> S1b[Steering] --> S2[Forces] --> S3[Flocking model] --> S4[Integrate and collisions] --> S6[Impact model] --> S7[Light] --> S8[Gloom] --> S9[Social] --> S10[Outposts] --> S11[Veterans]
   end
   Pipeline -->|state, read-only| Queries[Queries]
   Pipeline -->|events| Bus[Event buffer]
@@ -62,17 +62,18 @@ Built in PH0.4 (DEC-0026). Where each rule lives in the code:
 
 ## System contracts (first version)
 
-Update this table whenever a system is added or its contract changes. **Built so far** (PH1.9, DEC-0039, DEC-0042, DEC-0043), in order: Input apply, which reads `leader` and writes the step's `thrust` and the group's `order` (from `thrust`, `send` and `mode`); Spatial hash, which reads positions and writes `grid`; Steering, which reads `leader`, positions, velocities, places, `thrust` and `order` and writes `steerX/Y` (the leader by its pushes in Lead or where it was sent in Send, everyone else by the `follow` model); Flocking, which reads positions, velocities, places, `lateral` and `grid` and writes `flockX/Y` (the `crowd` model); Integrate, which adds both. All five are required: without Flocking, sparks would pile onto one point. Every system is checked to write only what it owns (MOD-02, `sim-system.contract.ts`). Grab and groups (PH1.1) was removed with the gravity controls (DEC-0035). Slow motion, camera and zoom are applied outside the sim (SIM-04, CTL-08); switching mode is a command since PH1.9 (DEC-0043).
+Update this table whenever a system is added or its contract changes. **Built so far** (PH1.10, DEC-0039, DEC-0042, DEC-0043, DEC-0044), in order: Input apply, which reads `leader` and `seed` and writes the step's `thrust` and the group's `order` (from `thrust`, `send` and `mode`; a send to a planet stops beside it); Field, which reads `seed` and positions and writes `rocks`, the planets near the flock; Spatial hash, which reads positions and writes `grid`; Avoidance, which reads positions, velocities, `rocks`, `leader` and `order` and writes `avoidX/Y` (the `lookAhead` model); Steering, which reads `leader`, positions, velocities, places, `thrust`, `order`, `avoidX/Y` and `rocks` and writes `steerX/Y` (the leader by its pushes in Lead or where it was sent in Send, round planets in its way, everyone else by the `follow` model, all within what avoidance left of their agility); Forces, which reads positions and `rocks` and writes `forceX/Y` (rock pull); Flocking, which reads positions, velocities, places, `lateral`, `grid` and `rocks` and writes `flockX/Y` (the `crowd` model, fading near planets); Integrate, which adds all four, moves every spark, bounces it off planets and emits `Contact`. All eight are required: without Flocking, sparks would pile onto one point; without the others, planets would mean nothing. Collisions are part of Integrate, which owns velocity (DEC-0044). Every system is checked to write only what it owns (MOD-02, `sim-system.contract.ts`). Grab and groups (PH1.1) was removed with the gravity controls (DEC-0035). Slow motion, camera and zoom are applied outside the sim (SIM-04, CTL-08); switching mode is a command since PH1.9 (DEC-0043).
 
 | System | Reads | Writes (owns) | Consumes | Emits | Swappable via |
 |---|---|---|---|---|---|
-| Input apply | commands, `leader` | `thrust` (the step's pushes), `order` | `thrust`, `send`, `mode` (later `select`, `split`) | `Thrust` (later `GroupSplit`, `GroupJoined`) | Gesture mapper (outside sim) |
+| Input apply | commands, `leader`, `seed` | `thrust` (the step's pushes), `order` | `thrust`, `send`, `mode` (later `select`, `split`) | `Thrust` (later `GroupSplit`, `GroupJoined`) | Gesture mapper (outside sim) |
+| Field | `seed`, positions | `rocks` (the planets near the flock; rebuilt every step) | — | — | Chunks of a generated world (PH4) |
 | Spatial hash | positions | `grid` (rebuilt every step) | — | — | — |
-| Steering | `leader`, positions, velocities, places, `thrust`, `order` (later groups) | `steerX/Y` | — | — | Steering model (`follow`; a tuning key with the second model) |
-| Forces | world rules, species | force accumulators | — | — | Ring rule modules |
-| Flocking | positions, velocities, places, `lateral`, `grid` (later state, species, groups) | `flockX/Y` (later `heading`, `turnRate`, `streamFactor`, smoothed velocity) | — | (later `AgitationWave`) | Flocking model (`crowd`; `tuning.flock.model` with `blend`, PH1.11) |
-| Integrate | accumulators (PH1.8: `steerX/Y`, `flockX/Y`) | `posX/Y`, `velX/Y`, capped at `flock.maxSpeed` | — | — | — |
-| Collisions | positions, velocities, rocks | contact list | — | `Contact` | — |
+| Avoidance | positions, velocities, `rocks`, `leader`, `order` | `avoidX/Y` | — | — | Avoidance model (`lookAhead`; a tuning key with the second model) |
+| Steering | `leader`, positions, velocities, places, `thrust`, `order`, `avoidX/Y`, `rocks` (later groups) | `steerX/Y` | — | — | Steering model (`follow`; a tuning key with the second model) |
+| Forces | positions, `rocks` (later world rules, species) | `forceX/Y` (rock pull) | — | — | Ring rule modules |
+| Flocking | positions, velocities, places, `lateral`, `grid`, `rocks` (later state, species, groups) | `flockX/Y` (later `heading`, `turnRate`, `streamFactor`, smoothed velocity) | — | (later `AgitationWave`) | Flocking model (`crowd`; `tuning.flock.model` with `blend`, PH1.11) |
+| Integrate | `steerX/Y`, `avoidX/Y`, `forceX/Y`, `flockX/Y`, `rocks` | `posX/Y`, `velX/Y`, capped at `flock.maxSpeed`, kept out of planets with a bounce | — | `Contact` | — |
 | Strays | stray sparks, rocks, settlements, Gloom | stray state and coarse paths | `Contact` | `StrayArrived`, `StrayBefriended`, `StrayAttacked`, `StraySettled`, `StrayFoughtGloom`, `StrayCaptured`; trust, outpost and Gloom requests | `tuning.stray.model` |
 | Impact model | contacts, toughness | spark `state` (bounce, scatter) | `Contact` | `Impact`, `Scattered`, `LightDelta` requests | `tuning.impact.model` |
 | Light | `LightDelta` requests, healing sources | `light`, collected light pool | `LightDelta`, `give`, `attack` | `SparkOut`, `Healed` | `tuning.heal.model` |

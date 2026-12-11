@@ -3,7 +3,7 @@ title: Flock, impacts, light and healing
 status: approved
 owner: Project owner
 last_updated: 2026-12-11
-decisions: [DEC-0013, DEC-0016, DEC-0017, DEC-0019, DEC-0020, DEC-0021, DEC-0032, DEC-0035, DEC-0036, DEC-0038, DEC-0043]
+decisions: [DEC-0013, DEC-0016, DEC-0017, DEC-0019, DEC-0020, DEC-0021, DEC-0032, DEC-0035, DEC-0036, DEC-0038, DEC-0043, DEC-0044]
 ---
 
 # Flock, impacts, light and healing
@@ -35,9 +35,9 @@ How a group travels (DEC-0035). Built in the new PH1.
 |---|---|
 | FLK-80 | **Following:** in Lead, the selected group's sparks steer toward the leader, settling around and behind it. Moving fast, they form the stream behind the leader (FLK-60). |
 | FLK-81 | **Going to a point:** in Send, the selected group steers to the destination at the safe speed, slows as it arrives, and mills there as a murmuration until it is given somewhere else to go. As built in PH1.9 (DEC-0043), the leader flies there and its followers keep round it; the murmuration's look comes with PH1.11. |
-| FLK-82 | **Avoiding:** each spark looks ahead along its path, farther the faster it goes, and steers around planets and other obstacles, limited by how fast it can turn (its **agility**). |
-| FLK-83 | **Safe speed:** below the safe speed, avoidance always succeeds. Above it, the faster the group goes, the more sparks fail to turn in time and hit things; impacts then follow the [impact rules](#impacts). Send never goes above the safe speed (CTL-15). Upgrades can raise the safe speed and agility ([OQ-26](../open-questions.md)). |
-| FLK-84 | **Readable rush:** when a group is above the safe speed it shows it, so a crash always reads as "I went too fast" (PRG-06). How it shows is decided in mockup UI-003. |
+| FLK-82 | **Avoiding:** each spark looks ahead along its path, farther the faster it goes, and steers around planets and other obstacles, limited by how fast it can turn (its **agility**). As built in PH1.10 (DEC-0044), from UI-003: it looks 1.1 s of its speed ahead plus 18 px, up to 110 px, and turns from the planet whose surface is nearest along its path, to the side the planet is not on, braking a little; the turn takes its share of the agility first and steering gets the rest. The leader avoids only in Send: in Lead you fly it yourself. A sent leader also aims past any planet in its way, and each follower's place in the swarm keeps clear of planets, so the group flows round them. |
+| FLK-83 | **Safe speed:** below the safe speed, avoidance always succeeds. Above it, the faster the group goes, the more sparks fail to turn in time and hit things; impacts then follow the [impact rules](#impacts). Send never goes above the safe speed (CTL-15). Upgrades can raise the safe speed and agility ([OQ-26](../open-questions.md)). As built in PH1.10 (DEC-0044), "succeeds" means no spark ever hits a planet: a big planet's pull can draw a spark crossing its face onto the surface at a crawl (under a tenth of the safe speed) while it turns away, a brush far below the soft limit. Checked by the avoidance contract suite. |
+| FLK-84 | **Readable rush:** when a group is above the safe speed it shows it, so a crash always reads as "I went too fast" (PRG-06). How it shows is decided in mockup UI-003: as built (PH1.7, PH1.10), every spark warms to amber past the safe speed, the speed ring turns amber past its tick, the heading line ends in a cross where you would hit (pale, amber past the soft limit, red past the hard), and a hit past the soft limit flashes with a ring. |
 | FLK-85 | **Leaderless groups:** if a group's leader goes out, the group drifts, keeping its speed and milling. If no leader comes for it within a while (a tuning value), its sparks forget you and become strays (FLK-70, DEC-0036). |
 | FLK-86 | **Gathering:** a group passing within about 60 px of a leaderless group, or of scattered or left-behind sparks, takes them in: they follow its leader. |
 
@@ -102,7 +102,7 @@ Every spark has light from 0 to 100. Each spark may come to hold its own maximum
 
 | Impact speed into a surface | Result |
 |---|---|
-| Below the soft limit (about a third of top speed, about 140 px/s) | Bounce and settle. No loss. Sparks at the safe speed never hit anything (FLK-83). |
+| Below the soft limit (about a third of top speed, about 140 px/s) | Bounce and settle. No loss. Sparks at the safe speed never hit anything (FLK-83). Since PH1.10 every touch bounces: 0.35 of the speed into the surface back, and 0.7 of the velocity kept (DEC-0044). |
 | Soft to hard limit (about 140 to 280 px/s) | The spark **scatters**: it leaves the stream and drifts slowly, keeping its light. |
 | Above the hard limit (about two thirds of top speed, about 280 px/s) | The spark loses light in proportion to how far over the limit it was. |
 | Light reaches 0 | The spark goes out and is gone, unless it was next to the Gloom, in which case the Gloom captures it and it can be freed later. |

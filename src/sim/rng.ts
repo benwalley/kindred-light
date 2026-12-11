@@ -35,17 +35,32 @@ function mix(h: number, value: number): number {
 
 /** The stream `name` (with optional coordinates `a`, `b`) of the world with this seed. */
 export function createRng(seed: number, name: string, a = 0, b = 0): Rng {
-  let state = mix(mix(mix(mix(0x9e3779b9, seed), hashName(name)), a), b);
-  const next = (): number => {
+  return new RngStream().reset(seed, hashName(name), a, b);
+}
+
+/**
+ * A stream that can be pointed at another seed, name and coordinates without allocating, for
+ * code that needs a fresh stream per chunk or tile every step (the planet field, PH1.10).
+ * `reset` with a name's `hashName` gives the same numbers as `createRng` with that name.
+ */
+export class RngStream implements Rng {
+  private state = 0;
+
+  reset(seed: number, nameHash: number, a = 0, b = 0): this {
+    this.state = mix(mix(mix(mix(0x9e3779b9, seed), nameHash), a), b);
+    return this;
+  }
+
+  next(): number {
     // mulberry32: small, fast and good enough for placing sparks and noise.
-    state = (state + 0x6d2b79f5) >>> 0;
-    let t = state;
+    this.state = (this.state + 0x6d2b79f5) >>> 0;
+    let t = this.state;
     t = Math.imul(t ^ (t >>> 15), t | 1);
     t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-  return {
-    next,
-    range: (min, max) => min + (max - min) * next(),
-  };
+  }
+
+  range(min: number, max: number): number {
+    return min + (max - min) * this.next();
+  }
 }

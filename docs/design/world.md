@@ -2,8 +2,8 @@
 title: The world
 status: approved
 owner: Project owner
-last_updated: 2026-12-09
-decisions: [DEC-0011, DEC-0017, DEC-0019, DEC-0020, DEC-0022, DEC-0035, DEC-0037]
+last_updated: 2026-12-11
+decisions: [DEC-0011, DEC-0017, DEC-0019, DEC-0020, DEC-0022, DEC-0035, DEC-0037, DEC-0044]
 ---
 
 # The world
@@ -67,6 +67,8 @@ Every rock draws sparks in a little, so a flock can land on it, be caught in orb
 | WLD-41 | The pull is slight: it bends a passing flock, catches a slow one into orbit or onto the surface, and throws a fast one around in a slingshot. It never holds a flock against a full-strength swipe (except deep wells, DEC-0022). |
 | WLD-42 | Rock pull is a world force on each spark's own motion, not a flocking force, and the slow-motion preview includes it (FLK-50). |
 | WLD-43 | Each rock's field is readable: a faint halo around the rock shows roughly how far its pull reaches. |
+
+**As built in PH1.10** (DEC-0044), from UI-003 rev 2: pull = `rock.pull` (0.45) × 180 px/s² × (r / 60 px) × (r / d)², fading linearly from the surface to nothing at 4 radii; none inside the rock. The largest PH1 planet (104 px) pulls 140 px/s² at its surface, less than a spark's agility, so it never holds a flock against a full push (WLD-41). The halo reaches 2.6 radii and is fainter the weaker the pull. The heading line includes the pull (WLD-42, where the slow-motion preview was). Until world generation (PH4.2), the planets are a test field made tile by tile from the world seed, with a warm planet near the start where home goes in PH4.4.
 | WLD-44 | Populated rocks hold visitors in orbit instead of letting them land ([SOC-50](species-and-trust.md#meeting-a-settlement-from-orbit), DEC-0020). |
 
 ## Beacons

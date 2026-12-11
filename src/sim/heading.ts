@@ -1,5 +1,7 @@
 import type { Tuning } from '../config/tuning';
-import { moveSpark, steerLeader, type Vec } from './motion';
+import { AVOIDANCE } from './avoidance/system';
+import { moveSpark, steerLeader, steeringBudget, type Vec } from './motion';
+import { createRockList, RockField, rockPull, touchRocks, type Touch } from './rocks';
 import type { SimState } from './state';
 
 /**
@@ -7,10 +9,12 @@ import type { SimState } from './state';
  * in Lead, where it coasts; in Send, its way to where it was sent (drawn only in Lead).
  *
  * It copies the leader's position and velocity and steps the copy forward with the same
- * functions and the same step length the systems use (motion.ts), in the same order: Steering
- * by the group's order with no push, then Integrate. It never touches the live state. The path is exactly where the
- * leader will be after each step (tested). Planet pull joins it and the path ends at a planet
- * with PH1.10.
+ * functions, the same step length and the same number rounding the systems use, in the same
+ * order: Avoidance (in Send), Steering by the group's order with no push, rock pull (Forces),
+ * then Integrate, which moves it and keeps it out of planets. It never touches the live state.
+ * The path is exactly where the leader will be after each step (tested). Since PH1.10 it ends
+ * where the leader would first touch a planet, with how fast it would be going into the
+ * surface, so the screen can say whether that hit would hurt (FLK-84, UI-003).
  */
 export interface HeadingPath {
   /** One point per sim step, in world px. */
@@ -20,6 +24,10 @@ export interface HeadingPath {
   count: number;
   /** Sim seconds between points: one step. */
   stepSeconds: number;
+  /** Whether the path ends on a planet: its last point is where the leader would touch it. */
+  hit: boolean;
+  /** How fast the leader would be going into that planet's surface, px/s. */
+  hitSpeed: number;
 }
 
 /** A path with room for `seconds` of sim time at `hz` steps per second. */
@@ -30,6 +38,8 @@ export function createHeadingPath(seconds: number, hz: number): HeadingPath {
     y: new Float32Array(capacity),
     count: 0,
     stepSeconds: 1 / hz,
+    hit: false,
+    hitSpeed: 0,
   };
 }
 
@@ -48,13 +58,22 @@ export function createHeadingPredictor(
   const posY = new Float32Array(1);
   const velX = new Float32Array(1);
   const velY = new Float32Array(1);
+  const avoidX = new Float32Array(1);
+  const avoidY = new Float32Array(1);
   const steerX = new Float32Array(1);
   const steerY = new Float32Array(1);
-  const steer: Vec = { x: 0, y: 0 };
+  const forceX = new Float32Array(1);
+  const forceY = new Float32Array(1);
+  const out: Vec = { x: 0, y: 0 };
+  const touch: Touch = { rock: -1, speed: 0 };
+  const field = new RockField();
+  const rocks = createRockList();
 
   return {
     predict(path) {
       path.count = 0;
+      path.hit = false;
+      path.hitSpeed = 0;
       const i = state.leader;
       if (i < 0 || i >= state.sparkCount) return;
       posX[0] = state.posX[i] ?? 0;
@@ -65,17 +84,62 @@ export function createHeadingPredictor(
       const dt = 1 / tuning.sim.hz;
       const maxSpeed = tuning.flock.maxSpeed;
       const steps = Math.min(path.x.length, Math.round(tuning.lead.headingHorizon * tuning.sim.hz));
+      const { order } = state;
+      const flying = order.kind === 'lead';
+      const agility = tuning.avoid.agility;
+
+      // Every planet the leader could reach in that time, at the speed limit.
+      const reach = maxSpeed * steps * dt;
+      const x0 = posX[0] ?? 0;
+      const y0 = posY[0] ?? 0;
+      const { avoid, rock } = tuning;
+      const padPx = avoid.lookAhead + avoid.clearance + rock.contactMargin + maxSpeed * dt;
+      const padRadii = Math.max(0, rock.pullRange - 1);
+      field.gather(
+        state.seed,
+        tuning.field,
+        x0 - reach,
+        y0 - reach,
+        x0 + reach,
+        y0 + reach,
+        padPx,
+        padRadii,
+        rocks,
+      );
+
       for (let k = 0; k < steps; k++) {
         const x = posX[0] ?? 0;
         const y = posY[0] ?? 0;
-        steerLeader(x, y, velX[0] ?? 0, velY[0] ?? 0, 0, 0, state.order, tuning, dt, steer);
-        steerX[0] = steer.x;
-        steerY[0] = steer.y;
-        moveSpark(posX, posY, velX, velY, 0, steerX[0] ?? 0, steerY[0] ?? 0, maxSpeed, dt);
+        const vx = velX[0] ?? 0;
+        const vy = velY[0] ?? 0;
+        if (flying || rocks.count === 0) {
+          avoidX[0] = avoidY[0] = 0;
+        } else {
+          AVOIDANCE.steer(x, y, vx, vy, rocks, avoid, out);
+          avoidX[0] = out.x;
+          avoidY[0] = out.y;
+        }
+        const budget = steeringBudget(agility, avoidX[0] ?? 0, avoidY[0] ?? 0);
+        steerLeader(x, y, vx, vy, 0, 0, order, rocks, tuning, budget, dt, out);
+        steerX[0] = out.x;
+        steerY[0] = out.y;
+        rockPull(x, y, rocks, rock, out);
+        forceX[0] = out.x;
+        forceY[0] = out.y;
+        // Added in Integrate's order; the leader has no flocking.
+        const ax = (steerX[0] ?? 0) + (avoidX[0] ?? 0) + (forceX[0] ?? 0) + 0;
+        const ay = (steerY[0] ?? 0) + (avoidY[0] ?? 0) + (forceY[0] ?? 0) + 0;
+        moveSpark(posX, posY, velX, velY, 0, ax, ay, maxSpeed, dt);
+        if (rocks.count > 0) touchRocks(posX, posY, velX, velY, 0, rocks, rock, touch);
         path.x[k] = posX[0] ?? 0;
         path.y[k] = posY[0] ?? 0;
+        path.count = k + 1;
+        if (rocks.count > 0 && touch.rock >= 0) {
+          path.hit = true;
+          path.hitSpeed = touch.speed;
+          break;
+        }
       }
-      path.count = steps;
       path.stepSeconds = dt;
     },
   };

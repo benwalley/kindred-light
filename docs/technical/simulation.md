@@ -3,7 +3,7 @@ title: Simulation
 status: approved
 owner: Lead developer
 last_updated: 2026-12-11
-decisions: [DEC-0003, DEC-0013, DEC-0014, DEC-0016, DEC-0017, DEC-0019, DEC-0020, DEC-0026, DEC-0033, DEC-0035, DEC-0039, DEC-0040, DEC-0042, DEC-0043]
+decisions: [DEC-0003, DEC-0013, DEC-0014, DEC-0016, DEC-0017, DEC-0019, DEC-0020, DEC-0026, DEC-0033, DEC-0035, DEC-0039, DEC-0040, DEC-0042, DEC-0043, DEC-0044]
 ---
 
 # Simulation
@@ -44,11 +44,13 @@ Sparks are stored as a structure of arrays, sized to a capacity and reused.
 | `lateral` | `Float32Array` | The spark's own number from -1 to 1: its shimmer's pace (later its lane in the stream); set when the spark is made |
 | `steerX`, `steerY` | `Float32Array` | Steering acceleration for this step (Steering); rebuilt every step, never saved |
 | `flockX`, `flockY` | `Float32Array` | Flocking acceleration for this step (Flocking); rebuilt every step, never saved |
+| `avoidX`, `avoidY` | `Float32Array` | Turning away from planets ahead this step (Avoidance, FLK-82); rebuilt every step, never saved |
+| `forceX`, `forceY` | `Float32Array` | Planet pull this step (Forces, WLD-40); rebuilt every step, never saved |
 | `streamFactor` | `Float32Array` | 0 (murmuration) to 1 (stream) (FLK-60) |
 | `smoothVelX`, `smoothVelY`, `travelTurn` | `Float32Array` | Smoothed velocity and how fast its direction turns; decide whether travel is straight (FLK-60) |
 | `group` | `Uint16Array` | Group index for this step (FLK-44); rebuilt every step, never saved |
 
-PH1.8 has `posX/Y`, `velX/Y`, `placeAngle`, `placeShare`, `lateral`, `steerX/Y` and `flockX/Y` for 100 sparks (`flock.count`), plus `seed`, `sparkCount`, `leader` (the index of the spark you fly, DEC-0036) and the spatial hash `grid` (DEC-0042); the other arrays arrive with the steps that need them. A new world puts the leader at rest at the origin and scatters the followers at rest over a disc (`flock.startRadius` 60 px, centred `flock.startX` -30 px from the leader) from the seeded `spawn` stream. The per-spark pull (`gravX/Y`) and `held` of the gravity controls were removed with them (DEC-0035).
+PH1.10 adds `avoidX/Y` (Avoidance) and `forceX/Y` (Forces), rebuilt every step and never saved, and `rocks`, the planets near the flock this step (DEC-0044). PH1.8 has `posX/Y`, `velX/Y`, `placeAngle`, `placeShare`, `lateral`, `steerX/Y` and `flockX/Y` for 100 sparks (`flock.count`), plus `seed`, `sparkCount`, `leader` (the index of the spark you fly, DEC-0036) and the spatial hash `grid` (DEC-0042); the other arrays arrive with the steps that need them. A new world puts the leader at rest at the origin and scatters the followers at rest over a disc (`flock.startRadius` 60 px, centred `flock.startX` -30 px from the leader) from the seeded `spawn` stream. The per-spark pull (`gravX/Y`) and `held` of the gravity controls were removed with them (DEC-0035).
 
 Only sparks in the **active set** (the travelling flock, plus scattered sparks and outpost sparks within the active radius) are stepped. Outpost and captured sparks far away are stored compactly and not simulated (WLD-30).
 
@@ -58,21 +60,30 @@ Veteran data (name, color, history lines) lives in a separate small table keyed 
 
 The step is a pipeline of systems defined in `sim/pipeline.ts`; each system has a contract ([modularity.md](modularity.md)). Default order:
 
-1. **Input apply:** commands for this tick, in order. PH1.7: each `thrust` adds its strength along its direction to the step's pushes, which add up, and emits `Thrust` (CTL-14); it also puts the group's **order** back to `lead`. PH1.9 (DEC-0043): `send` sets the order to `goto` its point; `mode` sets it to `hold` (Send) or `lead`. Slow time, camera and zoom are not commands: the loop runs fewer steps per real second and the sim never knows (SIM-04, CTL-08, DEC-0033).
-2. **Spatial hash:** sorts every spark into grid cells (`sim/spatial-grid.ts`, below).
-3. **Steering:** how each spark wants to move, as an acceleration (`steerX/Y`). The leader takes the step's pushes (`lead.thrust` each), keeps its speed between them (`lead.drag` is 0: no friction in space, DEC-0040) and is held to `lead.topSpeed` (`leadSteer` in `sim/motion.ts`). Every other spark follows it by the swappable steering model, `follow` (FLK-80, PH1.8), aiming at where the leader will be after this step. **In Send** (PH1.9, DEC-0043) the leader steers by its order instead (`sendSteer`, from UI-003 rev 2): sent (`goto`), it wants to fly straight at the point at `send.safeSpeed`, slowing by `send.arriveGain` per px still to go, so it settles there; holding, it wants to stop. It turns towards that at `send.response`, never harder than `avoid.agility`, and its speed is held under the safe speed × `send.leaderMargin` with a further `send.brake` (from top speed it slows at about twice its agility, as in the mockup). Its followers then want no more than the safe speed × `send.followMargin`, so they go where it goes and mill where it stops (FLK-81). `steerLeader` picks the rule by the order; the heading line runs it too.
-4. **Forces:** rock pull from nearby rocks (WLD-40), ring rules and species traits. Avoidance (FLK-82, PH1.10) steers round what is ahead.
-5. **Flocking:** internal forces from neighbors by the swappable flocking model (`crowd` in PH1.8, `blend` with the stream in PH1.11), then the guarantees FLK-20 to FLK-22 (see below).
-6. **Integrate:** adds Steering's and Flocking's accelerations to velocity, clamps to `flock.maxSpeed`, then moves.
-7. **Collisions:** contacts against rocks (circles and rounded boxes).
-8. **Impact model:** bounce, scatter, or a light-loss request (LGT rules).
-9. **Light:** apply light requests, healing, sparks going out.
-10. **Gloom:** contact, capture, freeing, spread (low rate).
-11. **Social:** give/attack from orbit, trust, kin, joining, resettling (low rate where possible).
-12. **Outposts:** leave/recall, growth, pressure (low rate).
-13. **Veterans:** promotion, history lines, memory sky.
+1. **Input apply:** commands for this tick, in order. PH1.7: each `thrust` adds its strength along its direction to the step's pushes, which add up, and emits `Thrust` (CTL-14); it also puts the group's **order** back to `lead`. PH1.9 (DEC-0043): `send` sets the order to `goto` its point; `mode` sets it to `hold` (Send) or `lead`. PH1.10 (DEC-0044): a `send` point on or near a planet moves `send.planetClearance` clear of its surface. Slow time, camera and zoom are not commands: the loop runs fewer steps per real second and the sim never knows (SIM-04, CTL-08, DEC-0033).
+2. **Field** (PH1.10, DEC-0044): gathers into `rocks` every planet any spark could feel this step, within its pull or a look-ahead of its surface (below). This is the planets' broad phase.
+3. **Spatial hash:** sorts every spark into grid cells (`sim/spatial-grid.ts`, below).
+4. **Avoidance** (PH1.10, FLK-82): each spark's turn away from planets ahead (`avoidX/Y`) by the swappable avoidance model, `lookAhead` (below); the leader turns only in Send.
+5. **Steering:** how each spark wants to move, as an acceleration (`steerX/Y`). The leader takes the step's pushes (`lead.thrust` each), keeps its speed between them (`lead.drag` is 0: no friction in space, DEC-0040) and is held to `lead.topSpeed` (`leadSteer` in `sim/motion.ts`). Every other spark follows it by the swappable steering model, `follow` (FLK-80, PH1.8), aiming at where the leader will be after this step. **In Send** (PH1.9, DEC-0043) the leader steers by its order instead (`sendSteer`, from UI-003 rev 2): sent (`goto`), it wants to fly straight at the point at `send.safeSpeed`, slowing by `send.arriveGain` per px still to go, so it settles there; holding, it wants to stop. It turns towards that at `send.response`, never harder than `avoid.agility`, and its speed is held under the safe speed × `send.leaderMargin` with a further `send.brake` (from top speed it slows at about twice its agility, as in the mockup). Its followers then want no more than the safe speed × `send.followMargin`, so they go where it goes and mill where it stops (FLK-81). `steerLeader` picks the rule by the order; the heading line runs it too. **Since PH1.10** (DEC-0044) avoidance takes its share of each spark's agility first: a follower's steering, and the sent leader's, is cut to what is left (`steeringBudget`), as in UI-003. A sent leader aims past the first planet in its way, along the tangent to a circle `send.passMargin` beyond its surface on the side the line already leans to (`routeAround` in `sim/rocks.ts`), so it never stalls behind one. A follower's place moves `follow.planetGap` clear of planets, and a follower with a planet between it and its place heads round it the same way.
+6. **Forces:** world forces on each spark's own motion (`forceX/Y`). PH1.10: rock pull (WLD-40, below), on every spark, the leader included. Ring rules and species traits join later.
+7. **Flocking:** internal forces from neighbors by the swappable flocking model (`crowd` in PH1.8, `blend` with the stream in PH1.11), then the guarantees FLK-20 to FLK-22 (see below). Since PH1.10 each spark's flocking fades by its time to contact with a planet.
+8. **Integrate:** adds Steering's, Avoidance's, the Forces' and Flocking's accelerations to velocity, in that order, clamps to `flock.maxSpeed`, then moves. **Collisions are part of it** (DEC-0044), since Integrate owns velocity (MOD-02): a spark that reaches a planet's surface plus `rock.contactMargin` is put back on it; moving into it, it bounces back with `rock.bounce` (0.35) of that speed and keeps `rock.contactKeep` (0.7) of its velocity (UI-003), and a `Contact` event carries the spark, the planet and the speed into the surface. Rock types (ice slides, springs throw) will change the bounce when they arrive (PH4).
+9. **Impact model:** scatter, or a light-loss request, from each `Contact` (LGT rules, PH2.2).
+10. **Light:** apply light requests, healing, sparks going out.
+11. **Gloom:** contact, capture, freeing, spread (low rate).
+12. **Social:** give/attack from orbit, trust, kin, joining, resettling (low rate where possible).
+13. **Outposts:** leave/recall, growth, pressure (low rate).
+14. **Veterans:** promotion, history lines, memory sky.
 
-Systems marked low rate run every N ticks and only for chunks in the active radius. Any optional system can be disabled (MOD-07). **Strays** (below) is an optional low-rate system that runs after Collisions.
+Systems marked low rate run every N ticks and only for chunks in the active radius. Any optional system can be disabled (MOD-07). **Strays** (below) is an optional low-rate system that runs after Integrate.
+
+## Planets (PH1.10)
+
+Until world generation (PH4.2) the planets are a test field made from the world seed, tile by tile, by `RockField` in `sim/rocks.ts` (DEC-0044), as in UI-003 rev 2: each `field.tileSize` (520 px) tile has a planet with chance `field.firstChance` (0.75) and a second with `field.secondChance` (0.35), `field.minRadius` (20 px) plus up to `field.radiusRange` (84 px) wide, small ones commoner, centred in the middle 60% of the tile and at least `field.gap` apart. None comes within `field.clearStart` (300 px, plus its radius) of the start, and a warm start planet sits at (`field.startPlanetX`, `field.startPlanetY`), 52 px, where home goes in PH4.4. Each tile has its own `field` stream; every draw is made whether a planet is kept or not, and distances are compared squared, so every engine makes the same field (SIM-03). Nothing about planets is saved: the same seed and tuning give the same field. Code that needs planets gathers those near a box into a reused `RockList` (structure of arrays), so nothing allocates once it is big enough; the `getRocks` query does the same for the screen.
+
+**Rock pull** (WLD-40, Forces): `rock.pull` (0.45) × `rock.pullScale` (180 px/s²) × (r / `rock.pullRadius` (60 px))^`rock.pullSizeExponent` (1) × (r / d)², fading linearly from the surface to nothing at `rock.pullRange` (4) radii; none inside the planet.
+
+**Avoidance** (FLK-82, the `lookAhead` model, from UI-003): a spark slower than `avoid.minSpeed` doesn't look. Otherwise it looks `avoid.lookTime` (1.1 s) of its speed ahead plus `avoid.lookMin` (18 px), up to `avoid.lookAhead` (110 px). Of the planets in that corridor (its path widened to each planet's radius plus `avoid.clearance`, 9 px), it turns from the one whose surface is nearest along its path: to the side the planet is not on, more sideways the more squarely it is ahead, braking by `avoid.brake` (0.35) of the turn, growing with urgency by `avoid.urgency` up to the full agility. Below the safe speed it never fails (FLK-83): every send across seeded fields arrives and the leader never touches a planet; a big planet's pull can draw a spark crossing its face onto the surface at a crawl while it turns away, a brush, never a hit ([testing-strategy.md](testing-strategy.md#contract-tests)).
 
 ## Movement and flocking models
 
@@ -139,11 +150,11 @@ interface StrayChoiceModel {
 
 - Uniform grid with cells `flock.separationRadius` wide, the Crowd model's neighbor radius (`sim/spatial-grid.ts`, rebuilt every step by the **Spatial hash** system, DEC-0042).
 - The world is unbounded, so each cell's coordinates hash into a fixed table of slots (a power of two at least twice the sparks). Sparks are sorted by slot with a counting sort into flat arrays (slot starts, a sorted index array, each spark's cell), so building allocates nothing once the arrays are big enough. Two cells can share a slot, so a search checks each candidate's real cell. Searching never changes the grid (checked by the MOD-02 contract test).
-- Used for spark-spark neighbors; spark-planet broad phase joins in PH1.10. Rocks are also indexed per chunk (PH4).
+- Used for spark-spark neighbors. Planets have their own broad phase: the Field system keeps only those near the flock each step, a handful, so each spark checks that short list with a cheap box test (DEC-0044). Rocks will be indexed per chunk (PH4).
 
 ## Random streams
 
-`sim/rng.ts` (PH1.8, SIM-06): `createRng(seed, name, a?, b?)` gives a stream from the world seed, a name and up to two whole numbers (a chunk's coordinates, for example). The name is hashed with FNV-1a and mixed with the rest by the murmur3 finaliser; the stream is mulberry32. Whole-number arithmetic only, so every engine gives the same numbers (SIM-03). Streams so far: `spawn` (where a new world's sparks start and their places). The world seed is `DEFAULT_SEED` (1) until worlds are generated (PH4.2).
+`sim/rng.ts` (PH1.8, SIM-06): `createRng(seed, name, a?, b?)` gives a stream from the world seed, a name and up to two whole numbers (a chunk's coordinates, for example). The name is hashed with FNV-1a and mixed with the rest by the murmur3 finaliser; the stream is mulberry32. Whole-number arithmetic only, so every engine gives the same numbers (SIM-03). Streams so far: `spawn` (where a new world's sparks start and their places) and `field` (PH1.10: one per tile of the planet field, from the tile's coordinates). `RngStream` is a stream that can be reset to another seed, name and coordinates without allocating. The world seed is `DEFAULT_SEED` (1) until worlds are generated (PH4.2).
 
 ## Collision shapes
 
@@ -167,7 +178,7 @@ Commands are logged in debug builds so any session can be replayed exactly ([EP-
 
 ## Heading line
 
-The heading line in Lead (UI-003, DEC-0038) comes from `sim/heading.ts`, read through the `headingPath` query. It copies the leader's position and velocity and steps the copy forward with the same functions the systems use (`leadSteer` with no push, then `moveSpark`, from `sim/motion.ts`), at the same step length, in the same order and with the same number rounding, for `lead.headingHorizon` seconds (1.6). It never touches the live state, and the path is exactly the leader's future, which a unit test checks point by point (DEC-0039). Planet pull joins it and the path ends at a planet with PH1.10. It replaced the gravity preview (FLK-50, removed by DEC-0035).
+The heading line in Lead (UI-003, DEC-0038) comes from `sim/heading.ts`, read through the `headingPath` query. It copies the leader's position and velocity and steps the copy forward with the same functions the systems use (avoidance in Send, `steerLeader` with no push, rock pull, `moveSpark`, then touching planets), at the same step length, in the same order and with the same number rounding, for `lead.headingHorizon` seconds (1.6). It never touches the live state, and the path is exactly the leader's future, which unit tests check point by point (DEC-0039), past and onto planets too. Since PH1.10 (DEC-0044) it ends where the leader would first touch a planet, with `hit` set and the speed into the surface (`hitSpeed`), so the screen can show whether that hit would hurt (FLK-84). It replaced the gravity preview (FLK-50, removed by DEC-0035).
 
 ## Events
 

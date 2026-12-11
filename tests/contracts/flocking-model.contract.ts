@@ -6,12 +6,12 @@ import { createSim } from '../../src/sim';
 import { keepFlockingGuarantees, surfaceFade } from '../../src/sim/flocking/guarantees';
 import type { FlockingModel } from '../../src/sim/flocking/model';
 import { createFlocking, FLOCKING_MODELS } from '../../src/sim/flocking/system';
-import { integrate } from '../../src/sim/integrate/system';
 import { createRng } from '../../src/sim/rng';
-import { spatialHash } from '../../src/sim/spatial-hash/system';
+import { gameSystems } from '../../src/sim/pipeline';
 import { steeringContract } from '../../src/sim/steering/contract';
 import { createState, type SimState } from '../../src/sim/state';
 import type { SimSystem } from '../../src/sim/system';
+import { emptySpace } from '../support/space';
 import { contractSuite } from './harness';
 
 /**
@@ -38,12 +38,14 @@ const still: SimSystem = {
  * or a tight heap, the hardest case for FLK-21.
  */
 function heap(model: FlockingModel, tuning: Tuning, radius = 60) {
+  // In empty space: fading near planets (FLK-22) has its own check.
+  emptySpace(tuning);
   const state = createState({ sparks: 100, seed: 2, startRadius: radius, startX: 0 });
   const sim = createSim({
     tuning,
     state,
     checks: true,
-    systems: [spatialHash, still, createFlocking(model), integrate],
+    systems: gameSystems({ steering: still, flocking: createFlocking(model) }),
   });
   return { state, sim };
 }

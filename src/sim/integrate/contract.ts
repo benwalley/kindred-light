@@ -1,20 +1,34 @@
+import { EventType } from '../events';
 import type { SystemContract } from '../system';
 
 /**
  * Integrate (modularity.md#system-contracts-first-version): moves every spark by its
- * acceleration and caps its speed at `flock.maxSpeed`, the limit for any spark. The
- * accelerations are Steering's and Flocking's (PH1.8); Avoidance and rock pull (PH1.10) add
- * theirs through accumulators of their own.
+ * acceleration (Steering's, Avoidance's, the planets' pull and Flocking's), caps its speed at
+ * `flock.maxSpeed`, the limit for any spark, and keeps it out of planets: a spark that reaches
+ * a surface is put back on it and bounces (PH1.10, DEC-0044). Integrate owns velocity, so the
+ * bounce is its to make (MOD-02); each touch is told with a `Contact` event (spark, planet,
+ * speed into the surface) for the Impact model (PH2.2) and the hit flashes.
  */
 export const integrateContract: SystemContract = {
   name: 'integrate',
-  summary: 'Moves sparks by their acceleration, capped at the speed limit',
-  reads: ['sparkCount', 'steerX', 'steerY', 'flockX', 'flockY'],
+  summary: 'Moves sparks by their acceleration, capped, and bounces them off planets',
+  reads: [
+    'sparkCount',
+    'steerX',
+    'steerY',
+    'avoidX',
+    'avoidY',
+    'forceX',
+    'forceY',
+    'flockX',
+    'flockY',
+    'rocks',
+  ],
   writes: ['posX', 'posY', 'velX', 'velY'],
   commands: [],
   consumes: [],
-  emits: [],
-  tuning: ['flock'],
+  emits: [EventType.Contact],
+  tuning: ['flock', 'rock'],
   content: [],
   optional: false,
 };

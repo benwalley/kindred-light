@@ -11,9 +11,12 @@
  * sized to a capacity (simulation.md#spark-data-layout). PH1.8: the leader you fly (DEC-0036)
  * and the sparks following it (FLK-80), each with its own place in the swarm. PH1.9: the
  * group's order, Lead or Send (DEC-0043); groups, each with its own order, come with PH1.12.
+ * PH1.10: the planets near the flock, and the avoidance and planet-pull accelerations
+ * (DEC-0044).
  */
 
 import { createRng } from './rng';
+import { createRockList, type RockList } from './rocks';
 import { SpatialGrid } from './spatial-grid';
 
 export interface SimState {
@@ -39,14 +42,22 @@ export interface SimState {
   placeShare: Float32Array;
   /** Each spark's own number from -1 to 1, setting its shimmer's pace (and later its lane). */
   lateral: Float32Array;
+  /** Turning away from planets ahead this step, px/s² (Avoidance; rebuilt every step). */
+  avoidX: Float32Array;
+  avoidY: Float32Array;
   /** Steering acceleration for this step, px/s² (Steering; rebuilt every step). */
   steerX: Float32Array;
   steerY: Float32Array;
+  /** Planet pull this step, px/s² (Forces; rebuilt every step). */
+  forceX: Float32Array;
+  forceY: Float32Array;
   /** Flocking acceleration for this step, px/s² (Flocking; rebuilt every step). */
   flockX: Float32Array;
   flockY: Float32Array;
   /** Which sparks are near which, this step (Spatial hash; rebuilt every step). */
   grid: SpatialGrid;
+  /** The planets near the flock this step (Field; rebuilt every step, never saved). */
+  rocks: RockList;
   /** This step's pushes, as Input apply read them (rebuilt every step). */
   thrust: Thrust;
   /** What the leader's group is doing: Lead, or where Send sent it (Input apply). */
@@ -93,11 +104,16 @@ export const STATE_FIELDS = {
   placeAngle: { saved: true, note: "Angle of the spark's place in the swarm (FLK-80)" },
   placeShare: { saved: true, note: "Share of the swarm's radius at the spark's place (FLK-80)" },
   lateral: { saved: true, note: "The spark's own number, -1 to 1 (shimmer pace)" },
+  avoidX: { saved: false, note: 'Avoidance acceleration x this step (FLK-82)' },
+  avoidY: { saved: false, note: 'Avoidance acceleration y this step (FLK-82)' },
   steerX: { saved: false, note: 'Steering acceleration x this step' },
   steerY: { saved: false, note: 'Steering acceleration y this step' },
+  forceX: { saved: false, note: 'Planet pull x this step (WLD-40)' },
+  forceY: { saved: false, note: 'Planet pull y this step (WLD-40)' },
   flockX: { saved: false, note: 'Flocking acceleration x this step' },
   flockY: { saved: false, note: 'Flocking acceleration y this step' },
   grid: { saved: false, note: 'Which sparks are near which this step' },
+  rocks: { saved: false, note: 'The planets near the flock this step (from the seed)' },
   thrust: { saved: false, note: "This step's pushes (CTL-14)" },
   order: { saved: true, note: "The group's order: Lead, hold or go to a point (DEC-0043)" },
 } as const satisfies Record<string, FieldInfo>;
@@ -157,11 +173,16 @@ export function createState(options: StateOptions = {}): SimState {
     placeAngle: new Float32Array(capacity),
     placeShare: new Float32Array(capacity),
     lateral: new Float32Array(capacity),
+    avoidX: new Float32Array(capacity),
+    avoidY: new Float32Array(capacity),
     steerX: new Float32Array(capacity),
     steerY: new Float32Array(capacity),
+    forceX: new Float32Array(capacity),
+    forceY: new Float32Array(capacity),
     flockX: new Float32Array(capacity),
     flockY: new Float32Array(capacity),
     grid: new SpatialGrid(capacity),
+    rocks: createRockList(),
     thrust: { x: 0, y: 0 },
     order: { kind: 'lead', x: 0, y: 0 },
   };

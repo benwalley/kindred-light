@@ -6,12 +6,10 @@ import { EventBuffer, EventReader } from '../../src/sim/events';
 import { createRng } from '../../src/sim/rng';
 import { createState } from '../../src/sim/state';
 import type { StepContext } from '../../src/sim/system';
-import { flocking } from '../../src/sim/flocking/system';
-import { inputApply } from '../../src/sim/input-apply/system';
-import { integrate } from '../../src/sim/integrate/system';
-import { spatialHash } from '../../src/sim/spatial-hash/system';
+import { gameSystems } from '../../src/sim/pipeline';
 import type { SteeringModel } from '../../src/sim/steering/model';
 import { createSteering, STEERING_MODELS } from '../../src/sim/steering/system';
+import { emptySpace } from '../support/space';
 import { contractSuite } from './harness';
 
 /**
@@ -25,11 +23,12 @@ const implementations = Object.fromEntries(
 );
 
 function makeSim(model: SteeringModel) {
-  const tuning = createTuning();
+  // In empty space: avoiding planets is the avoidance contract's (PH1.10).
+  const tuning = emptySpace(createTuning());
   const sim = createSim({
     tuning,
     checks: true,
-    systems: [inputApply, spatialHash, createSteering(model), flocking, integrate],
+    systems: gameSystems({ steering: createSteering(model) }),
   });
   const step = (commands: Command[] = []) => sim.step(commands);
   return { sim, tuning, step };

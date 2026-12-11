@@ -29,7 +29,15 @@ export interface SteeringModel {
 export type SteeringView = Readonly<
   Pick<
     SimState,
-    'sparkCount' | 'leader' | 'posX' | 'posY' | 'velX' | 'velY' | 'placeAngle' | 'placeShare'
+    | 'sparkCount'
+    | 'leader'
+    | 'posX'
+    | 'posY'
+    | 'velX'
+    | 'velY'
+    | 'placeAngle'
+    | 'placeShare'
+    | 'rocks'
   >
 >;
 

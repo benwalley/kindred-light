@@ -3,7 +3,7 @@ title: Technical architecture
 status: approved
 owner: Lead developer
 last_updated: 2026-12-11
-decisions: [DEC-0001, DEC-0002, DEC-0003, DEC-0004, DEC-0011, DEC-0014, DEC-0016, DEC-0020, DEC-0023, DEC-0025, DEC-0026, DEC-0033, DEC-0035, DEC-0039, DEC-0043]
+decisions: [DEC-0001, DEC-0002, DEC-0003, DEC-0004, DEC-0011, DEC-0014, DEC-0016, DEC-0020, DEC-0023, DEC-0025, DEC-0026, DEC-0033, DEC-0035, DEC-0039, DEC-0043, DEC-0044]
 ---
 
 # Technical architecture
@@ -85,6 +85,8 @@ src/
     invariants.ts  + debug invariants (MOD-09)
     flocking/      + GrabModel and FlockingModel interfaces; touch/uniform grabs; blend, crowd, murmurationOnly and leadStream models; groups
     queries/       + read-only views for render and UI (MOD-06)
+    rocks.ts       + planets: the PH1 test field from the seed, pull, touching, routing round them (DEC-0044)
+    field/ avoidance/ forces/ + the Field, Avoidance (lookAhead model) and Forces systems (PH1.10)
   render/            reads sim state, never changes it
     shaders/         nebula, bloom, lightmap, gloom, trails (GLSL)
     styles/          the four style-test palettes

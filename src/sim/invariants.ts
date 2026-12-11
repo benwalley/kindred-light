@@ -82,8 +82,12 @@ const SPARK_NUMBERS = [
   'placeAngle',
   'placeShare',
   'lateral',
+  'avoidX',
+  'avoidY',
   'steerX',
   'steerY',
+  'forceX',
+  'forceY',
   'flockX',
   'flockY',
 ] as const;

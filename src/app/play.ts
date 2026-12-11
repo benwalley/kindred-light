@@ -46,6 +46,7 @@ export function startPlay(
   const queue = new CommandQueue();
   const flock = new FlockView(sim.queries);
   const thrusts = sim.createEventReader([EventType.Thrust]);
+  const contacts = sim.createEventReader([EventType.Contact]);
   const taps = createTapSorter(tuning.input);
   const point = { x: 0, y: 0 };
   const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -125,6 +126,9 @@ export function startPlay(
       // Each push leaves a ring where it happened (UI-003).
       thrusts.open();
       while (thrusts.next()) scene.pushed(thrusts.value);
+      // A hit that would hurt flashes (PH1.10, FLK-84).
+      contacts.open();
+      while (contacts.next()) scene.hit(contacts.sparkId, contacts.value);
     },
     render(alpha) {
       const now = performance.now();

@@ -1,17 +1,36 @@
+import { EventType } from '../events';
 import { moveSpark } from '../motion';
+import { touchRocks, type Touch } from '../rocks';
 import type { SimState } from '../state';
 import type { SimSystem } from '../system';
 import { integrateContract } from './contract';
 
-export const integrate: SimSystem = {
-  contract: integrateContract,
-  step(state: SimState, ctx) {
-    const { posX, posY, velX, velY, steerX, steerY, flockX, flockY } = state;
-    const maxSpeed = ctx.tuning.flock.maxSpeed;
-    for (let i = 0; i < state.sparkCount; i++) {
-      const ax = (steerX[i] ?? 0) + (flockX[i] ?? 0);
-      const ay = (steerY[i] ?? 0) + (flockY[i] ?? 0);
-      moveSpark(posX, posY, velX, velY, i, ax, ay, maxSpeed, ctx.dt);
-    }
-  },
-};
+/**
+ * Integrate: each spark's accelerations, added in one fixed order (the heading line adds the
+ * leader's the same way), move it; then it touches any planet it reached (rocks.ts) and a
+ * `Contact` event says how fast it was going into the surface.
+ */
+export function createIntegrate(): SimSystem {
+  const touch: Touch = { rock: -1, speed: 0 };
+  return {
+    contract: integrateContract,
+    step(state: SimState, ctx) {
+      const { posX, posY, velX, velY, steerX, steerY, avoidX, avoidY } = state;
+      const { forceX, forceY, flockX, flockY, rocks } = state;
+      const maxSpeed = ctx.tuning.flock.maxSpeed;
+      const rock = ctx.tuning.rock;
+      for (let i = 0; i < state.sparkCount; i++) {
+        const ax = (steerX[i] ?? 0) + (avoidX[i] ?? 0) + (forceX[i] ?? 0) + (flockX[i] ?? 0);
+        const ay = (steerY[i] ?? 0) + (avoidY[i] ?? 0) + (forceY[i] ?? 0) + (flockY[i] ?? 0);
+        moveSpark(posX, posY, velX, velY, i, ax, ay, maxSpeed, ctx.dt);
+        if (rocks.count === 0) continue;
+        touchRocks(posX, posY, velX, velY, i, rocks, rock, touch);
+        if (touch.rock >= 0) {
+          ctx.emit(EventType.Contact, i, rocks.id[touch.rock] ?? 0, touch.speed);
+        }
+      }
+    },
+  };
+}
+
+export const integrate: SimSystem = createIntegrate();

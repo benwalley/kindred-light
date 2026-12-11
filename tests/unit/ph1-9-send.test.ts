@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { emptySpace } from '../support/space';
 import { createTuning } from '../../src/config/tuning';
 import { setTuningValue } from '../../src/config/tuning-paths';
 import { createTapSorter } from '../../src/input/taps';
@@ -14,8 +15,9 @@ import {
 
 const HZ = 120;
 
+/** In empty space: planets have their own tests (PH1.10). */
 function newSim() {
-  const tuning = createTuning();
+  const tuning = emptySpace(createTuning());
   const sim = createSim({ tuning, checks: true });
   const tick = () => sim.queries.getTick();
   /** Steps `n` times; `first` commands go to the first step. */

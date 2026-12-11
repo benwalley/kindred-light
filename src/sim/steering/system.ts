@@ -1,4 +1,4 @@
-import { steerLeader, type Vec } from '../motion';
+import { steerLeader, steeringBudget, type Vec } from '../motion';
 import type { SimState } from '../state';
 import type { SimSystem } from '../system';
 import { steeringContract } from './contract';
@@ -11,11 +11,15 @@ export const STEERING_MODELS: Readonly<Record<string, SteeringModel>> = {
 };
 
 /**
- * Steering (PH1.7 to PH1.9) with the given steering model for the followers. The leader steers
+ * Steering (PH1.7 to PH1.10) with the given steering model for the followers. The leader steers
  * first, by its group's order (`steerLeader`: its pushes in Lead, where it was sent in Send),
  * so its followers aim at where it will be after this step, not where it was. In Send they
  * want no more than the safe speed × `send.followMargin` (CTL-15); in Lead, enough to catch a
  * leader at top speed.
+ *
+ * Avoidance has already taken its share of each spark's agility (FLK-82, UI-003): a follower's
+ * steering, and the sent leader's, is cut to what is left (`steeringBudget`). The leader in
+ * Lead flies by your pushes alone.
  */
 export function createSteering(model: SteeringModel): SimSystem {
   const steer: Vec = { x: 0, y: 0 };
@@ -23,7 +27,7 @@ export function createSteering(model: SteeringModel): SimSystem {
   return {
     contract: steeringContract,
     step(state: SimState, ctx) {
-      const { steerX, steerY, leader } = state;
+      const { steerX, steerY, avoidX, avoidY, leader } = state;
       const n = state.sparkCount;
       steerX.fill(0, 0, n);
       steerY.fill(0, 0, n);
@@ -34,7 +38,9 @@ export function createSteering(model: SteeringModel): SimSystem {
       const vx = state.velX[leader] ?? 0;
       const vy = state.velY[leader] ?? 0;
       const { order, thrust } = state;
-      steerLeader(x, y, vx, vy, thrust.x, thrust.y, order, tuning, dt, steer);
+      const agility = tuning.avoid.agility;
+      const budget = steeringBudget(agility, avoidX[leader] ?? 0, avoidY[leader] ?? 0);
+      steerLeader(x, y, vx, vy, thrust.x, thrust.y, order, state.rocks, tuning, budget, dt, steer);
       steerX[leader] = steer.x;
       steerY[leader] = steer.y;
 
@@ -48,6 +54,21 @@ export function createSteering(model: SteeringModel): SimSystem {
           ? tuning.lead.topSpeed * follow.speedOverTop + follow.speedExtra
           : tuning.send.safeSpeed * tuning.send.followMargin;
       model.step(state, motion, steerX, steerY, ctx);
+
+      for (let i = 0; i < n; i++) {
+        if (i === leader) continue;
+        const ax = avoidX[i] ?? 0;
+        const ay = avoidY[i] ?? 0;
+        if (ax === 0 && ay === 0) continue;
+        const room = steeringBudget(agility, ax, ay);
+        const sx = steerX[i] ?? 0;
+        const sy = steerY[i] ?? 0;
+        const a = Math.hypot(sx, sy);
+        if (a > room) {
+          steerX[i] = (sx * room) / a;
+          steerY[i] = (sy * room) / a;
+        }
+      }
     },
   };
 }

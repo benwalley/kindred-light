@@ -7,6 +7,7 @@
  * (SIM-05).
  */
 
+import { routeAround, type RockList } from './rocks';
 import type { Order } from './state';
 
 /** A 2D vector to write into, so callers can reuse one. */
@@ -69,6 +70,8 @@ export interface SendSettings {
   readonly leaderMargin: number;
   /** ...braking this hard above it, px/s², on top of the steering. */
   readonly brake: number;
+  /** A planet in the way is passed this far from its surface, px (DEC-0044). */
+  readonly passMargin: number;
 }
 
 /** Everything the leader's steering reads, in any order. */
@@ -87,8 +90,8 @@ export interface LeaderSettings {
  * Holding (`hold`, just switched to Send), it wants to stop. Its velocity turns towards the
  * wanted one at `send.response`, never harder than its agility. Its speed is held under the
  * safe speed × `send.leaderMargin`: coming from Lead faster than that, it also brakes at
- * `send.brake`, so from top speed it slows at about twice its agility (as UI-003 does). From
- * PH1.10 avoidance takes its share of the agility first (FLK-82).
+ * `send.brake`, so from top speed it slows at about twice its agility (as UI-003 does).
+ * Avoidance takes its share of the agility first (FLK-82): `agility` is what it left.
  */
 export function sendSteer(
   x: number,
@@ -134,10 +137,16 @@ export function sendSteer(
   return out;
 }
 
+/** Where a sent leader aims this step (one per module: steps never overlap). */
+const aim: Order = { kind: 'goto', x: 0, y: 0 };
+
 /**
  * The leader's steering for one step by its group's order: by its pushes in Lead
- * (`leadSteer`), else by where it was sent (`sendSteer`). The Steering system and the heading
- * line both call this, so the line always shows where the leader will really go.
+ * (`leadSteer`), else by where it was sent (`sendSteer`), turning no harder than `agility`,
+ * what avoidance left of `avoid.agility` (FLK-82). Sent, it aims past any planet in the way
+ * (`routeAround`, by `send.passMargin`), so it never stalls behind one (DEC-0044). The
+ * Steering system and the heading line both call this, so the line always shows where the
+ * leader will really go.
  */
 export function steerLeader(
   x: number,
@@ -147,18 +156,32 @@ export function steerLeader(
   pushX: number,
   pushY: number,
   order: Readonly<Order>,
+  rocks: Readonly<RockList>,
   settings: LeaderSettings,
+  agility: number,
   dt: number,
   out: Vec,
 ): Vec {
   if (order.kind === 'lead') return leadSteer(vx, vy, pushX, pushY, settings.lead, dt, out);
-  return sendSteer(x, y, vx, vy, order, settings.send, settings.avoid.agility, dt, out);
+  if (order.kind === 'hold' || rocks.count === 0) {
+    return sendSteer(x, y, vx, vy, order, settings.send, agility, dt, out);
+  }
+  routeAround(x, y, order.x, order.y, rocks, settings.send.passMargin, aim);
+  return sendSteer(x, y, vx, vy, aim, settings.send, agility, dt, out);
+}
+
+/**
+ * What avoidance (`ax`, `ay`) leaves of a spark's agility for its steering (FLK-82, UI-003):
+ * never below 0.
+ */
+export function steeringBudget(agility: number, ax: number, ay: number): number {
+  return Math.max(0, agility - Math.hypot(ax, ay));
 }
 
 /**
  * One step of movement for spark `i`: acceleration `(ax, ay)` changes its velocity, the speed
  * is capped at `maxSpeed` (`flock.maxSpeed`), then it moves (semi-implicit Euler, as in the
- * approved mockups).
+ * approved mockups). Touching planets comes after (`touchRocks`, rocks.ts).
  */
 export function moveSpark(
   posX: Float32Array,

@@ -3,7 +3,7 @@ title: Starting numbers (tuning reference)
 status: living
 owner: Lead developer
 last_updated: 2026-12-11
-decisions: [DEC-0016, DEC-0017, DEC-0022, DEC-0025, DEC-0032, DEC-0033, DEC-0035, DEC-0038, DEC-0039, DEC-0040, DEC-0042, DEC-0043]
+decisions: [DEC-0016, DEC-0017, DEC-0022, DEC-0025, DEC-0032, DEC-0033, DEC-0035, DEC-0038, DEC-0039, DEC-0040, DEC-0042, DEC-0043, DEC-0044]
 ---
 
 # Starting numbers
@@ -27,7 +27,7 @@ Units: px are CSS pixels at the reference zoom; s is simulation seconds.
 | `time.slowEase` | How fast time eases into and out of slow motion (reduced motion snaps) | 14 per s (Fall: 16) | 14 | UI-002, DEC-0033 |
 | `flock.maxSpeed` | No spark goes faster; above `lead.topSpeed` so followers can catch up | about 500 px/s (UI-003: top × 1.15 + 20) | 500 | DEC-0039 |
 | `send.safeSpeed` | Speed of a sent group; below it avoidance always succeeds (FLK-83). The speed ring's tick in Lead | about 75 px/s | 75 | UI-003 |
-| `avoid.lookAhead` | How far ahead a spark can look (FLK-82) | about 110 px | — | UI-003 |
+| `avoid.lookAhead` | How far ahead a spark can look (FLK-82); see [Planets and avoidance](#planets-and-avoidance-ph110) | about 110 px | 110 | UI-003 |
 | `avoid.agility` | How fast a spark can turn away (FLK-82); also the follow model's and the sent leader's steering limit | about 240 px/s² | 240 | UI-003 |
 | `input.doubleTapWindow`, `input.doubleTapReach` | A second tap within this time and this distance is a double tap; a single tap in Send waits this long (CTL-13) | about 250 ms, 34 px | 250, 34 | DEC-0035, UI-003, DEC-0043 |
 | `send.response`, `send.arriveGain` | How fast the sent leader's velocity turns to the wanted one; slowing on arrival, per px still to go (FLK-81) | 4 per s, 1.4 per s | 4, 1.4 | UI-003, DEC-0043 |
@@ -36,7 +36,7 @@ Units: px are CSS pixels at the reference zoom; s is simulation seconds.
 | `send.followMargin` | In Send a follower wants no more than the safe speed × this (CTL-15) | 1.05 | 1.05 | UI-003, DEC-0043 |
 | `camera.ease`, `camera.lockTime` | How fast the camera glides back to the leader (on switching to Lead, or the edge arrow); after a switch to Lead it locks on within this | 6 per s, 0.67 s | 6, 0.67 | UI-003, DEC-0043 |
 | `camera.zoomMin`, `camera.zoomMax` | Farthest and closest zoom (CTL-17) | about 0.22 and 2.2 | 0.22, 2.2 | UI-003 |
-| `rock.pull` | Planet pull, as in UI-001 rev 4 (WLD-40) | 0.45 | — | UI-003 |
+| `rock.pull` | Planet pull, as in UI-001 rev 4 (WLD-40); see [Planets and avoidance](#planets-and-avoidance-ph110) | 0.45 | 0.45 | UI-003 |
 
 Old controls, removed from `tuning.ts` by DEC-0039:
 
@@ -72,6 +72,29 @@ Starting values for the follow model (FLK-80), from the approved mockup UI-003 r
 | `flock.count` | Sparks in the PH1 test, the leader included; read when a world is made | 100 (UI-003 used 90) | 100 |
 | `flock.startRadius`, `flock.startX` | A new world scatters the followers over a disc this wide, centred this far from the leader along x (seeded) | 60 px, -30 px | 60 px, -30 px |
 
+## Planets and avoidance (PH1.10)
+
+Built in PH1.10 (DEC-0044) from the approved mockup UI-003 rev 2 (`prototypes/send-lead-mockup.html`: `pull()`, `avoid()`, `collide()`, `tilePlanets()`), plus three numbers the mockup didn't need, marked *new*, that make every send arrive.
+
+| Key | Meaning | Start | Current |
+|---|---|---|---|
+| `avoid.lookAhead`, `avoid.lookTime`, `avoid.lookMin` | A spark looks `lookTime` of its speed ahead plus `lookMin`, up to `lookAhead` (FLK-82) | 110 px, 1.1 s, 18 px | 110 px, 1.1 s, 18 px |
+| `avoid.clearance` | It steers to pass a planet at least this far from its surface | 9 px | 9 px |
+| `avoid.brake` | Share of the turn away that is braking, against the sideways part | 0.35 | 0.35 |
+| `avoid.urgency` | How fast the turn grows to full agility as the planet nears | 1.6 | 1.6 |
+| `avoid.minSpeed` | Slower than this a spark is milling and doesn't look | 6 px/s | 6 px/s |
+| `rock.pull`, `rock.pullScale`, `rock.pullRadius`, `rock.pullSizeExponent`, `rock.pullRange` | Pull = pull × pullScale × (r / pullRadius)^exponent × (r / d)², fading linearly from the surface to 0 at pullRange radii (WLD-40). UI-003 uses exponent 1, UI-001 rev 4 had 0.5 | 0.45, 180 px/s², 60 px, 1, 4 radii | 0.45, 180 px/s², 60 px, 1, 4 radii |
+| `rock.contactMargin` | A spark touches a planet this far outside its surface (its own size) | 2 px | 2 px |
+| `rock.bounce`, `rock.contactKeep` | A touch sends back this share of the speed into the surface, then the spark keeps this share of its velocity | 0.35, 0.7 | 0.35, 0.7 |
+| `impact.soft`, `impact.hard` | A hit past `soft` shows amber, past `hard` red (flash, ring, the heading line's cross); impacts in PH2.2 | about 140, 280 px/s | 140, 280 px/s |
+| `field.tileSize`, `field.firstChance`, `field.secondChance` | The PH1 test field: a planet per 520 px tile by the first chance, a second by the second | 520 px, 0.75, 0.35 | 520 px, 0.75, 0.35 |
+| `field.minRadius`, `field.radiusRange`, `field.gap` | Planet size: min plus up to range (small ones commoner); planets in a tile keep this gap | 20 px, 84 px, 40 px | 20 px, 84 px, 40 px |
+| `field.clearStart` | No tile planet within this (plus its radius) of the start | 300 px | 300 px |
+| `field.startPlanetX`, `field.startPlanetY`, `field.startPlanetRadius`, `field.startPlanetGap` | The warm planet near the start (where home goes in PH4.4); 0 radius leaves it out | -150, 150, 52 px, 60 px | -150, 150, 52 px, 60 px |
+| `send.passMargin` *new* | A sent leader aims to pass a planet in its way this far from its surface | 24 px | 24 px |
+| `send.planetClearance` *new* | A tap on or near a planet sends the group this far clear of its surface | 80 px | 80 px |
+| `follow.planetGap` *new* | A follower's place on or near a planet moves this far clear of it | 24 px | 24 px |
+
 ## Flock
 
 Starting values below come from the approved flock mockup [UI-001 rev 3 and rev 4](ui-mockups.md#registry) (DEC-0016, DEC-0017).
@@ -104,9 +127,9 @@ Starting values below come from the approved flock mockup [UI-001 rev 3 and rev 
 | `stream.disturbKeep` | Stream factor kept after a disturbance (FLK-65) | 0.4 | — |
 | `render.densityDim` | Glow dimming per close neighbor (FLK-64) | 0.3 | — |
 | `flock.separation` | Push apart when overlapping | radius 15 px, 6 px at full stream | — |
-| `rock.pull` | Pull at the surface of a 60 px rock, as a share of 180 px/s² (the old `gravity.full`, WLD-40). UI-003: pull = `rock.pull` × 180 × (r / 60) × (r / d)², fading linearly to zero at 4 radii | 0.45 (UI-001 rev 4, UI-003) | — |
-| `rock.pullSizeExponent` | How pull grows with rock radius (surface pull × (r / 60)^n) | 0.5 | — |
-| `rock.pullRange` | Pull fades from 3 to 4 radii and is zero beyond (WLD-40) | 3–4 radii | — |
+| `rock.pull` | Pull at the surface of a 60 px rock, as a share of 180 px/s² (the old `gravity.full`, WLD-40). UI-003: pull = `rock.pull` × 180 × (r / 60) × (r / d)², fading linearly to zero at 4 radii | 0.45 (UI-001 rev 4, UI-003) | 0.45 (PH1.10) |
+| `rock.pullSizeExponent` | How pull grows with rock radius (surface pull × (r / 60)^n) | 0.5 (UI-001 rev 4) | 1, as UI-003 (PH1.10) |
+| `rock.pullRange` | Pull fades to zero at this many radii (WLD-40); UI-001 rev 4 faded from 3, UI-003 from the surface | 3–4 radii | 4, from the surface (PH1.10) |
 | `deepWell.pull` | Deep well pull as a multiple of `rock.pull` (DEC-0022) | TBD in PH8 (several times) | — |
 | `settlement.resettleTime` | Play time near an empty rock before new residents arrive (SOC-57) | TBD in PH6 | — |
 | `stray.*` | Stray travel rate outside the active radius and choice weights per species (FLK-70 to FLK-74) | TBD in PH5–PH7 | — |
@@ -121,8 +144,8 @@ Starting values below come from the approved flock mockup [UI-001 rev 3 and rev 
 | Key | Meaning | Start | Current |
 |---|---|---|---|
 | `light.max` | Light per spark | 100 | — |
-| `impact.soft` | Soft limit (scatter above) | about 55 px/s (a third of top speed; was 70, and 250 before DEC-0016) | — |
-| `impact.hard` | Hard limit (lose light above) | about 105 px/s (two thirds of top speed; was 140, and 500 before DEC-0016) | — |
+| `impact.soft` | Soft limit (scatter above) | about 140 px/s (a third of top speed, DEC-0038; was 55, 70, and 250 before DEC-0016) | 140 (PH1.10: hit flashes only) |
+| `impact.hard` | Hard limit (lose light above) | about 280 px/s (two thirds of top speed, DEC-0038; was 105, 140, and 500 before DEC-0016) | 280 (PH1.10: hit flashes only) |
 | `impact.lossPerOverspeed` | Light lost per px/s over hard limit | TBD in PH2 | — |
 | `scatter.glowTime` | Scattered spark glows before dimming | 60 s | — |
 | `scatter.regatherRadius` | Flock pull-back distance | 60 px | — |

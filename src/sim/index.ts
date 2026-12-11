@@ -125,3 +125,4 @@ export {
 } from './queries';
 export type { OrderKind } from './state';
 export { createHeadingPath, type HeadingPath } from './heading';
+export { createRockList, START_PLANET_LOOK, type RockList } from './rocks';

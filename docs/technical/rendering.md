@@ -2,8 +2,8 @@
 title: Rendering
 status: approved
 owner: Lead developer
-last_updated: 2026-12-09
-decisions: [DEC-0002, DEC-0024, DEC-0025, DEC-0033, DEC-0035, DEC-0039, DEC-0042]
+last_updated: 2026-12-11
+decisions: [DEC-0002, DEC-0024, DEC-0025, DEC-0033, DEC-0035, DEC-0039, DEC-0042, DEC-0044]
 ---
 
 # Rendering
@@ -49,6 +49,8 @@ There is no PixiJS ticker. The game's own loop (`app/loop.ts`) calls `display.re
 ## Play screen (PH1)
 
 Plain shapes until the style tests (STD-D07), drawn as approved in UI-001 rev 4 and UI-003 rev 2 by `render/play-scene.ts` (DEC-0039). Layers, back to front: the star field at half the camera's speed, the heading line, the sparks (your leader's warm glow and white core, amber above the safe speed), then the speed ring, the push arrow and new-heading line, the thread under the finger and the push rings. Everything is placed in screen pixels from world positions, so zoom changes spacing but not line widths, and far-off world coordinates never reach the GPU. Sparks keep a minimum size when zoomed out (UI-003). Nothing fills the whole screen each frame, because phones are limited by how many pixels they fill: the stars are one tile of small sprites repeated to cover the screen and moved as a whole. Sparks are read through one adapter (`render/flock-view.ts`), which keeps their positions from before the last step so each frame draws them between steps; in slow motion a step only comes every few frames. The camera (`render/camera.ts`) sits on the leader as drawn, so it stays exactly mid-screen, with a zoom from pinch; the heading line is shifted by the same in-between amount so its dots don't shimmer. The approved mockups' slow-motion dim (UI-002) is gone, since UI-003 has none.
+
+**Planets (PH1.10, DEC-0044):** between the stars and the heading line, the planets in view, from the `getRocks` query over the camera's view widened by the halo's reach: a faint lilac halo sprite out to 2.6 radii (WLD-43, fainter with less pull and fading out towards the map zoom), the body as a sprite of a dark disc lit in one of three hues from the upper left, the warm start planet with a soft additive glow, and a thin outline in the planet's hue stroked each frame so it keeps its width on screen (stronger towards the map). Sprites are pooled and reused frame to frame. Each follower has an amber rush sprite, brighter the further past the safe speed it goes, and an amber flash sprite for 0.6 s after a hit past `impact.soft`; the hit also leaves a ring where it happened, amber, or larger and red past `impact.hard` (from `Contact` events, read after each step). The heading line ends in a cross where the leader would hit, coloured by the speed into the surface.
 
 ## Quality tiers
 

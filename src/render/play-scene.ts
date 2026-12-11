@@ -5,6 +5,8 @@ import {
   createHeadingPath,
   createLeaderSummary,
   createOrderSummary,
+  createRockList,
+  START_PLANET_LOOK,
   type PlayMode,
   type SimQueries,
 } from '../sim';
@@ -27,21 +29,36 @@ import {
   CORE_WHITE,
   dotTexture,
   glowTexture,
+  HALO_LILAC,
+  HALO_RADII,
+  haloTexture,
   LEADER_GOLD,
+  PLANET_HUES,
+  planetTexture,
   RUSH_AMBER,
   SELECT_COOL,
   SPARK_GOLD,
+  START_PLANET_HUE,
   STAR_TILE,
   STAR_TINT,
   starTile,
 } from './textures';
 
 /**
- * The play screen in plain shapes (PH1.7 to PH1.9, STD-D07), drawn as approved in mockup
+ * The play screen in plain shapes (PH1.7 to PH1.10, STD-D07), drawn as approved in mockup
  * UI-003 rev 2 (DEC-0038) on the UI-001 rev 4 look:
  *
+ * - **Planets** (PH1.10): dark discs lit faintly in one of three hues from the upper left,
+ *   with a thin outline, and a faint lilac **halo** out to 2.6 radii showing their pull
+ *   (WLD-43), fainter with less pull. The planet near the start is warm, with a soft glow (home
+ *   goes there in PH4.4). Zoomed far out, outlines strengthen and halos fade (the map).
  * - Your **leader** glows warm gold, and turns amber as it goes past the safe speed (FLK-84).
- * - Its **followers** (PH1.8, FLK-80) are softer gold sparks, drawn under it.
+ * - Its **followers** (PH1.8, FLK-80) are softer gold sparks, drawn under it. Each warms to
+ *   amber past the safe speed too, so rushing reads on the whole flock (FLK-84).
+ * - **Hits** (PH1.10): a spark that hits a planet faster than `impact.soft` flashes amber and
+ *   leaves a ring where it hit, red and larger above `impact.hard`. Slower touches show nothing.
+ * - The **heading line** ends where you would hit a planet, with a cross: pale if the hit
+ *   would be gentle, amber past `impact.soft`, red past `impact.hard` (FLK-84).
  * - **Lead:** the camera stays on the leader (FLK-03). The **heading line**: faint dots where you
  *   coast in the next 1.6 s (sim/heading.ts). The **speed ring** round you fills with speed,
  *   cool up to the safe-speed tick and amber past it. While swiping: a **gold arrow** from you
@@ -103,6 +120,8 @@ export interface PlayScene {
   pushed(strength: number): void;
   /** The group was just sent to world point `x`, `y`: leave a ring there. */
   sent(x: number, y: number): void;
+  /** Spark `spark` just touched a planet going `speed` px/s into it (a `Contact` event). */
+  hit(spark: number, speed: number): void;
   /** Whether screen point `x`, `y` is on the edge arrow pointing to your leader (Send). */
   onArrow(x: number, y: number): boolean;
   /** Glides the camera to your leader (a tap on the edge arrow). */
@@ -118,6 +137,8 @@ const INK = 0xe9e6f5;
 const GOLD = 0xffd89a;
 const COOL = 0xbfe6ff;
 const AMBER = 0xffb070;
+/** A hit past the hard limit (UI-003). */
+const RED = 0xff785a;
 
 /** Follower glow, half-size in screen px at zoom 1, never under the floor (UI-001, UI-003). */
 const SPARK_HALF = 6.5;
@@ -138,6 +159,29 @@ const RUSH_ALPHA = 0.5;
 const LEADER_MIN_SCALE = 0.8;
 /** Star field moves at half the camera's speed (UI-001). */
 const STAR_PARALLAX = 0.5;
+/** A follower's rush glow: this many times its size, this bright at full rush (UI-003). */
+const FOLLOWER_RUSH_SCALE = 1.3;
+const FOLLOWER_RUSH_ALPHA = 0.8;
+/** A hit spark flashes amber this long, real s, this many times its size (UI-003). */
+const FLASH_SECONDS = 0.6;
+const FLASH_SCALE = 2.4;
+const FLASH_ALPHA = 1.3;
+const LEADER_FLASH_HALF = 30;
+const LEADER_FLASH_ALPHA = 1.4;
+/** Halo brightness at full pull (`rock.pull` 1 or more), UI-003. */
+const HALO_ALPHA = 0.08;
+/** Planet outline: width, screen px, and brightness; both grow towards the map (UI-003). */
+const OUTLINE_WIDTH = 1.2;
+const OUTLINE_ALPHA = 0.35;
+const OUTLINE_MAP_ALPHA = 0.4;
+/** The map look fades in from this zoom over this much more zoom out (UI-003). */
+const MAP_ZOOM = 0.5;
+const MAP_SPAN = 0.18;
+/** The start planet's warm glow: half-size in radii, brightness (UI-003's home). */
+const START_GLOW_RADII = 1.4;
+const START_GLOW_ALPHA = 0.3;
+/** Heading line's cross where it hits: half-size, screen px at zoom 1, never under 0.6 × (UI-003). */
+const CROSS_HALF = 6;
 
 /** Heading line: only above this speed; a dot every 12 steps (0.1 s), fading (UI-003). */
 const HEADING_MIN_SPEED = 8;
@@ -177,6 +221,8 @@ const GLIDE_DONE = 2;
 const BURSTS = {
   push: { seconds: 0.6, color: GOLD, width: 1.5 },
   sent: { seconds: 0.6, color: COOL, width: 1.5 },
+  hit: { seconds: 0.6, color: AMBER, width: 1.5 },
+  crash: { seconds: 0.9, color: RED, width: 1.5 },
   lead: { seconds: 0.7, color: GOLD, width: 2 },
   send: { seconds: 0.7, color: COOL, width: 2 },
 } as const;
@@ -198,6 +244,10 @@ function burstRadius(burst: Burst, f: number): number {
       return 14 + 22 * f * (0.5 + burst.strength);
     case 'sent':
       return 8 + 18 * f;
+    case 'hit':
+      return 6 + 14 * f;
+    case 'crash':
+      return 6 + 22 * f;
     default:
       return 20 + 60 * f;
   }
@@ -212,6 +262,13 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
   const coreTexture = glowTexture(CORE_WHITE);
   const rushTexture = glowTexture(RUSH_AMBER);
   const selectTexture = glowTexture(SELECT_COOL);
+  const startGlowTexture = glowTexture(LEADER_GOLD);
+  const planetTextures = [...PLANET_HUES, START_PLANET_HUE].map((hue) => planetTexture(hue));
+  const halo = haloTexture(HALO_LILAC);
+  /** Outline colour of each look (the hues, then the start planet). */
+  const planetColors = [...PLANET_HUES, START_PLANET_HUE].map(
+    ([r, g, b]) => (r << 16) | (g << 8) | b,
+  );
   const glow = (texture: Texture, alpha: number): Sprite =>
     new Sprite({ texture, anchor: 0.5, alpha });
 
@@ -220,33 +277,74 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
   const starTexture = dotTexture();
   const tileStars = starTile();
   const stars = new Container({ label: 'stars' });
+  const halos = new Container({ label: 'halos' });
+  const bodies = new Container({ label: 'planets' });
+  const startGlows = new Container({ label: 'start glow', blendMode: 'add' });
+  const outlines = new Graphics({ label: 'outlines' });
   const under = new Graphics({ label: 'lines' });
   const selection = new Container({ label: 'selection', blendMode: 'add' });
   const sparks = new Container({ label: 'sparks', blendMode: 'add' });
   const leaderGlow = glow(leaderTexture, LEADER_ALPHA);
   const leaderCore = glow(coreTexture, CORE_ALPHA);
   const leaderRush = glow(rushTexture, 0);
+  const leaderFlash = glow(rushTexture, 0);
   const marks = new Graphics({ label: 'marks' });
   const root = new Container({ label: 'play' });
-  root.addChild(stars, under, selection, sparks, marks);
+  root.addChild(stars, halos, bodies, startGlows, outlines, under, selection, sparks, marks);
   display.stage.addChildAt(root, 0);
   const hud = createHud(options.host);
 
   const followers: Sprite[] = [];
   const glows: Sprite[] = [];
-  sparks.addChild(leaderGlow, leaderRush, leaderCore);
+  const rushes: Sprite[] = [];
+  const flashes: Sprite[] = [];
+  /** Real seconds of flash left on each spark that hit a planet hard. */
+  let flash = new Float32Array(0);
+  sparks.addChild(leaderGlow, leaderRush, leaderCore, leaderFlash);
   const ensureFollowers = (count: number): void => {
+    if (flash.length < count) {
+      const longer = new Float32Array(count);
+      longer.set(flash);
+      flash = longer;
+    }
     if (followers.length >= count) return;
     while (followers.length < count) {
       const spark = glow(sparkTexture, SPARK_ALPHA);
       followers.push(spark);
-      sparks.addChild(spark);
+      const rush = glow(rushTexture, 0);
+      rushes.push(rush);
+      const hitFlash = glow(rushTexture, 0);
+      flashes.push(hitFlash);
+      sparks.addChild(spark, rush, hitFlash);
       const halo = glow(selectTexture, SELECT_ALPHA);
       glows.push(halo);
       selection.addChild(halo);
     }
     // The leader is drawn over its followers.
-    sparks.addChild(leaderGlow, leaderRush, leaderCore);
+    sparks.addChild(leaderGlow, leaderRush, leaderCore, leaderFlash);
+  };
+
+  // Planets in view (PH1.10): sprites reused frame to frame, outlines redrawn.
+  const rocks = createRockList();
+  const bodySprites: Sprite[] = [];
+  const haloSprites: Sprite[] = [];
+  const startSprites: Sprite[] = [];
+  const pooled = (pool: Sprite[], layer: Container, i: number, texture: Texture): Sprite => {
+    let sprite = pool[i];
+    if (!sprite) {
+      sprite = new Sprite({ texture, anchor: 0.5 });
+      pool.push(sprite);
+      layer.addChild(sprite);
+    }
+    sprite.texture = texture;
+    sprite.visible = true;
+    return sprite;
+  };
+  const hideFrom = (pool: Sprite[], from: number): void => {
+    for (let i = from; i < pool.length; i++) {
+      const sprite = pool[i];
+      if (sprite) sprite.visible = false;
+    }
   };
 
   const layout = (): void => {
@@ -274,6 +372,7 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
   const leader = createLeaderSummary();
   const order = createOrderSummary();
   const heading = createHeadingPath(tuningSpec.lead.headingHorizon.max, tuning.sim.hz);
+  const spark = { x: 0, y: 0 };
   const bursts: Burst[] = [];
   let mode: PlayMode = 'lead';
   hud.setMode(mode, false);
@@ -287,6 +386,63 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
   queries.getLeader(leader);
   camera.x = leader.x;
   camera.y = leader.y;
+
+  /**
+   * The planets in view (PH1.10, UI-003): halo, body, the start planet's glow, then outlines.
+   * Placed in screen px like everything else.
+   */
+  const drawPlanets = (
+    w: number,
+    h: number,
+    zoom: number,
+    sx: (x: number) => number,
+    sy: (y: number) => number,
+  ): void => {
+    const halfW = w / 2 / zoom;
+    const halfH = h / 2 / zoom;
+    queries.getRocks(
+      camera.x - halfW,
+      camera.y - halfH,
+      camera.x + halfW,
+      camera.y + halfH,
+      HALO_RADII - 1,
+      rocks,
+    );
+    const map = clamp01((MAP_ZOOM - zoom) / MAP_SPAN);
+    const haloAlpha = HALO_ALPHA * Math.min(1, tuning.rock.pull) * (1 - map);
+    outlines.clear();
+    let starts = 0;
+    let haloCount = 0;
+    for (let k = 0; k < rocks.count; k++) {
+      const x = sx(rocks.x[k] ?? 0);
+      const y = sy(rocks.y[k] ?? 0);
+      const r = (rocks.r[k] ?? 0) * zoom;
+      const look = rocks.look[k] ?? 0;
+      if (haloAlpha > 0) {
+        const ring = pooled(haloSprites, halos, haloCount++, halo);
+        ring.position.set(x, y);
+        ring.width = ring.height = r * 2 * HALO_RADII;
+        ring.alpha = haloAlpha;
+      }
+      const body = pooled(bodySprites, bodies, k, planetTextures[look] ?? halo);
+      body.position.set(x, y);
+      body.width = body.height = r * 2;
+      if (look === START_PLANET_LOOK) {
+        const warm = pooled(startSprites, startGlows, starts++, startGlowTexture);
+        warm.position.set(x, y);
+        warm.width = warm.height = r * 2 * START_GLOW_RADII;
+        warm.alpha = START_GLOW_ALPHA;
+      }
+      outlines.circle(x, y, r).stroke({
+        width: OUTLINE_WIDTH + map,
+        color: planetColors[look] ?? INK,
+        alpha: OUTLINE_ALPHA + map * OUTLINE_MAP_ALPHA,
+      });
+    }
+    hideFrom(haloSprites, haloCount);
+    hideFrom(bodySprites, rocks.count);
+    hideFrom(startSprites, starts);
+  };
 
   return {
     camera,
@@ -326,6 +482,16 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
     },
     sent(x, y) {
       bursts.push({ kind: 'sent', x, y, strength: 0, age: 0 });
+    },
+    hit(i, speed) {
+      // Only a hit that would hurt shows (UI-003); a gentle touch is just a bounce.
+      if (!(speed > tuning.impact.soft)) return;
+      const { posX, posY } = queries.getSparkArrays();
+      spark.x = posX[i] ?? 0;
+      spark.y = posY[i] ?? 0;
+      const kind = speed > tuning.impact.hard ? 'crash' : 'hit';
+      bursts.push({ kind, x: spark.x, y: spark.y, strength: 0, age: 0 });
+      if (i >= 0 && i < flash.length) flash[i] = FLASH_SECONDS;
     },
     onArrow(x, y) {
       return mode === 'send' && arrow.on && Math.hypot(x - arrow.x, y - arrow.y) < EDGE_HIT;
@@ -379,29 +545,54 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
         wrapTile(-camera.y * STAR_PARALLAX * zoom),
       );
 
+      drawPlanets(w, h, zoom, sx, sy);
+
       // Followers, then the leader. In Send the selected group glows cool under its sparks.
       const count = flock.count;
       ensureFollowers(count);
+      const top = tuning.lead.topSpeed;
+      const safe = tuning.send.safeSpeed;
+      const { velX, velY } = queries.getSparkArrays();
+      for (let i = 0; i < count; i++) flash[i] = Math.max(0, (flash[i] ?? 0) - seconds);
       const half = Math.max(SPARK_HALF * zoom, SPARK_HALF_FLOOR);
       selection.visible = !lead;
       for (let i = 0; i < followers.length; i++) {
         const spark = followers[i];
         const halo = glows[i];
         if (!spark || !halo) continue;
+        const rush = rushes[i];
+        const hitFlash = flashes[i];
+        if (!rush || !hitFlash) continue;
         spark.visible = halo.visible = i < count && i !== li;
+        rush.visible = hitFlash.visible = false;
         if (!spark.visible) continue;
         const x = sx(flock.x(i, alpha));
         const y = sy(flock.y(i, alpha));
         spark.position.set(x, y);
         spark.width = spark.height = half * 2;
+        // Warmer past the safe speed (FLK-84), as the leader is.
+        const over = clamp01(
+          (Math.hypot(velX[i] ?? 0, velY[i] ?? 0) - safe) / Math.max(1, top - safe),
+        );
+        if (over > 0) {
+          rush.visible = true;
+          rush.position.set(x, y);
+          rush.width = rush.height = half * 2 * FOLLOWER_RUSH_SCALE;
+          rush.alpha = over * FOLLOWER_RUSH_ALPHA;
+        }
+        const flashLeft = flash[i] ?? 0;
+        if (flashLeft > 0) {
+          hitFlash.visible = true;
+          hitFlash.position.set(x, y);
+          hitFlash.width = hitFlash.height = half * 2 * FLASH_SCALE;
+          hitFlash.alpha = Math.min(1, flashLeft * FLASH_ALPHA);
+        }
         if (!lead) {
           halo.position.set(x, y);
           halo.width = halo.height = half * 2 * SELECT_SCALE;
         }
       }
       const scale = Math.max(zoom, LEADER_MIN_SCALE);
-      const top = tuning.lead.topSpeed;
-      const safe = tuning.send.safeSpeed;
       const rush = clamp01((leader.speed - safe) / Math.max(1, top - safe));
       leaderGlow.visible = leaderCore.visible = li >= 0;
       leaderRush.visible = li >= 0 && rush > 0;
@@ -412,6 +603,11 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
       leaderRush.position.set(lsx, lsy);
       leaderRush.width = leaderRush.height = RUSH_HALF * 2 * scale;
       leaderRush.alpha = rush * RUSH_ALPHA;
+      const leaderFlashLeft = li >= 0 ? (flash[li] ?? 0) : 0;
+      leaderFlash.visible = leaderFlashLeft > 0;
+      leaderFlash.position.set(lsx, lsy);
+      leaderFlash.width = leaderFlash.height = LEADER_FLASH_HALF * 2 * scale;
+      leaderFlash.alpha = Math.min(1, leaderFlashLeft * LEADER_FLASH_ALPHA);
 
       under.clear();
       if (lead && li >= 0 && leader.speed > HEADING_MIN_SPEED) {
@@ -427,6 +623,21 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
           under
             .circle(sx((heading.x[k] ?? 0) + shiftX), sy((heading.y[k] ?? 0) + shiftY), radius)
             .fill({ color: INK, alpha: HEADING_DOT_ALPHA * fade });
+        }
+        if (heading.hit && heading.count > 0) {
+          // Where you would hit, coloured by how much it would hurt (FLK-84, UI-003).
+          const end = heading.count - 1;
+          const hx = sx((heading.x[end] ?? 0) + shiftX);
+          const hy = sy((heading.y[end] ?? 0) + shiftY);
+          const speed = heading.hitSpeed;
+          const color = speed > tuning.impact.hard ? RED : speed > tuning.impact.soft ? AMBER : INK;
+          const c = (CROSS_HALF * zoom) / Math.max(zoom, 0.6);
+          under
+            .moveTo(hx - c, hy - c)
+            .lineTo(hx + c, hy + c)
+            .moveTo(hx + c, hy - c)
+            .lineTo(hx - c, hy + c)
+            .stroke({ width: 2, color, alpha: 0.85 });
         }
       }
       if (li >= 0 && order.kind === 'goto' && !order.arrived) {
@@ -492,6 +703,9 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
         rushTexture,
         selectTexture,
         starTexture,
+        startGlowTexture,
+        halo,
+        ...planetTextures,
       ]) {
         texture.destroy(true);
       }

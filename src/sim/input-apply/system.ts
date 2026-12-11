@@ -1,4 +1,5 @@
 import { EventType } from '../events';
+import { clearOfRocks, createRockList, RockField } from '../rocks';
 import type { SimState } from '../state';
 import type { SimSystem } from '../system';
 import { inputApplyContract } from './contract';
@@ -9,38 +10,50 @@ import { inputApplyContract } from './contract';
  * - `thrust` adds its strength (clamped to 0..1) along its angle to the step's pushes, which
  *   Steering turns into speed, and puts the group back in Lead. The `Thrust` event names the
  *   leader that was pushed and carries the strength, for the push ring (and sound, later).
- * - `send` sends the group to its point (CTL-15, FLK-81).
+ * - `send` sends the group to its point (CTL-15, FLK-81). A point on or near a planet becomes
+ *   one `send.planetClearance` clear of its surface, so the group mills beside it (DEC-0044).
  * - `mode` is the player switching (CTL-13, DEC-0043): to Send, the group holds where it is
  *   until it is sent; to Lead, it coasts on as it was going.
  *
  * Commands that make no sense (no strength, a point or angle that isn't a number) are ignored.
  */
-export const inputApply: SimSystem = {
-  contract: inputApplyContract,
-  step(state: SimState, ctx) {
-    const { thrust, order } = state;
-    thrust.x = 0;
-    thrust.y = 0;
-    const { commands } = ctx;
-    for (let i = 0; i < commands.length; i++) {
-      const command = commands[i];
-      if (!command) continue;
-      if (command.t === 'thrust') {
-        const strength = Math.min(1, Math.max(0, command.strength));
-        if (!(strength > 0) || !Number.isFinite(command.angle)) continue;
-        thrust.x += Math.cos(command.angle) * strength;
-        thrust.y += Math.sin(command.angle) * strength;
-        order.kind = 'lead';
-        ctx.emit(EventType.Thrust, state.leader, undefined, strength);
-      } else if (command.t === 'send') {
-        if (!Number.isFinite(command.x) || !Number.isFinite(command.y)) continue;
-        order.kind = 'goto';
-        order.x = command.x;
-        order.y = command.y;
-      } else if (command.t === 'mode') {
-        if (command.mode === 'lead') order.kind = 'lead';
-        else if (command.mode === 'send') order.kind = 'hold';
+export function createInputApply(): SimSystem {
+  const field = new RockField();
+  const near = createRockList(4);
+  const point = { x: 0, y: 0 };
+  return {
+    contract: inputApplyContract,
+    step(state: SimState, ctx) {
+      const { thrust, order } = state;
+      thrust.x = 0;
+      thrust.y = 0;
+      const { commands } = ctx;
+      for (let i = 0; i < commands.length; i++) {
+        const command = commands[i];
+        if (!command) continue;
+        if (command.t === 'thrust') {
+          const strength = Math.min(1, Math.max(0, command.strength));
+          if (!(strength > 0) || !Number.isFinite(command.angle)) continue;
+          thrust.x += Math.cos(command.angle) * strength;
+          thrust.y += Math.sin(command.angle) * strength;
+          order.kind = 'lead';
+          ctx.emit(EventType.Thrust, state.leader, undefined, strength);
+        } else if (command.t === 'send') {
+          if (!Number.isFinite(command.x) || !Number.isFinite(command.y)) continue;
+          const clearance = ctx.tuning.send.planetClearance;
+          const { x, y } = command;
+          field.gather(state.seed, ctx.tuning.field, x, y, x, y, clearance, 0, near);
+          clearOfRocks(x, y, near, clearance, point);
+          order.kind = 'goto';
+          order.x = point.x;
+          order.y = point.y;
+        } else if (command.t === 'mode') {
+          if (command.mode === 'lead') order.kind = 'lead';
+          else if (command.mode === 'send') order.kind = 'hold';
+        }
       }
-    }
-  },
-};
+    },
+  };
+}
+
+export const inputApply: SimSystem = createInputApply();

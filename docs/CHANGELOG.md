@@ -15,6 +15,9 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Added
 
+- **Planets** (PH1.10, WLD-40 to WLD-43, FLK-82 to FLK-84, DEC-0044), as approved in UI-003 rev 2. A field of dark planets in three faint hues, made from the world's seed, the same every time, with a warm planet near the start. Each pulls on every spark a little, more for bigger planets, shown by a faint halo. Your flock looks ahead and steers round planets on its own; below the safe speed it never hits one, above it the faster you go the more sparks fail to turn in time. A hit faster than 140 px/s flashes amber with a ring where it hit, red past 280. Rushing shows on every spark, which warms to amber past the safe speed. The heading line bends with planets' pull and ends in a cross where you would hit one: pale for a gentle touch, amber or red if it would hurt. Sent groups go round planets in the way, and a tap on a planet sends the group beside it.
+- New systems Field, Avoidance and Forces; Integrate bounces sparks off planets and emits `Contact`; a `getRocks` query; an avoidance contract suite whose core check is FLK-83 (DEC-0044). `npm run screenshot` also captures the planet field zoomed out.
+
 - **Send** (PH1.9, CTL-13, CTL-15, CTL-18, FLK-81, DEC-0043), as approved in UI-003 rev 2. Double tap anywhere to switch between Lead and Send: a ripple where you tapped, a brief **Lead** or **Send** label, a mode chip at the top right (`Lead · 120 px/s · safe`, or `rushing` in warm amber; `Send · you + 99`) and cool corner marks while in Send. Switching to Send brings the flock to a stop where it is; in Send the camera is yours: drag to look around, pinch to zoom about your fingers, and time never slows. Tap a point to send the flock there at the safe speed (75 px/s): a cool ring where you tapped, then a dashed gold line to a pulsing gold ring until it arrives. It slows as it arrives and mills there. The flock glows cool while it is the one you would send, with a cool ring round you. Off screen, a gold arrow at the edge points to you; tap it and the camera glides back. Double tap again for Lead: the camera glides back to you and you coast on as you were going. A single tap waits out the double-tap window before it sends, so switching never sends anyone.
 - `window.klDebug` offers `mode()` and `order()` in debug builds; `npm run screenshot` also captures Send.
 
@@ -43,10 +46,12 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Performance
 
+- Planets about double a sim step's cost: 0.10 ms at 300 sparks and 0.42 ms at 1,000 on a desktop (was 0.06 and 0.21), within the 4 ms phone budget (PH1.10).
 - The play screen fills no full-screen layer each frame: the star field is small sprites and the slow-motion dim fades the stars instead of covering the screen. The first PH1.1 build drew both full screen and ran under 10 fps on CI's software renderer (PH1.1, PERF-02).
 
 ### Tuning
 
+- Planets and avoidance (PH1.10, DEC-0044), from UI-003 rev 2: `avoid.lookAhead` 110 px, `avoid.lookTime` 1.1 s, `avoid.lookMin` 18 px, `avoid.clearance` 9 px, `avoid.brake` 0.35, `avoid.urgency` 1.6, `avoid.minSpeed` 6 px/s; `rock.pull` 0.45, `rock.pullScale` 180 px/s², `rock.pullRadius` 60 px, `rock.pullSizeExponent` 1, `rock.pullRange` 4 radii, `rock.contactMargin` 2 px, `rock.bounce` 0.35, `rock.contactKeep` 0.7; the field's `field.*` (tile 520 px, chances 0.75 and 0.35, radius 20 plus up to 84 px, gaps, the start planet at (-150, 150), 52 px); `impact.soft` 140 and `impact.hard` 280 px/s for the hit flashes and the heading line's cross. New beyond the mockup: `send.passMargin` 24 px, `send.planetClearance` 80 px, `follow.planetGap` 24 px.
 - Send (PH1.9, DEC-0043), from UI-003 rev 2: new keys `send.response` 4 per s, `send.arriveGain` 1.4 per s, `send.arriveRadius` 6 px, `send.leaderMargin` 1.08, `send.brake` 240 px/s², `send.followMargin` 1.05, `input.doubleTapWindow` 250 ms, `input.doubleTapReach` 34 px, `camera.ease` 6 per s, `camera.lockTime` 0.67 s.
 - Following (PH1.8, DEC-0042), from UI-003 rev 2 (tuning-reference.md#following-ph18): `follow.behind` 0.18 s, `follow.radius` 16 px, `follow.radiusPerSpark` 5.2 px, `follow.spin` 0.25 rad/s, `follow.gain` 2.2 per s, `follow.matchLeader` 0.9, `follow.response` 5 per s, `follow.speedOverTop` 1.15, `follow.speedExtra` 20 px/s, `avoid.agility` 240 px/s², `flock.count` 100, `flock.startRadius` 60 px, `flock.startX` -30 px, `flock.separationRadius` 9 px, `flock.separation` 150 px/s², `flock.shimmer` 26 px/s² (`shimmerRateX` 1.7, `shimmerRateY` 1.3 rad/s, `shimmerSpread` 0.4), `flock.maxRelativeSpeed` 150 px/s, `flock.surfaceFadeTime` 0.15 s.
 - No friction in space: the leader no longer slows while coasting (`lead.drag` 0, was 0.12 per s; CTL-14, DEC-0040). Swipe against your travel to slow down.
@@ -56,6 +61,7 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Docs
 
+- PH1.10 built (DEC-0044): Field, Avoidance and Forces in the step order and contract table, collisions in Integrate, the planet field and rock pull (simulation.md, modularity.md, world.md, flock-and-light.md), the heading line's hit, the planets layer (rendering.md), the avoidance contract suite (testing-strategy.md), the tuning reference's new Planets and avoidance section.
 - PH1.9 done: the owner confirmed Send on the phone.
 - PH1.8 done: the owner confirmed the following flock on the phone. PH1.9 built (DEC-0043): switching mode becomes a command, amending CTL-08; CTL-02 keeps a drag a drag; the group's order (simulation.md, architecture.md input table, the contract table in modularity.md); FLK-81 as built; Send's tuning (tuning-reference.md); "Order" in the glossary.
 - PH1.7 done: the owner confirmed Lead on the phone. PH1.8 built (DEC-0042): step order, spark data, steering and flocking models, spatial hash and random streams (simulation.md), the contract table (modularity.md), contract suites and the benchmark (testing-strategy.md, performance-budget.md), current following values (tuning-reference.md).

@@ -6,6 +6,7 @@ import type { SystemContract } from '../system';
  * keeps its speed between them (no friction, DEC-0040) and is held to its top speed (CTL-14).
  * In Send it goes where it was sent at the safe speed, or stops where it is (CTL-15, FLK-81).
  * Every other spark follows it by the swappable steering model, `follow` (FLK-80, PH1.8).
+ * Avoidance takes its share of each spark's agility first (FLK-82, PH1.10).
  */
 export const steeringContract: SystemContract = {
   name: 'steering',
@@ -21,6 +22,9 @@ export const steeringContract: SystemContract = {
     'placeShare',
     'thrust',
     'order',
+    'avoidX',
+    'avoidY',
+    'rocks',
   ],
   writes: ['steerX', 'steerY'],
   commands: [],

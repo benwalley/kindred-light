@@ -1,5 +1,6 @@
 import type { Tuning } from '../../config/tuning';
 import { createHeadingPredictor, type HeadingPath } from '../heading';
+import { RockField, type RockList } from '../rocks';
 import type { OrderKind, SimState } from '../state';
 
 /**
@@ -31,6 +32,19 @@ export interface SimQueries {
   headingPath(path: HeadingPath): void;
   /** What the leader's group is doing, Lead or Send (DEC-0043), written into `out`. */
   getOrder(out: OrderSummary): OrderSummary;
+  /**
+   * The planets whose disc, widened by `padRadii` × its radius (a halo, say), overlaps the box
+   * from (`minX`, `minY`) to (`maxX`, `maxY`), written into `out` (PH1.10). Planets come from
+   * the world seed, so this works anywhere, near the flock or not. Allocates only to grow `out`.
+   */
+  getRocks(
+    minX: number,
+    minY: number,
+    maxX: number,
+    maxY: number,
+    padRadii: number,
+    out: RockList,
+  ): RockList;
 }
 
 export interface SparkArrays {
@@ -77,6 +91,7 @@ export function createQueries(
   activeSystems: () => readonly string[],
 ): SimQueries {
   const heading = createHeadingPredictor(state, tuning);
+  const field = new RockField();
   return {
     getTick: () => state.tick,
     getSimSeconds: () => state.tick / tuning.sim.hz,
@@ -113,5 +128,7 @@ export function createQueries(
       }
       return out;
     },
+    getRocks: (minX, minY, maxX, maxY, padRadii, out) =>
+      field.gather(state.seed, tuning.field, minX, minY, maxX, maxY, 0, padRadii, out),
   };
 }
