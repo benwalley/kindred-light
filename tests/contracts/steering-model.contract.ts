@@ -9,7 +9,7 @@ import type { StepContext } from '../../src/sim/system';
 import { gameSystems } from '../../src/sim/pipeline';
 import type { SteeringModel } from '../../src/sim/steering/model';
 import { createSteering, STEERING_MODELS } from '../../src/sim/steering/system';
-import { emptySpace } from '../support/space';
+import { emptySpace, instantEngine } from '../support/space';
 import { contractSuite } from './harness';
 
 /**
@@ -24,7 +24,8 @@ const implementations = Object.fromEntries(
 
 function makeSim(model: SteeringModel) {
   // In empty space: avoiding planets is the avoidance contract's (PH1.10).
-  const tuning = emptySpace(createTuning());
+  // The engine spends pushes at once: the leader jumps to top speed (DEC-0046).
+  const tuning = instantEngine(emptySpace(createTuning()));
   const sim = createSim({
     tuning,
     checks: true,

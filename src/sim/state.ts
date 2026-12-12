@@ -60,6 +60,8 @@ export interface SimState {
   rocks: RockList;
   /** This step's pushes, as Input apply read them (rebuilt every step). */
   thrust: Thrust;
+  /** Pushes the leader's engine has yet to spend, px/s (Steering; DEC-0046). */
+  burn: Burn;
   /** What the leader's group is doing: Lead, or where Send sent it (Input apply). */
   order: Order;
 }
@@ -82,6 +84,15 @@ export type OrderKind = 'lead' | 'hold' | 'goto';
 /** The pushes given this step (CTL-14). Pushes in the same step add up. */
 export interface Thrust {
   /** Sum of each push's strength (0 to 1) along its direction; 0 when there was none. */
+  x: number;
+  y: number;
+}
+
+/**
+ * The speed, px/s, the leader's engine has still to add, along this vector (DEC-0046): pushes
+ * add to it at once, the engine spends it at `lead.acceleration`. 0 outside Lead.
+ */
+export interface Burn {
   x: number;
   y: number;
 }
@@ -115,6 +126,7 @@ export const STATE_FIELDS = {
   grid: { saved: false, note: 'Which sparks are near which this step' },
   rocks: { saved: false, note: 'The planets near the flock this step (from the seed)' },
   thrust: { saved: false, note: "This step's pushes (CTL-14)" },
+  burn: { saved: true, note: "Pushes the leader's engine has yet to spend (DEC-0046)" },
   order: { saved: true, note: "The group's order: Lead, hold or go to a point (DEC-0043)" },
 } as const satisfies Record<string, FieldInfo>;
 
@@ -184,6 +196,7 @@ export function createState(options: StateOptions = {}): SimState {
     grid: new SpatialGrid(capacity),
     rocks: createRockList(),
     thrust: { x: 0, y: 0 },
+    burn: { x: 0, y: 0 },
     order: { kind: 'lead', x: 0, y: 0 },
   };
   const rng = createRng(seed, 'spawn');

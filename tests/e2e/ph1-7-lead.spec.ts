@@ -60,7 +60,7 @@ async function pinch(
   );
 }
 
-test('PH1.7 CTL-14, CTL-19: a swipe slows time while down and pushes the leader on lift', async ({
+test('PH1.7 CTL-14, DEC-0046: a swipe never slows time and pushes the leader on lift, over time', async ({
   page,
 }) => {
   const errors = collectErrors(page);
@@ -70,24 +70,31 @@ test('PH1.7 CTL-14, CTL-19: a swipe slows time while down and pushes the leader 
   await page.mouse.down();
   await page.mouse.move(260, 420, { steps: 5 });
   await page.mouse.move(400, 420, { steps: 5 });
-  // Finger down: time eases to about 30% (CTL-19); nothing has moved yet.
-  await expect.poll(() => timeScale(page)).toBeLessThan(0.4);
+  // Finger down: time runs on (DEC-0046); nothing has moved yet.
+  await page.waitForTimeout(300);
+  expect(await timeScale(page)).toBe(1);
   expect((await leader(page))?.speed).toBe(0);
   await page.mouse.up();
 
-  // Lifted: a full push to the right (205 px is past full at 150 px), about 140 px/s.
-  await expect.poll(async () => (await leader(page))?.velX ?? 0).toBeGreaterThan(120);
+  // Lifted: a full push to the right (205 px is past full at 150 px): the engine builds it up
+  // at 60 px/s², reaching 140 px/s after about 2.3 s.
+  await expect.poll(async () => (await leader(page))?.velX ?? 0).toBeGreaterThan(5);
+  expect((await leader(page))?.velX).toBeLessThan(100);
+  await expect
+    .poll(async () => (await leader(page))?.velX ?? 0, { timeout: 8000 })
+    .toBeGreaterThan(139);
   const after = await leader(page);
-  expect(after?.velX).toBeLessThanOrEqual(140);
+  expect(after?.velX).toBeLessThanOrEqual(140.01);
   expect(Math.abs(after?.velY ?? 1)).toBeLessThan(1);
-  await expect.poll(() => timeScale(page)).toBe(1);
 
   // A second push along the travel adds up.
   await page.mouse.move(195, 420);
   await page.mouse.down();
   await page.mouse.move(400, 420, { steps: 8 });
   await page.mouse.up();
-  await expect.poll(async () => (await leader(page))?.velX ?? 0).toBeGreaterThan(240);
+  await expect
+    .poll(async () => (await leader(page))?.velX ?? 0, { timeout: 8000 })
+    .toBeGreaterThan(240);
   expect(errors).toEqual([]);
 });
 

@@ -775,7 +775,7 @@ function drawPush(
   g: Graphics,
   x: number,
   y: number,
-  leader: { velX: number; velY: number },
+  leader: { velX: number; velY: number; burnX: number; burnY: number },
   reading: Readonly<SwipeReading>,
   lead: Tuning['lead'],
   zoom: number,
@@ -800,8 +800,9 @@ function drawPush(
     y1 + Math.sin(a - 2.5) * head,
   ]).fill({ color: GOLD, alpha: 0.9 });
 
-  let nx = leader.velX + ux * s * lead.thrust;
-  let ny = leader.velY + uy * s * lead.thrust;
+  // The heading once the engine has spent this push and any burn left (DEC-0046).
+  let nx = leader.velX + leader.burnX + ux * s * lead.thrust;
+  let ny = leader.velY + leader.burnY + uy * s * lead.thrust;
   const speed = Math.hypot(nx, ny);
   if (speed > lead.topSpeed) {
     nx *= lead.topSpeed / speed;

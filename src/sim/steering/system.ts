@@ -1,4 +1,4 @@
-import { steerLeader, steeringBudget, type Vec } from '../motion';
+import { addBurn, steerLeader, steeringBudget, type Vec } from '../motion';
 import type { SimState } from '../state';
 import type { SimSystem } from '../system';
 import { steeringContract } from './contract';
@@ -13,7 +13,8 @@ export const STEERING_MODELS: Readonly<Record<string, SteeringModel>> = {
 
 /**
  * Steering (PH1.7 to PH1.10) with the given steering model for the followers. The leader steers
- * first, by its group's order (`steerLeader`: its pushes in Lead, where it was sent in Send),
+ * first, by its group's order (`steerLeader`: in Lead, its pushes, added to the burn its engine
+ * spends at `lead.acceleration` (DEC-0046); in Send, where it was sent, with no burn),
  * so its followers aim at where it will be after this step, not where it was. In Send they
  * want no more than the safe speed × `send.followMargin` (CTL-15); in Lead, enough to catch a
  * leader at top speed.
@@ -38,10 +39,17 @@ export function createSteering(model: SteeringModel): SimSystem {
       const y = state.posY[leader] ?? 0;
       const vx = state.velX[leader] ?? 0;
       const vy = state.velY[leader] ?? 0;
-      const { order, thrust } = state;
+      const { order, thrust, burn } = state;
+      // Pushes go into the burn, which only Lead's engine spends (DEC-0046).
+      if (order.kind === 'lead') {
+        addBurn(burn, thrust.x, thrust.y, tuning.lead);
+      } else {
+        burn.x = 0;
+        burn.y = 0;
+      }
       const agility = tuning.avoid.agility;
       const budget = steeringBudget(agility, avoidX[leader] ?? 0, avoidY[leader] ?? 0);
-      steerLeader(x, y, vx, vy, thrust.x, thrust.y, order, state.rocks, tuning, budget, dt, steer);
+      steerLeader(x, y, vx, vy, burn, order, state.rocks, tuning, budget, dt, steer);
       steerX[leader] = steer.x;
       steerY[leader] = steer.y;
 

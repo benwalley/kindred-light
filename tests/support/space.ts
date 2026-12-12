@@ -11,3 +11,13 @@ export function emptySpace(tuning: Tuning): Tuning {
   setTuningValue(tuning, 'field.startPlanetRadius', 0);
   return tuning;
 }
+
+/**
+ * An engine that spends any push in one step (DEC-0046), for tests that need the leader at a
+ * given speed at once, or that check the push sums themselves. Past the panel's range on
+ * purpose: the heavy rocket has its own tests. Returns the same tuning.
+ */
+export function instantEngine(tuning: Tuning): Tuning {
+  (tuning.lead as { acceleration: number }).acceleration = Infinity;
+  return tuning;
+}

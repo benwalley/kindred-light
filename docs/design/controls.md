@@ -3,7 +3,7 @@ title: Controls and gestures
 status: approved
 owner: Project owner
 last_updated: 2026-12-11
-decisions: [DEC-0018, DEC-0020, DEC-0035, DEC-0036, DEC-0038, DEC-0039, DEC-0040, DEC-0043, DEC-0044]
+decisions: [DEC-0018, DEC-0020, DEC-0035, DEC-0036, DEC-0038, DEC-0039, DEC-0040, DEC-0043, DEC-0044, DEC-0046]
 ---
 
 # Controls and gestures
@@ -16,7 +16,7 @@ You move the flock in one of two ways (DEC-0035). In **Lead**, you fly: your lea
 
 | Input | Effect |
 |---|---|
-| Swipe anywhere | Pushes the leader in the swipe's direction. **The swipe's length sets the push's strength:** a short swipe nudges, a swipe to the full-length tick (about 150 px) pushes fully (DEC-0038). While your finger is down, time slows to about 30% and a gold thread along the swipe shows its strength. Pushes add up: along your travel you go faster, across it you turn, against it you slow down. Between swipes the leader coasts and never slows on its own: there is no friction in space (DEC-0040). To slow down, swipe against your travel. |
+| Swipe anywhere | Pushes the leader in the swipe's direction. **The swipe's length sets the push's strength:** a short swipe nudges, a swipe to the full-length tick (about 150 px) pushes fully (DEC-0038). While your finger is down, a gold thread along the swipe shows its strength; time never slows, as when steering a car (DEC-0046). The leader is a heavy rocket: a push's speed comes over time, at its acceleration (about 60 px/s²: a full push takes about 2.3 s), not at once (DEC-0046). Pushes add up: along your travel you go faster, across it you turn, against it you slow down. Between swipes the leader coasts and never slows on its own: there is no friction in space (DEC-0040). To slow down, swipe against your travel. |
 | Double tap | Switch to Send. |
 | Pinch | Zoom in or out; the camera stays on the leader. |
 
@@ -61,19 +61,19 @@ Switching to Send brings the selected group to a stop where it is, braking from 
 | CTL-10 | Removed: the grab's reach grew while the finger held still (DEC-0035). |
 | CTL-11 | A hold that starts on a rock and then drags is give/attack (or leave/recall on your own and empty rocks); a long press that doesn't drag opens a card (DEC-0018, DEC-0035). |
 | CTL-12 | On a populated rock, give and attack are chosen while orbiting it (DEC-0020); CTL-07's resting rule applies to empty rocks and your own outposts. |
-| CTL-13 | **Double tap switches mode.** In Send, a single tap waits out the double-tap window (about 250 ms) before it sends, so switching never sends anyone. |
-| CTL-14 | **Thrust:** a swipe's push points along the swipe and its strength comes from the swipe's length: nothing below the dead zone (a tap), then linear up to full at about 150 px, snapping to full above 90% and never below 8% (DEC-0038). It adds to the leader's velocity, up to the leader's top speed. Between pushes the leader keeps its speed and direction: there is no friction in space (DEC-0040). |
+| CTL-13 | **Double tap switches mode.** In Send, a single tap waits out the double-tap window (about 250 ms) before it sends, so switching never sends anyone. Switching to Send, the leader slows to a stop no faster than its engine can speed it up (`lead.acceleration`, DEC-0046). |
+| CTL-14 | **Thrust:** a swipe's push points along the swipe and its strength comes from the swipe's length: nothing below the dead zone (a tap), then linear up to full at about 150 px, snapping to full above 90% and never below 8% (DEC-0038). It adds to the speed the leader's engine has still to give, which the engine adds to its velocity at `lead.acceleration`, up to the leader's top speed: a heavy rocket (DEC-0046). Upgrades may raise the acceleration later ([OQ-26](../open-questions.md)). Between pushes the leader keeps its speed and direction: there is no friction in space (DEC-0040). |
 | CTL-15 | **Send is always safe:** a sent group travels at the safe speed, never faster, so it always avoids what is in the way. Upgrades can raise the safe speed ([OQ-26](../open-questions.md)). |
 | CTL-16 | **One selected group:** at first the whole flock is one group. Several groups can exist; exactly one is selected. The selected group follows the leader in Lead and is sent in Send. How the leader of a group sent elsewhere is chosen is in [DEC-0036](../decisions/DEC-0036-leader-is-a-spark.md). |
 | CTL-17 | **Zoom is smooth and harmless:** pinch moves smoothly between close-up and the whole map. Zooming never pauses play or changes the simulation. |
 | CTL-18 | **No mode confusion:** the current mode is always visible (corner marks in Send, the mode chip, and a brief Lead/Send label with a ripple when switching; UI-003), and switching is never accidental. |
-| CTL-19 | **Slow motion in Lead:** while a finger is down in Lead, time eases to about 30%, so you can aim a push. Send never slows time (DEC-0038, closes OQ-28). |
+| CTL-19 | **Time never slows** (DEC-0046): flying is steering in real time, like a car. Was: while a finger is down in Lead, time eased to about 30% (DEC-0038); `time.slowFactor` stays on the tuning panel, at 1. |
 
 ## Reference feel
 
 Mockup **UI-003 rev 2** (Send, Lead, groups and zoom; approved, DEC-0038): <https://claude.ai/artifact/WD6L3FptCvYfXNyjKrbqkT>. The flock's look stays UI-001 rev 4. Top speed in Lead is about 420 px/s, a full push about 140 px/s, the safe speed about 75 px/s. All numbers live in the tuning file ([tuning-reference.md](tuning-reference.md#controls)).
 
-**As built:** Lead on your own spark since PH1.7 (DEC-0039): swipe to push, slow motion while a finger is down, the heading line, the speed ring and pinch zoom. A second finger turns a swipe into a pinch, and a pinch never pushes. On a computer the mouse wheel zooms too, for testing. Send since PH1.9 (DEC-0043): double tap to switch, with a ripple, a brief Lead or Send label, the mode chip (top right) and corner marks in Send; in Send a drag moves the camera, a pinch zooms about your fingers, a tap sends the whole flock (groups come with PH1.12) and the gold edge arrow glides the camera back to you. A single tap in Lead does nothing.
+**As built:** Lead on your own spark since PH1.7 (DEC-0039): swipe to push (slow motion while a finger is down until DEC-0046 turned it off; the heavy-rocket engine since DEC-0046), the heading line, the speed ring and pinch zoom. A second finger turns a swipe into a pinch, and a pinch never pushes. On a computer the mouse wheel zooms too, for testing. Send since PH1.9 (DEC-0043): double tap to switch, with a ripple, a brief Lead or Send label, the mode chip (top right) and corner marks in Send; in Send a drag moves the camera, a pinch zooms about your fingers, a tap sends the whole flock (groups come with PH1.12) and the gold edge arrow glides the camera back to you. A single tap in Lead does nothing.
 
 The earlier gravity controls were based on the **Fall** prototype (<https://claude.ai/artifact/Nm3pmqcJGv4Vj5mkhXjTr2>) and mockup UI-002; both are history now (DEC-0035).
 

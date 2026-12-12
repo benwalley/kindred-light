@@ -66,10 +66,13 @@ export interface LeaderSummary {
   velY: number;
   /** Speed, px/s. */
   speed: number;
+  /** Speed the engine has still to add from pushes, px/s (DEC-0046); 0 outside Lead. */
+  burnX: number;
+  burnY: number;
 }
 
 export function createLeaderSummary(): LeaderSummary {
-  return { index: -1, x: 0, y: 0, velX: 0, velY: 0, speed: 0 };
+  return { index: -1, x: 0, y: 0, velX: 0, velY: 0, speed: 0, burnX: 0, burnY: 0 };
 }
 
 export interface OrderSummary {
@@ -104,7 +107,7 @@ export function createQueries(
       const i = state.leader;
       if (i < 0 || i >= state.sparkCount) {
         out.index = -1;
-        out.x = out.y = out.velX = out.velY = out.speed = 0;
+        out.x = out.y = out.velX = out.velY = out.speed = out.burnX = out.burnY = 0;
         return out;
       }
       out.index = i;
@@ -113,6 +116,8 @@ export function createQueries(
       out.velX = state.velX[i] ?? 0;
       out.velY = state.velY[i] ?? 0;
       out.speed = len(out.velX, out.velY);
+      out.burnX = state.burn.x;
+      out.burnY = state.burn.y;
       return out;
     },
     headingPath: (path) => heading.predict(path),

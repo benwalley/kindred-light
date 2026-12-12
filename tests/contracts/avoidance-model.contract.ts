@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 import { createTuning, type Tuning } from '../../src/config/tuning';
+import { instantEngine } from '../support/space';
 import { setTuningValue } from '../../src/config/tuning-paths';
 import type { AvoidanceModel } from '../../src/sim/avoidance/model';
 import { AVOIDANCE_MODELS, createAvoidance } from '../../src/sim/avoidance/system';
@@ -191,7 +192,8 @@ contractSuite('AvoidanceModel', implementations, (make) => {
 
   it('FLK-83: in Lead at the safe speed the followers never hit hard; rushing, they do', () => {
     const hits = (speed: number) => {
-      const tuning = createTuning();
+      // The engine spends pushes at once, so the flock flies at `speed` (DEC-0046).
+      const tuning = instantEngine(createTuning());
       let hard = 0;
       for (let seed = 1; seed <= 8; seed++) {
         const state = createState({ sparks: 100, seed, startRadius: 60, startX: -30 });

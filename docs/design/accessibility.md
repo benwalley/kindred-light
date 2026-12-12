@@ -2,8 +2,8 @@
 title: Accessibility
 status: draft
 owner: Project owner
-last_updated: 2026-12-09
-decisions: [DEC-0035]
+last_updated: 2026-12-11
+decisions: [DEC-0035, DEC-0046]
 ---
 
 # Accessibility
@@ -27,7 +27,7 @@ Accessibility is built in from the start, not added at the end. Every phase's de
 | Setting | Phase | Notes |
 |---|---|---|
 | Reduce motion (override system) | PH4 | |
-| Slow-motion strength | PH4 | Only if Lead keeps slow motion ([OQ-28](../open-questions.md)). |
+| Slow-motion strength | PH4 | Not needed while time never slows (DEC-0046); only if slow motion comes back ([OQ-28](../open-questions.md)). |
 | Mode switch without double tap | PH4 | A visible switch for players who can't double tap reliably. Must not add a control in default mode (DEC-0035). |
 | Larger danger telegraph | PH5 | Stronger preview tint and Gloom outline. |
 | High-contrast palette | PH9 | Variant of the chosen style. |

@@ -25,29 +25,70 @@ export interface LeadSettings {
   readonly topSpeed: number;
   /** Friction while coasting, per second: 0, there is none in space (DEC-0040). */
   readonly drag: number;
+  /** How fast a push's speed is added, px/s²: a heavy rocket (DEC-0046). */
+  readonly acceleration: number;
+}
+
+/**
+ * Pushes not yet spent (DEC-0046): the speed, px/s, still to add along this vector. A swipe
+ * adds `lead.thrust` × strength to it at once; the leader's engine spends it at
+ * `lead.acceleration`. No longer than twice the top speed: enough to go from top speed one way
+ * to top speed the other.
+ */
+export function addBurn(
+  burn: Vec,
+  pushX: number,
+  pushY: number,
+  lead: Pick<LeadSettings, 'thrust' | 'topSpeed'>,
+): void {
+  burn.x += pushX * lead.thrust;
+  burn.y += pushY * lead.thrust;
+  const size = len(burn.x, burn.y);
+  const most = 2 * lead.topSpeed;
+  if (size > most) {
+    burn.x *= most / size;
+    burn.y *= most / size;
+  }
 }
 
 /**
  * The leader's steering in Lead for one step (CTL-14), as an acceleration written into `out`.
  *
- * This step's pushes `(pushX, pushY)` (strength × direction, summed) add `lead.thrust` each
- * to the velocity `(vx, vy)`; the leader then coasts, slowed only by `lead.drag` (0: there is
- * no friction in space, DEC-0040), and is held to `lead.topSpeed`. The acceleration is
- * whatever takes the velocity there in one step of `dt`, so Integrate, which owns velocity,
- * makes the change (MOD-02). Ported from UI-003 rev 2.
+ * The engine spends up to `lead.acceleration` × `dt` of the burn (`addBurn`) along it, taking
+ * that off `burn`: a heavy rocket, so a push's speed comes over time, not at once (DEC-0046).
+ * The leader coasts, slowed only by `lead.drag` (0: there is no friction in space, DEC-0040),
+ * and is held to `lead.topSpeed`. The acceleration is whatever takes the velocity there in one
+ * step of `dt`, so Integrate, which owns velocity, makes the change (MOD-02). Ported from
+ * UI-003 rev 2, with the engine added.
  */
 export function leadSteer(
   vx: number,
   vy: number,
-  pushX: number,
-  pushY: number,
+  burn: Vec,
   lead: LeadSettings,
   dt: number,
   out: Vec,
 ): Vec {
+  let addX = 0;
+  let addY = 0;
+  const left = len(burn.x, burn.y);
+  if (left > 0) {
+    const spend = lead.acceleration * dt;
+    if (spend >= left) {
+      addX = burn.x;
+      addY = burn.y;
+      burn.x = 0;
+      burn.y = 0;
+    } else {
+      addX = (burn.x / left) * spend;
+      addY = (burn.y / left) * spend;
+      burn.x -= addX;
+      burn.y -= addY;
+    }
+  }
   const keep = Math.max(0, 1 - lead.drag * dt);
-  let nx = (vx + pushX * lead.thrust) * keep;
-  let ny = (vy + pushY * lead.thrust) * keep;
+  let nx = (vx + addX) * keep;
+  let ny = (vy + addY) * keep;
   const speed = len(nx, ny);
   if (speed > lead.topSpeed && speed > 0) {
     const scale = lead.topSpeed / speed;
@@ -67,10 +108,8 @@ export interface SendSettings {
   readonly response: number;
   /** Wanted speed per px still to go, per s, up to the safe speed. */
   readonly arriveGain: number;
-  /** Speed is held under `safeSpeed` × this... */
+  /** Speed is held under `safeSpeed` × this; above it, the engine slows it (DEC-0046). */
   readonly leaderMargin: number;
-  /** ...braking this hard above it, px/s², on top of the steering. */
-  readonly brake: number;
   /** A planet in the way is passed this far from its surface, px (DEC-0044). */
   readonly passMargin: number;
 }
@@ -84,15 +123,16 @@ export interface LeaderSettings {
 
 /**
  * The leader's steering in Send for one step (CTL-15, FLK-81), as an acceleration written
- * into `out`. Ported from UI-003 rev 2.
+ * into `out`. Ported from UI-003 rev 2, with the leader's engine for slowing (DEC-0046).
  *
  * Sent somewhere (`goto`), it wants to fly straight there at the safe speed, slowing as it
  * arrives (`send.arriveGain` per px still to go), so it settles on the point and mills there.
  * Holding (`hold`, just switched to Send), it wants to stop. Its velocity turns towards the
- * wanted one at `send.response`, never harder than its agility. Its speed is held under the
- * safe speed × `send.leaderMargin`: coming from Lead faster than that, it also brakes at
- * `send.brake`, so from top speed it slows at about twice its agility (as UI-003 does).
- * Avoidance takes its share of the agility first (FLK-82): `agility` is what it left.
+ * wanted one at `send.response`, never harder than its agility; holding, never harder than its
+ * engine either (`engine`, `lead.acceleration`): it stops no faster than it can speed up.
+ * Its speed is held under the safe speed × `send.leaderMargin`: coming from Lead faster than
+ * that, it slows by its engine, `engine` px/s², and no faster, down to that speed. Avoidance
+ * takes its share of the agility first (FLK-82): `agility` is what it left.
  */
 export function sendSteer(
   x: number,
@@ -102,6 +142,7 @@ export function sendSteer(
   order: Readonly<Order>,
   send: SendSettings,
   agility: number,
+  engine: number,
   dt: number,
   out: Vec,
 ): Vec {
@@ -117,21 +158,29 @@ export function sendSteer(
       wantY = dy * k;
     }
   }
+  const most = order.kind === 'hold' ? Math.min(agility, engine) : agility;
   let ax = (wantX - vx) * send.response;
   let ay = (wantY - vy) * send.response;
   const a = len(ax, ay);
-  if (a > agility) {
-    ax *= agility / a;
-    ay *= agility / a;
+  if (a > most) {
+    ax *= most / a;
+    ay *= most / a;
   }
   let nx = vx + ax * dt;
   let ny = vy + ay * dt;
+  const before = len(vx, vy);
   const speed = len(nx, ny);
   const cap = send.safeSpeed * send.leaderMargin;
-  if (speed > cap) {
-    const scale = Math.max(cap, speed - send.brake * dt) / speed;
-    nx *= scale;
-    ny *= scale;
+  // Too fast for Send: the engine slows it, by exactly what it can do in a step, to the cap.
+  const target = before > cap ? Math.max(cap, before - engine * dt) : Math.min(speed, cap);
+  if (speed !== target) {
+    if (speed > 0) {
+      nx *= target / speed;
+      ny *= target / speed;
+    } else if (before > 0) {
+      nx = (vx / before) * target;
+      ny = (vy / before) * target;
+    }
   }
   out.x = (nx - vx) / dt;
   out.y = (ny - vy) / dt;
@@ -142,8 +191,8 @@ export function sendSteer(
 const aim: Order = { kind: 'goto', x: 0, y: 0 };
 
 /**
- * The leader's steering for one step by its group's order: by its pushes in Lead
- * (`leadSteer`), else by where it was sent (`sendSteer`), turning no harder than `agility`,
+ * The leader's steering for one step by its group's order: by its burn in Lead (`leadSteer`,
+ * which spends from `burn`), else by where it was sent (`sendSteer`), turning no harder than `agility`,
  * what avoidance left of `avoid.agility` (FLK-82). Sent, it aims past any planet in the way
  * (`routeAround`, by `send.passMargin`), so it never stalls behind one (DEC-0044). The
  * Steering system and the heading line both call this, so the line always shows where the
@@ -154,8 +203,7 @@ export function steerLeader(
   y: number,
   vx: number,
   vy: number,
-  pushX: number,
-  pushY: number,
+  burn: Vec,
   order: Readonly<Order>,
   rocks: Readonly<RockList>,
   settings: LeaderSettings,
@@ -163,12 +211,23 @@ export function steerLeader(
   dt: number,
   out: Vec,
 ): Vec {
-  if (order.kind === 'lead') return leadSteer(vx, vy, pushX, pushY, settings.lead, dt, out);
+  if (order.kind === 'lead') return leadSteer(vx, vy, burn, settings.lead, dt, out);
   if (order.kind === 'hold' || rocks.count === 0) {
-    return sendSteer(x, y, vx, vy, order, settings.send, agility, dt, out);
+    return sendSteer(
+      x,
+      y,
+      vx,
+      vy,
+      order,
+      settings.send,
+      agility,
+      settings.lead.acceleration,
+      dt,
+      out,
+    );
   }
   routeAround(x, y, order.x, order.y, rocks, settings.send.passMargin, aim);
-  return sendSteer(x, y, vx, vy, aim, settings.send, agility, dt, out);
+  return sendSteer(x, y, vx, vy, aim, settings.send, agility, settings.lead.acceleration, dt, out);
 }
 
 /**

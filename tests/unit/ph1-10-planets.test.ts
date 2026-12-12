@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createTuning } from '../../src/config/tuning';
+import { instantEngine } from '../support/space';
 import { setTuningValue } from '../../src/config/tuning-paths';
 import {
   createHeadingPath,
@@ -205,7 +206,7 @@ describe('PH1.10 DEC-0044: touching a planet', () => {
   });
 
   it('Integrate says so with a Contact event: spark, planet and speed into it', () => {
-    const tuning = createTuning();
+    const tuning = instantEngine(createTuning());
     const sim = createSim({ tuning, checks: true });
     const contacts = sim.createEventReader([EventType.Contact]);
     // Straight at the start planet's centre, at the safe speed: the leader in Lead doesn't avoid.
@@ -274,7 +275,8 @@ describe('PH1.10 FLK-22: flocking fades near planets', () => {
 
 describe('PH1.10 UI-003: the heading line with planets', () => {
   function flyAt(angle: number, speed: number) {
-    const tuning = createTuning();
+    // The engine spends pushes at once, so the leader is at `speed` straight away (DEC-0046).
+    const tuning = instantEngine(createTuning());
     const sim = createSim({ tuning, checks: true });
     const run = (n: number, commands: Command[] = []) => {
       for (let i = 0; i < n; i++) {

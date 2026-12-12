@@ -3,7 +3,7 @@ title: Starting numbers (tuning reference)
 status: living
 owner: Lead developer
 last_updated: 2026-12-11
-decisions: [DEC-0016, DEC-0017, DEC-0022, DEC-0025, DEC-0032, DEC-0033, DEC-0035, DEC-0038, DEC-0039, DEC-0040, DEC-0042, DEC-0043, DEC-0044]
+decisions: [DEC-0016, DEC-0017, DEC-0022, DEC-0025, DEC-0032, DEC-0033, DEC-0035, DEC-0038, DEC-0039, DEC-0040, DEC-0042, DEC-0043, DEC-0044, DEC-0046]
 ---
 
 # Starting numbers
@@ -20,10 +20,11 @@ Units: px are CSS pixels at the reference zoom; s is simulation seconds.
 |---|---|---|---|---|
 | `lead.topSpeed` | The leader's top speed in Lead | about 420 px/s | 420 | DEC-0038, UI-003 rev 2 |
 | `lead.thrust` | Push from a full-length swipe (CTL-14) | about 140 px/s | 140 | DEC-0038, UI-003 rev 2 |
+| `lead.acceleration` | The leader's engine: how fast a push's speed is added, and the hardest it slows in Send (CTL-14, CTL-13); upgradable later (OQ-26) | a heavy rocket | 60 px/s² (a full push in about 2.3 s, top speed from rest in 7 s) | DEC-0046 |
 | `input.swipeDeadZone`, `input.swipeFullLength`, `input.swipeFullSnap`, `input.swipeMinStrength` | The swipe-length curve, now for thrust (CTL-02, CTL-14) | 16 px, 150 px, 0.9, 0.08 | 16, 150, 0.9, 0.08 | Fall prototype, DEC-0038 |
 | `lead.drag` | Friction while coasting: none, there is no friction in space | 0 (UI-003: 0.12) | 0 | DEC-0040 |
 | `lead.headingHorizon` | How far ahead the heading line looks | 1.6 s | 1.6 | UI-003, DEC-0039 |
-| `time.slowFactor` | Time scale while a finger is down in Lead (CTL-19) | about 0.3 | 0.3 | DEC-0038 |
+| `time.slowFactor` | Time scale while a finger is down in Lead (CTL-19) | 1: time never slows (was about 0.3, DEC-0038) | 1 | DEC-0046 |
 | `time.slowEase` | How fast time eases into and out of slow motion (reduced motion snaps) | 14 per s (Fall: 16) | 14 | UI-002, DEC-0033 |
 | `flock.maxSpeed` | No spark goes faster; above `lead.topSpeed` so followers can catch up | about 500 px/s (UI-003: top × 1.15 + 20) | 500 | DEC-0039 |
 | `send.safeSpeed` | Speed of a sent group; below it avoidance always succeeds (FLK-83). The speed ring's tick in Lead | about 75 px/s | 75 | UI-003 |
@@ -32,7 +33,7 @@ Units: px are CSS pixels at the reference zoom; s is simulation seconds.
 | `input.doubleTapWindow`, `input.doubleTapReach` | A second tap within this time and this distance is a double tap; a single tap in Send waits this long (CTL-13) | about 250 ms, 34 px | 250, 34 | DEC-0035, UI-003, DEC-0043 |
 | `send.response`, `send.arriveGain` | How fast the sent leader's velocity turns to the wanted one; slowing on arrival, per px still to go (FLK-81) | 4 per s, 1.4 per s | 4, 1.4 | UI-003, DEC-0043 |
 | `send.arriveRadius` | The leader has arrived this close: the destination marker goes | 6 px | 6 | UI-003, DEC-0043 |
-| `send.leaderMargin`, `send.brake` | In Send the leader's speed is held under the safe speed × this, braking this hard above it, on top of its steering | 1.08, 240 px/s² | 1.08, 240 | UI-003, DEC-0043 |
+| `send.leaderMargin` | In Send the leader's speed is held under the safe speed × this; above it, it slows at `lead.acceleration` and no faster (`send.brake`, 240 px/s² on top of its agility, was removed, DEC-0046) | 1.08 | 1.08 | UI-003, DEC-0043, DEC-0046 |
 | `send.followMargin` | In Send a follower wants no more than the safe speed × this (CTL-15) | 1.05 | 1.05 | UI-003, DEC-0043 |
 | `camera.ease`, `camera.lockTime` | How fast the camera glides back to the leader (on switching to Lead, or the edge arrow); after a switch to Lead it locks on within this | 6 per s, 0.67 s | 6, 0.67 | UI-003, DEC-0043 |
 | `camera.zoomMin`, `camera.zoomMax` | Farthest and closest zoom (CTL-17) | about 0.22 and 2.2 | 0.22, 2.2 | UI-003 |

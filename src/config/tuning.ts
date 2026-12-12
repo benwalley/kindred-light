@@ -62,13 +62,13 @@ export const tuningSpec = {
     }),
   },
   time: {
-    slowFactor: num(0.3, {
+    slowFactor: num(1, {
       min: 0.05,
       max: 1,
       step: 0.01,
       unit: '×',
-      ref: 'CTL-19, DEC-0038',
-      note: 'Time scale while a finger is down in Lead',
+      ref: 'CTL-19, DEC-0046',
+      note: 'Time scale while a finger is down in Lead: 1, time never slows (was 0.3, DEC-0038)',
     }),
     slowEase: num(14, {
       min: 1,
@@ -87,6 +87,14 @@ export const tuningSpec = {
       unit: 'px/s',
       ref: 'CTL-14, DEC-0038',
       note: 'Push from a full-length swipe',
+    }),
+    acceleration: num(60, {
+      min: 10,
+      max: 1000,
+      step: 5,
+      unit: 'px/s²',
+      ref: 'CTL-14, DEC-0046',
+      note: "The leader's engine: how fast a push's speed is added, a heavy rocket (upgradable later)",
     }),
     topSpeed: num(420, {
       min: 75,
@@ -152,15 +160,7 @@ export const tuningSpec = {
       step: 0.01,
       unit: '×',
       ref: 'CTL-15, UI-003',
-      note: "In Send the leader's speed is held under the safe speed × this",
-    }),
-    brake: num(240, {
-      min: 0,
-      max: 1000,
-      step: 10,
-      unit: 'px/s²',
-      ref: 'CTL-15, UI-003',
-      note: 'Above that, the leader also brakes this hard, on top of its steering',
+      note: "In Send the leader's speed is held under the safe speed × this; above it, lead.acceleration slows it",
     }),
     followMargin: num(1.05, {
       min: 1,

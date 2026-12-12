@@ -34,6 +34,7 @@ describe('STD-02: tuning file', () => {
       'time.slowFactor',
       'time.slowEase',
       'lead.thrust',
+      'lead.acceleration',
       'lead.topSpeed',
       'lead.drag',
       'lead.headingHorizon',
@@ -42,7 +43,6 @@ describe('STD-02: tuning file', () => {
       'send.arriveGain',
       'send.arriveRadius',
       'send.leaderMargin',
-      'send.brake',
       'send.followMargin',
       'send.passMargin',
       'send.planetClearance',
@@ -127,9 +127,11 @@ describe('STD-02: tuning file', () => {
     expect(tuning.sim.hz).toBe(120);
     expect(tuning.sim.maxStepsPerFrame).toBe(6);
     // PH1.7 (DEC-0038, UI-003 rev 2, the Fall prototype's swipe).
-    expect(tuning.time.slowFactor).toBe(0.3);
     expect(tuning.lead.topSpeed).toBe(420);
     expect(tuning.lead.thrust).toBe(140);
+    // DEC-0046: time never slows, and the leader is a heavy rocket.
+    expect(tuning.time.slowFactor).toBe(1);
+    expect(tuning.lead.acceleration).toBe(60);
     expect(tuning.lead.drag).toBe(0); // DEC-0040
     expect(tuning.send.safeSpeed).toBe(75);
     expect(tuning.input.swipeDeadZone).toBe(16);
@@ -153,14 +155,14 @@ describe('STD-02: tuning file', () => {
     const a = createTuning();
     const b = createTuning();
     setTuningValue(a, 'time.slowFactor', 0.5);
-    expect(b.time.slowFactor).toBe(0.3);
+    expect(b.time.slowFactor).toBe(1);
   });
 });
 
 describe('PH0.3: tuning by path', () => {
   it('reads and writes values, clamped to their range', () => {
     const tuning = createTuning();
-    expect(getTuningValue(tuning, 'time.slowFactor')).toBe(0.3);
+    expect(getTuningValue(tuning, 'time.slowFactor')).toBe(1);
     expect(setTuningValue(tuning, 'time.slowFactor', 0.4)).toBe(0.4);
     expect(tuning.time.slowFactor).toBe(0.4);
     expect(setTuningValue(tuning, 'time.slowFactor', 7)).toBe(1);
@@ -218,7 +220,7 @@ describe('PH0.3: tuning panel edits are kept on the device', () => {
     const tuning = createTuning();
     setTuningValue(tuning, 'time.slowFactor', 0.25);
     saveTuningOverrides(tuning, storage);
-    setTuningValue(tuning, 'time.slowFactor', 0.3);
+    setTuningValue(tuning, 'time.slowFactor', 1);
     saveTuningOverrides(tuning, storage);
     expect(storage.length).toBe(0);
   });

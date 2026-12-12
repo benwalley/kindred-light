@@ -99,11 +99,13 @@ describe('PH0.3: game loop', () => {
 
   it('CTL-19: slow time runs at tuning.time.slowFactor, read live', () => {
     const { loop, tuning, ticks, frames, runFrames } = setup();
+    // Time never slows by default (DEC-0046); the mechanism stays for tuning.
+    setTuningValue(tuning, 'time.slowFactor', 0.3);
     loop.start();
     loop.reducedMotion = true; // switches at once, so the count is exact
     loop.slowTime = true;
     runFrames(61);
-    expect(ticks.length).toBe(36); // 0.3 × 120 (DEC-0038)
+    expect(ticks.length).toBe(36); // 0.3 × 120
     expect(frames.at(-1)?.timeScale).toBe(0.3);
 
     setTuningValue(tuning, 'time.slowFactor', 0.5);
@@ -114,7 +116,8 @@ describe('PH0.3: game loop', () => {
   });
 
   it('PH1.1 CTL-19: time eases into and out of slow motion at time.slowEase (DEC-0033)', () => {
-    const { loop, frames, runFrames } = setup();
+    const { loop, tuning, frames, runFrames } = setup();
+    setTuningValue(tuning, 'time.slowFactor', 0.3);
     loop.start();
     runFrames(2);
     loop.slowTime = true;
@@ -134,7 +137,8 @@ describe('PH0.3: game loop', () => {
   });
 
   it('PH1.1 STD-12: with reduced motion, slow time switches at once', () => {
-    const { loop, frames, runFrames } = setup();
+    const { loop, tuning, frames, runFrames } = setup();
+    setTuningValue(tuning, 'time.slowFactor', 0.3);
     loop.start();
     loop.reducedMotion = true;
     runFrames(2);

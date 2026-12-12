@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { emptySpace } from '../support/space';
+import { emptySpace, instantEngine } from '../support/space';
 import { createTuning } from '../../src/config/tuning';
 import { setTuningValue } from '../../src/config/tuning-paths';
 import { createTapSorter } from '../../src/input/taps';
@@ -15,9 +15,12 @@ import {
 
 const HZ = 120;
 
-/** In empty space: planets have their own tests (PH1.10). */
+/**
+ * In empty space: planets have their own tests (PH1.10). The engine spends pushes at once, so
+ * a push sets a speed straight away (DEC-0046).
+ */
 function newSim() {
-  const tuning = emptySpace(createTuning());
+  const tuning = instantEngine(emptySpace(createTuning()));
   const sim = createSim({ tuning, checks: true });
   const tick = () => sim.queries.getTick();
   /** Steps `n` times; `first` commands go to the first step. */
@@ -96,26 +99,43 @@ describe('PH1.9 CTL-15, FLK-81: sending the group', () => {
 });
 
 describe('PH1.9 CTL-13, DEC-0043: switching mode', () => {
-  it('to Send, the group brakes (agility plus send.brake) down to the safe speed, then stops', () => {
+  it('DEC-0046: to Send, the leader stops no faster than its engine speeds it up', () => {
     const { tuning, run, leader, order, push, mode } = newSim();
     run(1, [push(0), push(0), push(0), push(0)]);
     expect(leader().speed).toBeCloseTo(tuning.lead.topSpeed, 3);
+    // The real engine from here on (newSim's spends pushes at once).
+    setTuningValue(tuning, 'lead.acceleration', 60);
     run(1, [mode('send')]);
     expect(order().kind).toBe('hold');
-    const hardest = (tuning.avoid.agility + tuning.send.brake) / HZ;
+    const hardest = tuning.lead.acceleration / HZ;
     let last = leader().speed;
     let underSafe = 0;
-    for (let i = 0; i < 6 * HZ; i++) {
+    for (let i = 0; i < 10 * HZ; i++) {
       run(1);
       const now = leader().speed;
       expect(last - now).toBeLessThanOrEqual(hardest * 1.0001);
       if (!underSafe && now <= tuning.send.safeSpeed * tuning.send.leaderMargin) underSafe = i + 1;
       last = now;
     }
-    // From 420 px/s, about 0.7 s to get under the safe speed (UI-003).
-    expect(underSafe / HZ).toBeGreaterThan(0.6);
-    expect(underSafe / HZ).toBeLessThan(0.8);
+    // From 420 px/s at 60 px/s²: about 5.6 s to get under the safe speed, 7 s to stop.
+    expect(underSafe / HZ).toBeGreaterThan(5.4);
+    expect(underSafe / HZ).toBeLessThan(5.8);
     expect(leader().speed).toBeLessThan(0.5);
+  });
+
+  it('DEC-0046: sent while too fast, it slows at its engine too, not faster', () => {
+    const { tuning, run, leader, push, send } = newSim();
+    run(1, [push(0), push(0), push(0), push(0)]);
+    setTuningValue(tuning, 'lead.acceleration', 60);
+    run(1, [send(-500, 0)]);
+    const hardest = tuning.lead.acceleration / HZ;
+    let last = leader().speed;
+    for (let i = 0; i < 3 * HZ; i++) {
+      run(1);
+      const now = leader().speed;
+      expect(last - now).toBeLessThanOrEqual(hardest * 1.0001);
+      last = now;
+    }
   });
 
   it('to Lead, it coasts on as it was going', () => {

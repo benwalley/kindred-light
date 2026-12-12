@@ -35,6 +35,8 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Changed
 
+- **Lead in real time, with a heavy rocket** (DEC-0046). Time no longer slows while your finger is down. A push's speed now comes over time: the leader's engine adds it at about 60 px/s², so a full push takes about 2.3 s and top speed from rest about 7 s. Pushes still add up, and the heading line and the push arrow's dashed line show where the speed still to come will take you. Switching to Send, the leader slows to a stop no faster than it can speed up, about 7 s from top speed (was 0.7 s), and a send while going fast slows it the same way.
+
 - Switching mode is now a simulation command (`mode`), so a logged command list replays a session that switches (CTL-08, DEC-0043).
 - A touch that has left the dead zone stays a swipe or drag even if it comes back to where it started; before, lifting there counted as a tap (CTL-02, DEC-0043).
 - Debug builds: the mode chip sits below the performance overlay.
@@ -52,6 +54,7 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Tuning
 
+- DEC-0046: new `lead.acceleration` 60 px/s²; `time.slowFactor` 1 (was 0.3); `send.brake` removed. Debug builds: a tuning panel edit saved on the device for `time.slowFactor` still wins until reset.
 - Planets and avoidance (PH1.10, DEC-0044), from UI-003 rev 2: `avoid.lookAhead` 110 px, `avoid.lookTime` 1.1 s, `avoid.lookMin` 18 px, `avoid.clearance` 9 px, `avoid.brake` 0.35, `avoid.urgency` 1.6, `avoid.minSpeed` 6 px/s; `rock.pull` 0.45, `rock.pullScale` 180 px/s², `rock.pullRadius` 60 px, `rock.pullSizeExponent` 1, `rock.pullRange` 4 radii, `rock.contactMargin` 2 px, `rock.bounce` 0.35, `rock.contactKeep` 0.7; the field's `field.*` (tile 520 px, chances 0.75 and 0.35, radius 20 plus up to 84 px, gaps, the start planet at (-150, 150), 52 px); `impact.soft` 140 and `impact.hard` 280 px/s for the hit flashes and the heading line's cross. New beyond the mockup: `send.passMargin` 24 px, `send.planetClearance` 80 px, `follow.planetGap` 24 px.
 - Send (PH1.9, DEC-0043), from UI-003 rev 2: new keys `send.response` 4 per s, `send.arriveGain` 1.4 per s, `send.arriveRadius` 6 px, `send.leaderMargin` 1.08, `send.brake` 240 px/s², `send.followMargin` 1.05, `input.doubleTapWindow` 250 ms, `input.doubleTapReach` 34 px, `camera.ease` 6 per s, `camera.lockTime` 0.67 s.
 - Following (PH1.8, DEC-0042), from UI-003 rev 2 (tuning-reference.md#following-ph18): `follow.behind` 0.18 s, `follow.radius` 16 px, `follow.radiusPerSpark` 5.2 px, `follow.spin` 0.25 rad/s, `follow.gain` 2.2 per s, `follow.matchLeader` 0.9, `follow.response` 5 per s, `follow.speedOverTop` 1.15, `follow.speedExtra` 20 px/s, `avoid.agility` 240 px/s², `flock.count` 100, `flock.startRadius` 60 px, `flock.startX` -30 px, `flock.separationRadius` 9 px, `flock.separation` 150 px/s², `flock.shimmer` 26 px/s² (`shimmerRateX` 1.7, `shimmerRateY` 1.3 rad/s, `shimmerSpread` 0.4), `flock.maxRelativeSpeed` 150 px/s, `flock.surfaceFadeTime` 0.15 s.
@@ -62,6 +65,7 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Docs
 
+- Lead in real time with a heavy rocket (DEC-0046): CTL-13, CTL-14 and CTL-19 (controls.md), the burn in simulation.md and modularity.md, tuning-reference.md, OQ-26 and OQ-28, accessibility.md, AGENTS.md.
 - PH1.10 done: the owner confirmed planets and avoidance on the phone.
 - How to treat a benchmark that goes red because a step added new work, and `len()` for lengths in the sim (testing-strategy.md, simulation.md SIM-02, DEC-0045).
 - PH1.10 built (DEC-0044): Field, Avoidance and Forces in the step order and contract table, collisions in Integrate, the planet field and rock pull (simulation.md, modularity.md, world.md, flock-and-light.md), the heading line's hit, the planets layer (rendering.md), the avoidance contract suite (testing-strategy.md), the tuning reference's new Planets and avoidance section.

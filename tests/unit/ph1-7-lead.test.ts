@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { emptySpace } from '../support/space';
+import { emptySpace, instantEngine } from '../support/space';
 import { CommandQueue } from '../../src/app/command-queue';
 import { createTuning } from '../../src/config/tuning';
 import { setTuningValue } from '../../src/config/tuning-paths';
@@ -28,9 +28,13 @@ function thrust(tick: number, angle: number, strength: number): Command {
   return { t: 'thrust', tick, angle, strength };
 }
 
-/** In empty space: planets have their own tests (PH1.10). */
-function newSim() {
+/**
+ * In empty space: planets have their own tests (PH1.10). With `instant`, the engine spends a
+ * push in one step, so the push sums can be checked step by step (DEC-0046).
+ */
+function newSim(instant = true) {
   const tuning = emptySpace(createTuning());
+  if (instant) instantEngine(tuning);
   const sim = createSim({ tuning, checks: true });
   /** Steps `n` times; `first` commands go to the first step. */
   const run = (n: number, first: (tick: number) => Command[] = () => []) => {
@@ -77,7 +81,7 @@ describe('PH1.7 CTL-02, CTL-14: reading a swipe', () => {
   });
 });
 
-describe('PH1.7 CTL-14: a push (Input apply, Steering, Integrate)', () => {
+describe('PH1.7 CTL-14: a push (Input apply, Steering, Integrate), with an instant engine', () => {
   it('a full push adds lead.thrust along the swipe, then the leader coasts', () => {
     const { run, leader } = newSim();
     run(1, (tick) => [thrust(tick, RIGHT, 1)]);
@@ -199,6 +203,75 @@ describe('PH1.7 CTL-14: a push (Input apply, Steering, Integrate)', () => {
       return leader();
     };
     expect(play()).toEqual(play());
+  });
+});
+
+describe('DEC-0046 CTL-14: the leader is a heavy rocket', () => {
+  it('a push comes over time, at lead.acceleration, not at once', () => {
+    const { run, leader, tuning } = newSim(false);
+    const a = tuning.lead.acceleration;
+    run(1, (tick) => [thrust(tick, RIGHT, 1)]);
+    expect(leader().velX).toBeCloseTo(a / HZ, 6);
+    expect(leader().burnX).toBeCloseTo(140 - a / HZ, 4);
+
+    // A full push of 140 px/s at 60 px/s² takes about 2.3 s.
+    run(Math.round(HZ * (140 / a)) - 2);
+    expect(leader().velX).toBeLessThan(140);
+    run(3);
+    expect(leader().velX).toBeCloseTo(140, 3);
+    expect(leader().burnX).toBe(0);
+    expect(leader().velY).toBe(0);
+  });
+
+  it('pushes add to what is left, and a push across the travel turns the leader slowly', () => {
+    const { run, leader, tuning } = newSim(false);
+    run(1, (tick) => [thrust(tick, RIGHT, 1)]);
+    run(HZ * 3);
+    run(1, (tick) => [thrust(tick, DOWN, 1)]);
+    run(HZ / 2);
+    const half = Math.atan2(leader().velY, leader().velX);
+    expect(half).toBeGreaterThan(0.1);
+    expect(half).toBeLessThan(Math.PI / 4);
+    run(HZ * 3);
+    expect(Math.atan2(leader().velY, leader().velX)).toBeCloseTo(Math.PI / 4, 3);
+    expect(leader().speed).toBeCloseTo(Math.SQRT2 * 140, 2);
+    expect(leader().speed).toBeLessThanOrEqual(tuning.lead.topSpeed);
+  });
+
+  it('holds no more than twice the top speed in burn', () => {
+    const { run, leader, tuning } = newSim(false);
+    run(1, (tick) => Array.from({ length: 10 }, () => thrust(tick, RIGHT, 1)));
+    expect(leader().burnX).toBeCloseTo(2 * tuning.lead.topSpeed - tuning.lead.acceleration / HZ, 3);
+  });
+
+  it('reads lead.acceleration live', () => {
+    const { run, leader, tuning } = newSim(false);
+    setTuningValue(tuning, 'lead.acceleration', 240);
+    run(1, (tick) => [thrust(tick, RIGHT, 1)]);
+    expect(leader().velX).toBeCloseTo(240 / HZ, 6);
+  });
+
+  it('switching to Send drops the burn left; Lead starts with none', () => {
+    const { sim, run, leader } = newSim(false);
+    run(1, (tick) => [thrust(tick, RIGHT, 1)]);
+    run(1, (tick) => [{ t: 'mode', tick, mode: 'send' }]);
+    expect(leader().burnX).toBe(0);
+    run(1, (tick) => [{ t: 'mode', tick, mode: 'lead' }]);
+    expect(leader().burnX).toBe(0);
+    expect(sim.halted).toBeUndefined();
+  });
+
+  it('the heading line follows the engine spending the burn, point by point', () => {
+    const { sim, run } = newSim(false);
+    run(1, (tick) => [thrust(tick, 0.3, 1)]);
+    run(20, (tick) => [thrust(tick, 2, 0.6)]);
+    const path = createHeadingPath(4, HZ);
+    sim.queries.headingPath(path);
+    const { posX, posY } = sim.queries.getSparkArrays();
+    for (let k = 0; k < path.count; k++) {
+      run(1);
+      expect([posX[0], posY[0]]).toEqual([path.x[k], path.y[k]]);
+    }
   });
 });
 

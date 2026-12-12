@@ -10,7 +10,8 @@ import type { SimState } from './state';
  *
  * It copies the leader's position and velocity and steps the copy forward with the same
  * functions, the same step length and the same number rounding the systems use, in the same
- * order: Avoidance (in Send), Steering by the group's order with no push, rock pull (Forces),
+ * order: Avoidance (in Send), Steering by the group's order with no new push (in Lead the engine
+ * goes on spending the burn left, DEC-0046), rock pull (Forces),
  * then Integrate, which moves it and keeps it out of planets. It never touches the live state.
  * The path is exactly where the leader will be after each step (tested). Since PH1.10 it ends
  * where the leader would first touch a planet, with how fast it would be going into the
@@ -65,6 +66,7 @@ export function createHeadingPredictor(
   const forceX = new Float32Array(1);
   const forceY = new Float32Array(1);
   const out: Vec = { x: 0, y: 0 };
+  const burn: Vec = { x: 0, y: 0 };
   const touch: Touch = { rock: -1, speed: 0 };
   const field = new RockField();
   const rocks = createRockList();
@@ -80,6 +82,9 @@ export function createHeadingPredictor(
       posY[0] = state.posY[i] ?? 0;
       velX[0] = state.velX[i] ?? 0;
       velY[0] = state.velY[i] ?? 0;
+      // The burn still to spend, as Steering will spend it: only in Lead (DEC-0046).
+      burn.x = state.order.kind === 'lead' ? state.burn.x : 0;
+      burn.y = state.order.kind === 'lead' ? state.burn.y : 0;
 
       const dt = 1 / tuning.sim.hz;
       const maxSpeed = tuning.flock.maxSpeed;
@@ -120,7 +125,7 @@ export function createHeadingPredictor(
           avoidY[0] = out.y;
         }
         const budget = steeringBudget(agility, avoidX[0] ?? 0, avoidY[0] ?? 0);
-        steerLeader(x, y, vx, vy, 0, 0, order, rocks, tuning, budget, dt, out);
+        steerLeader(x, y, vx, vy, burn, order, rocks, tuning, budget, dt, out);
         steerX[0] = out.x;
         steerY[0] = out.y;
         rockPull(x, y, rocks, rock, out);
