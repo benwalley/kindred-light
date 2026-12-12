@@ -1,0 +1,8 @@
+{
+  "branch": "main",
+  "target": "main",
+  "sha": "a7462731afb6b5362630f575f051558acec9cf98",
+  "subject": "feat: Lead in real time with a heavy rocket (CTL-13, CTL-14, CTL-19, DEC-0046)",
+  "time": "2026-12-12T00:20:46.420Z",
+  "run": "https://github.com/benwalley/kindred-light/actions/runs/48904875828"
+}
