@@ -5,6 +5,6 @@ import { spatialHashContract } from './contract';
 export const spatialHash: SimSystem = {
   contract: spatialHashContract,
   step(state: SimState, ctx) {
-    state.grid.build(state.posX, state.posY, state.sparkCount, ctx.tuning.flock.separationRadius);
+    state.grid.build(state.posX, state.posY, state.sparkCount, ctx.tuning.flock.cellSize);
   },
 };

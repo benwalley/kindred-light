@@ -3,7 +3,7 @@ title: Simulation
 status: approved
 owner: Lead developer
 last_updated: 2026-12-11
-decisions: [DEC-0003, DEC-0013, DEC-0014, DEC-0016, DEC-0017, DEC-0019, DEC-0020, DEC-0026, DEC-0033, DEC-0035, DEC-0039, DEC-0040, DEC-0042, DEC-0043, DEC-0044, DEC-0045, DEC-0046]
+decisions: [DEC-0003, DEC-0013, DEC-0014, DEC-0016, DEC-0017, DEC-0019, DEC-0020, DEC-0026, DEC-0033, DEC-0035, DEC-0039, DEC-0040, DEC-0042, DEC-0043, DEC-0044, DEC-0045, DEC-0046, DEC-0047]
 ---
 
 # Simulation
@@ -38,7 +38,7 @@ Sparks are stored as a structure of arrays, sized to a capacity and reused.
 | `flags` | `Uint16Array` | Veteran, favorite, keeper, newly joined, and so on |
 | `timer` | `Float32Array` | State timer (for example scatter glow time) |
 | `home` | `Uint32Array` | Rock ID for outpost or captured sparks |
-| `heading` | `Float32Array` | Facing angle (murmuration model; FLK-31) |
+| `heading` | `Float32Array` | Facing angle (murmuration model; FLK-31); written by the flocking model |
 | `turnRate` | `Float32Array` | Turning momentum; drives light waves (FLK-31, FLK-32) |
 | `placeAngle`, `placeShare` | `Float32Array` | The spark's place in the swarm round its leader: an angle and a share of the swarm's radius (FLK-80); set when the spark is made |
 | `lateral` | `Float32Array` | The spark's own number from -1 to 1: its shimmer's pace (later its lane in the stream); set when the spark is made |
@@ -47,10 +47,11 @@ Sparks are stored as a structure of arrays, sized to a capacity and reused.
 | `avoidX`, `avoidY` | `Float32Array` | Turning away from planets ahead this step (Avoidance, FLK-82); rebuilt every step, never saved |
 | `forceX`, `forceY` | `Float32Array` | Planet pull this step (Forces, WLD-40); rebuilt every step, never saved |
 | `streamFactor` | `Float32Array` | 0 (murmuration) to 1 (stream) (FLK-60) |
-| `smoothVelX`, `smoothVelY`, `travelTurn` | `Float32Array` | Smoothed velocity and how fast its direction turns; decide whether travel is straight (FLK-60) |
+| `smoothVelX`, `smoothVelY`, `bendRate` | `Float32Array` | Smoothed velocity and how fast its direction turns, rad/s; decide whether travel is straight (FLK-60) and light the stream's bends (FLK-63) |
+| `density` | `Float32Array` | Neighbours within `murmur.densityRadius` this step, for the glow (FLK-64); rebuilt every step, never saved |
 | `group` | `Uint16Array` | Group index for this step (FLK-44); rebuilt every step, never saved |
 
-PH1.10 adds `avoidX/Y` (Avoidance) and `forceX/Y` (Forces), rebuilt every step and never saved, and `rocks`, the planets near the flock this step (DEC-0044). PH1.8 has `posX/Y`, `velX/Y`, `placeAngle`, `placeShare`, `lateral`, `steerX/Y` and `flockX/Y` for 100 sparks (`flock.count`), plus `seed`, `sparkCount`, `leader` (the index of the spark you fly, DEC-0036) and the spatial hash `grid` (DEC-0042); the other arrays arrive with the steps that need them. A new world puts the leader at rest at the origin and scatters the followers at rest over a disc (`flock.startRadius` 60 px, centred `flock.startX` -30 px from the leader) from the seeded `spawn` stream. The per-spark pull (`gravX/Y`) and `held` of the gravity controls were removed with them (DEC-0035).
+PH1.11 adds `heading`, `turnRate`, `streamFactor`, `smoothVelX/Y`, `bendRate` and `density` for every spark, the flock's `shape` (mill, flow and swarm weights, FLK-34) and the leader's `trail` (its last 512 positions, a ring buffer written by Steering), all saved but `density` (DEC-0047). Headings start at 0, so a new flock starts calm. PH1.10 adds `avoidX/Y` (Avoidance) and `forceX/Y` (Forces), rebuilt every step and never saved, and `rocks`, the planets near the flock this step (DEC-0044). PH1.8 has `posX/Y`, `velX/Y`, `placeAngle`, `placeShare`, `lateral`, `steerX/Y` and `flockX/Y` for 100 sparks (`flock.count`), plus `seed`, `sparkCount`, `leader` (the index of the spark you fly, DEC-0036) and the spatial hash `grid` (DEC-0042); the other arrays arrive with the steps that need them. A new world puts the leader at rest at the origin and scatters the followers at rest over a disc (`flock.startRadius` 60 px, centred `flock.startX` -30 px from the leader) from the seeded `spawn` stream. The per-spark pull (`gravX/Y`) and `held` of the gravity controls were removed with them (DEC-0035).
 
 Only sparks in the **active set** (the travelling flock, plus scattered sparks and outpost sparks within the active radius) are stepped. Outpost and captured sparks far away are stored compactly and not simulated (WLD-30).
 
@@ -64,9 +65,9 @@ The step is a pipeline of systems defined in `sim/pipeline.ts`; each system has 
 2. **Field** (PH1.10, DEC-0044): gathers into `rocks` every planet any spark could feel this step, within its pull or a look-ahead of its surface (below). This is the planets' broad phase.
 3. **Spatial hash:** sorts every spark into grid cells (`sim/spatial-grid.ts`, below).
 4. **Avoidance** (PH1.10, FLK-82): each spark's turn away from planets ahead (`avoidX/Y`) by the swappable avoidance model, `lookAhead` (below); the leader turns only in Send.
-5. **Steering:** how each spark wants to move, as an acceleration (`steerX/Y`). The leader adds the step's pushes (`lead.thrust` each) to its **burn**, saved state that Steering alone writes; its engine spends the burn at `lead.acceleration`, a heavy rocket, so a push's speed comes over time (`addBurn`, `leadSteer`; DEC-0046). The burn holds at most twice the top speed and is dropped in Send. It keeps its speed between them (`lead.drag` is 0: no friction in space, DEC-0040) and is held to `lead.topSpeed` (`leadSteer` in `sim/motion.ts`). Every other spark follows it by the swappable steering model, `follow` (FLK-80, PH1.8), aiming at where the leader will be after this step. **In Send** (PH1.9, DEC-0043) the leader steers by its order instead (`sendSteer`, from UI-003 rev 2): sent (`goto`), it wants to fly straight at the point at `send.safeSpeed`, slowing by `send.arriveGain` per px still to go, so it settles there; holding, it wants to stop. It turns towards that at `send.response`, never harder than `avoid.agility`, and its speed is held under the safe speed × `send.leaderMargin`: above it, it slows at `lead.acceleration`, exactly, and holding it stops no harder than that, so it never stops faster than it can speed up (DEC-0046; until then a further `send.brake` stopped it in about 0.7 s, as in the mockup). Its followers then want no more than the safe speed × `send.followMargin`, so they go where it goes and mill where it stops (FLK-81). `steerLeader` picks the rule by the order; the heading line runs it too. **Since PH1.10** (DEC-0044) avoidance takes its share of each spark's agility first: a follower's steering, and the sent leader's, is cut to what is left (`steeringBudget`), as in UI-003. A sent leader aims past the first planet in its way, along the tangent to a circle `send.passMargin` beyond its surface on the side the line already leans to (`routeAround` in `sim/rocks.ts`), so it never stalls behind one. A follower's place moves `follow.planetGap` clear of planets, and a follower with a planet between it and its place heads round it the same way.
+5. **Steering:** how each spark wants to move, as an acceleration (`steerX/Y`). The leader adds the step's pushes (`lead.thrust` each) to its **burn**, saved state that Steering alone writes; its engine spends the burn at `lead.acceleration`, a heavy rocket, so a push's speed comes over time (`addBurn`, `leadSteer`; DEC-0046). The burn holds at most twice the top speed and is dropped in Send. It keeps its speed between them (`lead.drag` is 0: no friction in space, DEC-0040) and is held to `lead.topSpeed` (`leadSteer` in `sim/motion.ts`). Every other spark follows it by the swappable steering model, `follow` (FLK-80, PH1.8), aiming at where the leader will be after this step; since PH1.11 Steering also records where the leader will be in its `trail`, along which the followers' places form the stream (DEC-0047, below). **In Send** (PH1.9, DEC-0043) the leader steers by its order instead (`sendSteer`, from UI-003 rev 2): sent (`goto`), it wants to fly straight at the point at `send.safeSpeed`, slowing by `send.arriveGain` per px still to go, so it settles there; holding, it wants to stop. It turns towards that at `send.response`, never harder than `avoid.agility`, and its speed is held under the safe speed × `send.leaderMargin`: above it, it slows at `lead.acceleration`, exactly, and holding it stops no harder than that, so it never stops faster than it can speed up (DEC-0046; until then a further `send.brake` stopped it in about 0.7 s, as in the mockup). Its followers then want no more than the safe speed × `send.followMargin`, so they go where it goes and mill where it stops (FLK-81). `steerLeader` picks the rule by the order; the heading line runs it too. **Since PH1.10** (DEC-0044) avoidance takes its share of each spark's agility first: a follower's steering, and the sent leader's, is cut to what is left (`steeringBudget`), as in UI-003. A sent leader aims past the first planet in its way, along the tangent to a circle `send.passMargin` beyond its surface on the side the line already leans to (`routeAround` in `sim/rocks.ts`), so it never stalls behind one. A follower's place moves `follow.planetGap` clear of planets, and a follower with a planet between it and its place heads round it the same way.
 6. **Forces:** world forces on each spark's own motion (`forceX/Y`). PH1.10: rock pull (WLD-40, below), on every spark, the leader included. Ring rules and species traits join later.
-7. **Flocking:** internal forces from neighbors by the swappable flocking model (`crowd` in PH1.8, `blend` with the stream in PH1.11), then the guarantees FLK-20 to FLK-22 (see below). Since PH1.10 each spark's flocking fades by its time to contact with a planet.
+7. **Flocking:** internal forces from neighbors by the swappable flocking model (`crowd` in PH1.8, `blend` with the stream in PH1.11), then the guarantees FLK-20 to FLK-22 (see below). Since PH1.10 each spark's flocking fades by its time to contact with a planet. Since PH1.11 (DEC-0047), before the model it reads last step's `Contact` events (a hit kicks the sparks round it, FLK-36, FLK-65), updates each follower's stream factor (FLK-60), kicks the turns near the leader on a push (FLK-32) and blends the flock's shape (FLK-34): see [The blend model](#the-blend-model-ph111).
 8. **Integrate:** adds Steering's, Avoidance's, the Forces' and Flocking's accelerations to velocity, in that order, clamps to `flock.maxSpeed`, then moves. **Collisions are part of it** (DEC-0044), since Integrate owns velocity (MOD-02): a spark that reaches a planet's surface plus `rock.contactMargin` is put back on it; moving into it, it bounces back with `rock.bounce` (0.35) of that speed and keeps `rock.contactKeep` (0.7) of its velocity (UI-003), and a `Contact` event carries the spark, the planet and the speed into the surface. Rock types (ice slides, springs throw) will change the bounce when they arrive (PH4).
 9. **Impact model:** scatter, or a light-loss request, from each `Contact` (LGT rules, PH2.2).
 10. **Light:** apply light requests, healing, sparks going out.
@@ -87,7 +88,7 @@ Until world generation (PH4.2) the planets are a test field made from the world 
 
 ## Movement and flocking models
 
-How sparks follow or go somewhere (the steering model) and how they move around each other (the flocking model) are strategies behind interfaces, so either can change without touching anything else (MOD-03). The leader's own flight in Lead is a plain rule (`leadSteer`, CTL-14). Models are registered by id (`STEERING_MODELS`, `FLOCKING_MODELS`) and each registered model runs through its contract suite; a choice on the tuning panel comes with the second model of a kind (PH1.11 for flocking, DEC-0042).
+How sparks follow or go somewhere (the steering model) and how they move around each other (the flocking model) are strategies behind interfaces, so either can change without touching anything else (MOD-03). The leader's own flight in Lead is a plain rule (`leadSteer`, CTL-14). Models are registered by id (`STEERING_MODELS`, `FLOCKING_MODELS`) and each registered model runs through its contract suite; a choice on the tuning panel comes with the second model of a kind (`flock.model` since PH1.11, DEC-0042, DEC-0047).
 
 ```ts
 interface SteeringModel {
@@ -100,26 +101,46 @@ interface SteeringModel {
 
 **The `follow` model (FLK-80, UI-003 rev 2):** the swarm's centre trails the leader by `follow.behind` (0.18 s) of its velocity, and its radius is `follow.radius` + `follow.radiusPerSpark` × √(followers + 1). Each spark's place turns round the centre at `follow.spin`, at its own `placeAngle` and `placeShare` of the radius. Its wanted velocity is `follow.gain` per px to its place plus `follow.matchLeader` of the leader's velocity, no faster than the leader's top speed × `follow.speedOverTop` + `follow.speedExtra`; it turns towards it at `follow.response` per second, no harder than `avoid.agility`. A follower left far behind by a sudden burst takes several seconds to catch up, as in the mockup. Design: [flock-and-light.md](../design/flock-and-light.md#following-and-avoiding). Research: [research/flocking.md](../research/flocking.md). Mockup: UI-001 rev 3 (`prototypes/flocking-mockup.html`).
 
+**The stream's shape (PH1.11, FLK-61, FLK-62, DEC-0047)** is the `follow` model's, as in UI-003 rev 2. Steering records the leader's position each step in `trail`. A follower with a stream factor above 0 moves its place, by that factor, to the trail point `stream.lead` (0.12 s) + rank × `stream.spacing` (0.012 s) back, its rank being its order among the followers, and across the leader's heading by its `lateral` number × (`stream.width` + `stream.widthLoose` × (1 − factor)) (4 px, plus 8 while forming). So at full stream the followers line up along the path the leader took, and a tight turn's tail cuts the corner, since a follower turns no harder than its agility. The planet gap and routing then apply as before. In Send, followers want up to the faster of `send.safeSpeed` and the leader's speed, × `send.followMargin`, so they keep up while the leader slows (DEC-0047).
+
 The `GrabModel` interface (`touch` and `uniform` grabs) was removed with the grab (DEC-0035).
 
 ```ts
 interface FlockingModel {
-  readonly id: string;                       // "crowd" (PH1.8) | "blend" | "murmurationOnly"
+  readonly id: string;                       // "crowd" (PH1.8) | "blend" (PH1.11)
   // Adds internal forces into ax/ay (zeroed) for the followers; the leader gets none.
-  // From PH1.11 it also updates heading, turnRate and streamFactor, and groups (PH1.12)
-  // come in the view. The Flocking system keeps FLK-20 to FLK-22 around it.
+  // Also writes each follower's heading, turnRate and density (PH1.11); the view carries
+  // streamFactor, the smoothed velocity and the shape, which the Flocking system keeps,
+  // and groups come in it with PH1.12. The Flocking system keeps FLK-20 to FLK-22 around it.
   step(view: FlockingView, ax: Float32Array, ay: Float32Array, ctx: StepContext): void;
 }
 ```
 
-The `crowd` model (PH1.8) is the mockup's: separation within `flock.separationRadius` (9 px) of up to `flock.separation` (150 px/s²), falling to nothing at the radius, plus a shimmer of `flock.shimmer` (26 px/s²) per spark, two slow waves whose phase comes from its place and whose pace from its `lateral` number.
+The `crowd` model (PH1.8) is the mockup's: separation within `flock.separationRadius` (9 px) of up to `flock.separation` (150 px/s²), falling to nothing at the radius, plus a shimmer of `flock.shimmer` (26 px/s²) per spark, two slow waves whose phase comes from its place and whose pace from its `lateral` number. Since PH1.11 it also counts each spark's close neighbours for the glow and faces it along its velocity, with no turning of its own (no light waves). `flock.model` picks the model on the tuning panel: 0 `crowd`, 1 `blend` (DEC-0047).
+
+### The blend model (PH1.11)
+
+`sim/flocking/blend.ts`, ported from UI-001 rev 4's `stepBlend` (DEC-0047). For each follower:
+
+- **Neighbours (FLK-30):** its `murmur.k` (7) nearest, by a ring search of the spatial hash over at most `murmur.searchRings` (4) rings (below).
+- **Heading and turn rate (FLK-31, FLK-33):** the turn rate moves towards the neighbours' mean heading by `murmur.alignment` (34, doubled while flowing), held back by inertia (0.15 + 1.4 × `murmur.turnInertia`) and damped at `murmur.waveDamping` (5 per s), plus seeded noise (`murmur.noise`; a `murmur` stream reset each tick, more while swarming). Neighbours' headings are read as they were before the step, so the order sparks are stepped in doesn't matter. A streaming spark's heading turns to its travel.
+- **Wanted velocity (FLK-30, FLK-34):** its heading at `murmur.selfSpeed` (70 px/s, less while flowing), towards its neighbours' centre (`murmur.cohesion`), away from any within `murmur.separationRadius` (15 px) at `murmur.separation`, towards the followers' centre (`murmur.groupPull`), a wobble (`murmur.wobble`) and, while milling, a swirl round the centre (`murmur.millSwirl`, `murmur.millInward`). Its velocity against the followers' mean turns towards that at `murmur.response`.
+- **Streaming (FLK-61):** all of that fades by its stream factor, which brings in keeping apart (`stream.separation`, a 60% narrower radius) and matching its neighbours' velocity (`stream.matchVelocity`).
+- **Held to `murmur.maxAccel`** (120 px/s²), so avoidance always has the upper hand (FLK-83).
+
+Around the model, the Flocking system (`sim/flocking/system.ts`) keeps:
+
+- **The stream factor (FLK-60):** each follower's velocity smoothed at `stream.smoothing` per s, and how fast its direction bends, smoothed at `stream.turnSmoothing`. The factor grows by 1 / `stream.formTime` a second while the smoothed speed is above `stream.minSpeed` × `lead.topSpeed` and the bend below `stream.straightTurnRate`, and the spark touched nothing this step; otherwise it falls by 1 / `stream.breakTime`. The leader's is always 0.
+- **Waves from pushes (FLK-32):** a push kicks the turn rate of followers within `murmur.swipeReach` (60 px) of the leader towards the push's direction, up to `murmur.swipeKick`, less further out.
+- **Disturbances (FLK-36, FLK-65):** a `Contact` at or past `impact.soft` kicks followers within `murmur.disturbReach` (45 px) by up to `murmur.disturbKick` and multiplies their stream factor by `stream.disturbed` (0.4).
+- **The shape (FLK-34):** mill while the order isn't Lead and the leader is slower than 20% of the safe speed, flow while the followers' mean speed is above `stream.minSpeed` of top speed, otherwise swarm, each weight easing towards its target over `murmur.stateBlendTime` (1 s).
 
 | Model | Kind | Neighbors | Notes |
 |---|---|---|---|
-| `blend` | Flocking | k nearest (about 7) | Default. Murmuration (FLK-30 to FLK-36) blended per spark with the stream (FLK-60 to FLK-65) by `streamFactor` |
-| `crowd` | Flocking | All within a radius | Gentle boids forces; no light waves |
-| `murmurationOnly` | Flocking | k nearest | `blend` with streaming switched off |
-| `leadStream` | Steering (follow) | Path | UI-001 rev 2: a lead with limited turning draws a path the others follow. Kept for comparison only |
+| `blend` | Flocking | k nearest (about 7) | Default (`flock.model` 1, PH1.11). Murmuration (FLK-30 to FLK-36) blended per spark with the stream (FLK-60 to FLK-65) by `streamFactor` |
+| `crowd` | Flocking | All within a radius | `flock.model` 0 (PH1.8). Gentle boids forces; no light waves |
+| `murmurationOnly` | Flocking | k nearest | Not built: `blend` with streaming switched off |
+| `leadStream` | Steering (follow) | Path | Not built: UI-001 rev 2, a lead with limited turning draws a path the others follow. Kept for comparison only |
 
 **Groups (FLK-44, removed by DEC-0035; replaced in PH1.12 by groups the player draws, CTL-16):** the harness rebuilds groups every step with union-find over neighbor links shorter than `group.linkDistance` (longer while streaming), using the k-nearest results. It stores each group's size, center and mean velocity in `view.groups`. The largest group is the **main group**, which the camera follows through a query.
 
@@ -127,7 +148,7 @@ The `crowd` model (PH1.8) is the mockup's: separation within `flock.separationRa
 
 **Finding k nearest neighbors:** search the spark's spatial-hash cell, then rings of cells outward until k candidates are found and the next ring can't hold anything closer. Keep a fixed-size insertion-sorted buffer of k entries per spark (no allocations). Expected cost about O(N·k). The world is unbounded, so the hash maps cell coordinates to a fixed table and checks each candidate's real cell.
 
-**Visual output:** the model writes `heading`, `turnRate` and `streamFactor`; the renderer reads them through a query to orient, brighten and dim spark sprites (FLK-32, FLK-63, FLK-64). The renderer never computes flocking itself.
+**Visual output:** the model writes `heading`, `turnRate` and `density`, the Flocking system `streamFactor` and `bendRate`; the renderer reads them through `getSparkArrays` to orient, brighten and dim spark sprites (FLK-32, FLK-63, FLK-64). The renderer never computes flocking itself.
 
 ## Strays
 
@@ -148,13 +169,13 @@ interface StrayChoiceModel {
 
 ## Spatial hash
 
-- Uniform grid with cells `flock.separationRadius` wide, the Crowd model's neighbor radius (`sim/spatial-grid.ts`, rebuilt every step by the **Spatial hash** system, DEC-0042).
+- Uniform grid with cells `flock.cellSize` (16 px) wide (`sim/spatial-grid.ts`, rebuilt every step by the **Spatial hash** system, DEC-0042); until PH1.11 the cells were the crowd model's `flock.separationRadius` (DEC-0047).
 - The world is unbounded, so each cell's coordinates hash into a fixed table of slots (a power of two at least twice the sparks). Sparks are sorted by slot with a counting sort into flat arrays (slot starts, a sorted index array, each spark's cell), so building allocates nothing once the arrays are big enough. Two cells can share a slot, so a search checks each candidate's real cell. Searching never changes the grid (checked by the MOD-02 contract test).
 - Used for spark-spark neighbors. Planets have their own broad phase: the Field system keeps only those near the flock each step, a handful, so each spark checks that short list with a cheap box test (DEC-0044). Rocks will be indexed per chunk (PH4).
 
 ## Random streams
 
-`sim/rng.ts` (PH1.8, SIM-06): `createRng(seed, name, a?, b?)` gives a stream from the world seed, a name and up to two whole numbers (a chunk's coordinates, for example). The name is hashed with FNV-1a and mixed with the rest by the murmur3 finaliser; the stream is mulberry32. Whole-number arithmetic only, so every engine gives the same numbers (SIM-03). Streams so far: `spawn` (where a new world's sparks start and their places) and `field` (PH1.10: one per tile of the planet field, from the tile's coordinates). `RngStream` is a stream that can be reset to another seed, name and coordinates without allocating. The world seed is `DEFAULT_SEED` (1) until worlds are generated (PH4.2).
+`sim/rng.ts` (PH1.8, SIM-06): `createRng(seed, name, a?, b?)` gives a stream from the world seed, a name and up to two whole numbers (a chunk's coordinates, for example). The name is hashed with FNV-1a and mixed with the rest by the murmur3 finaliser; the stream is mulberry32. Whole-number arithmetic only, so every engine gives the same numbers (SIM-03). Streams so far: `spawn` (where a new world's sparks start and their places), `field` (PH1.10: one per tile of the planet field, from the tile's coordinates) and `murmur` (PH1.11: the blend model's heading noise, reset each tick from the tick number, DEC-0047). `RngStream` is a stream that can be reset to another seed, name and coordinates without allocating. The world seed is `DEFAULT_SEED` (1) until worlds are generated (PH4.2).
 
 ## Collision shapes
 

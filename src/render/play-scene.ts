@@ -38,6 +38,7 @@ import {
   RUSH_AMBER,
   SELECT_COOL,
   SPARK_GOLD,
+  WAVE_COOL,
   START_PLANET_HUE,
   STAR_TILE,
   STAR_TINT,
@@ -144,6 +145,25 @@ const RED = 0xff785a;
 const SPARK_HALF = 6.5;
 const SPARK_HALF_FLOOR = 2.6;
 const SPARK_ALPHA = 0.62;
+/**
+ * Light waves (FLK-32, FLK-63, FLK-64; UI-001 rev 4): a turning spark stretches along its
+ * heading and dims its gold a little while a cool glow brightens; a full wave is a turn of
+ * `WAVE_TURN` rad/s. Packed sparks and streaming ones dim so a stream never blows out to white.
+ */
+const WAVE_TURN = 4;
+const WAVE_STRETCH = 1.4;
+const WAVE_SQUEEZE = 0.4;
+const SPARK_BASE_ALPHA = 0.42;
+const WAVE_GOLD_ALPHA = SPARK_ALPHA - SPARK_BASE_ALPHA;
+const WAVE_ALPHA = 1.1;
+const WAVE_MIN = 0.04;
+/** How fast a spark's light follows its turning, and its glow its crowding, per real s (UI-001). */
+const WAVE_EASE = 10;
+const DENSITY_EASE = 6;
+const STREAM_DIM = 0.3;
+const DENSITY_DIM = 0.3;
+/** With reduced motion, waves are this much fainter (STD-12, UI-001). */
+const REDUCED_WAVES = 0.4;
 /** Selection glow in Send: this many times a spark's size, faint (UI-003). */
 const SELECT_SCALE = 2.2;
 const SELECT_ALPHA = 0.22;
@@ -262,6 +282,7 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
   const coreTexture = glowTexture(CORE_WHITE);
   const rushTexture = glowTexture(RUSH_AMBER);
   const selectTexture = glowTexture(SELECT_COOL);
+  const waveTexture = glowTexture(WAVE_COOL);
   const startGlowTexture = glowTexture(LEADER_GOLD);
   const planetTextures = [...PLANET_HUES, START_PLANET_HUE].map((hue) => planetTexture(hue));
   const halo = haloTexture(HALO_LILAC);
@@ -298,24 +319,36 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
   const glows: Sprite[] = [];
   const rushes: Sprite[] = [];
   const flashes: Sprite[] = [];
+  const waves: Sprite[] = [];
   /** Real seconds of flash left on each spark that hit a planet hard. */
   let flash = new Float32Array(0);
+  /** Each spark's light-wave brightness and crowding, eased per frame (FLK-32, FLK-64). */
+  let bright = new Float32Array(0);
+  let crowd = new Float32Array(0);
   sparks.addChild(leaderGlow, leaderRush, leaderCore, leaderFlash);
   const ensureFollowers = (count: number): void => {
     if (flash.length < count) {
       const longer = new Float32Array(count);
       longer.set(flash);
       flash = longer;
+      const brighter = new Float32Array(count);
+      brighter.set(bright);
+      bright = brighter;
+      const crowded = new Float32Array(count);
+      crowded.set(crowd);
+      crowd = crowded;
     }
     if (followers.length >= count) return;
     while (followers.length < count) {
       const spark = glow(sparkTexture, SPARK_ALPHA);
       followers.push(spark);
+      const wave = glow(waveTexture, 0);
+      waves.push(wave);
       const rush = glow(rushTexture, 0);
       rushes.push(rush);
       const hitFlash = glow(rushTexture, 0);
       flashes.push(hitFlash);
-      sparks.addChild(spark, rush, hitFlash);
+      sparks.addChild(spark, wave, rush, hitFlash);
       const halo = glow(selectTexture, SELECT_ALPHA);
       glows.push(halo);
       selection.addChild(halo);
@@ -552,7 +585,12 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
       ensureFollowers(count);
       const top = tuning.lead.topSpeed;
       const safe = tuning.send.safeSpeed;
-      const { velX, velY } = queries.getSparkArrays();
+      const sparkArrays = queries.getSparkArrays();
+      const { velX, velY, turnRate, streamFactor, bendRate, density } = sparkArrays;
+      const headingOf = sparkArrays.heading;
+      const waveStrength = tuning.murmur.waves * (options.reducedMotion() ? REDUCED_WAVES : 1);
+      const waveEase = Math.min(1, seconds * WAVE_EASE);
+      const densityEase = Math.min(1, seconds * DENSITY_EASE);
       for (let i = 0; i < count; i++) flash[i] = Math.max(0, (flash[i] ?? 0) - seconds);
       const half = Math.max(SPARK_HALF * zoom, SPARK_HALF_FLOOR);
       selection.visible = !lead;
@@ -562,14 +600,39 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
         if (!spark || !halo) continue;
         const rush = rushes[i];
         const hitFlash = flashes[i];
-        if (!rush || !hitFlash) continue;
+        const wave = waves[i];
+        if (!rush || !hitFlash || !wave) continue;
         spark.visible = halo.visible = i < count && i !== li;
-        rush.visible = hitFlash.visible = false;
+        rush.visible = hitFlash.visible = wave.visible = false;
         if (!spark.visible) continue;
         const x = sx(flock.x(i, alpha));
         const y = sy(flock.y(i, alpha));
+        // Light waves: brighter while turning in the murmuration, or bending in the stream.
+        const s = streamFactor[i] ?? 0;
+        const turning = Math.min(1, Math.abs(turnRate[i] ?? 0) / WAVE_TURN) * (1 - s);
+        const bending = Math.min(1, (bendRate[i] ?? 0) * tuning.stream.bendBrightness) * s;
+        const target = Math.max(turning, bending) * waveStrength;
+        const b = (bright[i] ?? 0) + (target - (bright[i] ?? 0)) * waveEase;
+        bright[i] = b;
+        const packed = (crowd[i] ?? 0) + ((density[i] ?? 0) - (crowd[i] ?? 0)) * densityEase;
+        crowd[i] = packed;
+        const dim = (1 - STREAM_DIM * s) / (1 + DENSITY_DIM * packed);
+        const along = half * 2 * (1 + WAVE_STRETCH * b);
+        const across = half * 2 * (1 - WAVE_SQUEEZE * b);
+        const turn = headingOf[i] ?? 0;
         spark.position.set(x, y);
-        spark.width = spark.height = half * 2;
+        spark.rotation = turn;
+        spark.width = along;
+        spark.height = across;
+        spark.alpha = (SPARK_BASE_ALPHA + WAVE_GOLD_ALPHA * (1 - b)) * dim;
+        if (b > WAVE_MIN) {
+          wave.visible = true;
+          wave.position.set(x, y);
+          wave.rotation = turn;
+          wave.width = along;
+          wave.height = across;
+          wave.alpha = Math.min(1, b * WAVE_ALPHA) * dim;
+        }
         // Warmer past the safe speed (FLK-84), as the leader is.
         const over = clamp01(
           (Math.hypot(velX[i] ?? 0, velY[i] ?? 0) - safe) / Math.max(1, top - safe),

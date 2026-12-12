@@ -3,7 +3,7 @@ title: Development phases
 status: approved
 owner: Project owner
 last_updated: 2026-12-11
-decisions: [DEC-0006, DEC-0012, DEC-0013, DEC-0014, DEC-0015, DEC-0016, DEC-0017, DEC-0018, DEC-0019, DEC-0020, DEC-0021, DEC-0022, DEC-0023, DEC-0024, DEC-0025, DEC-0026, DEC-0027, DEC-0028, DEC-0029, DEC-0030, DEC-0031, DEC-0032, DEC-0033, DEC-0034, DEC-0035, DEC-0036, DEC-0037, DEC-0038, DEC-0039, DEC-0040, DEC-0041, DEC-0042, DEC-0043, DEC-0044]
+decisions: [DEC-0006, DEC-0012, DEC-0013, DEC-0014, DEC-0015, DEC-0016, DEC-0017, DEC-0018, DEC-0019, DEC-0020, DEC-0021, DEC-0022, DEC-0023, DEC-0024, DEC-0025, DEC-0026, DEC-0027, DEC-0028, DEC-0029, DEC-0030, DEC-0031, DEC-0032, DEC-0033, DEC-0034, DEC-0035, DEC-0036, DEC-0037, DEC-0038, DEC-0039, DEC-0040, DEC-0041, DEC-0042, DEC-0043, DEC-0044, DEC-0047]
 ---
 
 # Development phases
@@ -71,7 +71,7 @@ Status values: Not started, In progress, At gate, Done.
 | PH1.8 | 100 sparks following the leader: typed arrays, spatial hash, the **Steering** system with its `follow` model, and the **Crowd** flocking model first. Contract tests (FLK-20 to FLK-22, FLK-80). Also the seeded random streams (`sim/rng.ts`, SIM-06) for where sparks start and their places, the spark count on the overlay, and the sim benchmark in CI. Starting numbers: [tuning-reference.md](../design/tuning-reference.md#following-ph18), from UI-003 rev 2. **Built 2026-12-09** (DEC-0042): new Spatial hash and Flocking systems; the Flocking system keeps FLK-20 to FLK-22 around any model; `npm run bench` and its CI job. **Done 2026-12-11:** the owner confirmed it on the phone. |
 | PH1.9 | Send: double tap to switch (CTL-13), free camera that pans, tap to send the selected group at the safe speed with a destination marker, milling on arrival (FLK-81, CTL-15, CTL-18). **Built 2026-12-11** (DEC-0043): switching is a `mode` command and the group has an order (Lead, hold, go to a point); the mode chip, corner marks, switch label and ripple, the edge arrow back to you. **Done 2026-12-11:** the owner confirmed it on the phone. |
 | PH1.10 | Planets and avoidance: circles with pull and halo (WLD-40 to WLD-43), the **Avoidance** system with look-ahead and agility, collisions, and the rush telegraph (FLK-82 to FLK-84). Contract tests for avoidance: never fails below the safe speed. **Built 2026-12-11** (DEC-0044): a seeded test field until PH4.2; new Field, Avoidance and Forces systems; bounces in Integrate with a `Contact` event; sent groups go round planets; warm followers, hit flashes and the heading line's cross. **Done 2026-12-11:** the owner confirmed it on the phone. |
-| PH1.11 | The **blend** flocking model: murmuration (FLK-30 to FLK-36) and stream forming behind the leader (FLK-60 to FLK-65), with light waves and density dimming. |
+| PH1.11 | The **blend** flocking model: murmuration (FLK-30 to FLK-36) and stream forming behind the leader (FLK-60 to FLK-65), with light waves and density dimming. **Built 2026-12-11** (DEC-0047): `flock.model` picks `blend` (default) or `crowd` on the tuning panel; the stream forms along the leader's trail in the `follow` model; pushes and hits start waves; the shape mills, swarms or flows; followers stretch and brighten as they turn and dim where packed. |
 | PH1.12 | Groups: draw a loop to split, tap to select, gathering scattered sparks (CTL-16, FLK-86). |
 | PH1.13 | Every movement number on the tuning panel. Command log and a determinism test. |
 

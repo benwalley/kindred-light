@@ -3,7 +3,7 @@ title: Starting numbers (tuning reference)
 status: living
 owner: Lead developer
 last_updated: 2026-12-11
-decisions: [DEC-0016, DEC-0017, DEC-0022, DEC-0025, DEC-0032, DEC-0033, DEC-0035, DEC-0038, DEC-0039, DEC-0040, DEC-0042, DEC-0043, DEC-0044, DEC-0046]
+decisions: [DEC-0016, DEC-0017, DEC-0022, DEC-0025, DEC-0032, DEC-0033, DEC-0035, DEC-0038, DEC-0039, DEC-0040, DEC-0042, DEC-0043, DEC-0044, DEC-0046, DEC-0047]
 ---
 
 # Starting numbers
@@ -65,7 +65,7 @@ Starting values for the follow model (FLK-80), from the approved mockup UI-003 r
 | `follow.response` | How fast velocity turns to the wanted velocity | 5 per s | 5 per s |
 | `follow.speedOverTop`, `follow.speedExtra` | Wanted speed limit in Lead: the leader's top speed × `speedOverTop` + `speedExtra` (`flock.maxSpeed` is the hard cap, 500) | 1.15, 20 px/s (about 500 px/s) | 1.15, 20 px/s |
 | `avoid.agility` | Also caps the follower's steering acceleration (Controls, above) | 240 px/s² | 240 px/s² |
-| `flock.separationRadius`, `flock.separation` | Crowd model: push apart when closer than the radius, falling to 0 at it (UI-001's values are in the Flock table). The radius is also the spatial hash's cell size | 9 px, 150 px/s² | 9 px, 150 px/s² |
+| `flock.separationRadius`, `flock.separation` | Crowd model: push apart when closer than the radius, falling to 0 at it (UI-001's values are in the Flock table). Until PH1.11 the radius was also the spatial hash's cell size (now `flock.cellSize`) | 9 px, 150 px/s² | 9 px, 150 px/s² |
 | `flock.shimmer` | Crowd model: a little seeded wobble per spark so the swarm never looks frozen | 26 px/s² | 26 px/s² |
 | `flock.shimmerRateX`, `flock.shimmerRateY`, `flock.shimmerSpread` | The shimmer's pace sideways and up-down, and how much each spark's pace differs | 1.7, 1.3 rad/s, 0.4 | 1.7, 1.3 rad/s, 0.4 |
 | `flock.maxRelativeSpeed` | Flocking can't push a spark faster than this against its group's mean (FLK-21); ×4 at full stream from PH1.11 | 150 px/s | 150 px/s |
@@ -102,7 +102,8 @@ Starting values below come from the approved flock mockup [UI-001 rev 3 and rev 
 
 | Key | Meaning | Start | Current |
 |---|---|---|---|
-| `flock.model` | Active flocking model (alternatives: `crowd`, `murmurationOnly`, `leadStream`) | `blend` | — |
+| `flock.model` | Active flocking model: 0 `crowd`, 1 `blend` (`murmurationOnly` and `leadStream` not built) | `blend` | 1, `blend` (PH1.11) |
+| `flock.cellSize` | The spatial hash's cell width | — | 16 px (PH1.11) |
 | `grab.spreadRate`, `grab.spreadDistance`, `grab.spreadKeep` | The pull spreading through touching sparks (FLK-42); removed with the grab (DEC-0035), never built | 1.2 per s, 24 px, 0.97 | — |
 | `group.linkDistance` | Neighbors closer than this are in the same group (FLK-44) | 30 px, +28 px at full stream | — |
 | `group.cohesion` | Pull toward the group's center (FLK-44) | 0.45 per s², fades 70% while streaming | — |
@@ -110,24 +111,36 @@ Starting values below come from the approved flock mockup [UI-001 rev 3 and rev 
 | `group.regatherPull` | Pull drawing small nearby stragglers back (FLK-45) | 90 px/s² | — |
 | `flock.maxRelativeSpeed` | Cap on speed relative to group mean (FLK-21) | about 150 px/s, ×4 at full stream | 150 px/s (PH1.8) |
 | `flock.surfaceFadeTime` | Time-to-contact below which flocking fades out (FLK-22) | about 0.15 s | 0.15 s (PH1.8) |
-| `flock.murmuration.k` | Topological neighbors (FLK-30) | 7 (test 5–8) | — |
-| `flock.murmuration.turnInertia` | Heading inertia (FLK-31) | 0.55 (mockup scale) | — |
-| `flock.murmuration.waveDamping` | How fast light waves fade (FLK-32) | 5 per s | — |
-| `flock.murmuration.waveBrightness` | Brightness and stretch per unit turn rate (FLK-32) | full at 4 rad/s | — |
-| `flock.murmuration.noise` | Heading noise (FLK-33) | 0.45 (mockup scale) | — |
-| `flock.murmuration.selfSpeed` | Murmuration's own motion inside the group (FLK-30 to FLK-34) | about 70 px/s | — |
-| `flock.murmuration.stateBlendTime` | Mill / swarm / flowing blend time (FLK-34) | about 1 s | — |
-| `flock.densityTarget` | Glow coverage of flock area (FLK-35) | 0.30–0.40 | — |
-| `stream.formTime` | Seconds of straight travel to a full stream (FLK-60) | 4 s | — |
-| `stream.breakTime` | Seconds to fall back to murmuration when turning (FLK-60) | 0.8 s | — |
-| `stream.straightTurnRate` | Smoothed turn rate below which travel counts as straight (FLK-60) | 0.45 rad/s | — |
-| `stream.minSpeed` | Share of top speed needed to stream (FLK-60) | 0.3 | — |
-| `stream.squeeze` | Pull toward the line of travel (FLK-61) | 14 per s² | — |
-| `stream.follow` | Pull toward the place behind the spark ahead (FLK-61) | 14 per s², gap about 5.5 px | — |
-| `stream.width` | Side-to-side offset when following (FLK-61) | ±3.5 px | — |
-| `stream.disturbKeep` | Stream factor kept after a disturbance (FLK-65) | 0.4 | — |
-| `render.densityDim` | Glow dimming per close neighbor (FLK-64) | 0.3 | — |
-| `flock.separation` | Push apart when overlapping | radius 15 px, 6 px at full stream | — |
+| `murmur.k`, `murmur.searchRings` | Topological neighbors (FLK-30), and how many rings of cells the search may look through | 7 (test 5–8) | 7, 4 rings (PH1.11; was `flock.murmuration.k`) |
+| `murmur.turnInertia` | Heading inertia (FLK-31) | 0.55 (mockup scale) | 0.55 |
+| `murmur.alignment` | How hard neighbours' headings turn a spark (FLK-31); doubled while flowing | — | 34 per s² |
+| `murmur.waveDamping` | How fast light waves fade (FLK-32) | 5 per s | 5 per s |
+| `murmur.waves` | Light waves' brightness and stretch, full at a turn of 4 rad/s (FLK-32; was `waveBrightness`) | full at 4 rad/s | 1 (40% with reduced motion) |
+| `murmur.noise` | Heading noise (FLK-33) | 0.45 (mockup scale) | 0.45 |
+| `murmur.wobble` | The wobble's size (FLK-33) | — | 18 px/s |
+| `murmur.selfSpeed` | Murmuration's own motion inside the group (FLK-30 to FLK-34) | about 70 px/s | 70 px/s |
+| `murmur.cohesion`, `murmur.groupPull` | Pull towards the neighbours' centre and towards the followers' centre | 0.45 per s² group pull | 1.2, 0.45 per s |
+| `murmur.separationRadius`, `murmur.separation` | Push apart when closer; the radius is 60% narrower at full stream | radius 15 px, 6 px at full stream | 15 px, 900 px/s |
+| `murmur.response` | How fast a spark's velocity against the followers' mean turns to what the murmuration wants | — | 3 per s |
+| `murmur.millSwirl`, `murmur.millInward` | While milling: swirl round the centre (× the own speed) and pull in (FLK-34) | — | 1.3, 0.25 per s |
+| `murmur.stateBlendTime` | Mill / swarm / flowing blend time (FLK-34) | about 1 s | 1 s |
+| `murmur.maxAccel` | The murmuration's push never exceeds this, so avoidance wins (FLK-83) | — | 120 px/s² |
+| `murmur.swipeKick`, `murmur.swipeReach` | A push kicks the turn rate of followers this near the leader, by up to this (FLK-32) | — | 7 rad/s, 60 px |
+| `murmur.disturbKick`, `murmur.disturbReach` | A hit past `impact.soft` kicks the turn rate of followers this near it (FLK-36) | — | 9 rad/s, 45 px |
+| `murmur.densityRadius` | Neighbours this close count towards the glow's dimming (FLK-64) | — | 7 px |
+| `flock.densityTarget` | Glow coverage of flock area (FLK-35) | 0.30–0.40 | — (checked by eye) |
+| `stream.formTime` | Seconds of straight travel to a full stream (FLK-60) | 4 s | 4 s |
+| `stream.breakTime` | Seconds to fall back to murmuration when turning (FLK-60) | 0.8 s | 0.8 s |
+| `stream.straightTurnRate` | Smoothed turn rate below which travel counts as straight (FLK-60) | 0.45 rad/s | 0.45 rad/s |
+| `stream.minSpeed` | Share of top speed needed to stream (FLK-60) | 0.3 | 0.3 |
+| `stream.smoothing`, `stream.turnSmoothing` | How fast the smoothed velocity and the bend rate follow (FLK-60) | — | 2.5, 3 per s |
+| `stream.lead`, `stream.spacing` | A streaming follower's point on the leader's trail: this many seconds back, plus this per rank (FLK-61; replaces `stream.squeeze` and `stream.follow`) | gap about 5.5 px | 0.12 s, 0.012 s |
+| `stream.width`, `stream.widthLoose` | Side-to-side offset by the spark's `lateral` number, plus more while forming (FLK-61) | ±3.5 px | 4 px, +8 px |
+| `stream.separation`, `stream.matchVelocity` | In the stream: keeping apart, and matching the neighbours' velocity (FLK-61) | — | 500 px/s, 4 per s |
+| `stream.relativeSpeedScale` | FLK-21's cap at full stream, × | 4 | 4 |
+| `stream.disturbed` | Stream factor kept after a disturbance (FLK-65; was `stream.disturbKeep`) | 0.4 | 0.4 |
+| `stream.bendBrightness` | Light per rad/s of bend in the stream (FLK-63) | — | 0.6 |
+| Glow dimming | Per close neighbour and at full stream (FLK-64); fixed in `play-scene.ts` for now (was `render.densityDim`) | 0.3 | 0.3, 0.3 |
 | `rock.pull` | Pull at the surface of a 60 px rock, as a share of 180 px/s² (the old `gravity.full`, WLD-40). UI-003: pull = `rock.pull` × 180 × (r / 60) × (r / d)², fading linearly to zero at 4 radii | 0.45 (UI-001 rev 4, UI-003) | 0.45 (PH1.10) |
 | `rock.pullSizeExponent` | How pull grows with rock radius (surface pull × (r / 60)^n) | 0.5 (UI-001 rev 4) | 1, as UI-003 (PH1.10) |
 | `rock.pullRange` | Pull fades to zero at this many radii (WLD-40); UI-001 rev 4 faded from 3, UI-003 from the surface | 3–4 radii | 4, from the surface (PH1.10) |

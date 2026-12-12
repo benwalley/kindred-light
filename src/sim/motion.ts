@@ -171,8 +171,11 @@ export function sendSteer(
   const before = len(vx, vy);
   const speed = len(nx, ny);
   const cap = send.safeSpeed * send.leaderMargin;
-  // Too fast for Send: the engine slows it, by exactly what it can do in a step, to the cap.
-  const target = before > cap ? Math.max(cap, before - engine * dt) : Math.min(speed, cap);
+  // No faster than the cap, or, above it, than the engine can slow it to in a step; and above
+  // it, no slower than that either: it never stops faster than it speeds up (DEC-0046).
+  const slowest = before - engine * dt;
+  let target = Math.min(speed, before > cap ? Math.max(cap, slowest) : cap);
+  if (before > cap && target < slowest) target = slowest;
   if (speed !== target) {
     if (speed > 0) {
       nx *= target / speed;

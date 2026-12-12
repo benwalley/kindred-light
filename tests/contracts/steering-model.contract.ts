@@ -87,14 +87,21 @@ contractSuite('SteeringModel', implementations, (make) => {
   it.each([1, 3])(
     'FLK-80: travelling (%i full pushes), they settle behind the leader and keep up',
     (pushes) => {
-      const { leader, centre, meanVel, farthest, swarmRadius } = flight(make(), pushes);
+      const { sim, tuning, leader, centre, meanVel, farthest, swarmRadius } = flight(
+        make(),
+        pushes,
+      );
       expect(leader.speed).toBeGreaterThan(100);
       // Behind: the centre lies against the leader's travel, and not far off to the side.
       expect(centre.x).toBeLessThan(-swarmRadius * 0.2);
       expect(Math.abs(centre.y)).toBeLessThan(swarmRadius * 0.5);
       // Keeping up: the flock moves as the leader does.
       expect(Math.abs(meanVel.x - leader.velX) / leader.speed).toBeLessThan(0.05);
-      expect(farthest).toBeLessThan(swarmRadius * 3);
+      // A swarm, or, flying straight and fast, a stream along the leader's trail (FLK-61): its
+      // last spark sits stream.lead + its rank × stream.spacing seconds back.
+      const st = tuning.stream;
+      const stream = (st.lead + (sim.queries.getSparkCount() - 2) * st.spacing) * leader.speed;
+      expect(farthest).toBeLessThan(Math.max(swarmRadius * 3, stream + swarmRadius));
     },
   );
 

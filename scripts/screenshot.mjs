@@ -116,6 +116,33 @@ try {
     await page.waitForTimeout(40);
   }
 
+  // The stream (PH1.11): back to Lead, three full pushes the same way, then long enough for
+  // the heavy engine (DEC-0046) to reach top speed and the flock to stream behind (FLK-60),
+  // then a push across the travel, which bends the stream.
+  await page.mouse.click(195, 420);
+  await page.waitForTimeout(80);
+  await page.mouse.click(195, 420);
+  await page.waitForTimeout(400);
+  for (let i = 0; i < 3; i++) {
+    await page.mouse.move(195, 700);
+    await page.mouse.down();
+    await page.mouse.move(195, 450, { steps: 6 });
+    await page.mouse.up();
+    await page.waitForTimeout(150);
+  }
+  await page.waitForTimeout(12000);
+  file = resolve(outDir, 'portrait-stream.png');
+  await page.screenshot({ path: file });
+  console.log(file);
+  await page.mouse.move(100, 500);
+  await page.mouse.down();
+  await page.mouse.move(300, 500, { steps: 6 });
+  await page.mouse.up();
+  await page.waitForTimeout(1500);
+  file = resolve(outDir, 'portrait-stream-bend.png');
+  await page.screenshot({ path: file });
+  console.log(file);
+
   // With ?debug, also capture the tuning panel open (PH0.3).
   const tune = page.locator('.kl-tune-button');
   if ((await tune.count()) > 0) {

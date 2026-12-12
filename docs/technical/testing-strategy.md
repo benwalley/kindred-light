@@ -3,7 +3,7 @@ title: Testing strategy
 status: approved
 owner: Lead developer
 last_updated: 2026-12-11
-decisions: [DEC-0003, DEC-0014, DEC-0016, DEC-0019, DEC-0026, DEC-0028, DEC-0035, DEC-0039, DEC-0042, DEC-0044, DEC-0045]
+decisions: [DEC-0003, DEC-0014, DEC-0016, DEC-0019, DEC-0026, DEC-0028, DEC-0035, DEC-0039, DEC-0042, DEC-0044, DEC-0045, DEC-0047]
 ---
 
 # Testing strategy
@@ -34,11 +34,11 @@ Tests name the rule they check: `it("LGT-03: hard impact loses light in proporti
 
 ## Contract tests
 
-One shared suite per interface (`tests/contracts/<interface>.contract.ts`), run against every registered implementation with `contractSuite()` from `tests/contracts/harness.ts`. Adding an implementation to the registry automatically runs it through the suite; a suite with no implementations yet shows as a to-do. The first suite, `sim-system.contract.ts`, runs every system in the game's pipeline (DEC-0026) and, since PH1.8, checks that each writes only the fields it owns by comparing every other field before and after each of its turns (MOD-02). PH1.8 adds `steering-model.contract.ts` and `flocking-model.contract.ts` (DEC-0042).
+One shared suite per interface (`tests/contracts/<interface>.contract.ts`), run against every registered implementation with `contractSuite()` from `tests/contracts/harness.ts`. Adding an implementation to the registry automatically runs it through the suite; a suite with no implementations yet shows as a to-do. The first suite, `sim-system.contract.ts`, runs every system in the game's pipeline (DEC-0026) and, since PH1.8, checks that each writes only the fields it owns by comparing every other field before and after each of its turns (MOD-02). PH1.8 adds `steering-model.contract.ts` and `flocking-model.contract.ts` (DEC-0042); since PH1.11 the flocking suite runs both `crowd` and `blend` (DEC-0047).
 
 | Interface | Contract checks (examples) |
 |---|---|
-| `FlockingModel` | Sum of flocking accelerations is zero within ε for each group, and the group's centre stays put with nothing else acting (FLK-20); speed relative to the group mean never exceeds the cap, even with separation 20× too strong (FLK-21); zero flocking at contact (FLK-22); non-flocking sparks untouched (FLK-53); identical results for identical input and no allocations during `step` (FLK-52); `streamFactor` stays in 0..1 and falls while turning (FLK-60); handles 0, 1 and capacity sparks and several groups |
+| `FlockingModel` | Sum of flocking accelerations is zero within ε for each group, and the group's centre stays put with nothing else acting (FLK-20); speed relative to the group mean never exceeds the cap, even with separation 20× too strong (FLK-21); zero flocking at contact (FLK-22); non-flocking sparks untouched (FLK-53); identical results for identical input and no allocations during `step` (FLK-52); `streamFactor` stays in 0..1 and falls while turning (FLK-60); handles 0, 1 and capacity sparks and several groups. The stream factor, waves, shapes and disturbances are the Flocking system's and are checked in `ph1-11-blend.test.ts` (PH1.11) |
 | `SteeringModel` | At rest the followers settle round the leader; travelling, their centre is behind it and their mean velocity within 5% of its own; never steers harder than `avoid.agility`; leaves the leader's entry alone (FLK-80, FLK-82) |
 | `AvoidanceModel` | Nothing ahead, a planet behind or well to the side: no turn; a planet ahead: turns to the side it is not on; looks farther the faster it goes; never harder than `avoid.agility`, and not at all below `avoid.minSpeed` (FLK-82). FLK-83: a spark passing any planet size at any offset below the safe speed never touches it without pull and never faster than a crawl with it; well above, it can hit hard; a group sent across seeded fields always arrives with the leader never touching and no follower hitting; in Lead at the safe speed no follower hits past `impact.soft`, at top speed some do (DEC-0044) |
 | `GrabModel` | Removed with the grab (DEC-0035) |
@@ -81,7 +81,7 @@ Each bot runs several seeds for one to three simulated hours. Reports track ligh
 
 ## Performance
 
-- A micro-benchmark (`npm run bench`, `tests/bench/sim-step.bench.ts`, kept out of `npm test`) runs the game's pipeline with debug checks off at 300 and 1,000 sparks for 1,200 ticks of flight with turns and records the median ms per step of five runs. In CI its own job (`scripts/bench/ci.mjs`) runs it on the commit and on the commit before, in turn, twice each on the same runner, keeps the faster run of each, and fails when either count is more than 15% slower (`BENCH_MAX_REGRESSION`). The preview deploys without waiting for it; a red benchmark is still a red CI to fix (PH1.8, DEC-0042). First numbers on a desktop: 0.06 ms at 300 sparks, 0.22 ms at 1,000; since PH1.10's planets, 0.10 and 0.40 ms.
+- A micro-benchmark (`npm run bench`, `tests/bench/sim-step.bench.ts`, kept out of `npm test`) runs the game's pipeline with debug checks off at 300 and 1,000 sparks for 1,200 ticks of flight with turns and records the median ms per step of five runs. In CI its own job (`scripts/bench/ci.mjs`) runs it on the commit and on the commit before, in turn, twice each on the same runner, keeps the faster run of each, and fails when either count is more than 15% slower (`BENCH_MAX_REGRESSION`). The preview deploys without waiting for it; a red benchmark is still a red CI to fix (PH1.8, DEC-0042). First numbers on a desktop: 0.06 ms at 300 sparks, 0.22 ms at 1,000; since PH1.10's planets, 0.10 and 0.40 ms; since PH1.11's murmuration, 0.20 and 0.77 ms (DEC-0047).
 - When a step adds new work for every spark, the benchmark may go red once against the commit before. That is not undone: time each system to check the cost is the new feature's and not waste, check it is within PERF-01, and record it under Performance in the changelog; the next commit is compared against it (DEC-0045).
 - CI fails when the gzipped bundle exceeds PERF-06 (`npm run size`, DEC-0028).
 

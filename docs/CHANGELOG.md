@@ -15,6 +15,9 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Added
 
+- **The flock moves like a murmuration and streams behind you** (PH1.11, FLK-30 to FLK-36, FLK-60 to FLK-65, DEC-0047), as approved in UI-001 rev 4 and UI-003 rev 2. Each spark turns with its nearest neighbours, so turns ripple through the flock as waves of light: a turning spark brightens, stretches along its heading and glows cool. Each swipe starts a wave that runs back from you. At rest the flock is a loose, living swarm; stopped in Send it swirls round where it stopped; flying, it flows. Fly fast and straight for a few seconds and the flock draws out into a narrow river along the path you took, lit where it bends; turn sharply or slow down and it loosens back into a murmuration. A hard hit shakes the sparks round it and frays the stream there for a moment. Packed sparks and the stream dim their glow so they never blow out to white.
+- Debug builds: **Flocking model** on the tuning panel (`flock.model`: 0 crowd, 1 blend) and every murmuration and stream number. `npm run screenshot` also captures the stream forming and bending.
+
 - **Planets** (PH1.10, WLD-40 to WLD-43, FLK-82 to FLK-84, DEC-0044), as approved in UI-003 rev 2. A field of dark planets in three faint hues, made from the world's seed, the same every time, with a warm planet near the start. Each pulls on every spark a little, more for bigger planets, shown by a faint halo. Your flock looks ahead and steers round planets on its own; below the safe speed it never hits one, above it the faster you go the more sparks fail to turn in time. A hit faster than 140 px/s flashes amber with a ring where it hit, red past 280. Rushing shows on every spark, which warms to amber past the safe speed. The heading line bends with planets' pull and ends in a cross where you would hit one: pale for a gentle touch, amber or red if it would hurt. Sent groups go round planets in the way, and a tap on a planet sends the group beside it.
 - New systems Field, Avoidance and Forces; Integrate bounces sparks off planets and emits `Contact`; a `getRocks` query; an avoidance contract suite whose core check is FLK-83 (DEC-0044). `npm run screenshot` also captures the planet field zoomed out.
 
@@ -46,14 +49,20 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 - Debug builds: the display check is off by default, with a **Display check** switch on the tuning panel; `window.klDebug` gives tests a read-only look at the flock.
 - The e2e check that the loop runs 120 steps a second now times steps against the page's own clock (`window.klDebug.tick()`), so it stays accurate when frames are slow, as with software WebGL in CI (PH1.1, SIM-04).
 
+### Fixed
+
+- Switching to Send at speed: the leader now slows all the way to a stop (it could stay stuck at about 81 px/s), and its followers keep up with it while it slows instead of falling more than 1,000 px behind (DEC-0046, DEC-0047).
+
 ### Performance
 
+- The murmuration about doubles a sim step: 0.20 ms at 300 sparks and 0.77 ms at 1,000 on a desktop (was 0.09 and 0.37), most of it each spark finding its 7 nearest neighbours, within the 4 ms phone budget (PH1.11, DEC-0045, DEC-0047). Each heading's cos and sin is worked out once a step, not once per neighbour, about 10% off. The benchmark job goes red on this commit, as an expected cost.
 - Lengths in the sim use `Math.sqrt` instead of `Math.hypot`, which was about 11× slower and differs between engines; a lint rule keeps it out (DEC-0045). A step at 1,000 sparks goes from 0.44 to 0.40 ms on a desktop.
 - Planets about double a sim step's cost: 0.10 ms at 300 sparks and 0.40 ms at 1,000 on a desktop (was 0.06 and 0.22), within the 4 ms phone budget (PH1.10). The benchmark job went red on that commit, as an expected cost (DEC-0045).
 - The play screen fills no full-screen layer each frame: the star field is small sprites and the slow-motion dim fades the stars instead of covering the screen. The first PH1.1 build drew both full screen and ran under 10 fps on CI's software renderer (PH1.1, PERF-02).
 
 ### Tuning
 
+- The murmuration and stream (PH1.11, DEC-0047), from UI-001 rev 4 and UI-003 rev 2: `flock.model` 1 (blend), `flock.cellSize` 16 px; `murmur.*` (k 7, alignment 34, turn inertia 0.55, wave damping 5, noise 0.45, own speed 70 px/s, cohesion 1.2, separation 15 px and 900, group pull 0.45, wobble 18, response 3, mill swirl 1.3 and inward 0.25, shape blend 1 s, max push 120 px/s², push kick 7 within 60 px, hit kick 9 within 45 px, waves 1, density radius 7 px); `stream.*` (form 4 s, break 0.8 s, straight below 0.45 rad/s, above 0.3 of top speed, smoothing 2.5 and 3, lead 0.12 s, spacing 0.012 s, width 4 px plus 8 while forming, relative speed ×4, velocity match 4, separation 500, disturbed 0.4, bend brightness 0.6). The planned `flock.murmuration.*` keys became `murmur.*`.
 - DEC-0046: new `lead.acceleration` 60 px/s²; `time.slowFactor` 1 (was 0.3); `send.brake` removed. Debug builds: a tuning panel edit saved on the device for `time.slowFactor` still wins until reset.
 - Planets and avoidance (PH1.10, DEC-0044), from UI-003 rev 2: `avoid.lookAhead` 110 px, `avoid.lookTime` 1.1 s, `avoid.lookMin` 18 px, `avoid.clearance` 9 px, `avoid.brake` 0.35, `avoid.urgency` 1.6, `avoid.minSpeed` 6 px/s; `rock.pull` 0.45, `rock.pullScale` 180 px/s², `rock.pullRadius` 60 px, `rock.pullSizeExponent` 1, `rock.pullRange` 4 radii, `rock.contactMargin` 2 px, `rock.bounce` 0.35, `rock.contactKeep` 0.7; the field's `field.*` (tile 520 px, chances 0.75 and 0.35, radius 20 plus up to 84 px, gaps, the start planet at (-150, 150), 52 px); `impact.soft` 140 and `impact.hard` 280 px/s for the hit flashes and the heading line's cross. New beyond the mockup: `send.passMargin` 24 px, `send.planetClearance` 80 px, `follow.planetGap` 24 px.
 - Send (PH1.9, DEC-0043), from UI-003 rev 2: new keys `send.response` 4 per s, `send.arriveGain` 1.4 per s, `send.arriveRadius` 6 px, `send.leaderMargin` 1.08, `send.brake` 240 px/s², `send.followMargin` 1.05, `input.doubleTapWindow` 250 ms, `input.doubleTapReach` 34 px, `camera.ease` 6 per s, `camera.lockTime` 0.67 s.
@@ -65,6 +74,7 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Docs
 
+- PH1.11 built (DEC-0047): FLK-34, FLK-36 and FLK-61 as built (flock-and-light.md); the blend model, the stream along the leader's trail, new spark state and the `murmur` random stream (simulation.md); the Flocking and Steering contracts (modularity.md); light waves (rendering.md); the tuning reference's murmuration and stream keys; the new tests and benchmark numbers (testing-strategy.md).
 - Lead in real time with a heavy rocket (DEC-0046): CTL-13, CTL-14 and CTL-19 (controls.md), the burn in simulation.md and modularity.md, tuning-reference.md, OQ-26 and OQ-28, accessibility.md, AGENTS.md.
 - PH1.10 done: the owner confirmed planets and avoidance on the phone.
 - How to treat a benchmark that goes red because a step added new work, and `len()` for lengths in the sim (testing-strategy.md, simulation.md SIM-02, DEC-0045).

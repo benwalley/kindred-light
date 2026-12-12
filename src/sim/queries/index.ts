@@ -53,6 +53,14 @@ export interface SparkArrays {
   readonly posY: Float32Array;
   readonly velX: Float32Array;
   readonly velY: Float32Array;
+  /** Each spark's heading, rad, and turn rate, rad/s, for light waves (FLK-31, FLK-32). */
+  readonly heading: Float32Array;
+  readonly turnRate: Float32Array;
+  /** Each spark's stream factor, 0 to 1, and how fast its direction bends, rad/s (FLK-60, FLK-63). */
+  readonly streamFactor: Float32Array;
+  readonly bendRate: Float32Array;
+  /** Neighbours packed close round each spark (FLK-64). */
+  readonly density: Float32Array;
 }
 
 export interface LeaderSummary {

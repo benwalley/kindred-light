@@ -24,7 +24,11 @@ const way = { x: 0, y: 0 };
  *   with a planet between it and its place heads round it (`routeAround`), so the swarm flows
  *   round planets instead of pressing into them (PH1.10, DEC-0044).
  *
- * Fast travel turns the swarm into a stream along the leader's trail in PH1.11 (FLK-60).
+ * - **The stream (PH1.11, FLK-61, FLK-62; DEC-0047):** as a spark's stream factor grows, its
+ *   place slides onto the leader's trail, `stream.lead` + its rank × `stream.spacing` seconds
+ *   back, `stream.width` (+ `stream.widthLoose` while forming) × its `lateral` number to one
+ *   side, as in UI-003 rev 2. So the stream follows the path its front took and its tail cuts
+ *   the corner of a tight turn.
  */
 export const followModel: SteeringModel = {
   id: 'follow',
@@ -42,7 +46,14 @@ export const followModel: SteeringModel = {
     const matchY = leader.vy * f.matchLeader;
     const maxWanted = leader.maxSpeed;
     const { posX, posY, velX, velY, placeAngle, placeShare, rocks } = view;
+    const { lateral, streamFactor, trail } = view;
     const clearance = f.planetGap;
+    // The stream along the leader's trail (FLK-61, FLK-62; UI-003 rev 2).
+    const st = ctx.tuning.stream;
+    const trailLength = trail.x.length;
+    const leaderSpeed = Math.sqrt(leader.vx * leader.vx + leader.vy * leader.vy);
+    const ux = leaderSpeed > 1 ? leader.vx / leaderSpeed : 1;
+    const uy = leaderSpeed > 1 ? leader.vy / leaderSpeed : 0;
 
     for (let i = 0; i < n; i++) {
       if (i === li) continue;
@@ -50,6 +61,18 @@ export const followModel: SteeringModel = {
       const reach = (placeShare[i] ?? 0) * radius;
       let placeX = centreX + Math.cos(angle) * reach;
       let placeY = centreY + Math.sin(angle) * reach;
+      const s = streamFactor[i] ?? 0;
+      if (s > 0) {
+        // Each spark sits further back along the trail by its rank, a little to one side.
+        const rank = i > li && li >= 0 ? i - 1 : i;
+        const back = Math.min(trailLength - 2, Math.round((st.lead + rank * st.spacing) / ctx.dt));
+        const k = (trail.head - back + trailLength) % trailLength;
+        const side = (lateral[i] ?? 0) * (st.width + st.widthLoose * (1 - s));
+        const streamX = (trail.x[k] ?? 0) - uy * side;
+        const streamY = (trail.y[k] ?? 0) + ux * side;
+        placeX += (streamX - placeX) * s;
+        placeY += (streamY - placeY) * s;
+      }
       if (rocks.count > 0) {
         clearOfRocks(placeX, placeY, rocks, clearance, clear);
         placeX = clear.x;

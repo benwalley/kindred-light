@@ -57,11 +57,17 @@ export function createSteering(model: SteeringModel): SimSystem {
       motion.vy = vy + steer.y * dt;
       motion.x = x + motion.vx * dt;
       motion.y = y + motion.vy * dt;
+      // The trail the stream follows: where the leader will be after this step (FLK-62).
+      const { trail } = state;
+      trail.head = (trail.head + 1) % trail.x.length;
+      trail.x[trail.head] = motion.x;
+      trail.y[trail.head] = motion.y;
       const follow = tuning.follow;
       motion.maxSpeed =
         order.kind === 'lead'
           ? tuning.lead.topSpeed * follow.speedOverTop + follow.speedExtra
-          : tuning.send.safeSpeed * tuning.send.followMargin;
+          : // In Send no faster than the safe speed, or than the leader, still braking (DEC-0046).
+            Math.max(tuning.send.safeSpeed, len(vx, vy)) * tuning.send.followMargin;
       model.step(state, motion, steerX, steerY, ctx);
 
       for (let i = 0; i < n; i++) {

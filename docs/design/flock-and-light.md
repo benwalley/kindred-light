@@ -3,7 +3,7 @@ title: Flock, impacts, light and healing
 status: approved
 owner: Project owner
 last_updated: 2026-12-11
-decisions: [DEC-0013, DEC-0016, DEC-0017, DEC-0019, DEC-0020, DEC-0021, DEC-0032, DEC-0035, DEC-0036, DEC-0038, DEC-0043, DEC-0044]
+decisions: [DEC-0013, DEC-0016, DEC-0017, DEC-0019, DEC-0020, DEC-0021, DEC-0032, DEC-0035, DEC-0036, DEC-0038, DEC-0043, DEC-0044, DEC-0047]
 ---
 
 # Flock, impacts, light and healing
@@ -55,16 +55,16 @@ These rules give the flock its look whenever it is not streaming. They come from
 | FLK-31 | **Turning inertia:** each spark has a heading and a turn rate; neighbors push on the turn rate, so a turn spreads across the flock as a wave. |
 | FLK-32 | **Light waves:** a spark brightens and stretches while it turns, so turns read as ripples of light. A new swipe starts a wave that runs back from the leader. |
 | FLK-33 | **Shimmer:** a small seeded heading noise and gentle wobble keep the flock alive instead of settling into a grid. |
-| FLK-34 | **Shape follows state:** floating → a slow swirl (mill); resting → a loose swarm; falling → a flowing, elongated swarm. Shapes blend over about 1 second. |
+| FLK-34 | **Shape follows state:** floating → a slow swirl (mill); resting → a loose swarm; falling → a flowing, elongated swarm. Shapes blend over about 1 second. As built (PH1.11, DEC-0047): mill while the group is held or sent in Send and its leader is nearly still, flow while it travels, a loose swarm otherwise. |
 | FLK-35 | **Density target:** spark glow covers roughly 30 to 40% of the flock's area, so it blooms but individual sparks still read. |
-| FLK-36 | **Travelling disturbances:** an impact or the Gloom nearby starts a small agitation wave that travels through the whole group, as a telegraph. |
+| FLK-36 | **Travelling disturbances:** an impact or the Gloom nearby starts a small agitation wave that travels through the whole group, as a telegraph. As built (PH1.11): a hit past the soft limit kicks the turns of the sparks round it; the Gloom's comes with the Gloom (PH5). |
 
 ## The stream: straight travel draws the flock out
 
 | ID | Rule |
 |---|---|
 | FLK-60 | **Stream factor:** each spark has a stream factor from 0 (murmuration) to 1 (stream). It grows while the spark is following or being sent, moves faster than about 30% of top speed and its smoothed heading turns slower than about 0.45 radians per second; it is full after about 4 seconds of straight travel. It falls back within about 0.8 seconds when the spark turns, floats, rests or touches a surface. |
-| FLK-61 | **Becoming a stream:** as the factor grows, the murmuration's own motion, shimmer and group pull fade out. Sparks squeeze toward their line of travel and each follows the nearest spark just ahead of it, slightly offset across the width. The result is a dense, narrow river. |
+| FLK-61 | **Becoming a stream:** as the factor grows, the murmuration's own motion, shimmer and group pull fade out. Sparks squeeze toward their line of travel and each follows the nearest spark just ahead of it, slightly offset across the width. The result is a dense, narrow river. As built (PH1.11, DEC-0047), as in UI-003 rev 2: each spark's place slides to its own point on the leader's trail, further back by its rank, so each follows the path the sparks ahead took. |
 | FLK-62 | **Follows its own path:** because each spark follows the one ahead, the stream travels along the path its front took. A tight turn makes the tail cut the corner, and turning loosens the stream back into a murmuration. |
 | FLK-63 | **Light along the bends:** in the stream, brightness follows how fast a spark's travel direction turns, so each bend travels down the stream as light. |
 | FLK-64 | **Readable glow:** each spark's glow dims with local density and stream factor, so a packed stream or pile glows without blowing out to white (P5). |
@@ -88,7 +88,7 @@ Checked by contract tests ([testing-strategy.md](../technical/testing-strategy.m
 
 ## Alternative models (kept for comparison)
 
-Built behind the same interfaces so they can be switched on in the tuning panel. They are not the plan unless a later decision says so.
+Built behind the same interfaces so they can be switched on in the tuning panel. They are not the plan unless a later decision says so. So far `crowd` is built (`flock.model` 0 on the tuning panel, DEC-0047); the others are not.
 
 | Model | Look | Based on |
 |---|---|---|

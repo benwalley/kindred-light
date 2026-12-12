@@ -3,7 +3,7 @@ title: Accessibility
 status: draft
 owner: Project owner
 last_updated: 2026-12-11
-decisions: [DEC-0035, DEC-0046]
+decisions: [DEC-0035, DEC-0046, DEC-0047]
 ---
 
 # Accessibility
@@ -14,7 +14,7 @@ Accessibility is built in from the start, not added at the end. Every phase's de
 
 | ID | Rule |
 |---|---|
-| ACC-01 | Respect the system reduced-motion setting: cut camera shake and screen flashes, shorten slow-downs (VIS-R04). |
+| ACC-01 | Respect the system reduced-motion setting: cut camera shake and screen flashes, shorten slow-downs (VIS-R04). The flock's light waves fall to 40% (PH1.11, DEC-0047). |
 | ACC-02 | Tap targets outside play are at least 44 px (CTL-09). |
 | ACC-03 | Meaning is never carried by color alone: species differ by shape or motion, danger by motion or texture, trust by glyph and word (VIS-R06). |
 | ACC-04 | No content flashes more than three times per second. |

@@ -12,7 +12,8 @@
  * and the sparks following it (FLK-80), each with its own place in the swarm. PH1.9: the
  * group's order, Lead or Send (DEC-0043); groups, each with its own order, come with PH1.12.
  * PH1.10: the planets near the flock, and the avoidance and planet-pull accelerations
- * (DEC-0044).
+ * (DEC-0044). PH1.11: each spark's heading, turn rate and stream factor, the flock's shape, and
+ * the leader's trail the stream follows (DEC-0047).
  */
 
 import { createRng } from './rng';
@@ -54,6 +55,21 @@ export interface SimState {
   /** Flocking acceleration for this step, px/s² (Flocking; rebuilt every step). */
   flockX: Float32Array;
   flockY: Float32Array;
+  /** Each spark's heading, rad, and how fast it turns, rad/s (Flocking: FLK-31, FLK-32). */
+  heading: Float32Array;
+  turnRate: Float32Array;
+  /** Each spark's stream factor, 0 (murmuration) to 1 (stream) (Flocking: FLK-60). */
+  streamFactor: Float32Array;
+  /** Each spark's smoothed velocity, px/s, and how fast its direction turns, rad/s (FLK-60). */
+  smoothVelX: Float32Array;
+  smoothVelY: Float32Array;
+  bendRate: Float32Array;
+  /** Neighbours packed close round each spark this step (Flocking; rebuilt every step: FLK-64). */
+  density: Float32Array;
+  /** The followers' shape, blending between mill, swarm and flowing (Flocking: FLK-34). */
+  shape: FlockShape;
+  /** Where the leader has been, newest last, one point per step (Steering: FLK-62). */
+  trail: Trail;
   /** Which sparks are near which, this step (Spatial hash; rebuilt every step). */
   grid: SpatialGrid;
   /** The planets near the flock this step (Field; rebuilt every step, never saved). */
@@ -97,6 +113,24 @@ export interface Burn {
   y: number;
 }
 
+/** How much the followers mill, flow and swarm, each 0 to 1, summing to 1 (FLK-34). */
+export interface FlockShape {
+  mill: number;
+  flow: number;
+  swarm: number;
+}
+
+/** The leader's last positions, a ring of one point per step (FLK-62, DEC-0047). */
+export interface Trail {
+  readonly x: Float32Array;
+  readonly y: Float32Array;
+  /** Index of the newest point. */
+  head: number;
+}
+
+/** Steps of trail kept: 4.3 s at 120 Hz, enough for a stream of about 300 sparks. */
+export const TRAIL_LENGTH = 512;
+
 export interface FieldInfo {
   /** Persists from step to step (and in the save), rather than being rebuilt every step. */
   readonly saved: boolean;
@@ -123,6 +157,15 @@ export const STATE_FIELDS = {
   forceY: { saved: false, note: 'Planet pull y this step (WLD-40)' },
   flockX: { saved: false, note: 'Flocking acceleration x this step' },
   flockY: { saved: false, note: 'Flocking acceleration y this step' },
+  heading: { saved: true, note: "Each spark's heading (FLK-31)" },
+  turnRate: { saved: true, note: "Each spark's turn rate (FLK-31)" },
+  streamFactor: { saved: true, note: "Each spark's stream factor (FLK-60)" },
+  smoothVelX: { saved: true, note: "Each spark's smoothed velocity x (FLK-60)" },
+  smoothVelY: { saved: true, note: "Each spark's smoothed velocity y (FLK-60)" },
+  bendRate: { saved: true, note: "How fast each spark's direction turns (FLK-60, FLK-63)" },
+  density: { saved: false, note: 'Neighbours packed close round each spark this step (FLK-64)' },
+  shape: { saved: true, note: "The followers' shape: mill, flow, swarm (FLK-34)" },
+  trail: { saved: true, note: "The leader's last positions (FLK-62)" },
   grid: { saved: false, note: 'Which sparks are near which this step' },
   rocks: { saved: false, note: 'The planets near the flock this step (from the seed)' },
   thrust: { saved: false, note: "This step's pushes (CTL-14)" },
@@ -193,6 +236,15 @@ export function createState(options: StateOptions = {}): SimState {
     forceY: new Float32Array(capacity),
     flockX: new Float32Array(capacity),
     flockY: new Float32Array(capacity),
+    heading: new Float32Array(capacity),
+    turnRate: new Float32Array(capacity),
+    streamFactor: new Float32Array(capacity),
+    smoothVelX: new Float32Array(capacity),
+    smoothVelY: new Float32Array(capacity),
+    bendRate: new Float32Array(capacity),
+    density: new Float32Array(capacity),
+    shape: { mill: 0, flow: 0, swarm: 1 },
+    trail: { x: new Float32Array(TRAIL_LENGTH), y: new Float32Array(TRAIL_LENGTH), head: 0 },
     grid: new SpatialGrid(capacity),
     rocks: createRockList(),
     thrust: { x: 0, y: 0 },

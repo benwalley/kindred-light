@@ -30,7 +30,9 @@ export function surfaceFade(timeToContact: number, fadeTime: number): number {
  *    enough, so the sum stays exactly zero and step 2 still holds. This bounds flocking's own
  *    push, not the spark's velocity, which Integrate owns (MOD-02), so a follower can still
  *    catch up faster than its group (DEC-0042). In flight the bound never bites (measured with
- *    full-strength turns at top speed); it is there for a model or numbers gone wrong.
+ *    full-strength turns at top speed); it is there for a model or numbers gone wrong. A
+ *    streaming spark's cap grows with its stream factor, to `streamScale` × at full stream
+ *    (PH1.11, DEC-0047): a stream is narrower and faster inside than a murmuration.
  *
  * Returns the scale step 3 applied: 1 unless the bound bit.
  */
@@ -41,6 +43,8 @@ export function keepFlockingGuarantees(
   fade: Float32Array,
   maxRelativeSpeed: number,
   dt: number,
+  streamFactor?: Float32Array,
+  streamScale = 1,
 ): number {
   const n = view.sparkCount;
   const li = view.leader;
@@ -74,14 +78,14 @@ export function keepFlockingGuarantees(
   meanVY /= members;
   const offX = weight > 0 ? sumX / weight : 0;
   const offY = weight > 0 ? sumY / weight : 0;
-  const cap2 = maxRelativeSpeed * maxRelativeSpeed;
   let scale = 1;
 
   for (let i = 0; i < n; i++) {
     if (i === li) continue;
     const f = fade[i] ?? 1;
-    const x = (ax[i] ?? 0) - offX * f;
-    const y = (ay[i] ?? 0) - offY * f;
+    // A spark with no flocking left keeps exactly none (not -0 from the subtraction).
+    const x = f === 0 ? 0 : (ax[i] ?? 0) - offX * f;
+    const y = f === 0 ? 0 : (ay[i] ?? 0) - offY * f;
     ax[i] = x;
     ay[i] = y;
 
@@ -90,6 +94,8 @@ export function keepFlockingGuarantees(
     const ry = (velY[i] ?? 0) - meanVY;
     // A spark already over the cap may not be pushed further over it.
     const r2 = rx * rx + ry * ry;
+    const cap = maxRelativeSpeed * (1 + (streamScale - 1) * (streamFactor?.[i] ?? 0));
+    const cap2 = cap * cap;
     const limit2 = r2 > cap2 ? r2 : cap2;
     const bx = x * dt;
     const by = y * dt;

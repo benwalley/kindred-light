@@ -1,11 +1,13 @@
+import { EventType } from '../events';
 import type { SystemContract } from '../system';
 
 /**
  * Flocking (modularity.md#system-contracts-first-version, FLK-01): how sparks move round each
  * other, as an acceleration Integrate adds to steering. The rule is the swappable flocking
- * model (`crowd` in PH1.8); this system keeps the guarantees FLK-20 to FLK-22 around it. It is
- * required: without it sparks would pile onto one point. Light waves and the stream, which are
- * optional effects, come with `blend` (PH1.11).
+ * model (`crowd` in PH1.8, `blend` from PH1.11); this system keeps the guarantees FLK-20 to
+ * FLK-22 around it, and each spark's stream factor, the flock's shape and the kicks from pushes
+ * and hits (FLK-32, FLK-34, FLK-36, FLK-60, FLK-65; DEC-0047). It is required: without it
+ * sparks would pile onto one point.
  */
 export const flockingContract: SystemContract = {
   name: 'flocking',
@@ -21,12 +23,26 @@ export const flockingContract: SystemContract = {
     'lateral',
     'grid',
     'rocks',
+    'seed',
+    'thrust',
+    'order',
   ],
-  writes: ['flockX', 'flockY'],
+  writes: [
+    'flockX',
+    'flockY',
+    'heading',
+    'turnRate',
+    'streamFactor',
+    'smoothVelX',
+    'smoothVelY',
+    'bendRate',
+    'density',
+    'shape',
+  ],
   commands: [],
-  consumes: [],
+  consumes: [EventType.Contact],
   emits: [],
-  tuning: ['flock', 'rock'],
+  tuning: ['flock', 'rock', 'murmur', 'stream', 'impact', 'lead', 'send'],
   content: [],
   optional: false,
 };
