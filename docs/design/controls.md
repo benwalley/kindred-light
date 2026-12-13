@@ -3,7 +3,7 @@ title: Controls and gestures
 status: approved
 owner: Project owner
 last_updated: 2026-12-13
-decisions: [DEC-0018, DEC-0020, DEC-0035, DEC-0036, DEC-0038, DEC-0039, DEC-0040, DEC-0043, DEC-0044, DEC-0046, DEC-0058, DEC-0061, DEC-0062, DEC-0065, DEC-0066]
+decisions: [DEC-0018, DEC-0020, DEC-0035, DEC-0036, DEC-0038, DEC-0039, DEC-0040, DEC-0043, DEC-0044, DEC-0046, DEC-0058, DEC-0061, DEC-0062, DEC-0065, DEC-0066, DEC-0067]
 ---
 
 # Controls and gestures
@@ -26,10 +26,10 @@ The selected group follows the leader and avoids planets on its own. Above the s
 
 | Input | Effect |
 |---|---|
-| Tap empty space | Send the selected group there, at the safe speed. A marker shows the destination. When it arrives it mills there. It goes round planets in its way (PH1.10, DEC-0044). |
+| Tap empty space | Send the selected group there (all of it, or the amount on the card while it is open, DEC-0067), at the safe speed. A marker shows the destination. When it arrives it mills there. It goes round planets in its way (PH1.10, DEC-0044). |
 | Tap a planet | For now, send the group beside it: the destination moves 80 px clear of its surface (DEC-0044). Meeting a settlement from orbit comes with PH6.2 (SOC-50). |
-| Tap a group | Select it. |
-| Choose how many | Choose how many of the selected group to send, and later how many of each kind; the rest stay (DEC-0066). How you choose is being decided with mockup UI-006. Was: draw a loop around sparks to split them off. |
+| Tap a group | Select it and open its **how-many card** (DEC-0067, UI-006 rev 2). Tap it again to close the card. |
+| Choose how many | On the card: the count, a slider and None, ¼, ½, ¾, All; later a slider for each kind (DEC-0066). With the card open, a tap on space sends that many and the card closes; without it a tap sends everyone. The card remembers the amount last set. The rest of the group stays. Was: draw a loop around sparks to split them off. |
 | Drag | Move the camera. |
 | Double tap | Switch to Lead. The group coasts on as it was going until you push. |
 | Pinch | Zoom in or out. Zoomed all the way out is the map. |
@@ -49,7 +49,7 @@ Switching to Send brings the selected group to a stop where it is, braking from 
 
 | ID | Rule |
 |---|---|
-| CTL-01 | Play has exactly the gestures above. Any feature needing a new control is redesigned instead ([STD-D01](../process/development-standards.md)). |
+| CTL-01 | Play has exactly the gestures above, plus small cards in Send that open from what you tap (DEC-0067). Any feature needing another control is redesigned instead ([STD-D01](../process/development-standards.md)). |
 | CTL-02 | A touch that moves less than the dead zone (about 16 px) is a tap, not a swipe or drag. Once a touch has left the dead zone it stays a swipe or drag, even if it comes back (DEC-0043). |
 | CTL-03 | Removed: swipe length set gravity's strength (DEC-0035). See CTL-14. |
 | CTL-04 | Removed: slow motion at 8% with a dotted gravity preview while a finger is down (DEC-0035). Lead keeps a lighter slow motion (CTL-19). |

@@ -76,7 +76,7 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radiu
 <canvas id="ui" aria-label="Your flock of lights in Send. Tap space to send sparks there; the chosen way sets how many go. Drag to look around; pinch or scroll to zoom."></canvas>
 <div class="nogl" id="nogl">This mockup needs WebGL 2.</div>
 <div class="top">
-  <div><div class="ttl">How many to send</div><div class="sub">Mockup UI-006 · Send: choose how many go · four ways to try</div></div>
+  <div><div class="ttl">How many to send</div><div class="sub">Mockup UI-006 rev 2 · Send: choose how many go · Card chosen</div></div>
   <div class="chip" id="chip"><b>Send</b></div>
 </div>
 <div class="bars" id="bars"></div>
@@ -88,7 +88,7 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radiu
   <div class="opt"><span>Kinds of spark</span><div class="seg" role="group" aria-label="Kinds of spark">
     <button data-types="0">One kind</button><button data-types="1">Three kinds</button></div></div>
   <p class="note"><b>Bar</b>: a slim bar at the right edge, only in Send. Slide it to choose a share of the selected group; tap space and that many go. The share stays set, so you can send the same again. Three kinds: one bar per kind.</p>
-  <p class="note"><b>Card</b>: tap your flock (or any group) and a small card opens over it: the count, a slider and None, ¼, ½, ¾, All. Tap space and that many go. Three kinds: a slider per kind.</p>
+  <p class="note"><b>Card</b> (chosen, DEC-0067): tap your flock (or any group) and a small card opens above the dock: the count, a slider and None, ¼, ½, ¾, All. With the card open, tap space and that many go, and the card closes. Without it, a tap sends everyone. The card remembers the amount you last set. Three kinds: a slider per kind.</p>
   <p class="note"><b>Drag</b> (recommended): hold where they should go, then drag out. The farther you drag, the more go, on the same scale as a swipe in Lead (all at about 150 px); a light line from the flock thickens and the count shows by your finger. Lift to send. A plain tap still sends everyone; a quick drag still moves the camera. Three kinds: drag up for a mix, left for mint, right for rose, down for gold.</p>
   <p class="note"><b>Pour</b>: hold where they should go and sparks pour out towards it, slowly at first and faster the longer you hold; lift to stop. Move your finger to move where they go. A plain tap sends everyone. Three kinds: it pours a mix; picking a kind would need something more.</p>
   <p class="note"><span class="warn">Bar and Card put a control on screen in play.</span> Pillar P1 says depth never comes from more buttons or menus, and STD-D01 says not to add them to play, so choosing either changes that rule. Drag and Pour use touches only.</p>
@@ -105,7 +105,7 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radiu
 <script>
 {
 /* ================= settings ================= */
-const DEF={opt:'drag',types:false};
+const DEF={opt:'card',types:false};
 let P=Object.assign({},DEF),reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 /* the game's safe speed (75 px/s), dead zone and full swipe length (UI-003 rev 2) */
 const DT=1/60,SAFE=75,VMAX=SAFE*1.15,DEAD=16,FULL=150,HOLD=.3,TAU=Math.PI*2,N=1000;
@@ -263,12 +263,14 @@ uic.addEventListener('pointerup',up);uic.addEventListener('pointercancel',e=>{pt
 uic.addEventListener('wheel',e=>{e.preventDefault();Z=clamp(Z*Math.exp(-e.deltaY*.0015),.3,3)},{passive:false});
 function tap(sx,sy){const [x,y]=toWorld(sx,sy),S=byId[sel];
   /* your gold spark: call the selected group back (UI-003) */
-  if(onLeader(sx,sy)&&sel!==0){ripples.push({x:0,y:0,t:0,c:'255,216,154'});send(S,P.opt==='bar'||P.opt==='card'?pickSpread(S):members(S),0,0);closeCard();return}
+  if(onLeader(sx,sy)&&sel!==0){ripples.push({x:0,y:0,t:0,c:'255,216,154'});send(S,chooses()?pickSpread(S):members(S),0,0);closeCard();return}
   const G=hitGroup(sx,sy);
   if(G){if(P.opt==='card'&&G.id===sel&&card.classList.contains('on')){closeCard();return}
     sel=G.id;ripples.push({x:G.x,y:G.y,t:0,c:'191,230,255',r:G.R});if(P.opt==='card')openCard();else{say(G.home?`Your flock: you + ${G.n}`:`A group of ${G.n} selected`);if(P.opt==='bar')showPick=1.5}syncBars();return}
   ripples.push({x,y,t:0,c:'191,230,255'});
-  if(P.opt==='bar'||P.opt==='card'){send(S,pickSpread(S),x,y);closeCard()}else send(S,members(S),x,y)}
+  if(chooses()){send(S,pickSpread(S),x,y);closeCard()}else send(S,members(S),x,y)}
+/* Bar: the share set on the bar; Card: the amount only while the card is open, otherwise everyone (DEC-0067) */
+const chooses=()=>P.opt==='bar'||(P.opt==='card'&&card.classList.contains('on'));
 
 /* ================= Bar ================= */
 const bars=document.getElementById('bars');
@@ -345,7 +347,7 @@ function frame(now){const rdt=Math.min(.05,(now-last)/1000);last=now;
 
 /* ================= options ================= */
 const chip=document.getElementById('chip'),hint=document.getElementById('hint'),sheet=document.getElementById('sheet'),optB=document.getElementById('opts'),redB=document.getElementById('reduce'),kindB=document.getElementById('kinds');
-const HINT={bar:'Slide the bar to choose how many · tap space to send them',card:'Tap your flock to choose how many · then tap space',drag:'Hold where they should go, then drag out · a tap sends everyone',pour:'Hold where they should go: they pour out until you lift'};
+const HINT={bar:'Slide the bar to choose how many · tap space to send them',card:'Tap your flock to choose how many · without the card a tap sends everyone',drag:'Hold where they should go, then drag out · a tap sends everyone',pour:'Hold where they should go: they pour out until you lift'};
 function say(s){hint.textContent=s;hint.style.opacity=1;clearTimeout(hintT);hintT=setTimeout(()=>hint.style.opacity=0,5000)}
 function syncAll(){for(const b of document.querySelectorAll('[data-opt]'))b.setAttribute('aria-pressed',b.dataset.opt===P.opt);
   for(const b of document.querySelectorAll('[data-types]'))b.setAttribute('aria-pressed',+b.dataset.types===+P.types);

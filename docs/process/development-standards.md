@@ -2,8 +2,8 @@
 title: Development standards
 status: approved
 owner: Project owner
-last_updated: 2026-12-06
-decisions: [DEC-0005, DEC-0007, DEC-0008, DEC-0014, DEC-0015, DEC-0029, DEC-0030]
+last_updated: 2026-12-13
+decisions: [DEC-0005, DEC-0007, DEC-0008, DEC-0014, DEC-0015, DEC-0029, DEC-0030, DEC-0067]
 ---
 
 # Development standards
@@ -37,7 +37,7 @@ These rules protect the five pillars and the performance budget. Every session w
 
 | ID | Rule |
 |---|---|
-| STD-D01 | **Don't add buttons or menus to play.** If a feature needs a new control, redesign the feature. |
+| STD-D01 | **Don't add buttons or menus to play.** Lead is gestures only; Send may open a small card from what you tap (DEC-0067). If a feature needs any other control, redesign the feature. |
 | STD-D02 | **Don't hide danger.** No losses the player couldn't have seen coming. |
 | STD-D03 | **Don't punish absence.** Nothing runs, decays or expires while the app is closed. |
 | STD-D04 | **Don't use dark patterns:** no energy timers, streaks, loot boxes, fear-of-missing-out events or paywalls on progress. |

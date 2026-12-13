@@ -88,6 +88,7 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Docs
 
+- **Send may have small cards** (DEC-0067, with a full record): the owner chose the Card from UI-006 (rev 2 approved): tap a group to choose how many go; without the card a tap sends everyone. P1 (vision.md) and STD-D01 (development-standards.md) now allow small cards in Send, Lead stays gestures only; controls.md (CTL-01, the Send table), PH1.12, OQ-34.
 - **In Send you choose how many go** (DEC-0066), replacing drawing a loop to split a group: PH1.12, controls.md. Mockup **UI-006** for approval (`prototypes/send-amount-mockup.html`): Bar, Card, Drag or Pour, with one or three kinds of spark.
 - PH1.11 done: the owner confirmed the orbiting flock and thrust that stays on, on the phone; UI-005 approved.
 - **Swipes set the engine's thrust, which stays on** (DEC-0065, with a full record; mockup UI-005): controls.md (CTL-14), tuning-reference.md, ui-mockups.md, simulation.md, rendering.md, open-questions.md (OQ-26), AGENTS.md.
