@@ -74,7 +74,7 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Docs
 
-- Thousands of sparks (4,000) and sparks may cross (DEC-0048): PERF-03 and new rule FLK-07. Mockup **UI-004**: rev 1, Currents, turned down (DEC-0049); rev 2, Following (`prototypes/following-mockup.html`), awaiting approval, with the proposed `following` flocking model (DEC-0050); research notes in research/flocking.md.
+- Thousands of sparks (4,000) and sparks may cross (DEC-0048): PERF-03 and new rule FLK-07. Mockup **UI-004** (`prototypes/following-mockup.html`): rev 1, Currents, and rev 2, Chains, turned down (DEC-0049, DEC-0050); rev 3, Following, awaiting approval, with the proposed `trail` flocking model (DEC-0051); research notes in research/flocking.md.
 - PH1.11 built (DEC-0047): FLK-34, FLK-36 and FLK-61 as built (flock-and-light.md); the blend model, the stream along the leader's trail, new spark state and the `murmur` random stream (simulation.md); the Flocking and Steering contracts (modularity.md); light waves (rendering.md); the tuning reference's murmuration and stream keys; the new tests and benchmark numbers (testing-strategy.md).
 - Lead in real time with a heavy rocket (DEC-0046): CTL-13, CTL-14 and CTL-19 (controls.md), the burn in simulation.md and modularity.md, tuning-reference.md, OQ-26 and OQ-28, accessibility.md, AGENTS.md.
 - PH1.10 done: the owner confirmed planets and avoidance on the phone.

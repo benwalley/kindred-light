@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Following: Flock Mockup</title>
-<meta name="claude:search" content="An interactive mockup of a space flocking game: thousands of glowing sparks follow a leader you push with swipes. Each spark follows another spark ahead of it, so the flock bends, lags, branches and loops like a natural murmuration, crossing over itself in depth. Night-sky particle toy, swarm, flock of lights.">
+<meta name="claude:search" content="An interactive mockup of a space flocking game: thousands of glowing sparks follow a leader you push with swipes. They follow in a weaving line along your path like excited children after a parent: some lag and dash to catch up, some arc out like sun flares, a few corkscrew, and the tail drifts like smoke. Night-sky particle toy, swarm, flock of lights.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600&display=swap">
 <style>
@@ -63,24 +63,23 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border:0;border-radiu
 <canvas id="ui" aria-label="A flock of lights in space. Lead: swipe to push your spark, a longer swipe pushes harder. Double tap to switch to Send, then tap to send the flock somewhere and watch it settle. Pinch or scroll to zoom."></canvas>
 <div class="nogl" id="nogl">This mockup needs WebGL 2.</div>
 <div class="top">
-  <div><div class="ttl">Following</div><div class="sub">Mockup UI-004 rev 2 · each spark follows another</div></div>
+  <div><div class="ttl">Following</div><div class="sub">Mockup UI-004 rev 3 · children following a parent</div></div>
   <div class="chip" id="chip"><b>Lead</b></div>
 </div>
 <div class="hint" id="hint"></div>
 <div class="sheet" id="sheet" role="dialog" aria-label="Flock options">
-  <p class="note">Each spark follows another spark a little ahead of it, not you. Your moves ripple back down those chains, so the flock bends, lags and swings, and now and then a spark loops out with everything that follows it.</p>
-  <div class="row"><label for="s-gap">Follow gap</label><input id="s-gap" type="range" min="0.4" max="2.5" step="0.05"><output id="o-gap"></output></div>
-  <div class="row"><label for="s-lag">Lag</label><input id="s-lag" type="range" min="0.4" max="2.5" step="0.05"><output id="o-lag"></output></div>
-  <div class="row"><label for="s-branch">Branching</label><input id="s-branch" type="range" min="0.2" max="2.5" step="0.05"><output id="o-branch"></output></div>
-  <div class="row"><label for="s-loops">Wandering off</label><input id="s-loops" type="range" min="0" max="3" step="0.05"><output id="o-loops"></output></div>
-  <div class="row"><label for="s-shuffle">Reshuffle</label><input id="s-shuffle" type="range" min="0" max="3" step="0.05"><output id="o-shuffle"></output></div>
-  <div class="row"><label for="s-wander">Wander</label><input id="s-wander" type="range" min="0" max="2.5" step="0.05"><output id="o-wander"></output></div>
-  <div class="row"><label for="s-restless">Restless</label><input id="s-restless" type="range" min="0" max="2.5" step="0.05"><output id="o-restless"></output></div>
-  <div class="row"><label for="s-align">Alignment</label><input id="s-align" type="range" min="0" max="3" step="0.05"><output id="o-align"></output></div>
-  <div class="row"><label for="s-depth">Depth</label><input id="s-depth" type="range" min="0" max="2.5" step="0.05"><output id="o-depth"></output></div>
+  <p class="note">Like children following a parent: mostly in a line along your path, each weaving side to side. Now and then one lags and dashes to catch up, one arcs out like a sun flare, or one corkscrews round the line.</p>
+  <div class="row"><label for="s-weave">Weave</label><input id="s-weave" type="range" min="0" max="2.5" step="0.05"><output id="o-weave"></output></div>
+  <div class="row"><label for="s-pace">Weave pace</label><input id="s-pace" type="range" min="0.3" max="2.5" step="0.05"><output id="o-pace"></output></div>
+  <div class="row"><label for="s-ripple">Ripple</label><input id="s-ripple" type="range" min="0" max="2.5" step="0.05"><output id="o-ripple"></output></div>
+  <div class="row"><label for="s-length">Line length</label><input id="s-length" type="range" min="0.4" max="2.5" step="0.05"><output id="o-length"></output></div>
+  <div class="row"><label for="s-lag">Stragglers</label><input id="s-lag" type="range" min="0" max="3" step="0.05"><output id="o-lag"></output></div>
+  <div class="row"><label for="s-flare">Flares</label><input id="s-flare" type="range" min="0" max="3" step="0.05"><output id="o-flare"></output></div>
+  <div class="row"><label for="s-spiral">Spirals</label><input id="s-spiral" type="range" min="0" max="3" step="0.05"><output id="o-spiral"></output></div>
+  <div class="row"><label for="s-smoke">Smoke</label><input id="s-smoke" type="range" min="0" max="2.5" step="0.05"><output id="o-smoke"></output></div>
   <div class="row"><label for="s-glow">Glow</label><input id="s-glow" type="range" min="0.3" max="2" step="0.05"><output id="o-glow"></output></div>
   <div class="opt"><span>Planets</span><div class="seg" role="group" aria-label="Planets" data-k="planets"><button data-v="off">Off</button><button data-v="on">On</button></div></div>
-  <p class="note"><b>Branching</b>: low makes long trailing chains, high a rounder crowd. <b>Reshuffle</b>: how often a spark picks someone new to follow. <b>Restless</b>: how fast sparks keep moving when you stop. The top-right number is the flock's simulation cost per step on this phone; the game's budget is 2 ms a step.</p>
+  <p class="note"><b>Ripple</b>: a slow wave down the whole line, like a swimming fish. <b>Smoke</b>: how much the tail spreads and drifts. The top-right number is the flock's simulation cost per step on this phone; the game's budget is 2 ms a step.</p>
   <div class="foot"><button class="act tog" id="reduce" aria-pressed="false">Reduced motion</button><button class="act" id="reset">Reset</button></div>
 </div>
 <div class="dock">
@@ -92,52 +91,57 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border:0;border-radiu
 <script>
 {
 /* ================= settings ================= */
-const DEF={n:1000,gap:1,lag:1,branch:1,loops:1,shuffle:1,wander:1,restless:1,align:1,depth:1,glow:1};
+const DEF={n:1000,weave:1,pace:1,ripple:1,length:1,lag:1,flare:1,spiral:1,smoke:1,glow:1};
 const ODEF={planets:'off',reduce:matchMedia('(prefers-reduced-motion: reduce)').matches};
 let P=Object.assign({},DEF),O=Object.assign({},ODEF);
 /* the game's approved controls (UI-003 rev 2, DEC-0040, DEC-0046) */
 const DT=1/120,TOP=420,SAFE=75,PUSH=140,FULL=150,DEAD=16,ACC=60,AGIL=240,DBL=250;
-const CAP=4000,G=64;
+const CAP=4000,TRN=1024,G=64;
 const TAU=Math.PI*2;
 
 /* ================= state ================= */
-/* a 3D position and velocity per spark; the screen shows x and y, depth (z) only as size and brightness */
-const px=new Float32Array(CAP),py=new Float32Array(CAP),pz=new Float32Array(CAP),vx=new Float32Array(CAP),vy=new Float32Array(CAP),vz=new Float32Array(CAP);
-const guide=new Int32Array(CAP),   // the spark this one follows (-1: you)
-      side=new Float32Array(CAP),   // where it likes to sit beside the one it follows, -1..1
-      back=new Float32Array(CAP),   // how far behind, as a share of the gap
-      oz=new Float32Array(CAP),     // how much nearer or farther, -1..1
-      cruise=new Float32Array(CAP), // how fast it likes to keep moving
-      own=new Float32Array(CAP),pace=new Float32Array(CAP),
-      exT=new Float32Array(CAP),exD=new Float32Array(CAP),exA=new Float32Array(CAP),exP=new Float32Array(CAP), // a loop out: time left, length, size, start angle and way round
-      br=new Float32Array(CAP),dep=new Float32Array(CAP),dens=new Float32Array(CAP);
-const cell=new Int32Array(CAP);
-/* the coarse field: counts and velocity sums per cell, then smoothed */
-const gC=new Float32Array(G*G),gX=new Float32Array(G*G),gY=new Float32Array(G*G),tC=new Float32Array(G*G),tX=new Float32Array(G*G),tY=new Float32Array(G*G);
+const px=new Float32Array(CAP),py=new Float32Array(CAP),vx=new Float32Array(CAP),vy=new Float32Array(CAP);
+/* each spark's own nature, set once */
+const place=new Float32Array(CAP),           // how far back along your path, 0 front .. 1 tail
+      a1=new Float32Array(CAP),w1=new Float32Array(CAP),p1=new Float32Array(CAP), // its weave: two slow waves side to side
+      a2=new Float32Array(CAP),w2=new Float32Array(CAP),p2=new Float32Array(CAP),
+      fw=new Float32Array(CAP),fp=new Float32Array(CAP), // its sway front to back
+      ang=new Float32Array(CAP),angW=new Float32Array(CAP),rr=new Float32Array(CAP), // where it likes to be round you when you stop
+      own=new Float32Array(CAP),pace=new Float32Array(CAP);
+/* a moment of its own: 0 none, 1 lagging then dashing back, 2 a flare, 3 a spiral */
+const ev=new Uint8Array(CAP),evT=new Float32Array(CAP),evD=new Float32Array(CAP),evA=new Float32Array(CAP),evS=new Float32Array(CAP);
+const br=new Float32Array(CAP),dep=new Float32Array(CAP),dens=new Float32Array(CAP),cell=new Int32Array(CAP);
+/* your path, recorded every 2 px you (or, at rest, the line's head) travel; resampled each step at 2 px spacing */
+const STEP=2,trX=new Float32Array(TRN),trY=new Float32Array(TRN);let trH=0,trN=0;
+const MS=640,sX=new Float32Array(MS),sY=new Float32Array(MS),sTX=new Float32Array(MS),sTY=new Float32Array(MS);let sN=0;
+const V={x:0,y:0,vx:0,vy:0};
+/* a coarse count of sparks per cell, only to dim crowded glow (FLK-64) */
+const gC=new Float32Array(G*G),tC=new Float32Array(G*G);
 let gx0=0,gy0=0,gs=16;
 const L={x:0,y:0,vx:0,vy:0,bx:0,by:0,tx:0,ty:0,going:false};
-let N=0,t=0,tick=0,mode='lead',planets=[],near=[],tileKey='';
+let N=0,t=0,tick=0,mode='lead',planets=[],near=[],tileKey='',moving=0;
 let seed=1;const rnd=()=>(seed=Math.imul(seed^(seed>>>15),2246822519)+0x6d2b79f5|0,((seed>>>0)%1000003)/1000003);
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 
-/* curl noise: the curl of a sum of moving plane waves is divergence-free, so it stirs without bunching */
-const NW=[{a:.3,l:340,w:.15,c:0,v:1},{a:2.1,l:230,w:-.2,c:1.7,v:.8},{a:4.0,l:150,w:.27,c:3.1,v:.5},{a:5.3,l:100,w:-.36,c:4.4,v:.3}];
+/* curl noise for the smoke in the tail: divergence-free, so it drifts without bunching */
+const NW=[{a:.3,l:220,w:.35,c:0,v:1},{a:2.1,l:140,w:-.45,c:1.7,v:.8},{a:4.0,l:90,w:.6,c:3.1,v:.5}];
 for(const k of NW){k.dx=Math.cos(k.a);k.dy=Math.sin(k.a);k.kk=TAU/k.l}
 
-function cloudR(){return 26+3.1*Math.sqrt(N)}
-/* who spark i follows: you for the first few, else a random spark a little ahead of it in the order.
-   A narrow window makes deep chains (long streams); a wide one a shallow tree (a rounder crowd). */
-let K=3;
-function pickGuide(i){if(i<K)return -1;const f=clamp(.5*P.branch,.04,.95),lo=Math.floor(i*(1-f));return lo+Math.floor(rnd()*(i-lo))}
+function cloudR(){return 22+1.7*Math.sqrt(N)}
+function lineLen(){return (80+5.5*Math.sqrt(N))*P.length}
 
 /* ================= scene ================= */
-function reset(){seed=1234567;N=P.n;t=0;tick=0;K=clamp(Math.round(Math.sqrt(N)/8),3,8);
+function reset(){seed=1234567;N=P.n;t=0;tick=0;moving=0;
   Object.assign(L,{x:0,y:0,vx:0,vy:0,bx:0,by:0,going:false});
   const R=cloudR();
-  for(let i=0;i<N;i++){const a=rnd()*TAU,r=Math.sqrt(rnd())*R;px[i]=Math.cos(a)*r;py[i]=Math.sin(a)*r;pz[i]=(rnd()-.5)*40;
-    const h=rnd()*TAU;vx[i]=Math.cos(h)*30;vy[i]=Math.sin(h)*30;vz[i]=0;
-    guide[i]=pickGuide(i);side[i]=rnd()*2-1;back[i]=.6+.8*rnd();oz[i]=rnd()*2-1;cruise[i]=.7+.6*rnd();own[i]=rnd()*TAU;pace[i]=.6+.8*rnd();
-    exT[i]=0;br[i]=0;dep[i]=0}
+  for(let i=0;i<N;i++){
+    place[i]=Math.pow(rnd(),1.1);
+    a1[i]=.35+.65*rnd();w1[i]=.7+1.1*rnd();p1[i]=rnd()*TAU;a2[i]=.15+.35*rnd();w2[i]=1.6+1.8*rnd();p2[i]=rnd()*TAU;
+    fw[i]=.4+.8*rnd();fp[i]=rnd()*TAU;
+    ang[i]=rnd()*TAU;angW[i]=(rnd()<.5?-1:1)*(.04+.18*rnd());rr[i]=Math.sqrt(rnd());own[i]=rnd()*TAU;pace[i]=.6+.8*rnd();
+    ev[i]=0;evT[i]=0;br[i]=0;dep[i]=0;
+    px[i]=-place[i]*lineLen()+(rnd()-.5)*20;py[i]=(rnd()-.5)*20;vx[i]=vy[i]=0}
+  for(let k=0;k<TRN;k++){trX[k]=-(TRN-1-k)*STEP;trY[k]=0}trH=TRN-1;trN=TRN;Object.assign(V,{x:0,y:0,vx:0,vy:0});
   tileKey='';userZ=1;camX=camY=0;setMode('lead',true)}
 
 /* ================= planets (as UI-003) ================= */
@@ -169,71 +173,69 @@ function step(){const t0=performance.now();t+=DT;tick++;
   let lsp=Math.hypot(L.vx,L.vy);if(lsp>TOP){L.vx*=TOP/lsp;L.vy*=TOP/lsp;lsp=TOP}
   L.x+=L.vx*DT;L.y+=L.vy*DT;
   for(const o of near){const dx=L.x-o.x,dy=L.y-o.y,d=Math.hypot(dx,dy),R=o.r+3;if(d<R&&d>0){const nx=dx/d,ny=dy/d;L.x=o.x+nx*R;L.y=o.y+ny*R;const vn=-(L.vx*nx+L.vy*ny);if(vn>0){L.vx+=nx*vn*1.35;L.vy+=ny*vn*1.35}}}
+  /* how much you are travelling, eased */
+  moving+=(clamp((lsp-8)/70,0,1)-moving)*Math.min(1,DT*1.5);
+  /* the line's head: you while you travel; while you rest it drifts a slow figure of eight round you, so the line curls round you like smoke */
+  {const Rw=lineLen()*.28,st=1-moving,a=t*.42,nx=L.x+st*Rw*Math.sin(a),ny=L.y+st*Rw*.75*Math.sin(2*a*.83+1.1);V.vx=(nx-V.x)/DT;V.vy=(ny-V.y)/DT;V.x=nx;V.y=ny}
+  {let lx=trX[trH],ly=trY[trH],dx=V.x-lx,dy=V.y-ly,d=Math.sqrt(dx*dx+dy*dy);while(d>=STEP){lx+=dx/d*STEP;ly+=dy/d*STEP;trH=(trH+1)%TRN;trX[trH]=lx;trY[trH]=ly;dx=V.x-lx;dy=V.y-ly;d=Math.sqrt(dx*dx+dy*dy)}}
+  /* resample: sample j sits j*STEP back along the path from the head, with its direction of travel */
+  {sX[0]=V.x;sY[0]=V.y;let k=trH,j=1;const lim=Math.min(MS,TRN-2);while(j<lim){sX[j]=trX[k];sY[j]=trY[k];k=(k-1+TRN)%TRN;j++}sN=j;
+   for(let q=0;q<sN;q++){const a=q>1?q-2:0,b=q+2<sN?q+2:sN-1;let dx=sX[a]-sX[b],dy=sY[a]-sY[b];const d=Math.sqrt(dx*dx+dy*dy);if(d>.01){dx/=d;dy/=d}else{dx=1;dy=0}sTX[q]=dx;sTY[q]=dy}}
 
-  /* --- the field: one pass bins sparks into a coarse grid, then it is smoothed --- */
+  /* --- a coarse count per cell, only for the glow --- */
   let mnx=L.x,mxx=L.x,mny=L.y,mxy=L.y;
   for(let i=0;i<N;i++){const x=px[i],y=py[i];if(x<mnx)mnx=x;else if(x>mxx)mxx=x;if(y<mny)mny=y;else if(y>mxy)mxy=y}
-  gs=Math.max(14,(Math.max(mxx-mnx,mxy-mny)+80)/(G-4));gx0=(mnx+mxx)/2-G/2*gs;gy0=(mny+mxy)/2-G/2*gs;
-  gC.fill(0);gX.fill(0);gY.fill(0);const inv=1/gs;
-  for(let i=0;i<N;i++){let cx=((px[i]-gx0)*inv)|0,cy=((py[i]-gy0)*inv)|0;cx=cx<1?1:cx>G-2?G-2:cx;cy=cy<1?1:cy>G-2?G-2:cy;const c=cy*G+cx;cell[i]=c;gC[c]++;gX[c]+=vx[i];gY[c]+=vy[i]}
-  blur(gC,tC);blur(gX,tX);blur(gY,tY);
+  gs=Math.max(12,(Math.max(mxx-mnx,mxy-mny)+80)/(G-4));gx0=(mnx+mxx)/2-G/2*gs;gy0=(mny+mxy)/2-G/2*gs;
+  gC.fill(0);const inv=1/gs;
+  for(let i=0;i<N;i++){let cx=((px[i]-gx0)*inv)|0,cy=((py[i]-gy0)*inv)|0;cx=cx<1?1:cx>G-2?G-2:cx;cy=cy<1?1:cy>G-2?G-2:cy;const c=cy*G+cx;cell[i]=c;gC[c]++}
+  blur(gC,tC);
   near.length=0;for(const o of planets)if(o.x+o.r+130>mnx&&o.x-o.r-130<mxx&&o.y+o.r+130>mny&&o.y-o.r-130<mxy)near.push(o);
 
-  /* --- every spark: one pass, reading only the spark it follows and its own grid cell --- */
-  const R=cloudR(),gap=12*P.gap,resp=3/P.lag,kf=1.7,lead=.5,align=1.8*P.align,kp=6000;
-  const wander=15*P.wander*(1+.8*lsp/TOP),restless=36*P.restless,depthK=P.depth;
-  const loopRate=.022*P.loops*DT,shuffle=.07*P.shuffle*DT;
-  const rest=clamp(1-lsp/150,0,1),tether=R*1.05;
-  const c0=NW[0].w*t+NW[0].c,c1=NW[1].w*t+NW[1].c,c2=NW[2].w*t+NW[2].c,c3=NW[3].w*t+NW[3].c;
-  const w0=NW[0],w1=NW[1],w2=NW[2],w3=NW[3];
+  /* --- every spark on its own: its place on your path, its weave, its moments --- */
+  const LL=lineLen(),vsp=Math.sqrt(V.vx*V.vx+V.vy*V.vy),W0=(9+.4*Math.sqrt(N))*P.weave,pc=P.pace;
+  const rip=P.ripple*W0*.9,ripK=TAU*1.3,ripW=TAU*.55*pc;
+  const lagRate=.035*P.lag*DT,flareRate=.012*P.flare*DT,spiralRate=.008*P.spiral*DT;
+  const smoke=P.smoke,ns0=NW[0].w*t+NW[0].c,ns1=NW[1].w*t+NW[1].c,ns2=NW[2].w*t+NW[2].c,n0=NW[0],n1=NW[1],n2=NW[2];
   for(let i=0;i<N;i++){
-    const x=px[i],y=py[i],z=pz[i],ox=vx[i],oy=vy[i],oz0=vz[i];
-    /* the one it follows (read as it was before this step for earlier sparks: fine for a look) */
-    const g=guide[i];let Gx,Gy,Gz,Gvx,Gvy;
-    /* the few who follow you directly wander their own slow paths round you while you rest, so the chains behind them weave about you */
-    if(g<0){const ar=R*.75*rest,ph=own[i],pc=pace[i];Gx=L.x+Math.cos(t*.23*pc+ph)*ar;Gy=L.y+Math.sin(t*.19*pc+ph*1.7)*ar;Gz=0;
-      Gvx=L.vx-Math.sin(t*.23*pc+ph)*ar*.23*pc;Gvy=L.vy+Math.cos(t*.19*pc+ph*1.7)*ar*.19*pc}else{Gx=px[g];Gy=py[g];Gz=pz[g];Gvx=vx[g];Gvy=vy[g]}
-    /* "behind": its travel when it moves, else the side this spark is already on */
-    const gsp=Math.sqrt(Gvx*Gvx+Gvy*Gvy),rx=x-Gx,ry=y-Gy,rl=Math.sqrt(rx*rx+ry*ry)+.01,wv=gsp/(gsp+30);
-    let bx=(gsp>0?-Gvx/gsp:0)*wv+rx/rl*(1-wv),by=(gsp>0?-Gvy/gsp:0)*wv+ry/rl*(1-wv);const bl=Math.sqrt(bx*bx+by*by)||1;bx/=bl;by/=bl;
-    const gp=gap*(1-.45*rest);let fb=gp*back[i],fs=gp*side[i]*.8;
-    /* now and then it loops out, round the one it follows, and back; whoever follows it comes too */
-    if(exT[i]>0){exT[i]-=DT;const u=1-exT[i]/exD[i],e=Math.sin(Math.PI*u),a=exP[i]+TAU*u*(exA[i]>0?1:-1),A=Math.abs(exA[i])*e;fb+=Math.cos(a)*A;fs+=Math.sin(a)*A}
-    else if(rnd()<loopRate){exD[i]=1.8+rnd()*2.6;exT[i]=exD[i];exA[i]=(rnd()<.5?-1:1)*gap*(1.8+rnd()*3.5);exP[i]=rnd()*TAU}
-    if(rnd()<shuffle)guide[i]=pickGuide(i);
-    const tx=Gx+bx*fb-by*fs,ty=Gy+by*fb+bx*fs;
-    /* its velocity is part its guide's, part yours (as in a convoy: it keeps long chains from fraying), plus a pull to its place, harder when far */
-    const ex=tx-x,ey=ty-y,ed=Math.sqrt(ex*ex+ey*ey)+.01,pull=Math.min(ed*kf*(1+ed/(12*gap)),90+.35*lsp);
-    let wx=Gvx*(1-lead)+L.vx*lead+ex/ed*pull,wy=Gvy*(1-lead)+L.vy*lead+ey/ed*pull;
-    /* wander: curl noise */
-    if(wander>0){let a=w0.kk*(w0.dx*x+w0.dy*y)+c0,f=Math.cos(a)*w0.v;let nx=f*w0.dy,ny=-f*w0.dx;
-      a=w1.kk*(w1.dx*x+w1.dy*y)+c1;f=Math.cos(a)*w1.v;nx+=f*w1.dy;ny-=f*w1.dx;
-      a=w2.kk*(w2.dx*x+w2.dy*y)+c2;f=Math.cos(a)*w2.v;nx+=f*w2.dy;ny-=f*w2.dx;
-      a=w3.kk*(w3.dx*x+w3.dy*y)+c3;f=Math.cos(a)*w3.v;nx+=f*w3.dy;ny-=f*w3.dx;
-      wx+=nx*wander;wy+=ny*wander}
-    /* at rest, a loose tether to you so the crowd stays round you */
-    if(rest>0){const lx=x-L.x,ly=y-L.y,d=Math.sqrt(lx*lx+ly*ly);if(d>tether){const k=Math.min((d-tether)*2.4,120)*rest/d;wx-=lx*k;wy-=ly*k}}
-    /* the field: spread out of crowds, swim with the sparks about you */
-    const c=cell[i],cc=tC[c],ar=1/(gs*gs);
-    wx-=kp*(tC[c+1]-tC[c-1])*ar/(2*gs);wy-=kp*(tC[c+G]-tC[c-G])*ar/(2*gs);
-    dens[i]=cc*ar;
-    let ax=(wx-ox)*resp,ay=(wy-oy)*resp;
-    if(cc>0){ax+=(tX[c]/cc-ox)*align;ay+=(tY[c]/cc-oy)*align}
-    /* never quite still: below its cruising speed it speeds up along its way */
-    const sp0=Math.sqrt(ox*ox+oy*oy),cr=restless*cruise[i];if(sp0<cr&&sp0>.5){const k=(cr-sp0)*2.2/sp0;ax+=ox*k;ay+=oy*k}
-    if(near.length){avoid(x,y,ox,oy,AV);if(AV[0]||AV[1]){const am=Math.sqrt(ax*ax+ay*ay),room=Math.max(0,AGIL*1.3-Math.sqrt(AV[0]*AV[0]+AV[1]*AV[1]));if(am>room){ax*=room/am;ay*=room/am}ax+=AV[0];ay+=AV[1]}}
-    const am=Math.sqrt(ax*ax+ay*ay),amax=AGIL*1.6;if(am>amax){ax*=amax/am;ay*=amax/am}
-    let nvx=ox+ax*DT,nvy=oy+ay*DT;const sp=Math.sqrt(nvx*nvx+nvy*nvy),cap=TOP*1.35;if(sp>cap){nvx*=cap/sp;nvy*=cap/sp}
+    const x=px[i],y=py[i],ox=vx[i],oy=vy[i],u=place[i];
+    /* its moment, if it is having one */
+    let lagB=0,flL=0,flB=0,spL=0,spZ=0;
+    if(ev[i]){evT[i]+=DT;const k=evT[i]/evD[i];
+      if(k>=1)ev[i]=0;
+      else if(ev[i]===1){/* drift back slowly, then dash to catch up */const e=k<.75?Math.sin(k/.75*Math.PI/2):Math.cos((k-.75)/.25*Math.PI/2);lagB=evA[i]*e*e}
+      else if(ev[i]===2){/* a flare: out in an arc and back, like a prominence */const e=Math.sin(Math.PI*k);flL=evS[i]*evA[i]*e;flB=-evA[i]*.35*Math.sin(TAU*k)}
+      else{/* a spiral round its place */const e=Math.sin(Math.PI*k),th=evS[i]*TAU*2.2*k;spL=Math.cos(th)*evA[i]*e;spZ=Math.sin(th)*e}}
+    else{const r=rnd();
+      if(r<lagRate){ev[i]=1;evT[i]=0;evD[i]=1.6+rnd()*1.6;evA[i]=(.1+.2*rnd())*LL}
+      else if(r<lagRate+flareRate){ev[i]=2;evT[i]=0;evD[i]=1.1+rnd()*1.1;evA[i]=(22+rnd()*48)*(.6+.01*Math.sqrt(N));evS[i]=rnd()<.5?-1:1}
+      else if(r<lagRate+flareRate+spiralRate){ev[i]=3;evT[i]=0;evD[i]=1.8+rnd()*1.4;evA[i]=W0*(.6+.6*rnd());evS[i]=rnd()<.5?-1:1}}
+    /* side to side: its own two waves, and the ripple down the whole line */
+    const wd=.45+.8*u,side=W0*wd*(a1[i]*Math.sin(t*w1[i]*pc+p1[i])+a2[i]*Math.sin(t*w2[i]*pc+p2[i]))+rip*Math.sin(ripK*u-t*ripW)*(.3+u)+spL+flL;
+    /* where it would be on your path */
+    const bd=(14+u*LL+9*Math.sin(t*fw[i]*pc+fp[i])+lagB+flB)/STEP;let j=bd|0;if(j<0)j=0;if(j>sN-2)j=sN-2;const f=bd-j<0?0:bd-j>1?1:bd-j;
+    const dx=sTX[j]+(sTX[j+1]-sTX[j])*f,dy=sTY[j]+(sTY[j+1]-sTY[j])*f;
+    const tx=sX[j]+(sX[j+1]-sX[j])*f-dy*side,ty=sY[j]+(sY[j+1]-sY[j])*f+dx*side,tvx=dx*vsp,tvy=dy*vsp;
+    /* steer to it: its path's speed plus a spring, smooth, held to its agility */
+    let wx=tvx+(tx-x)*4.2,wy=tvy+(ty-y)*4.2;
+    /* smoke: the tail drifts on curl noise; embers wander a little everywhere */
+    const sm=smoke*(5+30*u*u);
+    if(sm>0){let a=n0.kk*(n0.dx*x+n0.dy*y)+ns0,f=Math.cos(a)*n0.v;let nx=f*n0.dy,ny=-f*n0.dx;
+      a=n1.kk*(n1.dx*x+n1.dy*y)+ns1;f=Math.cos(a)*n1.v;nx+=f*n1.dy;ny-=f*n1.dx;
+      a=n2.kk*(n2.dx*x+n2.dy*y)+ns2;f=Math.cos(a)*n2.v;nx+=f*n2.dy;ny-=f*n2.dx;
+      wx+=nx*sm;wy+=ny*sm}
+    let ax=(wx-ox)*7,ay=(wy-oy)*7;
+    if(near.length){avoid(x,y,ox,oy,AV);if(AV[0]||AV[1]){const am=Math.sqrt(ax*ax+ay*ay),room=Math.max(0,AGIL*1.6-Math.sqrt(AV[0]*AV[0]+AV[1]*AV[1]));if(am>room){ax*=room/am;ay*=room/am}ax+=AV[0];ay+=AV[1]}}
+    const am=Math.sqrt(ax*ax+ay*ay),amax=AGIL*2.2;if(am>amax){ax*=amax/am;ay*=amax/am}
+    let nvx=ox+ax*DT,nvy=oy+ay*DT;const sp=Math.sqrt(nvx*nvx+nvy*nvy),cap=TOP*1.45;if(sp>cap){nvx*=cap/sp;nvy*=cap/sp}
     let nx2=x+nvx*DT,ny2=y+nvy*DT;
     for(let q=0;q<near.length;q++){const o=near[q],dx=nx2-o.x,dy=ny2-o.y,R2=o.r+2;if(dx>R2||dx<-R2||dy>R2||dy<-R2)continue;const d=Math.sqrt(dx*dx+dy*dy);if(d<R2&&d>0){const qx=dx/d,qy=dy/d;nx2=o.x+qx*R2;ny2=o.y+qy*R2;const vn=-(nvx*qx+nvy*qy);if(vn>0){nvx+=qx*vn*1.35;nvy+=qy*vn*1.35}}}
     vx[i]=nvx;vy[i]=nvy;px[i]=nx2;py[i]=ny2;
-    /* depth: follows its guide's depth with its own offset, drifting; never drawn as a place */
-    const zt=Gz+oz[i]*14*depthK-z*.04,wz=(zt-z)*kf+Math.sin(t*pace[i]*.9+own[i])*12*depthK*P.wander;
-    let nvz=oz0+(wz-oz0)*resp*DT;nvz=clamp(nvz,-90,90);vz[i]=nvz;pz[i]=clamp(z+nvz*DT,-160,160);
-    /* light: turning brightens (FLK-32) */
-    const o2=ox*ox+oy*oy,n2=nvx*nvx+nvy*nvy;let turn=0;if(o2>25&&n2>25)turn=Math.abs(ox*nvy-oy*nvx)/Math.sqrt(o2*n2)/DT;
-    br[i]+=(Math.min(1,turn*.45)-br[i])*.06;
-    dep[i]=clamp(pz[i]/(26*depthK+4),-1,1)}
+    /* light: a glint as it turns (like a fish's flank), brighter in a flare or a dash, a faint ember flicker */
+    const o2=ox*ox+oy*oy,q2=nvx*nvx+nvy*nvy;let turn=0;if(o2>25&&q2>25)turn=Math.abs(ox*nvy-oy*nvx)/Math.sqrt(o2*q2)/DT;
+    const lit=Math.min(1,turn*.35+(ev[i]===2?.5:ev[i]===1&&evT[i]>evD[i]*.75?.45:0));
+    br[i]+=(lit-br[i])*.08;
+    dens[i]=tC[cell[i]]/(gs*gs);
+    dep[i]=clamp(.55*Math.sin(t*.4*pace[i]+own[i])+.25*Math.sin(t*1.7*pace[i]+p2[i])+spZ*.8,-1,1)}
   simMs+=performance.now()-t0;simSteps++}
 /* a [1 2 1] blur each way: the field's sums, smooth enough to sample at a spark's cell */
 function blur(a,tmp){for(let y=0;y<G;y++){const r=y*G;tmp[r]=a[r];tmp[r+G-1]=a[r+G-1];for(let x=1;x<G-1;x++)tmp[r+x]=(a[r+x-1]+2*a[r+x]+a[r+x+1])*.25}
@@ -350,7 +352,7 @@ function drawUI(rdt){const D=DPR;ui.setTransform(1,0,0,1,0,0);ui.clearRect(0,0,u
 let acc=0,last=performance.now(),fpsT=0,fpsN=0,fps=60,chipText='',shownMs=0;
 function frame(now){const rdt=Math.min(.05,(now-last)/1000);last=now;
   acc+=rdt;let steps=0;while(acc>=DT&&steps<6){step();acc-=DT;steps++}if(steps===6)acc=0;
-  const fit=clamp(Math.min(W,H)/(2.5*cloudR()+140),.38,1.1);Z=fit*userZ;
+  const fit=clamp(Math.min(W,H)/(lineLen()*.95+150),.38,1.1);Z=fit*userZ;
   if(!camFree){const k=Math.min(1,rdt*(mode==='lead'?8:2));camX+=(L.x-camX)*k;camY+=(L.y-camY)*k}
   updatePlanets();draw();drawUI(rdt);
   fpsN++;fpsT+=rdt;if(fpsT>=.5){fps=fpsN/fpsT;fpsN=0;fpsT=0;shownMs=simSteps?simMs/simSteps:0;simMs=0;simSteps=0}
@@ -361,7 +363,7 @@ function frame(now){const rdt=Math.min(.05,(now-last)/1000);last=now;
 
 /* ================= options ================= */
 const chip=document.getElementById('chip'),hint=document.getElementById('hint'),sheet=document.getElementById('sheet'),optB=document.getElementById('opts'),redB=document.getElementById('reduce');
-const sl=['gap','lag','branch','loops','shuffle','wander','restless','align','depth','glow'];
+const sl=['weave','pace','ripple','length','lag','flare','spiral','smoke','glow'];
 function syncUI(){for(const k of sl){document.getElementById('s-'+k).value=P[k];document.getElementById('o-'+k).textContent=(+P[k]).toFixed(2)}
   for(const g of document.querySelectorAll('.sheet .seg'))for(const b of g.querySelectorAll('button'))b.setAttribute('aria-pressed',O[g.dataset.k]===b.dataset.v);
   for(const b of document.querySelectorAll('[data-n]'))b.setAttribute('aria-pressed',+b.dataset.n===P.n);redB.setAttribute('aria-pressed',O.reduce)}
@@ -374,7 +376,7 @@ function closeSheet(){sheet.classList.remove('on');optB.setAttribute('aria-expan
 optB.onclick=()=>{const on=!sheet.classList.contains('on');sheet.classList.toggle('on',on);optB.setAttribute('aria-expanded',on)};
 addEventListener('resize',resize);
 /* for automated checks: push the leader, switch mode */
-window.__mock={push:(a,s)=>{L.bx+=Math.cos(a)*s*PUSH;L.by+=Math.sin(a)*s*PUSH},mode:m=>setMode(m),send:(x,y)=>{L.tx=x;L.ty=y;L.going=true},state:()=>({L,sG:0,N,simMs:shownMs}),stats:()=>{const R=cloudR();let far=0,farLoop=0,farLeaf=0,farGuideFar=0;const has=new Uint8Array(N);for(let i=0;i<N;i++)if(guide[i]>=0)has[guide[i]]=1;for(let i=0;i<N;i++){const d=Math.hypot(px[i]-L.x,py[i]-L.y);if(d>2*R){far++;if(exT[i]>0)farLoop++;if(!has[i])farLeaf++;const g=guide[i];if(g>=0&&Math.hypot(px[g]-L.x,py[g]-L.y)>2*R)farGuideFar++}}return {R,far,farLoop,farLeaf,farGuideFar}}};
+window.__mock={push:(a,s)=>{L.bx+=Math.cos(a)*s*PUSH;L.by+=Math.sin(a)*s*PUSH},mode:m=>setMode(m),send:(x,y)=>{L.tx=x;L.ty=y;L.going=true},state:()=>({L,sG:0,N,simMs:shownMs})};
 window.claude?.hot?.snapshot?.(()=>({v:1,P,O}));
 function start(data){if(data&&data.v===1&&data.P){P=Object.assign({},DEF,data.P);O=Object.assign({},ODEF,data.O)}resize();syncUI();reset();requestAnimationFrame(t0=>{last=t0;frame(t0)})}
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});

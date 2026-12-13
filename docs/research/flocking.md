@@ -3,7 +3,7 @@ title: "Research: bird flocking physics"
 status: review
 owner: Lead developer
 last_updated: 2026-12-13
-decisions: [DEC-0013, DEC-0016, DEC-0048, DEC-0049, DEC-0050]
+decisions: [DEC-0013, DEC-0016, DEC-0048, DEC-0049, DEC-0050, DEC-0051]
 ---
 
 # Research: bird flocking physics
@@ -86,3 +86,5 @@ The owner turned rev 1 down (DEC-0049): its vortices and helix read as set shape
 | Birds can't hover | Real flocks over a roost | At rest sparks keep a cruising speed and the few who follow you wander round you, so the flock weaves instead of standing or turning in place |
 
 Measured in the mockup on a desktop: 0.1 ms a step at 1,000 sparks, 0.33 ms at 4,000.
+
+The owner turned rev 2 down too (DEC-0050): following other sparks made groups fall behind and surge ahead together. What they want is "excited children following a parent": mostly a line, varying side to side, individuals lagging and running to catch up, occasional flares and a light touch of spirals, "a mix of school of fish and smoke trail with a hint of embers". Rev 3, `trail` (DEC-0051), drops spark-to-spark following altogether: each spark relates only to your path, with its own weave and its own moments, so variety is individual and never collective. Places along the path are measured in distance, not time, so the line keeps its shape at every speed; at rest its head drifts round you and the line curls like smoke. 0.09 ms a step at 1,000 sparks, 0.31 ms at 4,000.
