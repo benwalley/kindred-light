@@ -36,6 +36,8 @@ export interface SimOptions {
   readonly state?: SimState;
   /** The new world's seed (SIM-06). Ignored with `state`. */
   readonly seed?: number;
+  /** The new world's spark count, the leader included; defaults to `flock.count`. Ignored with `state`. */
+  readonly sparks?: number;
   /**
    * Whether an optional system runs (MOD-07). Defaults to `tuning.systems.<name>.enabled`
    * (anything but 0 or false is on; a missing key is on).
@@ -65,7 +67,7 @@ export function createSim(options: SimOptions): Sim {
   const state =
     options.state ??
     createState({
-      sparks: Math.max(1, Math.round(tuning.flock.count)),
+      sparks: Math.max(1, Math.round(options.sparks ?? tuning.flock.count)),
       seed: options.seed ?? DEFAULT_SEED,
       startRadius: tuning.flock.startRadius,
       startX: tuning.flock.startX,

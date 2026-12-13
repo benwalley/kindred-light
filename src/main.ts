@@ -1,8 +1,9 @@
 import { createLoop } from './app/loop';
 import { startPlay, type Play } from './app/play';
 import { createTuning } from './config/tuning';
+import { findTuningSpec } from './config/tuning-paths';
 import type { DebugTools } from './debug/debug-tools';
-import { isDebugEnabled } from './debug/flags';
+import { debugSparkCount, isDebugEnabled } from './debug/flags';
 import { createDisplay } from './render/display';
 import { createSim } from './sim';
 
@@ -29,8 +30,16 @@ async function boot(): Promise<void> {
   const display = await createDisplay(host);
   const tuning = createTuning();
   const debugEnabled = debugTools !== undefined;
+  // ?debug&sparks=N: a world of N sparks, within flock.count's range (smoke tests).
+  const asked = debugEnabled ? debugSparkCount(window.location.search) : undefined;
+  const sparks =
+    asked === undefined ? undefined : Math.min(asked, findTuningSpec('flock.count')?.max ?? asked);
   // Debug checks (invariants, contracts) run in the dev server and with ?debug (MOD-09).
-  const sim = createSim({ tuning, checks: import.meta.env.DEV || debugEnabled });
+  const sim = createSim({
+    tuning,
+    checks: import.meta.env.DEV || debugEnabled,
+    ...(sparks === undefined ? {} : { sparks }),
+  });
 
   const loop = createLoop(
     {

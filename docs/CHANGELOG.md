@@ -54,6 +54,7 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Fixed
 
+- CI's smoke tests fail no more since the flock grew to a thousand sparks, so previews deploy again: the loop and Send tests use `?debug&sparks=100` (DEC-0059).
 - Switching to Send at speed: the leader now slows all the way to a stop (it could stay stuck at about 81 px/s), and its followers keep up with it while it slows instead of falling more than 1,000 px behind (DEC-0046, DEC-0047).
 
 ### Performance
@@ -78,6 +79,7 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Docs
 
+- `?debug&sparks=N` for tests (DEC-0059, testing-strategy.md).
 - Mockup UI-004 rev 9 for approval (DEC-0058): the speed ring shows where your swipes take you, smaller pushes, bigger sparks, and short tinted tails on the sparks (`prototypes/flock-study-mockup.html`).
 - Sparks avoid planets by a larger margin (DEC-0057): FLK-82 (flock-and-light.md), simulation.md, tuning-reference.md, the avoidance contract's new checks (testing-strategy.md).
 - Thousands of sparks (4,000) and sparks may cross (DEC-0048): PERF-03 and new rule FLK-07. Mockup **UI-004** (`prototypes/following-mockup.html`): rev 1, Currents, and rev 2, Chains, turned down (DEC-0049, DEC-0050); revs 3 to 5, Following, turned down with the `trail` model (DEC-0051 to DEC-0053); rev 6 was a study of four ways to follow (Swarm, Orbits, Wake, School, `prototypes/flock-study-mockup.html`); the owner chose Orbits (DEC-0054); rev 8, an orbiting plume with its point just behind you and denser patches brighter (DEC-0055), was approved; research notes in research/flocking.md.

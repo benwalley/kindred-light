@@ -3,7 +3,7 @@ title: Testing strategy
 status: approved
 owner: Lead developer
 last_updated: 2026-12-13
-decisions: [DEC-0003, DEC-0014, DEC-0016, DEC-0019, DEC-0026, DEC-0028, DEC-0035, DEC-0039, DEC-0042, DEC-0044, DEC-0045, DEC-0047, DEC-0054, DEC-0055, DEC-0056, DEC-0057]
+decisions: [DEC-0003, DEC-0014, DEC-0016, DEC-0019, DEC-0026, DEC-0028, DEC-0035, DEC-0039, DEC-0042, DEC-0044, DEC-0045, DEC-0047, DEC-0054, DEC-0055, DEC-0056, DEC-0057, DEC-0059]
 ---
 
 # Testing strategy
@@ -87,4 +87,4 @@ Each bot runs several seeds for one to three simulated hours. Reports track ligh
 
 ## End-to-end smoke
 
-Playwright with a phone viewport (about 390×844) and touch emulation. Keep these few and stable; they are a tripwire, not a feel test.
+Playwright with a phone viewport (about 390×844) and touch emulation. Keep these few and stable; they are a tripwire, not a feel test. Tests of the loop's pace and of controls open `./?debug&sparks=100`, a world of 100 sparks (debug builds only, `debugSparkCount`; DEC-0059): CI's software WebGL can't draw the default thousand at 120 steps a second, which says nothing about the loop; the flock's cost is the benchmark's (PERF-01).

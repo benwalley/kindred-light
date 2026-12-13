@@ -16,7 +16,8 @@ const order = (page: Page) => page.evaluate(() => window.klDebug?.order());
 const timeScale = (page: Page) => page.evaluate(() => window.klDebug?.timeScale() ?? -1);
 
 async function open(page: Page): Promise<void> {
-  await page.goto('./?debug');
+  // Controls, not the flock's cost: the PH1.8 hundred sparks (debugSparkCount).
+  await page.goto('./?debug&sparks=100');
   await expect(page.locator('html')).toHaveAttribute('data-boot', 'ok');
   await expect.poll(() => page.evaluate(() => typeof window.klDebug)).toBe('object');
 }

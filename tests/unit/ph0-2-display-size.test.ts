@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isDebugEnabled } from '../../src/debug/flags';
+import { debugSparkCount, isDebugEnabled } from '../../src/debug/flags';
 import {
   computeDisplaySize,
   displaySizeChanged,
@@ -70,5 +70,18 @@ describe('PH0.2: debug switch', () => {
     ['?debug=false', false],
   ])('%s → %s', (search, expected) => {
     expect(isDebugEnabled(search)).toBe(expected);
+  });
+});
+
+describe('PH1.11: ?sparks= for the smoke tests', () => {
+  it.each([
+    ['?debug', undefined],
+    ['?debug&sparks=100', 100],
+    ['?debug&sparks=', undefined],
+    ['?debug&sparks=0', undefined],
+    ['?debug&sparks=2.5', undefined],
+    ['?debug&sparks=lots', undefined],
+  ])('%s → %s', (search, expected) => {
+    expect(debugSparkCount(search)).toBe(expected);
   });
 });

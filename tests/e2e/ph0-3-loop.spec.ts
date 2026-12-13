@@ -17,7 +17,8 @@ async function overlayTick(page: Page): Promise<number> {
 }
 
 async function openDebug(page: Page): Promise<void> {
-  await page.goto('./?debug');
+  // The loop's pace, not the flock's cost: the PH1.8 hundred sparks (debugSparkCount).
+  await page.goto('./?debug&sparks=100');
   await expect(page.locator('html')).toHaveAttribute('data-boot', 'ok');
   // Wait for the first half-second summary.
   await expect.poll(() => overlayTick(page)).toBeGreaterThan(0);
@@ -52,6 +53,8 @@ test('PH0.3: the overlay shows frame and sim time, and the loop runs at 120 step
     await expect(page.locator(`[data-stat="${stat}"]`)).not.toHaveText(/^\s*–\s*$/);
   }
   await expect(page.locator('[data-stat="draws"]')).toHaveText(/^\d+$/);
+  // ?sparks=100 made a world of 100 (debugSparkCount).
+  await expect(page.locator('[data-stat="sparks"]')).toHaveText(/^\s*100$/);
 
   const rate = await stepsPerSecond(page);
   expect(rate).toBeGreaterThan(100);
