@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Orbits: flock mockup</title>
-<meta name="claude:search" content="An interactive mockup of a space flock: a thousand glowing sparks circle a gold leader on slow, tilted orbits in small groups, and when it flies they gather into a soft wedge just behind it whose tail grows with speed. The leader flies itself, or you swipe to fly. Night-sky particle toy, swarm, flock of lights.">
+<meta name="claude:search" content="An interactive mockup of a space flock: a thousand glowing sparks circle a gold leader on slow, tilted orbits in small groups, and when it flies they gather into a loose plume just behind it. A speed ring round the leader shows its speed now and the speed your swipes will take it to; each spark can trail a short tail in a slightly different colour. The leader flies itself, or you swipe to fly. Night-sky particle toy, swarm, flock of lights.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600&display=swap">
 <style>
@@ -23,7 +23,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 .top{position:fixed;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:max(14px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-inset-left));pointer-events:none}
 .ttl{font-weight:600;font-size:17px;opacity:.9}
 .sub{font-size:13px;color:var(--dim);max-width:30em;margin-top:2px}
-.chip{font-size:13px;padding:6px 10px;border-radius:12px;background:var(--glass);border:1px solid var(--edge);color:var(--dim);white-space:nowrap;text-align:right}
+.chip{font-size:13px;padding:6px 10px;border-radius:12px;background:var(--glass);border:1px solid var(--edge);color:var(--dim);text-align:right;max-width:min(52vw,280px)}
 .chip b{color:var(--gold);font-weight:600}
 .chip .perf{display:block;font-size:12px;font-variant-numeric:tabular-nums}
 .chip .perf.over{color:var(--warm)}
@@ -61,13 +61,21 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border:0;border-radiu
 <canvas id="ui" aria-label="A flock of lights following a gold leader that flies itself. Swipe to fly it yourself. Pinch or scroll to zoom."></canvas>
 <div class="nogl" id="nogl">This mockup needs WebGL 2.</div>
 <div class="top">
-  <div><div class="ttl">Orbits</div><div class="sub">Mockup UI-004 rev 8 · small groups circle you on slow, tilted orbits; flying, they keep orbiting in a loose plume with its point just behind you</div></div>
+  <div><div class="ttl">Orbits</div><div class="sub">Mockup UI-004 rev 9 · the speed ring shows where your swipes take you; smaller pushes, bigger sparks, and tails to try</div></div>
   <div class="chip" id="chip"><b>Autopilot</b></div>
 </div>
 <div class="hint" id="hint"></div>
 <div class="sheet" id="sheet" role="dialog" aria-label="Flock options">
   <div class="opt"><span>Sparks</span><div class="seg" role="group" aria-label="Number of sparks">
     <button data-n="500">500</button><button data-n="1000">1k</button><button data-n="2000">2k</button><button data-n="4000">4k</button></div></div>
+  <div class="opt"><span>Tails</span><div class="seg" role="group" aria-label="Tail colour">
+    <button data-tail="off">Off</button><button data-tail="blue">Blue</button><button data-tail="rose">Rose</button><button data-tail="violet">Violet</button></div></div>
+  <div class="row"><label for="s-tlen">Tail</label><input id="s-tlen" type="range" min="0.2" max="3" step="0.05"><output id="o-tlen"></output></div>
+  <div class="opt"><span>Where you're headed, on the ring</span><div class="seg" role="group" aria-label="Target speed on the ring">
+    <button data-ring="both">Arc and dot</button><button data-ring="ghost">Arc</button><button data-ring="dot">Dot</button></div></div>
+  <div class="row"><label for="s-push">Push</label><input id="s-push" type="range" min="40" max="160" step="5"><output id="o-push"></output></div>
+  <div class="row"><label for="s-acc">Engine</label><input id="s-acc" type="range" min="20" max="160" step="5"><output id="o-acc"></output></div>
+  <div class="row"><label for="s-dot">Dots</label><input id="s-dot" type="range" min="0.6" max="2" step="0.05"><output id="o-dot"></output></div>
   <div class="row"><label for="s-size">Size</label><input id="s-size" type="range" min="0.5" max="2" step="0.05"><output id="o-size"></output></div>
   <div class="row"><label for="s-width">Flare</label><input id="s-width" type="range" min="0.3" max="2" step="0.05"><output id="o-width"></output></div>
   <div class="row"><label for="s-tail">Tail</label><input id="s-tail" type="range" min="0.3" max="2" step="0.05"><output id="o-tail"></output></div>
@@ -76,12 +84,13 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border:0;border-radiu
   <div class="row"><label for="s-clump">Clumps</label><input id="s-clump" type="range" min="0" max="2.5" step="0.05"><output id="o-clump"></output></div>
   <div class="row"><label for="s-mass">Mass</label><input id="s-mass" type="range" min="0.4" max="2.5" step="0.05"><output id="o-mass"></output></div>
   <div class="row"><label for="s-glow">Glow</label><input id="s-glow" type="range" min="0.3" max="2" step="0.05"><output id="o-glow"></output></div>
+  <p class="note"><b>Tails</b>: each spark stays a clear dot and trails a short tail in a slightly different colour, longer the faster it moves and fading away behind it; Off is rev 8, where a fast spark stretches. <b>Tail</b>: how long the tails are. <b>Push</b>: speed added by a full-length swipe, px/s (was 140). <b>Engine</b>: how fast the leader gains it, px/s² (60 in the game). <b>Dots</b>: each spark's size (1 is rev 8). The ring: blue up to the safe speed, amber past it, the white tick at the safe speed; gold shows where your swipes will take you, and while your finger is down, a hollow gold dot shows where this swipe would.</p>
   <p class="note"><b>Flare</b>: how wide the wedge opens behind you. <b>Tail</b>: how long it grows with speed. <b>Pace</b>: how fast the orbits and patterns move. <b>Drift</b>: the slow turbulence that moves patches together. <b>Clumps</b>: how much sparks bunch and swim with their neighbours. <b>Mass</b>: how slowly sparks change direction.</p>
   <div class="foot"><button class="act tog" id="auto" aria-pressed="true">Autopilot</button><button class="act tog" id="reduce" aria-pressed="false">Reduced motion</button><button class="act" id="reset">Reset</button></div>
 </div>
 <div class="dock">
-  <div class="seg" role="group" aria-label="Number of sparks" id="counts">
-    <button data-n="500">500</button><button data-n="1000">1k</button><button data-n="2000">2k</button><button data-n="4000">4k</button>
+  <div class="seg" role="group" aria-label="Tails">
+    <button data-tail="off">Off</button><button data-tail="blue">Blue</button><button data-tail="rose">Rose</button><button data-tail="violet">Violet</button>
   </div>
   <button class="act tog" id="auto2" aria-pressed="true">Auto</button>
   <button class="act" id="opts" aria-expanded="false">Options</button>
@@ -89,10 +98,12 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border:0;border-radiu
 <script>
 {
 /* ================= settings ================= */
-const DEF={n:1000,size:1,width:1,tail:1,pace:1,turb:1,clump:1,mass:1,glow:1};
+const DEF={n:1000,size:1,width:1,tail:1,pace:1,turb:1,clump:1,mass:1,glow:1,dot:1.25,push:100,acc:60,tails:'blue',tlen:1,ring:'both'};
 let P=Object.assign({},DEF),auto=true,reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 /* the game's approved Lead controls (UI-003 rev 2, DEC-0040, DEC-0046) */
-const DT=1/60,TOP=420,PUSH=140,FULL=150,DEAD=16,ACC=60;
+const DT=1/60,TOP=420,FULL=150,DEAD=16,SAFE=75;
+/* tails: as long as the path a spark covers in this long (s), times Tail, at most TMAX of its size; tint by colour */
+const TSEC=0.08,TMAX=9,TINT={blue:[.72,.86,1],rose:[1,.72,.74],violet:[.84,.74,1]};
 const CAP=4000,G=48,TAU=Math.PI*2,STEP=2,TRN=1600;
 
 /* ================= state ================= */
@@ -106,7 +117,7 @@ const o1c=F64(CAP),o1s=F64(CAP),o1rc=F64(CAP),o1rs=F64(CAP),thc=F64(CAP),ths=F64
 const trX=F64(TRN),trY=F64(TRN);let trH=0;
 /* a coarse grid round the flock: counts and summed velocities (glow crowding, and clumps that swim together) */
 const gC=F32(G*G),gX=F32(G*G),gY=F32(G*G),tmp=F32(G*G);let gs=10,gx0=0,gy0=0;
-const L={x:0,y:0,vx:0,vy:0,bx:0,by:0},AP={t:0,h:-0.4,s:0};
+const L={x:0,y:0,vx:0,vy:0,bx:0,by:0},AP={t:0,h:-0.4,s:0,ts:0};
 let tq=0,dmean=1,N=0,t=0,tick=0,seed=1,cx=0,cy=0,cvx=0,cvy=0,ex=60,ey=60,mv=0,ss=0,hx=Math.cos(-.4),hy=Math.sin(-.4),tp=0;
 const rnd=()=>{seed=(seed+0x6D2B79F5)|0;let q=Math.imul(seed^(seed>>>15),1|seed);q=(q+Math.imul(q^(q>>>7),61|q))^q;return((q^(q>>>14))>>>0)/4294967296};
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
@@ -139,8 +150,8 @@ function trail(d){let f=d/STEP;if(f>TRN-4)f=TRN-4;const i0=f|0,fr=f-i0,a=(trH-i0
 function lead(){
   if(auto){AP.t+=DT;const T=AP.t%46,base=.22*Math.sin(.31*AP.t)+.14*Math.sin(.83*AP.t+1.3);let ts=0,tr=0;
     if(T<6)ts=0;else if(T<18){ts=170;tr=base}else if(T<23.5){ts=170;tr=.62}else if(T<31){ts=290;tr=base*.6}else if(T<38){ts=110;tr=.75*Math.sin(1.05*(T-31))}else ts=0;
-    AP.s+=clamp(ts-AP.s,-ACC*DT,ACC*DT);AP.h+=tr*DT*Math.min(1,AP.s/60);L.vx=Math.cos(AP.h)*AP.s;L.vy=Math.sin(AP.h)*AP.s}
-  else{const m=Math.hypot(L.bx,L.by);if(m>0){const s=Math.min(m,ACC*DT);L.vx+=L.bx/m*s;L.vy+=L.by/m*s;L.bx-=L.bx/m*s;L.by-=L.by/m*s}
+    AP.ts=ts;AP.s+=clamp(ts-AP.s,-P.acc*DT,P.acc*DT);AP.h+=tr*DT*Math.min(1,AP.s/60);L.vx=Math.cos(AP.h)*AP.s;L.vy=Math.sin(AP.h)*AP.s}
+  else{const m=Math.hypot(L.bx,L.by);if(m>0){const s=Math.min(m,P.acc*DT);L.vx+=L.bx/m*s;L.vy+=L.by/m*s;L.bx-=L.bx/m*s;L.by-=L.by/m*s}
     const sp=Math.hypot(L.vx,L.vy);if(sp>TOP){L.vx*=TOP/sp;L.vy*=TOP/sp}}
   L.x+=L.vx*DT;L.y+=L.vy*DT;
   const sp=Math.hypot(L.vx,L.vy);if(sp>3){hx=L.vx/sp;hy=L.vy/sp}
@@ -220,36 +231,44 @@ vec2 w=cam*.35+sp;for(int l=0;l<2;l++){float s=l==0?37.:61.;vec2 c=floor(w/s),f=
  vec2 at=vec2(h(c+3.1),h(c+7.7));float d=length(f-at)*s;float b=step(.62,r)*smoothstep(1.4,.2,d)*(.25+.55*h(c+11.3));col+=b*vec3(.86,.88,1.)*.55;w=cam*.6+sp;}
 o=vec4(col,1);}`);
 const spP=gl&&prog(HDR+`layout(location=0) in vec2 corner;layout(location=1) in vec4 a;layout(location=2) in vec4 b;
-uniform vec2 res;uniform vec2 cam;uniform float zoom;out vec2 uv;out float al;out float wh;
+uniform vec2 res;uniform vec2 cam;uniform float zoom;out vec2 uv;out float al;out float wh;out float q;
 void main(){float L=length(a.zw);vec2 d=L>0.?a.zw/L:vec2(1,0);vec2 n=vec2(-d.y,d.x);float hw=b.x;
-vec2 w=a.xy+d*corner.x*max(L,hw)+n*corner.y*hw;vec2 p=(w-cam)*zoom;gl_Position=vec4(p.x/(res.x*.5),-p.y/(res.y*.5),0,1);uv=corner;al=b.y;wh=b.z;}`,
-HDR+`in vec2 uv;in float al;in float wh;out vec4 o;
-void main(){float r2=dot(uv,uv);if(r2>1.)discard;float g=exp(-r2*4.5)*.55+exp(-r2*26.)*.9;
+vec2 w=a.xy+d*corner.x*max(L,hw)+n*corner.y*hw;vec2 p=(w-cam)*zoom;gl_Position=vec4(p.x/(res.x*.5),-p.y/(res.y*.5),0,1);uv=corner;al=b.y;wh=b.z;q=b.w;}`,
+HDR+`in vec2 uv;in float al;in float wh;in float q;uniform vec3 tc;out vec4 o;
+void main(){
+/* a tail (q 1): thin and bright at the spark (uv.x 1), fading and narrowing behind it, in its own tint */
+if(q>.5){float f=(uv.x+1.)*.5,w=uv.y/(.25+.75*f);float g=exp(-w*w*3.5)*f*f;o=vec4(tc*g*al,1.);return;}
+float r2=dot(uv,uv);if(r2>1.)discard;float g=exp(-r2*4.5)*.55+exp(-r2*26.)*.9;
 vec3 c=mix(vec3(1.,.8,.5),vec3(1.,.97,.9),wh);o=vec4(c*g*al,1.);}`);
-let vao,ibuf,inst=new Float32Array((CAP+8)*8),U={};
+let vao,ibuf,inst=new Float32Array((2*CAP+8)*8),U={};
 if(gl){
   vao=gl.createVertexArray();gl.bindVertexArray(vao);
   const qb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,qb);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
   ibuf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,ibuf);gl.bufferData(gl.ARRAY_BUFFER,inst.byteLength,gl.DYNAMIC_DRAW);
   gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,4,gl.FLOAT,false,32,0);gl.vertexAttribDivisor(1,1);
   gl.enableVertexAttribArray(2);gl.vertexAttribPointer(2,4,gl.FLOAT,false,32,16);gl.vertexAttribDivisor(2,1);
-  for(const [k,p] of [['bg',bgP],['sp',spP]])U[k]={res:gl.getUniformLocation(p,'res'),cam:gl.getUniformLocation(p,'cam'),zoom:gl.getUniformLocation(p,'zoom'),dpr:gl.getUniformLocation(p,'dpr')};
+  for(const [k,p] of [['bg',bgP],['sp',spP]])U[k]={tc:gl.getUniformLocation(p,'tc'),res:gl.getUniformLocation(p,'res'),cam:gl.getUniformLocation(p,'cam'),zoom:gl.getUniformLocation(p,'zoom'),dpr:gl.getUniformLocation(p,'dpr')};
 }else document.getElementById('nogl').style.display='grid';
 function resize(){DPR=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;glc.width=uic.width=Math.round(W*DPR);glc.height=uic.height=Math.round(H*DPR)}
 function draw(){if(!gl)return;gl.viewport(0,0,glc.width,glc.height);gl.disable(gl.BLEND);
   gl.useProgram(bgP);gl.uniform2f(U.bg.res,W,H);gl.uniform2f(U.bg.cam,camX,camY);gl.uniform1f(U.bg.dpr,DPR);gl.drawArrays(gl.TRIANGLES,0,3);
   gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,ibuf);gl.enable(gl.BLEND);
   const R=Rad(),base=Math.max(2.2,4.4*Math.pow(1000/Math.max(N,100),.2))*Math.max(1,.7/Z),glow=P.glow*(reduce?.8:1),iR=1/R;
-  const halfX=W/2/Z+20,halfY=H/2/Z+20;let m=0;
+  const halfX=W/2/Z+20,halfY=H/2/Z+20,tails=P.tails!=='off',tk=TSEC*P.tlen;let m=0;
   for(let i=0;i<N;i++){const x=px[i],y=py[i];if(x<camX-halfX||x>camX+halfX||y<camY-halfY||y>camY+halfY)continue;
-    const near01=clamp(.5+.5*pz[i]*iR,0,1),hw=base*(.6+.6*near01);
+    const near01=clamp(.5+.5*pz[i]*iR,0,1),hw=base*P.dot*(.6+.6*near01);
     const sp=Math.sqrt(vx[i]*vx[i]+vy[i]*vy[i]),rvx=vx[i]-cvx,rvy=vy[i]-cvy,rel=Math.sqrt(rvx*rvx+rvy*rvy);
-    const len=hw*(1+Math.min(2.2,(.25*sp+.75*rel)/130)),k=sp>1?len/sp:0,crowd=1/(1+dens[i]*base*base*.9),rd=dens[i]/dmean;
+    /* with tails the spark stays a round dot; without, it stretches along its velocity as rev 8 */
+    const len=tails?hw:hw*(1+Math.min(2.2,(.25*sp+.75*rel)/130)),dx=vx[i],dy=vy[i];
+    const k=sp>1?len/sp:0,crowd=1/(1+dens[i]*base*base*.9),rd=dens[i]/dmean;
     const twk=reduce?1:.88+.12*Math.sin(tw[i]+t*(1.3+(i&7)*.21));
-    const j=m*8;inst[j]=x;inst[j+1]=y;inst[j+2]=vx[i]*k;inst[j+3]=vy[i]*k;inst[j+4]=hw;
-    inst[j+5]=(.4+.7*near01)*crowd*glow*twk*(.45+.5*Math.min(2,rd));inst[j+6]=Math.min(1,.1+.45*near01*near01+.3*clamp(rd-1,0,1.5));inst[j+7]=0;m++}
+    const j=m*8;inst[j]=x;inst[j+1]=y;inst[j+2]=dx*k;inst[j+3]=dy*k;inst[j+4]=hw;
+    const lum=(.4+.7*near01)*crowd*glow*twk*(.45+.5*Math.min(2,rd));
+    inst[j+5]=lum;inst[j+6]=Math.min(1,.1+.45*near01*near01+.3*clamp(rd-1,0,1.5));inst[j+7]=0;m++;
+    if(tails&&sp>1){const T=Math.min(TMAX*hw,tk*sp);if(T>hw*.8){const ux=dx/sp,uy=dy/sp,h=T/2,t=m*8;
+      inst[t]=x-ux*h;inst[t+1]=y-uy*h;inst[t+2]=ux*h;inst[t+3]=uy*h;inst[t+4]=hw*.7;inst[t+5]=lum*.55;inst[t+6]=0;inst[t+7]=1;m++}}}
   {const j=m*8,ls=Math.max(1,.8/Z);inst[j]=L.x;inst[j+1]=L.y;inst[j+2]=0;inst[j+3]=0;inst[j+4]=18*ls;inst[j+5]=.95;inst[j+6]=.5;inst[j+7]=0;m++}
-  gl.bufferSubData(gl.ARRAY_BUFFER,0,inst,0,m*8);gl.useProgram(spP);gl.uniform2f(U.sp.res,W,H);gl.uniform2f(U.sp.cam,camX,camY);gl.uniform1f(U.sp.zoom,Z);gl.blendFunc(gl.ONE,gl.ONE);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,m)}
+  gl.bufferSubData(gl.ARRAY_BUFFER,0,inst,0,m*8);gl.useProgram(spP);gl.uniform2f(U.sp.res,W,H);gl.uniform2f(U.sp.cam,camX,camY);gl.uniform1f(U.sp.zoom,Z);{const c=TINT[P.tails]||TINT.blue;gl.uniform3f(U.sp.tc,c[0],c[1],c[2])}gl.blendFunc(gl.ONE,gl.ONE);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,m)}
 
 /* ================= input: Lead's swipe (UI-003 rev 2) takes over from the autopilot ================= */
 const ptrs=new Map();let gest='none',pinch=null,swipe=null,bursts=[];
@@ -263,18 +282,40 @@ uic.addEventListener('pointermove',e=>{const p=ptrs.get(e.pointerId);if(!p)retur
 function flickNow(){if(!swipe)return null;const dx=swipe.x-swipe.x0,dy=swipe.y-swipe.y0,l=Math.hypot(dx,dy);if(l<DEAD)return null;let s=Math.min(1,(l-DEAD)/(FULL-DEAD));s=s>.9?1:Math.max(s,.08);return {ux:dx/l,uy:dy/l,s,l}}
 function up(e){if(!ptrs.has(e.pointerId))return;ptrs.delete(e.pointerId);
   if(gest==='pinch'){if(!ptrs.size)gest='none';return}
-  if(gest==='swipe'){const f=flickNow();if(f){if(auto)setAuto(false);L.bx+=f.ux*f.s*PUSH;L.by+=f.uy*f.s*PUSH;const b=Math.hypot(L.bx,L.by);if(b>2*TOP){L.bx*=2*TOP/b;L.by*=2*TOP/b}bursts.push({x:L.x,y:L.y,t:0,r:14+22*f.s})}}
+  if(gest==='swipe'){const f=flickNow();if(f){if(auto)setAuto(false);L.bx+=f.ux*f.s*P.push;L.by+=f.uy*f.s*P.push;const b=Math.hypot(L.bx,L.by);if(b>2*TOP){L.bx*=2*TOP/b;L.by*=2*TOP/b}bursts.push({x:L.x,y:L.y,t:0,r:14+22*f.s})}}
   gest='none';swipe=null}
 uic.addEventListener('pointerup',up);uic.addEventListener('pointercancel',e=>{ptrs.delete(e.pointerId);if(!ptrs.size){gest='none';swipe=null}});
 uic.addEventListener('wheel',e=>{e.preventDefault();userZ=clamp(userZ*Math.exp(-e.deltaY*.0015),.4,3)},{passive:false});
 
 function drawUI(rdt){const D=DPR;ui.setTransform(1,0,0,1,0,0);ui.clearRect(0,0,uic.width,uic.height);ui.setTransform(D,0,0,D,0,0);
   const [LX,LY]=toScreen(L.x,L.y);
-  if(!auto){const bl=Math.hypot(L.bx,L.by);if(bl>1){ui.lineWidth=2.5;ui.lineCap='round';ui.strokeStyle='rgba(255,216,154,.55)';ui.beginPath();ui.arc(LX,LY,30,-Math.PI/2,-Math.PI/2+TAU*Math.min(1,bl/TOP));ui.stroke();ui.lineCap='butt'}}
+  {const sp=Math.hypot(L.vx,L.vy);let pv=-1;
+    if(!auto&&gest==='swipe'){const f=flickNow();if(f){let bx=L.bx+f.ux*f.s*P.push,by=L.by+f.uy*f.s*P.push;const b=Math.hypot(bx,by);if(b>2*TOP){bx*=2*TOP/b;by*=2*TOP/b}pv=Math.min(TOP,Math.hypot(L.vx+bx,L.vy+by))}}
+    speedRing(LX,LY,sp,target(),pv)}
   if(gest==='swipe'){const f=flickNow();ui.strokeStyle='rgba(233,230,245,.3)';ui.lineWidth=1.5;ui.beginPath();ui.arc(swipe.x0,swipe.y0,12,0,7);ui.stroke();
     if(f){const Lg=Math.min(f.l,FULL);ui.strokeStyle='#ffd89a';ui.lineCap='round';ui.globalAlpha=.85;ui.lineWidth=1.5+3*f.s;ui.beginPath();ui.moveTo(swipe.x0+f.ux*12,swipe.y0+f.uy*12);ui.lineTo(swipe.x0+f.ux*Lg,swipe.y0+f.uy*Lg);ui.stroke();
       ui.globalAlpha=.9;const Lr=18+60*f.s;ui.beginPath();ui.moveTo(LX+f.ux*14,LY+f.uy*14);ui.lineTo(LX+f.ux*Lr,LY+f.uy*Lr);ui.stroke();ui.globalAlpha=1;ui.lineCap='butt'}}
   for(let k=bursts.length-1;k>=0;k--){const b=bursts[k];b.t+=rdt;if(b.t>.6){bursts.splice(k,1);continue}const f=b.t/.6,[X,Y]=toScreen(b.x,b.y);ui.strokeStyle=`rgba(255,216,154,${(.7*(1-f)).toFixed(3)})`;ui.lineWidth=1.5;ui.beginPath();ui.arc(X,Y,b.r*(.4+f),0,7);ui.stroke()}}
+
+/* where you're headed: your speed once the engine has spent every push (the autopilot's chosen speed) */
+function target(){return auto?AP.ts:Math.min(TOP,Math.hypot(L.vx+L.bx,L.vy+L.by))}
+/* the speed ring (UI-003): blue to the safe speed, amber past it, a white tick at the safe speed; rev 9 adds where you're headed in gold */
+const RR=24,RW=3,A0=-Math.PI/2,ang=v=>A0+TAU*clamp(v/TOP,0,1);
+function arc(x,y,a,b,col,w){if(Math.abs(b-a)<.01)return;ui.strokeStyle=col;ui.lineWidth=w;ui.beginPath();ui.arc(x,y,RR,Math.min(a,b),Math.max(a,b));ui.stroke()}
+function speedRing(x,y,sp,tg,pv){ui.lineCap='round';
+  arc(x,y,A0,A0+TAU-.001,'rgba(5,6,15,.55)',RW+4);arc(x,y,A0,A0+TAU-.001,'rgba(255,255,255,.12)',RW);
+  const ghost=P.ring!=='dot',dot=P.ring!=='ghost',now=sp,low=Math.min(now,tg>=0?tg:now);
+  /* slowing down: the part you will lose is dimmed */
+  const fill=(a,b,al)=>{const sa=Math.min(b,SAFE);if(sa>a)arc(x,y,ang(a),ang(sa),`rgba(191,230,255,${.7*al})`,RW);if(b>SAFE)arc(x,y,ang(Math.max(a,SAFE)),ang(b),`rgba(255,176,112,${.95*al})`,RW)};
+  if(now>.5){fill(0,ghost?low:now,1);if(ghost&&tg<now-1)fill(tg,now,.3)}
+  if(ghost&&tg>now+1)arc(x,y,ang(now),ang(tg),'rgba(255,216,154,.6)',RW);
+  ui.setLineDash([3,4]);if(ghost&&pv>=0&&Math.abs(pv-tg)>1)arc(x,y,ang(tg),ang(pv),'rgba(255,216,154,.55)',1.5);ui.setLineDash([]);
+  const ts=ang(SAFE);ui.strokeStyle='rgba(233,230,245,.8)';ui.lineWidth=1.5;ui.beginPath();ui.moveTo(x+Math.cos(ts)*(RR-6),y+Math.sin(ts)*(RR-6));ui.lineTo(x+Math.cos(ts)*(RR+6),y+Math.sin(ts)*(RR+6));ui.stroke();
+  const mark=(v,hollow)=>{const a=ang(v),mx=x+Math.cos(a)*RR,my=y+Math.sin(a)*RR;ui.beginPath();ui.arc(mx,my,hollow?4:3.5,0,TAU);
+    if(hollow){ui.strokeStyle='#ffd89a';ui.lineWidth=1.5;ui.stroke()}else{ui.fillStyle='#ffd89a';ui.shadowColor='rgba(255,216,154,.8)';ui.shadowBlur=8;ui.fill();ui.shadowBlur=0}};
+  if(dot&&Math.abs(tg-now)>1)mark(tg,false);
+  if(pv>=0)mark(pv,true);
+  ui.lineCap='butt'}
 
 /* ================= camera and loop ================= */
 function camera(rdt){const fit=clamp(Math.min(W/(4.4*ex+60),(H-190)/(4.4*ey+60)),.3,1.7);
@@ -286,20 +327,25 @@ function frame(now){const rdt=Math.min(.05,(now-last)/1000);last=now;
   camera(rdt);draw();drawUI(rdt);
   fpsN++;fpsT+=rdt;if(fpsT>=.5){fps=fpsN/fpsT;fpsN=0;fpsT=0;shownMs=simSteps?simMs/simSteps:0;simMs=0;simSteps=0}
   const lsp=Math.hypot(L.vx,L.vy);
-  const tx=`<b>${auto?'Autopilot':'Lead'}</b> · ${Math.round(lsp)} px/s<span class="perf${shownMs>2?' over':''}">${N} sparks · ${shownMs.toFixed(2)} ms a step · ${Math.round(fps)} fps</span>`;
+  const tg=target(),tx=`<b>${auto?'Autopilot':'Lead'}</b> · ${Math.round(lsp)}${Math.abs(tg-lsp)>1?' → '+Math.round(tg):''} px/s<span class="perf${shownMs>2?' over':''}">${N} sparks · ${shownMs.toFixed(2)} ms · ${Math.round(fps)} fps</span>`;
   if(tx!==chipText){chip.innerHTML=tx;chipText=tx}
   requestAnimationFrame(frame)}
 
 
 /* ================= options ================= */
 const chip=document.getElementById('chip'),hint=document.getElementById('hint'),sheet=document.getElementById('sheet'),optB=document.getElementById('opts'),redB=document.getElementById('reduce'),autoB=document.getElementById('auto'),autoB2=document.getElementById('auto2');
-const sl=['size','width','tail','pace','turb','clump','mass','glow'];let hintT=0;
+const sl=['tlen','push','acc','dot','size','width','tail','pace','turb','clump','mass','glow'];let hintT=0;
+const fmt=(k,v)=>k==='push'||k==='acc'?String(Math.round(v)):(+v).toFixed(2);
 function say(s){hint.textContent=s;hint.style.opacity=1;clearTimeout(hintT);hintT=setTimeout(()=>hint.style.opacity=0,5000)}
-function syncUI(){for(const k of sl){document.getElementById('s-'+k).value=P[k];document.getElementById('o-'+k).textContent=(+P[k]).toFixed(2)}
+function syncUI(){for(const k of sl){document.getElementById('s-'+k).value=P[k];document.getElementById('o-'+k).textContent=fmt(k,P[k])}
+  for(const b of document.querySelectorAll('[data-tail]'))b.setAttribute('aria-pressed',b.dataset.tail===P.tails);
+  for(const b of document.querySelectorAll('[data-ring]'))b.setAttribute('aria-pressed',b.dataset.ring===P.ring);
   for(const b of document.querySelectorAll('[data-n]'))b.setAttribute('aria-pressed',+b.dataset.n===P.n);
   redB.setAttribute('aria-pressed',reduce);autoB.setAttribute('aria-pressed',auto);autoB2.setAttribute('aria-pressed',auto)}
 function setAuto(on){auto=on;if(on){AP.s=Math.hypot(L.vx,L.vy);AP.h=AP.s>1?Math.atan2(L.vy,L.vx):AP.h;L.bx=L.by=0}syncUI();say(on?'Flying itself · swipe to take over':'You are flying · tap Auto to hand back')}
-for(const k of sl)document.getElementById('s-'+k).addEventListener('input',e=>{P[k]=+e.target.value;document.getElementById('o-'+k).textContent=P[k].toFixed(2);if(k==='pace')rates()});
+for(const k of sl)document.getElementById('s-'+k).addEventListener('input',e=>{P[k]=+e.target.value;document.getElementById('o-'+k).textContent=fmt(k,P[k]);if(k==='pace')rates()});
+for(const b of document.querySelectorAll('[data-tail]'))b.onclick=()=>{P.tails=b.dataset.tail;syncUI();say(P.tails==='off'?'No tails: as rev 8':'Tails in '+P.tails+' · fly fast to see them grow')};
+for(const b of document.querySelectorAll('[data-ring]'))b.onclick=()=>{P.ring=b.dataset.ring;syncUI()};
 for(const b of document.querySelectorAll('[data-n]'))b.onclick=()=>{P.n=+b.dataset.n;syncUI();reset()};
 redB.onclick=()=>{reduce=!reduce;syncUI()};autoB.onclick=autoB2.onclick=()=>setAuto(!auto);
 document.getElementById('reset').onclick=()=>{const n=P.n;P=Object.assign({},DEF,{n});auto=true;syncUI();reset()};
@@ -309,8 +355,8 @@ addEventListener('resize',resize);
 /* for automated checks: run the sim ahead, change settings, read the state */
 window.__mock={model:()=>{},run:s=>{const n=Math.round(s/DT);for(let k=0;k<n;k++)step();for(let k=0;k<90;k++)camera(1/30);draw();drawUI(0)},set:o=>{Object.assign(P,o);syncUI();rates()},reset:()=>reset(),
   state:()=>{let ahead=0;for(let i=0;i<N;i++)if((px[i]-L.x)*hx+(py[i]-L.y)*hy>0)ahead++;return {L,N,t,ap:AP.t%46,cx,cy,ex,ey,wN:ahead}}};
-window.claude?.hot?.snapshot?.(()=>({v:3,P,auto}));
-function start(data){if(data&&data.v===3&&data.P){P=Object.assign({},DEF,data.P);auto=data.auto!==false}resize();syncUI();reset();say('Flying itself · swipe to take over');requestAnimationFrame(t0=>{last=t0;frame(t0)})}
+window.claude?.hot?.snapshot?.(()=>({v:4,P,auto}));
+function start(data){if(data&&data.v===4&&data.P){P=Object.assign({},DEF,data.P);auto=data.auto!==false}resize();syncUI();reset();say('Flying itself · swipe to take over · try tail colours below');requestAnimationFrame(t0=>{last=t0;frame(t0)})}
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
 </script>
