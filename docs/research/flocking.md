@@ -3,7 +3,7 @@ title: "Research: bird flocking physics"
 status: review
 owner: Lead developer
 last_updated: 2026-12-13
-decisions: [DEC-0013, DEC-0016, DEC-0048, DEC-0049]
+decisions: [DEC-0013, DEC-0016, DEC-0048, DEC-0049, DEC-0050]
 ---
 
 # Research: bird flocking physics
@@ -66,7 +66,7 @@ The murmuration rules FLK-30 to FLK-36 are now part of the default flock ([flock
 
 ## Thousands of sparks, and a look of its own (DEC-0048, DEC-0049)
 
-The owner asked for thousands of sparks, allowed sparks to cross (a 2D view of 3D), and found the PH1.11 flock not beautiful enough: it turned in place at rest and drew a single line when flying. Measured on a desktop, `blend` costs 0.9 ms a step at 1,000 sparks and 3.0 ms at 3,000, mostly the k-nearest search and separation. With crossing allowed, neither is needed. Mockup UI-004 tries a model of our own, `currents`, built from these ideas:
+The owner asked for thousands of sparks, allowed sparks to cross (a 2D view of 3D), and found the PH1.11 flock not beautiful enough: it turned in place at rest and drew a single line when flying. Measured on a desktop, `blend` costs 0.9 ms a step at 1,000 sparks and 3.0 ms at 3,000, mostly the k-nearest search and separation. With crossing allowed, neither is needed. Mockup UI-004 rev 1 tried a model of our own, `currents`, built from these ideas:
 
 | Idea | From | Used as |
 |---|---|---|
@@ -76,3 +76,13 @@ The owner asked for thousands of sparks, allowed sparks to cross (a 2D view of 3
 | A 2D view of 3D motion | The owner (DEC-0048) | The stream is a helix round the trail seen from the side; depth shows as size and brightness, so strands cross over each other |
 
 Measured in the mockup on a desktop: 0.09 ms a step at 1,000 sparks and 0.2 to 0.45 ms at 4,000, about 10× cheaper than `blend` at the same count.
+
+The owner turned rev 1 down (DEC-0049): its vortices and helix read as set shapes, and it switched between them at a speed. They asked for one way of following at every speed, not direct, natural and mesmerising. Rev 2, `following` (DEC-0050), keeps the grid, curl noise and crossing, and drops the shapes:
+
+| Idea | From | Used as |
+|---|---|---|
+| Birds follow a hierarchy of who follows whom, with short delays | [Nagy, Ákos, Biro and Vicsek 2010](https://www.nature.com/articles/nature08891), pigeon flocks | Each spark follows one spark a little ahead of it in the order; the first few follow you. Turns ripple back down the chains, and the flock lags, bends and branches on its own |
+| Chains of followers amplify errors unless each also hears the leader | String stability in vehicle convoys (cooperative adaptive cruise control) | Half of a spark's wanted velocity is yours, and the pull to its place is capped. Without both, measured in the mockup, chains frayed at speed and whole branches were flung out at rest |
+| Birds can't hover | Real flocks over a roost | At rest sparks keep a cruising speed and the few who follow you wander round you, so the flock weaves instead of standing or turning in place |
+
+Measured in the mockup on a desktop: 0.1 ms a step at 1,000 sparks, 0.33 ms at 4,000.
