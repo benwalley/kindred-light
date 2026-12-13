@@ -127,8 +127,9 @@ describe('PH1.8 FLK-80: a hundred sparks follow the leader', () => {
 
   it('starts with flock.count sparks, the leader at rest at the origin', () => {
     const { sim, tuning } = newSim();
-    expect(tuning.flock.count).toBe(100);
-    expect(sim.queries.getSparkCount()).toBe(100);
+    // A thousand since the `orbits` look (DEC-0056); the game is built for 4,000 (PERF-03).
+    expect(tuning.flock.count).toBe(1000);
+    expect(sim.queries.getSparkCount()).toBe(1000);
     expect(sim.queries.getLeader(createLeaderSummary())).toMatchObject({ index: 0, x: 0, y: 0 });
   });
 

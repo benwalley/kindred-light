@@ -4,15 +4,27 @@ import type { SimSystem } from '../system';
 import { steeringContract } from './contract';
 import { followModel } from './follow';
 import type { LeaderMotion, SteeringModel } from './model';
+import { orbitModel } from './orbit';
+import { advancePlume } from '../plume';
 import { len } from '../vec';
 
-/** Steering models by id (MOD-03). A choice on the tuning panel comes with a second model. */
+/** Steering models by id (MOD-03). */
 export const STEERING_MODELS: Readonly<Record<string, SteeringModel>> = {
   [followModel.id]: followModel,
+  [orbitModel.id]: orbitModel,
 };
 
 /**
- * Steering (PH1.7 to PH1.10) with the given steering model for the followers. The leader steers
+ * `flock.model` picks the look (DEC-0056): 0 `crowd` and 1 `blend` follow by `follow`, 2
+ * `orbits` by `orbit` (with the `drift` flocking model).
+ */
+export function steeringFor(look: number): SteeringModel {
+  return Math.round(look) === 2 ? orbitModel : followModel;
+}
+
+/**
+ * Steering (PH1.7 to PH1.11) with the given steering model for the followers, or, with none, the
+ * one `flock.model` picks each step (`steeringFor`). The leader steers
  * first, by its group's order (`steerLeader`: in Lead, its pushes, added to the burn its engine
  * spends at `lead.acceleration` (DEC-0046); in Send, where it was sent, with no burn),
  * so its followers aim at where it will be after this step, not where it was. In Send they
@@ -22,8 +34,11 @@ export const STEERING_MODELS: Readonly<Record<string, SteeringModel>> = {
  * Avoidance has already taken its share of each spark's agility (FLK-82, UI-003): a follower's
  * steering, and the sent leader's, is cut to what is left (`steeringBudget`). The leader in
  * Lead flies by your pushes alone.
+ *
+ * It also records the leader's path by distance and eases the plume's state (`advancePlume`,
+ * DEC-0056), which the `orbit` model and the `drift` flocking model read.
  */
-export function createSteering(model: SteeringModel): SimSystem {
+export function createSteering(model?: SteeringModel): SimSystem {
   const steer: Vec = { x: 0, y: 0 };
   const motion: LeaderMotion = { x: 0, y: 0, vx: 0, vy: 0, maxSpeed: 0 };
   return {
@@ -33,6 +48,8 @@ export function createSteering(model: SteeringModel): SimSystem {
       const n = state.sparkCount;
       steerX.fill(0, 0, n);
       steerY.fill(0, 0, n);
+      // Depth is rebuilt every step; only the `orbit` model gives sparks one (DEC-0056).
+      state.depth.fill(0, 0, n);
       if (leader < 0 || leader >= n) return;
       const { tuning, dt } = ctx;
       const x = state.posX[leader] ?? 0;
@@ -62,13 +79,15 @@ export function createSteering(model: SteeringModel): SimSystem {
       trail.head = (trail.head + 1) % trail.x.length;
       trail.x[trail.head] = motion.x;
       trail.y[trail.head] = motion.y;
+      // The path by distance and the plume, for the `orbits` look (DEC-0056).
+      advancePlume(state.path, state.plume, motion.x, motion.y, motion.vx, motion.vy, tuning, dt);
       const follow = tuning.follow;
       motion.maxSpeed =
         order.kind === 'lead'
           ? tuning.lead.topSpeed * follow.speedOverTop + follow.speedExtra
           : // In Send no faster than the safe speed, or than the leader, still braking (DEC-0046).
             Math.max(tuning.send.safeSpeed, len(vx, vy)) * tuning.send.followMargin;
-      model.step(state, motion, steerX, steerY, ctx);
+      (model ?? steeringFor(tuning.flock.model)).step(state, motion, steerX, steerY, ctx);
 
       for (let i = 0; i < n; i++) {
         if (i === leader) continue;
@@ -88,4 +107,4 @@ export function createSteering(model: SteeringModel): SimSystem {
   };
 }
 
-export const steering: SimSystem = createSteering(followModel);
+export const steering: SimSystem = createSteering();

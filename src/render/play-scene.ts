@@ -162,11 +162,43 @@ const WAVE_EASE = 10;
 const DENSITY_EASE = 6;
 const STREAM_DIM = 0.3;
 const DENSITY_DIM = 0.3;
+/**
+ * The `orbits` look (DEC-0055, DEC-0056; UI-004 rev 8): depth as size and brightness (DEC-0048),
+ * denser patches brighter and whiter, each spark drawn along its velocity, longer the faster it
+ * moves against the flock. Sizes are world px; brightness as in the mockup's light.
+ */
+const ORBIT_HALF = 4.4;
+const ORBIT_HALF_MIN = 2.2;
+/** Sparks get a little smaller as there are more of them: × (1000 / count)^this. */
+const ORBIT_HALF_POWER = 0.2;
+const ORBIT_NEAR_SIZE = 0.6;
+const ORBIT_FAR_SIZE = 0.6;
+const ORBIT_FAR_LIGHT = 0.3;
+const ORBIT_NEAR_LIGHT = 0.55;
+/** Crowded glow dims by 1 / (1 + this × density × size²), so the core never blows out. */
+const ORBIT_CROWD = 1.3;
+/** Brighter with the patch's density over the flock's mean: × (base + per × min(cap, ratio)). */
+const ORBIT_DENSE_BASE = 0.45;
+const ORBIT_DENSE_PER = 0.5;
+const ORBIT_DENSE_CAP = 2;
+/** Whiter when nearer and in dense patches. */
+const ORBIT_WHITE_NEAR = 0.35;
+const ORBIT_WHITE_DENSE = 0.25;
+const ORBIT_WHITE_CAP = 1.5;
+/** Drawn along its velocity: 1 + min(cap, (own × speed + against × speed against the flock) / per). */
+const ORBIT_STREAK_CAP = 2.2;
+const ORBIT_STREAK_OWN = 0.25;
+const ORBIT_STREAK_AGAINST = 0.75;
+const ORBIT_STREAK_PER = 130;
+/** Warm white for the `orbits` look's dense patches (the mockup's white, not the waves' cool). */
+const ORBIT_WHITE = [255, 247, 230] as const;
 /** With reduced motion, waves are this much fainter (STD-12, UI-001). */
 const REDUCED_WAVES = 0.4;
 /** Selection glow in Send: this many times a spark's size, faint (UI-003). */
 const SELECT_SCALE = 2.2;
 const SELECT_ALPHA = 0.22;
+/** The selection glow was set for this many sparks; with more, each is fainter so the group doesn't blow out (DEC-0056). */
+const SELECT_COUNT = 100;
 /** The cool ring round your leader when its group is selected in Send, screen px. */
 const SELECT_RING = 15;
 /** The leader: glow and core half-sizes at zoom 1, shrinking no further than 0.8 × (UI-003). */
@@ -283,6 +315,7 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
   const rushTexture = glowTexture(RUSH_AMBER);
   const selectTexture = glowTexture(SELECT_COOL);
   const waveTexture = glowTexture(WAVE_COOL);
+  const whiteTexture = glowTexture(ORBIT_WHITE);
   const startGlowTexture = glowTexture(LEADER_GOLD);
   const planetTextures = [...PLANET_HUES, START_PLANET_HUE].map((hue) => planetTexture(hue));
   const halo = haloTexture(HALO_LILAC);
@@ -594,6 +627,31 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
       for (let i = 0; i < count; i++) flash[i] = Math.max(0, (flash[i] ?? 0) - seconds);
       const half = Math.max(SPARK_HALF * zoom, SPARK_HALF_FLOOR);
       selection.visible = !lead;
+      const selectAlpha = SELECT_ALPHA * Math.min(1, SELECT_COUNT / Math.max(1, count));
+      // The `orbits` look (DEC-0056): the flock's mean density and velocity, for brightness and streaks.
+      const orbitsLook = Math.round(tuning.flock.model) === 2;
+      const { depth } = sparkArrays;
+      let meanDensity = 0;
+      let meanVX = 0;
+      let meanVY = 0;
+      if (orbitsLook) {
+        let members = 0;
+        for (let i = 0; i < count; i++) {
+          if (i === li) continue;
+          meanDensity += density[i] ?? 0;
+          meanVX += velX[i] ?? 0;
+          meanVY += velY[i] ?? 0;
+          members++;
+        }
+        if (members > 0) {
+          meanDensity /= members;
+          meanVX /= members;
+          meanVY /= members;
+        }
+      }
+      const orbitHalf =
+        Math.max(ORBIT_HALF_MIN, ORBIT_HALF * (1000 / Math.max(100, count)) ** ORBIT_HALF_POWER) *
+        Math.max(zoom, SPARK_HALF_FLOOR / ORBIT_HALF);
       for (let i = 0; i < followers.length; i++) {
         const spark = followers[i];
         const halo = glows[i];
@@ -607,31 +665,75 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
         if (!spark.visible) continue;
         const x = sx(flock.x(i, alpha));
         const y = sy(flock.y(i, alpha));
-        // Light waves: brighter while turning in the murmuration, or bending in the stream.
-        const s = streamFactor[i] ?? 0;
-        const turning = Math.min(1, Math.abs(turnRate[i] ?? 0) / WAVE_TURN) * (1 - s);
-        const bending = Math.min(1, (bendRate[i] ?? 0) * tuning.stream.bendBrightness) * s;
-        const target = Math.max(turning, bending) * waveStrength;
-        const b = (bright[i] ?? 0) + (target - (bright[i] ?? 0)) * waveEase;
-        bright[i] = b;
-        const packed = (crowd[i] ?? 0) + ((density[i] ?? 0) - (crowd[i] ?? 0)) * densityEase;
-        crowd[i] = packed;
-        const dim = (1 - STREAM_DIM * s) / (1 + DENSITY_DIM * packed);
-        const along = half * 2 * (1 + WAVE_STRETCH * b);
-        const across = half * 2 * (1 - WAVE_SQUEEZE * b);
-        const turn = headingOf[i] ?? 0;
-        spark.position.set(x, y);
-        spark.rotation = turn;
-        spark.width = along;
-        spark.height = across;
-        spark.alpha = (SPARK_BASE_ALPHA + WAVE_GOLD_ALPHA * (1 - b)) * dim;
-        if (b > WAVE_MIN) {
-          wave.visible = true;
-          wave.position.set(x, y);
-          wave.rotation = turn;
-          wave.width = along;
-          wave.height = across;
-          wave.alpha = Math.min(1, b * WAVE_ALPHA) * dim;
+        if (orbitsLook) {
+          const near = clamp01(0.5 + 0.5 * (depth[i] ?? 0));
+          const size = orbitHalf * (ORBIT_NEAR_SIZE + ORBIT_FAR_SIZE * near);
+          const vx = velX[i] ?? 0;
+          const vy = velY[i] ?? 0;
+          const speed = Math.hypot(vx, vy);
+          const against = Math.hypot(vx - meanVX, vy - meanVY);
+          const streak =
+            1 +
+            Math.min(
+              ORBIT_STREAK_CAP,
+              (ORBIT_STREAK_OWN * speed + ORBIT_STREAK_AGAINST * against) / ORBIT_STREAK_PER,
+            );
+          const packed = (crowd[i] ?? 0) + ((density[i] ?? 0) - (crowd[i] ?? 0)) * densityEase;
+          crowd[i] = packed;
+          const worldSize = size / Math.max(zoom, 1e-3);
+          const dim = 1 / (1 + ORBIT_CROWD * packed * worldSize * worldSize);
+          const ratio = meanDensity > 0 ? packed / meanDensity : 1;
+          const light =
+            (ORBIT_FAR_LIGHT + ORBIT_NEAR_LIGHT * near) *
+            dim *
+            (ORBIT_DENSE_BASE + ORBIT_DENSE_PER * Math.min(ORBIT_DENSE_CAP, ratio));
+          spark.position.set(x, y);
+          spark.rotation = headingOf[i] ?? 0;
+          spark.width = size * 2 * streak;
+          spark.height = size * 2;
+          spark.alpha = Math.min(1, light);
+          const white = Math.min(
+            1,
+            ORBIT_WHITE_NEAR * near * near +
+              ORBIT_WHITE_DENSE * Math.min(ORBIT_WHITE_CAP, Math.max(0, ratio - 1)),
+          );
+          if (white > WAVE_MIN) {
+            wave.visible = true;
+            wave.texture = whiteTexture;
+            wave.position.set(x, y);
+            wave.rotation = spark.rotation;
+            wave.width = spark.width;
+            wave.height = spark.height;
+            wave.alpha = Math.min(1, white * light);
+          }
+        } else {
+          // Light waves: brighter while turning in the murmuration, or bending in the stream.
+          const s = streamFactor[i] ?? 0;
+          const turning = Math.min(1, Math.abs(turnRate[i] ?? 0) / WAVE_TURN) * (1 - s);
+          const bending = Math.min(1, (bendRate[i] ?? 0) * tuning.stream.bendBrightness) * s;
+          const target = Math.max(turning, bending) * waveStrength;
+          const b = (bright[i] ?? 0) + (target - (bright[i] ?? 0)) * waveEase;
+          bright[i] = b;
+          const packed = (crowd[i] ?? 0) + ((density[i] ?? 0) - (crowd[i] ?? 0)) * densityEase;
+          crowd[i] = packed;
+          const dim = (1 - STREAM_DIM * s) / (1 + DENSITY_DIM * packed);
+          const along = half * 2 * (1 + WAVE_STRETCH * b);
+          const across = half * 2 * (1 - WAVE_SQUEEZE * b);
+          const turn = headingOf[i] ?? 0;
+          spark.position.set(x, y);
+          spark.rotation = turn;
+          spark.width = along;
+          spark.height = across;
+          spark.alpha = (SPARK_BASE_ALPHA + WAVE_GOLD_ALPHA * (1 - b)) * dim;
+          if (b > WAVE_MIN) {
+            wave.visible = true;
+            wave.texture = waveTexture;
+            wave.position.set(x, y);
+            wave.rotation = turn;
+            wave.width = along;
+            wave.height = across;
+            wave.alpha = Math.min(1, b * WAVE_ALPHA) * dim;
+          }
         }
         // Warmer past the safe speed (FLK-84), as the leader is.
         const over = clamp01(
@@ -652,6 +754,7 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
         }
         if (!lead) {
           halo.position.set(x, y);
+          halo.alpha = selectAlpha;
           halo.width = halo.height = half * 2 * SELECT_SCALE;
         }
       }

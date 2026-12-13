@@ -5,6 +5,7 @@ import type { SimSystem, StepContext } from '../system';
 import { blendModel, wrap } from './blend';
 import { flockingContract } from './contract';
 import { crowdModel } from './crowd';
+import { driftModel } from './drift';
 import { keepFlockingGuarantees, surfaceFade } from './guarantees';
 import type { FlockingModel } from './model';
 
@@ -12,10 +13,14 @@ import type { FlockingModel } from './model';
 export const FLOCKING_MODELS: Readonly<Record<string, FlockingModel>> = {
   [crowdModel.id]: crowdModel,
   [blendModel.id]: blendModel,
+  [driftModel.id]: driftModel,
 };
 
-/** `flock.model` on the tuning panel picks by number (DEC-0047): 0 `crowd`, 1 `blend`. */
-export const FLOCKING_CHOICES: readonly FlockingModel[] = [crowdModel, blendModel];
+/**
+ * `flock.model` on the tuning panel picks by number (DEC-0047, DEC-0056): 0 `crowd`, 1 `blend`,
+ * 2 `drift` (the `orbits` look, with the `orbit` steering model).
+ */
+export const FLOCKING_CHOICES: readonly FlockingModel[] = [crowdModel, blendModel, driftModel];
 
 /** Only a smoothed velocity faster than this, px/s, has a direction worth measuring (UI-001). */
 const STILL = 5;
@@ -40,6 +45,8 @@ const MILL_SPEED = 0.2;
  * 4. **The shape (FLK-34):** milling while the group holds in Send or has arrived, flowing
  *    while the followers go faster than the stream's speed, else swarming, blending over
  *    `murmur.stateBlendTime`.
+ *    Steps 2 to 4 belong to the `blend` and `crowd` looks: with `drift` (the `orbits` look,
+ *    DEC-0056) nothing streams and they are skipped.
  * 5. The model adds its accelerations; then the guarantees (guarantees.ts), each spark's
  *    flocking fading by its time to contact with a planet (FLK-22), and FLK-21's cap growing
  *    to `stream.relativeSpeedScale` × at full stream.
@@ -58,16 +65,20 @@ export function createFlocking(model?: FlockingModel): SimSystem {
       flockY.fill(0, 0, n);
       touched.fill(0, 0, n);
 
-      disturb(state, ctx, touched);
-      updateStream(state, ctx, touched);
-      kickFromPush(state, ctx);
-      updateShape(state, ctx);
-
       const chosen =
         model ??
         FLOCKING_CHOICES[Math.round(ctx.tuning.flock.model)] ??
         FLOCKING_CHOICES[FLOCKING_CHOICES.length - 1] ??
         blendModel;
+      disturb(state, ctx, touched);
+      if (chosen.id === driftModel.id) {
+        // The `orbits` look has no stream, waves or shapes (DEC-0056): nothing streams.
+        state.streamFactor.fill(0, 0, n);
+      } else {
+        updateStream(state, ctx, touched);
+        kickFromPush(state, ctx);
+        updateShape(state, ctx);
+      }
       chosen.step(state, flockX, flockY, ctx);
 
       const { posX, posY, velX, velY, rocks } = state;

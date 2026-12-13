@@ -7,8 +7,10 @@ import type { StepContext } from '../system';
  * run through the shared contract suite (`tests/contracts/steering-model.contract.ts`) and
  * switched on. The leader's own flight in Lead is a plain rule (`leadSteer`, CTL-14).
  *
- * One model so far, `follow` (FLK-80): the followers settle round their leader whether it flies
- * (Lead) or is sent (Send, FLK-81), so in Send they go where it goes and mill where it stops.
+ * `follow` (FLK-80): the followers settle round their leader whether it flies (Lead) or is sent
+ * (Send, FLK-81), so in Send they go where it goes and mill where it stops. `orbit` (DEC-0056):
+ * small groups on tilted orbits round the leader, gathering into a plume behind it in flight.
+ * A model may write each spark's `depth` (for size and brightness); `follow` leaves it at 0.
  */
 export interface SteeringModel {
   readonly id: string;
@@ -41,6 +43,10 @@ export type SteeringView = Readonly<
     | 'lateral'
     | 'streamFactor'
     | 'trail'
+    | 'seed'
+    | 'path'
+    | 'plume'
+    | 'depth'
   >
 >;
 

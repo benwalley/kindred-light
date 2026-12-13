@@ -10,7 +10,8 @@ import type { StepContext } from '../system';
  * kicks from pushes and hits (FLK-32, FLK-36); a model reads them.
  *
  * PH1.8 has `crowd`; PH1.11 adds `blend`, the murmuration (FLK-30 to FLK-34) fading into the
- * stream (FLK-61) by each spark's stream factor (DEC-0047).
+ * stream (FLK-61) by each spark's stream factor (DEC-0047). `drift` (DEC-0056) goes with the
+ * `orbit` steering model: slow turbulence and a vague clumping, reading the plume's state.
  */
 export interface FlockingModel {
   readonly id: string;
@@ -43,5 +44,6 @@ export type FlockingView = Readonly<
     | 'smoothVelX'
     | 'smoothVelY'
     | 'shape'
+    | 'plume'
   >
 >;

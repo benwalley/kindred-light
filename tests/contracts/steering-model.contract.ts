@@ -1,6 +1,7 @@
 import { at } from '../support/arrays';
 import { expect, it } from 'vitest';
 import { createTuning, type Tuning } from '../../src/config/tuning';
+import { setTuningValue } from '../../src/config/tuning-paths';
 import { createLeaderSummary, createSim, type Command } from '../../src/sim';
 import { EventBuffer, EventReader } from '../../src/sim/events';
 import { createRng } from '../../src/sim/rng';
@@ -26,6 +27,11 @@ function makeSim(model: SteeringModel) {
   // In empty space: avoiding planets is the avoidance contract's (PH1.10).
   // The engine spends pushes at once: the leader jumps to top speed (DEC-0046).
   const tuning = instantEngine(emptySpace(createTuning()));
+  // Each steering model with the flocking it goes with (DEC-0056): `orbit` with `drift`, `follow` with `blend`.
+  setTuningValue(tuning, 'flock.model', model.id === 'orbit' ? 2 : 1);
+  // A hundred sparks, as PH1.8 set the rule: the old stream's trail holds about 300 (TRAIL_LENGTH).
+  // (`flock.count` is read only when a world is made, so the panel can't set it: set it directly.)
+  (tuning.flock as { count: number }).count = 100;
   const sim = createSim({
     tuning,
     checks: true,

@@ -2,8 +2,8 @@
 title: Starting numbers (tuning reference)
 status: living
 owner: Lead developer
-last_updated: 2026-12-11
-decisions: [DEC-0016, DEC-0017, DEC-0022, DEC-0025, DEC-0032, DEC-0033, DEC-0035, DEC-0038, DEC-0039, DEC-0040, DEC-0042, DEC-0043, DEC-0044, DEC-0046, DEC-0047]
+last_updated: 2026-12-13
+decisions: [DEC-0016, DEC-0017, DEC-0022, DEC-0025, DEC-0032, DEC-0033, DEC-0035, DEC-0038, DEC-0039, DEC-0040, DEC-0042, DEC-0043, DEC-0044, DEC-0046, DEC-0047, DEC-0054, DEC-0055, DEC-0056]
 ---
 
 # Starting numbers
@@ -102,7 +102,8 @@ Starting values below come from the approved flock mockup [UI-001 rev 3 and rev 
 
 | Key | Meaning | Start | Current |
 |---|---|---|---|
-| `flock.model` | Active flocking model: 0 `crowd`, 1 `blend` (`murmurationOnly` and `leadStream` not built) | `blend` | 1, `blend` (PH1.11) |
+| `flock.model` | The look: 0 `crowd`, 1 `blend`, 2 `orbits` (`orbit` steering with `drift` flocking; `murmurationOnly` and `leadStream` not built) | `blend` | 2, `orbits` (DEC-0056) |
+| `flock.count` | Sparks in the PH1 test, the leader included (PERF-03) | 100 | 1,000, up to 4,000 (DEC-0056) |
 | `flock.cellSize` | The spatial hash's cell width | — | 16 px (PH1.11) |
 | `grab.spreadRate`, `grab.spreadDistance`, `grab.spreadKeep` | The pull spreading through touching sparks (FLK-42); removed with the grab (DEC-0035), never built | 1.2 per s, 24 px, 0.97 | — |
 | `group.linkDistance` | Neighbors closer than this are in the same group (FLK-44) | 30 px, +28 px at full stream | — |
@@ -152,6 +153,31 @@ Starting values below come from the approved flock mockup [UI-001 rev 3 and rev 
 | `flock.count` | Sparks in the PH1 test | 100 | 100 (PH1.8) |
 | `flock.maxActiveLaunch` | Active simulated sparks at launch | 300 | — |
 | `flock.maxActiveStretch` | Stretch goal | 1,000 | — |
+
+## The orbits look (PH1.11, DEC-0054 to DEC-0056)
+
+Starting values from the approved mockup [UI-004 rev 8](ui-mockups.md#registry). All are on the debug tuning panel.
+
+| Key | Meaning | Current |
+|---|---|---|
+| `orbit.radius`, `orbit.radiusPerSpark` | Flock radius: this plus this × √(followers + 1) | 26 px, 1.5 px |
+| `orbit.groupsPerRoot` | Orbit groups: this × √followers, at least 14 | 1.6 |
+| `orbit.pace` | How fast orbits, slides and drift move (the plume clock) | 1 × |
+| `orbit.spin`, `orbit.tilt` | An outermost orbit's turn (inner ones faster by 1/√size); the most an orbit plane tilts | 0.2 rad/s, 1.15 rad |
+| `orbit.restSize` | Orbit size at rest, × radius | 1.05 |
+| `orbit.pull`, `orbit.response` | Wanted speed per px from the orbit point; how fast a spark turns to it (lower is heavier) | 1.5 per s, 2.4 per s |
+| `orbit.formSpeed`, `orbit.formRate`, `orbit.speedEase` | The plume forms fully above this speed, at this rate; its length follows speed at this rate | 100 px/s, 1.1 per s, 0.9 per s |
+| `orbit.tail`, `orbit.tailSpeed` | Longest plume, × radius; 63% of it at this speed | 3.6, 230 px/s |
+| `orbit.gap`, `orbit.gapPerSpeed` | Where the point starts behind you | 10 px + 0.025 s × speed |
+| `orbit.front`, `orbit.frontPerSpeed`, `orbit.frontSoft`, `orbit.pushBack` | The no-pass line behind you, how orbit points ease before it, and the push back past it | 6 px + 0.025 s × speed, 12 px, 2 per s |
+| `orbit.flare`, `orbit.plumeFront`, `orbit.plumeBack`, `orbit.stretch` | How wide the plume opens; orbit size at the point and added to the back, × radius; stretch along the path | 1, 0.1, 0.5, 0.25 |
+| `orbit.slide`, `orbit.slideRate` | Groups slide up to the point and back by this share of the length, at least this fast | 0.24, 0.12 rad/s |
+| `orbit.swayFront`, `orbit.swayBack`, `orbit.swayRate` | Side-to-side wander at the point and added to the back, × radius | 0.06, 0.6, 0.1 rad/s |
+| `orbit.pathStep`, `orbit.planetGap` | Spacing of the recorded path; orbit points move this far clear of planets | 2 px, 10 px |
+| `drift.turbulence`, `drift.scale`, `drift.pace` | Slow turbulence: strength × radius per s, longest wave × radius, pace on the plume clock | 0.32, 2.4, 0.5 |
+| `drift.calm` | Turbulence falls by this at the plume's point | 0.4 |
+| `drift.clump`, `drift.response` | Share of the way to the patch's mean velocity; how fast drift changes a spark | 0.22, 2.4 per s |
+| `drift.maxAccel` | Drift's push never exceeds this, so avoidance wins (FLK-83) | 120 px/s² |
 
 ## Light and impacts
 

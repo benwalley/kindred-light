@@ -3,7 +3,7 @@ title: Flock, impacts, light and healing
 status: approved
 owner: Project owner
 last_updated: 2026-12-13
-decisions: [DEC-0013, DEC-0016, DEC-0017, DEC-0019, DEC-0020, DEC-0021, DEC-0032, DEC-0035, DEC-0036, DEC-0038, DEC-0043, DEC-0044, DEC-0047, DEC-0048, DEC-0054, DEC-0055]
+decisions: [DEC-0013, DEC-0016, DEC-0017, DEC-0019, DEC-0020, DEC-0021, DEC-0032, DEC-0035, DEC-0036, DEC-0038, DEC-0043, DEC-0044, DEC-0047, DEC-0048, DEC-0054, DEC-0055, DEC-0056]
 ---
 
 # Flock, impacts, light and healing
@@ -24,7 +24,7 @@ The flock is a **slow murmuration that follows its leader** (DEC-0035). In Lead 
 | FLK-06 | Neighbor lookups use a spatial hash so cost grows with spark count, not its square. See [simulation.md](../technical/simulation.md). |
 | FLK-07 | **Sparks may overlap and cross** (DEC-0048): the screen is a 2D view of something happening in 3D, so sparks pass in front of and behind each other and nothing has to keep them apart. Depth may show as size and brightness. The flock stays fast with thousands of sparks (PERF-03). |
 
-> **Approved, not yet built (mockup UI-004 rev 8, DEC-0054, DEC-0055):** the look for thousands of sparks is open again. The `trail` line (DEC-0051 to DEC-0053) was turned down: the owner wants a flock that is natural, beautiful and interesting to watch, all following the leader with fewer direction changes than a murmuration, some spiralling that isn't obvious, overlapping but never a narrow stream. The owner chose Orbits from the rev 6 study (DEC-0054): at rest small groups circle you on slow, tilted orbits; flying, the groups keep orbiting in a plume with its point just behind you and a ragged back, sliding slowly up towards the point and back, its tail longer the faster you fly but capped, and no spark passes you once you fly steadily; slow turbulence and a vague clumping keep it alive, and denser patches glow brighter (DEC-0055). Rev 8 shows it and was approved on 2026-12-13; building it replaces how FLK-30 to FLK-36 and FLK-60 to FLK-65 are built.
+> **Approved and built (mockup UI-004 rev 8, DEC-0054 to DEC-0056):** the look for thousands of sparks is open again. The `trail` line (DEC-0051 to DEC-0053) was turned down: the owner wants a flock that is natural, beautiful and interesting to watch, all following the leader with fewer direction changes than a murmuration, some spiralling that isn't obvious, overlapping but never a narrow stream. The owner chose Orbits from the rev 6 study (DEC-0054): at rest small groups circle you on slow, tilted orbits; flying, the groups keep orbiting in a plume with its point just behind you and a ragged back, sliding slowly up towards the point and back, its tail longer the faster you fly but capped, and no spark passes you once you fly steadily; slow turbulence and a vague clumping keep it alive, and denser patches glow brighter (DEC-0055). Rev 8 shows it and was approved on 2026-12-13; it is built as the `orbits` look, the default (`flock.model` 2, DEC-0056), where it replaces how FLK-30 to FLK-36 and FLK-60 to FLK-65 are built: no murmuration waves or stream, the plume's shape instead. The `blend` look stays on the tuning panel.
 
 > **Changed:** the flock was pulled by gravity from where the swipe started (DEC-0016). It now follows a leader or goes where it is sent, and avoids planets on its own ([DEC-0035](../DECISIONS.md)). The slow murmuration and the stream carry forward.
 

@@ -61,6 +61,8 @@ export interface SparkArrays {
   readonly bendRate: Float32Array;
   /** Neighbours packed close round each spark (FLK-64). */
   readonly density: Float32Array;
+  /** Each spark's depth, -1 far to 1 near, for size and brightness (DEC-0048, DEC-0056). */
+  readonly depth: Float32Array;
 }
 
 export interface LeaderSummary {

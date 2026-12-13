@@ -2,8 +2,8 @@
 title: Systems, contracts and safe change
 status: approved
 owner: Lead developer
-last_updated: 2026-12-11
-decisions: [DEC-0003, DEC-0011, DEC-0014, DEC-0016, DEC-0019, DEC-0020, DEC-0026, DEC-0033, DEC-0035, DEC-0039, DEC-0042, DEC-0043, DEC-0044, DEC-0046, DEC-0047]
+last_updated: 2026-12-13
+decisions: [DEC-0003, DEC-0011, DEC-0014, DEC-0016, DEC-0019, DEC-0020, DEC-0026, DEC-0033, DEC-0035, DEC-0039, DEC-0042, DEC-0043, DEC-0044, DEC-0046, DEC-0047, DEC-0054, DEC-0055, DEC-0056]
 ---
 
 # Systems, contracts and safe change
@@ -70,9 +70,9 @@ Update this table whenever a system is added or its contract changes. **Built so
 | Field | `seed`, positions | `rocks` (the planets near the flock; rebuilt every step) | — | — | Chunks of a generated world (PH4) |
 | Spatial hash | positions | `grid` (rebuilt every step) | — | — | — |
 | Avoidance | positions, velocities, `rocks`, `leader`, `order` | `avoidX/Y` | — | — | Avoidance model (`lookAhead`; a tuning key with the second model) |
-| Steering | `leader`, positions, velocities, places, `lateral`, `streamFactor`, `thrust`, `order`, `avoidX/Y`, `rocks` (later groups) | `steerX/Y`, `burn`, `trail` | — | — | Steering model (`follow`; a tuning key with the second model) |
+| Steering | `leader`, `seed`, positions, velocities, places, `lateral`, `streamFactor`, `thrust`, `order`, `avoidX/Y`, `rocks` (later groups) | `steerX/Y`, `burn`, `trail`, `path`, `plume`, `depth` | — | — | Steering model (`follow`, or `orbit` for the `orbits` look: `tuning.flock.model`, DEC-0056) |
 | Forces | positions, `rocks` (later world rules, species) | `forceX/Y` (rock pull) | — | — | Ring rule modules |
-| Flocking | `seed`, positions, velocities, places, `lateral`, `grid`, `rocks`, `thrust`, `order` (later state, species, groups) | `flockX/Y`, `heading`, `turnRate`, `streamFactor`, `smoothVelX/Y`, `bendRate`, `density`, `shape` | `Contact` | (later `AgitationWave`) | Flocking model (`tuning.flock.model`: `crowd` or `blend`, PH1.11) |
+| Flocking | `seed`, positions, velocities, places, `lateral`, `grid`, `rocks`, `thrust`, `order`, `plume` (later state, species, groups) | `flockX/Y`, `heading`, `turnRate`, `streamFactor`, `smoothVelX/Y`, `bendRate`, `density`, `shape` | `Contact` | (later `AgitationWave`) | Flocking model (`tuning.flock.model`: `crowd`, `blend` or `drift`, PH1.11, DEC-0056) |
 | Integrate | `steerX/Y`, `avoidX/Y`, `forceX/Y`, `flockX/Y`, `rocks` | `posX/Y`, `velX/Y`, capped at `flock.maxSpeed`, kept out of planets with a bounce | — | `Contact` | — |
 | Strays | stray sparks, rocks, settlements, Gloom | stray state and coarse paths | `Contact` | `StrayArrived`, `StrayBefriended`, `StrayAttacked`, `StraySettled`, `StrayFoughtGloom`, `StrayCaptured`; trust, outpost and Gloom requests | `tuning.stray.model` |
 | Impact model | contacts, toughness | spark `state` (bounce, scatter) | `Contact` | `Impact`, `Scattered`, `LightDelta` requests | `tuning.impact.model` |

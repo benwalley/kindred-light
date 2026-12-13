@@ -13,7 +13,8 @@
  * group's order, Lead or Send (DEC-0043); groups, each with its own order, come with PH1.12.
  * PH1.10: the planets near the flock, and the avoidance and planet-pull accelerations
  * (DEC-0044). PH1.11: each spark's heading, turn rate and stream factor, the flock's shape, and
- * the leader's trail the stream follows (DEC-0047).
+ * the leader's trail the stream follows (DEC-0047). PH1.11 again (DEC-0056): the leader's path
+ * by distance and the plume's state for the `orbits` look, and each spark's depth.
  */
 
 import { createRng } from './rng';
@@ -70,6 +71,12 @@ export interface SimState {
   shape: FlockShape;
   /** Where the leader has been, newest last, one point per step (Steering: FLK-62). */
   trail: Trail;
+  /** Where the leader has been by distance, one point every `orbit.pathStep` px (Steering: DEC-0056). */
+  path: Path;
+  /** How far the plume has formed, how fast it goes and its clock (Steering: DEC-0056). */
+  plume: Plume;
+  /** Each spark's depth, -1 far to 1 near, drawn as size and brightness (Steering; rebuilt every step: DEC-0048, DEC-0056). */
+  depth: Float32Array;
   /** Which sparks are near which, this step (Spatial hash; rebuilt every step). */
   grid: SpatialGrid;
   /** The planets near the flock this step (Field; rebuilt every step, never saved). */
@@ -131,6 +138,34 @@ export interface Trail {
 /** Steps of trail kept: 4.3 s at 120 Hz, enough for a stream of about 300 sparks. */
 export const TRAIL_LENGTH = 512;
 
+/**
+ * The leader's path by distance (DEC-0056): a ring of points `orbit.pathStep` px apart, newest
+ * at `head`, so the plume keeps its length whatever the speed and bends along the path.
+ */
+export interface Path {
+  readonly x: Float32Array;
+  readonly y: Float32Array;
+  /** Index of the newest point. */
+  head: number;
+}
+
+/** Points of path kept: 3,200 px at 2 px apart, longer than any plume. */
+export const PATH_LENGTH = 1600;
+
+/**
+ * The plume's state (DEC-0054, DEC-0056), eased so the flock is heavy: how far it has formed
+ * (0 a round cloud round the leader at rest, 1 a plume behind it), the leader's speed eased,
+ * px/s, the leader's last heading while moving, and the clock its orbits and patterns run on
+ * (seconds × `orbit.pace`).
+ */
+export interface Plume {
+  form: number;
+  speed: number;
+  headX: number;
+  headY: number;
+  clock: number;
+}
+
 export interface FieldInfo {
   /** Persists from step to step (and in the save), rather than being rebuilt every step. */
   readonly saved: boolean;
@@ -166,6 +201,12 @@ export const STATE_FIELDS = {
   density: { saved: false, note: 'Neighbours packed close round each spark this step (FLK-64)' },
   shape: { saved: true, note: "The followers' shape: mill, flow, swarm (FLK-34)" },
   trail: { saved: true, note: "The leader's last positions (FLK-62)" },
+  path: { saved: true, note: "The leader's path by distance (DEC-0056)" },
+  plume: { saved: true, note: "The plume's form, speed, heading and clock (DEC-0056)" },
+  depth: {
+    saved: false,
+    note: "Each spark's depth this step, drawn as size and brightness (DEC-0056)",
+  },
   grid: { saved: false, note: 'Which sparks are near which this step' },
   rocks: { saved: false, note: 'The planets near the flock this step (from the seed)' },
   thrust: { saved: false, note: "This step's pushes (CTL-14)" },
@@ -245,6 +286,9 @@ export function createState(options: StateOptions = {}): SimState {
     density: new Float32Array(capacity),
     shape: { mill: 0, flow: 0, swarm: 1 },
     trail: { x: new Float32Array(TRAIL_LENGTH), y: new Float32Array(TRAIL_LENGTH), head: 0 },
+    path: { x: new Float32Array(PATH_LENGTH), y: new Float32Array(PATH_LENGTH), head: 0 },
+    plume: { form: 0, speed: 0, headX: 1, headY: 0, clock: 0 },
+    depth: new Float32Array(capacity),
     grid: new SpatialGrid(capacity),
     rocks: createRockList(),
     thrust: { x: 0, y: 0 },

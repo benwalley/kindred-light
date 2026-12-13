@@ -2,8 +2,8 @@
 title: Testing strategy
 status: approved
 owner: Lead developer
-last_updated: 2026-12-11
-decisions: [DEC-0003, DEC-0014, DEC-0016, DEC-0019, DEC-0026, DEC-0028, DEC-0035, DEC-0039, DEC-0042, DEC-0044, DEC-0045, DEC-0047]
+last_updated: 2026-12-13
+decisions: [DEC-0003, DEC-0014, DEC-0016, DEC-0019, DEC-0026, DEC-0028, DEC-0035, DEC-0039, DEC-0042, DEC-0044, DEC-0045, DEC-0047, DEC-0054, DEC-0055, DEC-0056]
 ---
 
 # Testing strategy
@@ -24,7 +24,7 @@ Emergent systems are cheap to code but need heavy testing and playtesting. Autom
 | Content validation | Vitest | Registries are consistent (CNT-03) | Every commit |
 | Save | Vitest | Round trips and migrations from every golden save | Every commit |
 | Balance | Vitest (long-running suite) | Kindness beats greed by about one hour (SOC-40) and other balance targets | Nightly and before each phase gate |
-| Performance | Vitest bench | Sim step cost at 300 and 1,000 sparks; bundle size | Every PR (bench), every build (size) |
+| Performance | Vitest bench | Sim step cost at 300, 1,000 and 4,000 sparks (DEC-0056); bundle size | Every PR (bench), every build (size) |
 | End-to-end smoke | Playwright, phone viewport | Boots, a swipe moves the leader and a tap sends, Journal opens and pauses, save survives reload, works offline | Every PR |
 | Device | Manual on the test phone | Feel, frame time, readability | Every step and every gate |
 
@@ -81,7 +81,7 @@ Each bot runs several seeds for one to three simulated hours. Reports track ligh
 
 ## Performance
 
-- A micro-benchmark (`npm run bench`, `tests/bench/sim-step.bench.ts`, kept out of `npm test`) runs the game's pipeline with debug checks off at 300 and 1,000 sparks for 1,200 ticks of flight with turns and records the median ms per step of five runs. In CI its own job (`scripts/bench/ci.mjs`) runs it on the commit and on the commit before, in turn, twice each on the same runner, keeps the faster run of each, and fails when either count is more than 15% slower (`BENCH_MAX_REGRESSION`). The preview deploys without waiting for it; a red benchmark is still a red CI to fix (PH1.8, DEC-0042). First numbers on a desktop: 0.06 ms at 300 sparks, 0.22 ms at 1,000; since PH1.10's planets, 0.10 and 0.40 ms; since PH1.11's murmuration, 0.20 and 0.77 ms (DEC-0047).
+- A micro-benchmark (`npm run bench`, `tests/bench/sim-step.bench.ts`, kept out of `npm test`) runs the game's pipeline with debug checks off at 300, 1,000 and 4,000 sparks for 1,200 ticks of flight with turns and records the median ms per step of five runs. In CI its own job (`scripts/bench/ci.mjs`) runs it on the commit and on the commit before, in turn, twice each on the same runner, keeps the faster run of each, and fails when either count is more than 15% slower (`BENCH_MAX_REGRESSION`). The preview deploys without waiting for it; a red benchmark is still a red CI to fix (PH1.8, DEC-0042). First numbers on a desktop: 0.06 ms at 300 sparks, 0.22 ms at 1,000; since PH1.10's planets, 0.10 and 0.40 ms; since PH1.11's murmuration, 0.20 and 0.77 ms (DEC-0047).
 - When a step adds new work for every spark, the benchmark may go red once against the commit before. That is not undone: time each system to check the cost is the new feature's and not waste, check it is within PERF-01, and record it under Performance in the changelog; the next commit is compared against it (DEC-0045).
 - CI fails when the gzipped bundle exceeds PERF-06 (`npm run size`, DEC-0028).
 

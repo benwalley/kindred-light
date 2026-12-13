@@ -19,6 +19,8 @@ const DOWN = Math.PI / 2;
  */
 function newSim(options: { instant?: boolean; systems?: SimSystem[] } = {}) {
   const tuning = emptySpace(createTuning());
+  // The blend look (DEC-0047); the default is now `orbits` (DEC-0056).
+  setTuningValue(tuning, 'flock.model', 1);
   if (options.instant ?? true) instantEngine(tuning);
   const state = createState({ sparks: 100, seed: 1, startRadius: 60, startX: -30 });
   const sim = createSim({ tuning, state, checks: true, systems: options.systems ?? gameSystems() });
