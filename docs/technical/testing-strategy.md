@@ -3,7 +3,7 @@ title: Testing strategy
 status: approved
 owner: Lead developer
 last_updated: 2026-12-13
-decisions: [DEC-0003, DEC-0014, DEC-0016, DEC-0019, DEC-0026, DEC-0028, DEC-0035, DEC-0039, DEC-0042, DEC-0044, DEC-0045, DEC-0047, DEC-0054, DEC-0055, DEC-0056, DEC-0057, DEC-0059]
+decisions: [DEC-0003, DEC-0014, DEC-0016, DEC-0019, DEC-0026, DEC-0028, DEC-0035, DEC-0039, DEC-0042, DEC-0044, DEC-0045, DEC-0047, DEC-0054, DEC-0055, DEC-0056, DEC-0057, DEC-0059, DEC-0060]
 ---
 
 # Testing strategy
@@ -27,6 +27,8 @@ Emergent systems are cheap to code but need heavy testing and playtesting. Autom
 | Performance | Vitest bench | Sim step cost at 300, 1,000 and 4,000 sparks (DEC-0056); bundle size | Every PR (bench), every build (size) |
 | End-to-end smoke | Playwright, phone viewport | Boots, a swipe moves the leader and a tap sends, Journal opens and pauses, save survives reload, works offline | Every PR |
 | Device | Manual on the test phone | Feel, frame time, readability | Every step and every gate |
+
+Vitest tests get 30 s each (`testTimeout`, DEC-0060): sim runs of thousands of steps are slow on CI's shared runners, and the limit is there to catch a hang.
 
 ## Naming
 

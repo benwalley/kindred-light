@@ -55,6 +55,7 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Fixed
 
+- CI no longer fails when a long sim test runs past 5 s on a slow runner: tests get 30 s (DEC-0060).
 - CI's smoke tests fail no more since the flock grew to a thousand sparks, so previews deploy again: the loop and Send tests use `?debug&sparks=100` (DEC-0059).
 - Switching to Send at speed: the leader now slows all the way to a stop (it could stay stuck at about 81 px/s), and its followers keep up with it while it slows instead of falling more than 1,000 px behind (DEC-0046, DEC-0047).
 

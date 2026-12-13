@@ -22,5 +22,8 @@ export default defineConfig({
       'tests/knockout/**/*.knockout.ts',
     ],
     exclude: ['tests/e2e/**', 'node_modules/**'],
+    // Sim runs of thousands of steps take 1 to 2 s here and can pass 5 s on CI's shared
+    // runners; a slow machine is not a failure (DEC-0060). A test that hangs still fails.
+    testTimeout: 30_000,
   },
 });
