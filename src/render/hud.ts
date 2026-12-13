@@ -14,8 +14,11 @@ import type { PlayMode } from '../sim';
 export interface Hud {
   /** Shows `mode`; with `announce`, flashes its label (a switch, not the start). */
   setMode(mode: PlayMode, announce: boolean): void;
-  /** Updates the chip: the leader's speed (Lead) and how many follow it (Send). */
-  update(speed: number, safeSpeed: number, followers: number): void;
+  /**
+   * Updates the chip: the leader's speed and, when it differs, the speed it is headed for
+   * (Lead, DEC-0058: `Lead · 160 → 246 px/s`), or how many follow it (Send).
+   */
+  update(speed: number, safeSpeed: number, followers: number, headed: number): void;
   destroy(): void;
 }
 
@@ -130,10 +133,13 @@ export function createHud(host: HTMLElement): Hud {
         easing: 'ease-in-out',
       });
     },
-    update(speed, safeSpeed, followers) {
+    update(speed, safeSpeed, followers, headed) {
       if (mode === 'lead') {
         const rushing = speed > safeSpeed + 1;
-        restText = ` · ${Math.round(speed)} px/s · ${rushing ? '' : 'safe'}`;
+        const now = Math.round(speed);
+        const to = Math.round(headed);
+        const towards = to === now ? '' : ` → ${to}`;
+        restText = ` · ${now}${towards} px/s · ${rushing ? '' : 'safe'}`;
         warnText = rushing ? 'rushing' : '';
       } else {
         restText = ` · you + ${followers}`;

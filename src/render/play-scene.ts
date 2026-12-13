@@ -6,6 +6,7 @@ import {
   createLeaderSummary,
   createOrderSummary,
   createRockList,
+  headedSpeed,
   START_PLANET_LOOK,
   type PlayMode,
   type SimQueries,
@@ -169,6 +170,8 @@ const DENSITY_DIM = 0.3;
  */
 const ORBIT_HALF = 4.4;
 const ORBIT_HALF_MIN = 2.2;
+/** Every spark this much bigger than UI-004 rev 8's (rev 9, DEC-0058). */
+const ORBIT_DOT_SCALE = 1.25;
 /** Sparks get a little smaller as there are more of them: × (1000 / count)^this. */
 const ORBIT_HALF_POWER = 0.2;
 const ORBIT_NEAR_SIZE = 0.6;
@@ -244,6 +247,23 @@ const HEADING_DOT_ALPHA = 0.5 * 0.55;
 const RING_RADIUS = 24;
 const RING_WIDTH = 3;
 const RING_TICK = 6;
+/**
+ * Where you're headed on the ring (UI-004 rev 9, DEC-0058): a dark band under the ring so it
+ * reads over the bright flock, a gold arc from your speed to it and a gold dot there; slowing,
+ * the part you will lose dims; a swipe in progress shows a hollow dot and a dashed arc.
+ */
+const RING_UNDER = 0x05060f;
+const RING_UNDER_ALPHA = 0.55;
+const RING_UNDER_WIDTH = RING_WIDTH + 4;
+const RING_HEADED_ALPHA = 0.6;
+const RING_LOSE_ALPHA = 0.3;
+const RING_DOT = 3.5;
+const RING_DOT_GLOW = 7;
+const RING_PREVIEW_DOT = 4;
+const RING_DASH = 0.12;
+const RING_DASH_GAP = 0.16;
+/** The ring shows a target only when it differs from your speed by more than this share of top speed (about 2 px/s). */
+const RING_HEADED_MIN = 0.004;
 /** Push arrow: starts this far from you, grows with strength (UI-003). */
 const ARROW_GAP = 12;
 const ARROW_BASE = 18;
@@ -651,6 +671,7 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
       }
       const orbitHalf =
         Math.max(ORBIT_HALF_MIN, ORBIT_HALF * (1000 / Math.max(100, count)) ** ORBIT_HALF_POWER) *
+        ORBIT_DOT_SCALE *
         Math.max(zoom, SPARK_HALF_FLOOR / ORBIT_HALF);
       for (let i = 0; i < followers.length; i++) {
         const spark = followers[i];
@@ -818,7 +839,26 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
       }
 
       marks.clear();
-      if (lead && li >= 0) drawSpeedRing(marks, lsx, lsy, leader.speed / top, safe / top);
+      const { velX: lvx, velY: lvy, burnX, burnY } = leader;
+      const headed = headedSpeed(lvx, lvy, burnX, burnY, tuning.lead);
+      if (lead && li >= 0) {
+        // A swipe in progress: where it would take you (DEC-0058).
+        let preview = -1;
+        if (aim.active && !aim.reading.isTap && aim.reading.strength > 0) {
+          const s = aim.reading.strength;
+          const a = aim.reading.angle;
+          preview = headedSpeed(
+            lvx,
+            lvy,
+            burnX,
+            burnY,
+            tuning.lead,
+            Math.cos(a) * s,
+            Math.sin(a) * s,
+          );
+        }
+        drawSpeedRing(marks, lsx, lsy, leader.speed / top, safe / top, headed / top, preview / top);
+      }
       if (!lead && li >= 0) {
         marks.circle(lsx, lsy, SELECT_RING).stroke({ width: 1.5, color: COOL, alpha: 0.55 });
       }
@@ -856,7 +896,7 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
         drawEdgeArrow(marks, arrow.x, arrow.y, Math.atan2(lsy - arrow.y, lsx - arrow.x));
       }
 
-      hud.update(leader.speed, safe, li >= 0 ? Math.max(0, count - 1) : count);
+      hud.update(leader.speed, safe, li >= 0 ? Math.max(0, count - 1) : count, headed);
     },
     destroy() {
       unsubscribeResize();
@@ -905,32 +945,92 @@ function wrapTile(offset: number): number {
 }
 
 /**
- * The speed ring round the leader (UI-003): a faint track, filled clockwise from the top with
- * speed (`f`, share of top speed), cool up to the safe speed (`fs`) and amber past it, with a
- * tick at the safe speed.
+ * The speed ring round the leader (UI-003): a faint track over a dark band, filled clockwise
+ * from the top with speed (`f`, share of top speed), cool up to the safe speed (`fs`) and amber
+ * past it, with a tick at the safe speed. Since UI-004 rev 9 (DEC-0058) it also shows where you
+ * are headed (`ft`): a gold arc from your speed to it and a gold dot there, or, slowing, the
+ * part you will lose dimmed; and, while you swipe, where this swipe would take you (`fp`, below
+ * 0 for none): a hollow gold dot and a dashed arc.
  */
-function drawSpeedRing(g: Graphics, x: number, y: number, f: number, fs: number): void {
+function drawSpeedRing(
+  g: Graphics,
+  x: number,
+  y: number,
+  f: number,
+  fs: number,
+  ft: number,
+  fp: number,
+): void {
   const R = RING_RADIUS;
   const a0 = -Math.PI / 2;
   const full = Math.PI * 2;
+  const at = (share: number): number => a0 + full * clamp01(share);
+  const arc = (from: number, to: number): Graphics =>
+    g.moveTo(x + Math.cos(from) * R, y + Math.sin(from) * R).arc(x, y, R, from, to);
   const speed = clamp01(f);
   const safe = clamp01(fs);
-  g.circle(x, y, R).stroke({ width: RING_WIDTH, color: 0xffffff, alpha: 0.1 });
-  if (speed > 0.01) {
-    const coolEnd = a0 + full * Math.min(speed, safe);
-    g.moveTo(x + Math.cos(a0) * R, y + Math.sin(a0) * R)
-      .arc(x, y, R, a0, coolEnd)
-      .stroke({ width: RING_WIDTH, color: COOL, alpha: 0.7, cap: 'round' });
-    if (speed > safe) {
-      g.moveTo(x + Math.cos(coolEnd) * R, y + Math.sin(coolEnd) * R)
-        .arc(x, y, R, coolEnd, a0 + full * speed)
-        .stroke({ width: RING_WIDTH, color: AMBER, alpha: 0.95, cap: 'round' });
+  const headed = clamp01(ft);
+  const differs = Math.abs(headed - speed) > RING_HEADED_MIN;
+  // Speed from `from` to `to` (shares), cool then amber, at `alpha` of its usual light.
+  const fill = (from: number, to: number, alpha: number): void => {
+    const coolTo = Math.min(to, safe);
+    if (coolTo > from) {
+      arc(at(from), at(coolTo)).stroke({
+        width: RING_WIDTH,
+        color: COOL,
+        alpha: 0.7 * alpha,
+        cap: 'round',
+      });
     }
+    if (to > safe) {
+      arc(at(Math.max(from, safe)), at(to)).stroke({
+        width: RING_WIDTH,
+        color: AMBER,
+        alpha: 0.95 * alpha,
+        cap: 'round',
+      });
+    }
+  };
+  g.circle(x, y, R).stroke({ width: RING_UNDER_WIDTH, color: RING_UNDER, alpha: RING_UNDER_ALPHA });
+  g.circle(x, y, R).stroke({ width: RING_WIDTH, color: 0xffffff, alpha: 0.1 });
+  const slowing = differs && headed < speed;
+  if (speed > 0.01) {
+    fill(0, slowing ? headed : speed, 1);
+    if (slowing) fill(headed, speed, RING_LOSE_ALPHA);
   }
-  const ta = a0 + full * safe;
+  if (differs && headed > speed) {
+    arc(at(speed), at(headed)).stroke({
+      width: RING_WIDTH,
+      color: GOLD,
+      alpha: RING_HEADED_ALPHA,
+      cap: 'round',
+    });
+  }
+  const ta = at(safe);
   g.moveTo(x + Math.cos(ta) * (R - RING_TICK), y + Math.sin(ta) * (R - RING_TICK))
     .lineTo(x + Math.cos(ta) * (R + RING_TICK), y + Math.sin(ta) * (R + RING_TICK))
     .stroke({ width: 1.5, color: INK, alpha: 0.8, cap: 'round' });
+  if (differs) {
+    const ha = at(headed);
+    const hx = x + Math.cos(ha) * R;
+    const hy = y + Math.sin(ha) * R;
+    g.circle(hx, hy, RING_DOT_GLOW).fill({ color: GOLD, alpha: 0.18 });
+    g.circle(hx, hy, RING_DOT).fill({ color: GOLD, alpha: 1 });
+  }
+  if (fp >= 0) {
+    const preview = clamp01(fp);
+    const from = Math.min(headed, preview);
+    const to = Math.max(headed, preview);
+    for (let a = at(from); a < at(to); a += RING_DASH + RING_DASH_GAP) {
+      arc(a, Math.min(a + RING_DASH, at(to))).stroke({ width: 1.5, color: GOLD, alpha: 0.55 });
+    }
+    const pa = at(preview);
+    g.circle(x + Math.cos(pa) * R, y + Math.sin(pa) * R, RING_PREVIEW_DOT).stroke({
+      width: 1.5,
+      color: GOLD,
+      alpha: 1,
+    });
+  }
 }
 
 /**

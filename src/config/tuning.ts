@@ -80,12 +80,12 @@ export const tuningSpec = {
     }),
   },
   lead: {
-    thrust: num(140, {
+    thrust: num(100, {
       min: 20,
       max: 400,
       step: 5,
       unit: 'px/s',
-      ref: 'CTL-14, DEC-0038',
+      ref: 'CTL-14, DEC-0038, DEC-0058',
       note: 'Push from a full-length swipe',
     }),
     acceleration: num(60, {

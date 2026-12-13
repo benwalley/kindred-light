@@ -51,6 +51,29 @@ export function addBurn(
   }
 }
 
+const headedBurn: Vec = { x: 0, y: 0 };
+
+/**
+ * The speed the leader is headed for in Lead (DEC-0058): its speed once the engine has spent
+ * the burn left, plus a push of (`pushX`, `pushY`) × `lead.thrust` if one is given, held to the
+ * top speed. The speed ring's gold dot and the chip's `→` show it; a swipe in progress shows
+ * where it would take you.
+ */
+export function headedSpeed(
+  velX: number,
+  velY: number,
+  burnX: number,
+  burnY: number,
+  lead: Pick<LeadSettings, 'thrust' | 'topSpeed'>,
+  pushX = 0,
+  pushY = 0,
+): number {
+  headedBurn.x = burnX;
+  headedBurn.y = burnY;
+  if (pushX !== 0 || pushY !== 0) addBurn(headedBurn, pushX, pushY, lead);
+  return Math.min(lead.topSpeed, len(velX + headedBurn.x, velY + headedBurn.y));
+}
+
 /**
  * The leader's steering in Lead for one step (CTL-14), as an acceleration written into `out`.
  *

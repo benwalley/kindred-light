@@ -90,14 +90,18 @@ contractSuite('SteeringModel', implementations, (make) => {
     expect(Math.hypot(meanVel.x, meanVel.y)).toBeLessThan(10);
   });
 
-  it.each([1, 3])(
+  // A moderate and a high speed: 200 and 400 px/s at lead.thrust 100 (DEC-0058; it was 1 and 3 pushes of 140).
+  it.each([2, 4])(
     'FLK-80: travelling (%i full pushes), they settle behind the leader and keep up',
     (pushes) => {
       const { sim, tuning, leader, centre, meanVel, farthest, swarmRadius } = flight(
         make(),
         pushes,
       );
-      expect(leader.speed).toBeGreaterThan(100);
+      // Flying: near what the pushes give (lead.thrust each, held to the top speed).
+      expect(leader.speed).toBeGreaterThan(
+        0.9 * Math.min(tuning.lead.topSpeed, pushes * tuning.lead.thrust),
+      );
       // Behind: the centre lies against the leader's travel, and not far off to the side.
       expect(centre.x).toBeLessThan(-swarmRadius * 0.2);
       expect(Math.abs(centre.y)).toBeLessThan(swarmRadius * 0.5);

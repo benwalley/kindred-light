@@ -3,7 +3,7 @@ title: Starting numbers (tuning reference)
 status: living
 owner: Lead developer
 last_updated: 2026-12-13
-decisions: [DEC-0016, DEC-0017, DEC-0022, DEC-0025, DEC-0032, DEC-0033, DEC-0035, DEC-0038, DEC-0039, DEC-0040, DEC-0042, DEC-0043, DEC-0044, DEC-0046, DEC-0047, DEC-0054, DEC-0055, DEC-0056, DEC-0057]
+decisions: [DEC-0016, DEC-0017, DEC-0022, DEC-0025, DEC-0032, DEC-0033, DEC-0035, DEC-0038, DEC-0039, DEC-0040, DEC-0042, DEC-0043, DEC-0044, DEC-0046, DEC-0047, DEC-0054, DEC-0055, DEC-0056, DEC-0057, DEC-0058]
 ---
 
 # Starting numbers
@@ -19,7 +19,7 @@ Units: px are CSS pixels at the reference zoom; s is simulation seconds.
 | Key | Meaning | Start | Current | Source |
 |---|---|---|---|---|
 | `lead.topSpeed` | The leader's top speed in Lead | about 420 px/s | 420 | DEC-0038, UI-003 rev 2 |
-| `lead.thrust` | Push from a full-length swipe (CTL-14) | about 140 px/s | 140 | DEC-0038, UI-003 rev 2 |
+| `lead.thrust` | Push from a full-length swipe (CTL-14) | about 140 px/s | 100 | DEC-0038, UI-003 rev 2; DEC-0058 |
 | `lead.acceleration` | The leader's engine: how fast a push's speed is added, and the hardest it slows in Send (CTL-14, CTL-13); upgradable later (OQ-26) | a heavy rocket | 60 px/s² (a full push in about 2.3 s, top speed from rest in 7 s) | DEC-0046 |
 | `input.swipeDeadZone`, `input.swipeFullLength`, `input.swipeFullSnap`, `input.swipeMinStrength` | The swipe-length curve, now for thrust (CTL-02, CTL-14) | 16 px, 150 px, 0.9, 0.08 | 16, 150, 0.9, 0.08 | Fall prototype, DEC-0038 |
 | `lead.drag` | Friction while coasting: none, there is no friction in space | 0 (UI-003: 0.12) | 0 | DEC-0040 |

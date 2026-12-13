@@ -49,7 +49,7 @@ function alongAcross(state: SimState, lx: number, ly: number, hx: number, hy: nu
   return { along, across };
 }
 
-/** Pushes right `pushes` times (140 px/s each), then flies straight for `seconds`. */
+/** Pushes right `pushes` times (`lead.thrust` each), then flies straight for `seconds`. */
 function flyRight(pushes: number, seconds = 8, sparks = 400) {
   const s = newSim(sparks);
   s.run(

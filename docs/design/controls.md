@@ -2,8 +2,8 @@
 title: Controls and gestures
 status: approved
 owner: Project owner
-last_updated: 2026-12-11
-decisions: [DEC-0018, DEC-0020, DEC-0035, DEC-0036, DEC-0038, DEC-0039, DEC-0040, DEC-0043, DEC-0044, DEC-0046]
+last_updated: 2026-12-13
+decisions: [DEC-0018, DEC-0020, DEC-0035, DEC-0036, DEC-0038, DEC-0039, DEC-0040, DEC-0043, DEC-0044, DEC-0046, DEC-0058]
 ---
 
 # Controls and gestures
@@ -71,9 +71,9 @@ Switching to Send brings the selected group to a stop where it is, braking from 
 
 ## Reference feel
 
-Mockup **UI-003 rev 2** (Send, Lead, groups and zoom; approved, DEC-0038): <https://claude.ai/artifact/WD6L3FptCvYfXNyjKrbqkT>. The flock's look stays UI-001 rev 4. Top speed in Lead is about 420 px/s, a full push about 140 px/s, the safe speed about 75 px/s. All numbers live in the tuning file ([tuning-reference.md](tuning-reference.md#controls)).
+Mockup **UI-003 rev 2** (Send, Lead, groups and zoom; approved, DEC-0038): <https://claude.ai/artifact/WD6L3FptCvYfXNyjKrbqkT>. The flock's look stays UI-001 rev 4. Top speed in Lead is about 420 px/s, a full push about 100 px/s (140 until DEC-0058), the safe speed about 75 px/s. All numbers live in the tuning file ([tuning-reference.md](tuning-reference.md#controls)).
 
-**As built:** Lead on your own spark since PH1.7 (DEC-0039): swipe to push (slow motion while a finger is down until DEC-0046 turned it off; the heavy-rocket engine since DEC-0046), the heading line, the speed ring and pinch zoom. A second finger turns a swipe into a pinch, and a pinch never pushes. On a computer the mouse wheel zooms too, for testing. Send since PH1.9 (DEC-0043): double tap to switch, with a ripple, a brief Lead or Send label, the mode chip (top right) and corner marks in Send; in Send a drag moves the camera, a pinch zooms about your fingers, a tap sends the whole flock (groups come with PH1.12) and the gold edge arrow glides the camera back to you. A single tap in Lead does nothing.
+**As built:** Lead on your own spark since PH1.7 (DEC-0039): swipe to push (slow motion while a finger is down until DEC-0046 turned it off; the heavy-rocket engine since DEC-0046), the heading line, the speed ring and pinch zoom. Since DEC-0058 (UI-004 rev 9) the speed ring also shows where you're headed once the engine has spent your pushes (a gold arc and dot), dims what you will lose when slowing, and while you swipe shows where this swipe would take you (a hollow dot); the chip reads `Lead · 160 → 246 px/s`. A second finger turns a swipe into a pinch, and a pinch never pushes. On a computer the mouse wheel zooms too, for testing. Send since PH1.9 (DEC-0043): double tap to switch, with a ripple, a brief Lead or Send label, the mode chip (top right) and corner marks in Send; in Send a drag moves the camera, a pinch zooms about your fingers, a tap sends the whole flock (groups come with PH1.12) and the gold edge arrow glides the camera back to you. A single tap in Lead does nothing.
 
 The earlier gravity controls were based on the **Fall** prototype (<https://claude.ai/artifact/Nm3pmqcJGv4Vj5mkhXjTr2>) and mockup UI-002; both are history now (DEC-0035).
 

@@ -77,14 +77,14 @@ test('PH1.7 CTL-14, DEC-0046: a swipe never slows time and pushes the leader on 
   await page.mouse.up();
 
   // Lifted: a full push to the right (205 px is past full at 150 px): the engine builds it up
-  // at 60 px/s², reaching 140 px/s after about 2.3 s.
+  // at 60 px/s², reaching 100 px/s (lead.thrust, DEC-0058) after about 1.7 s.
   await expect.poll(async () => (await leader(page))?.velX ?? 0).toBeGreaterThan(5);
-  expect((await leader(page))?.velX).toBeLessThan(100);
+  expect((await leader(page))?.velX).toBeLessThan(90);
   await expect
     .poll(async () => (await leader(page))?.velX ?? 0, { timeout: 8000 })
-    .toBeGreaterThan(139);
+    .toBeGreaterThan(99);
   const after = await leader(page);
-  expect(after?.velX).toBeLessThanOrEqual(140.01);
+  expect(after?.velX).toBeLessThanOrEqual(100.01);
   expect(Math.abs(after?.velY ?? 1)).toBeLessThan(1);
 
   // A second push along the travel adds up.
@@ -94,7 +94,7 @@ test('PH1.7 CTL-14, DEC-0046: a swipe never slows time and pushes the leader on 
   await page.mouse.up();
   await expect
     .poll(async () => (await leader(page))?.velX ?? 0, { timeout: 8000 })
-    .toBeGreaterThan(240);
+    .toBeGreaterThan(170);
   expect(errors).toEqual([]);
 });
 

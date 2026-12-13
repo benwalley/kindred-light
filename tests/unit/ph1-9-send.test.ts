@@ -101,7 +101,8 @@ describe('PH1.9 CTL-15, FLK-81: sending the group', () => {
 describe('PH1.9 CTL-13, DEC-0043: switching mode', () => {
   it('DEC-0046: to Send, the leader stops no faster than its engine speeds it up', () => {
     const { tuning, run, leader, order, push, mode } = newSim();
-    run(1, [push(0), push(0), push(0), push(0)]);
+    // Enough full pushes for the top speed (lead.thrust each, DEC-0058).
+    run(1, [push(0), push(0), push(0), push(0), push(0)]);
     expect(leader().speed).toBeCloseTo(tuning.lead.topSpeed, 3);
     // The real engine from here on (newSim's spends pushes at once).
     setTuningValue(tuning, 'lead.acceleration', 60);

@@ -257,7 +257,8 @@ describe('PH1.11 FLK-01: the flocking model is a choice on the tuning panel', ()
 describe('DEC-0046 with the flock: braking to a stop in Send', () => {
   it('the held leader stops, and its followers keep up while it brakes, then mill round it', () => {
     const { state, run, push, leader } = newSim({ instant: false });
-    run(1, [push(RIGHT), push(RIGHT), push(RIGHT)]);
+    // Enough full pushes for the top speed (lead.thrust each, DEC-0058).
+    run(1, [push(RIGHT), push(RIGHT), push(RIGHT), push(RIGHT), push(RIGHT)]);
     run(10 * HZ);
     expect(leader().speed).toBeGreaterThan(400);
     run(1, [{ t: 'mode', tick: 0, mode: 'send' }]);

@@ -206,7 +206,7 @@ describe('STD-02: tuning file', () => {
     expect(tuning.sim.maxStepsPerFrame).toBe(6);
     // PH1.7 (DEC-0038, UI-003 rev 2, the Fall prototype's swipe).
     expect(tuning.lead.topSpeed).toBe(420);
-    expect(tuning.lead.thrust).toBe(140);
+    expect(tuning.lead.thrust).toBe(100); // DEC-0058, was 140
     // DEC-0046: time never slows, and the leader is a heavy rocket.
     expect(tuning.time.slowFactor).toBe(1);
     expect(tuning.lead.acceleration).toBe(60);

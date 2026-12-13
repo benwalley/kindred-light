@@ -41,6 +41,7 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Changed
 
+- **The speed ring shows where you're headed** (CTL-14, DEC-0058), as approved in UI-004 rev 9: a gold arc and dot at the speed your pushes will take you to once the engine has spent them; slowing, the part you will lose dims; while you swipe, a hollow gold dot shows where this swipe would take you. The chip reads `Lead · 160 → 246 px/s`. Sparks are a little bigger (1.25×).
 - **Lead in real time, with a heavy rocket** (DEC-0046). Time no longer slows while your finger is down. A push's speed now comes over time: the leader's engine adds it at about 60 px/s², so a full push takes about 2.3 s and top speed from rest about 7 s. Pushes still add up, and the heading line and the push arrow's dashed line show where the speed still to come will take you. Switching to Send, the leader slows to a stop no faster than it can speed up, about 7 s from top speed (was 0.7 s), and a send while going fast slows it the same way.
 
 - Switching mode is now a simulation command (`mode`), so a logged command list replays a session that switches (CTL-08, DEC-0043).
@@ -66,6 +67,7 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Tuning
 
+- A full swipe pushes 100 px/s (`lead.thrust`, was 140; DEC-0058), so about five full pushes reach the top speed.
 - Sparks give planets a wider berth (FLK-82, DEC-0057): `avoid.clearance` 24 px (was 9), `orbit.planetGap` 24 px (was 10), `follow.planetGap` 36 px (was 24), `send.passMargin` 40 px (was 24). Between two planets too close for that, sparks go down the middle of the gap.
 - The murmuration and stream (PH1.11, DEC-0047), from UI-001 rev 4 and UI-003 rev 2: `flock.model` 1 (blend), `flock.cellSize` 16 px; `murmur.*` (k 7, alignment 34, turn inertia 0.55, wave damping 5, noise 0.45, own speed 70 px/s, cohesion 1.2, separation 15 px and 900, group pull 0.45, wobble 18, response 3, mill swirl 1.3 and inward 0.25, shape blend 1 s, max push 120 px/s², push kick 7 within 60 px, hit kick 9 within 45 px, waves 1, density radius 7 px); `stream.*` (form 4 s, break 0.8 s, straight below 0.45 rad/s, above 0.3 of top speed, smoothing 2.5 and 3, lead 0.12 s, spacing 0.012 s, width 4 px plus 8 while forming, relative speed ×4, velocity match 4, separation 500, disturbed 0.4, bend brightness 0.6). The planned `flock.murmuration.*` keys became `murmur.*`.
 - DEC-0046: new `lead.acceleration` 60 px/s²; `time.slowFactor` 1 (was 0.3); `send.brake` removed. Debug builds: a tuning panel edit saved on the device for `time.slowFactor` still wins until reset.
@@ -80,7 +82,7 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 ### Docs
 
 - `?debug&sparks=N` for tests (DEC-0059, testing-strategy.md).
-- Mockup UI-004 rev 9 for approval (DEC-0058): the speed ring shows where your swipes take you, smaller pushes, bigger sparks, and short tinted tails on the sparks (`prototypes/flock-study-mockup.html`).
+- Mockup UI-004 rev 9 approved without its tails (DEC-0058); controls.md, rendering.md, tuning-reference.md and PH1.11 updated. Rev 9 for approval: the speed ring shows where your swipes take you, smaller pushes, bigger sparks, and short tinted tails on the sparks (`prototypes/flock-study-mockup.html`).
 - Sparks avoid planets by a larger margin (DEC-0057): FLK-82 (flock-and-light.md), simulation.md, tuning-reference.md, the avoidance contract's new checks (testing-strategy.md).
 - Thousands of sparks (4,000) and sparks may cross (DEC-0048): PERF-03 and new rule FLK-07. Mockup **UI-004** (`prototypes/following-mockup.html`): rev 1, Currents, and rev 2, Chains, turned down (DEC-0049, DEC-0050); revs 3 to 5, Following, turned down with the `trail` model (DEC-0051 to DEC-0053); rev 6 was a study of four ways to follow (Swarm, Orbits, Wake, School, `prototypes/flock-study-mockup.html`); the owner chose Orbits (DEC-0054); rev 8, an orbiting plume with its point just behind you and denser patches brighter (DEC-0055), was approved; research notes in research/flocking.md.
 - PH1.11 built (DEC-0047): FLK-34, FLK-36 and FLK-61 as built (flock-and-light.md); the blend model, the stream along the leader's trail, new spark state and the `murmur` random stream (simulation.md); the Flocking and Steering contracts (modularity.md); light waves (rendering.md); the tuning reference's murmuration and stream keys; the new tests and benchmark numbers (testing-strategy.md).
