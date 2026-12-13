@@ -2,7 +2,7 @@
 title: Changelog
 status: living
 owner: Lead developer
-last_updated: 2026-12-11
+last_updated: 2026-12-13
 ---
 
 # Changelog
@@ -74,6 +74,7 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Docs
 
+- Thousands of sparks and sparks may cross (DEC-0048): PERF-03 and new rule FLK-07. Mockup **UI-004**, Currents (`prototypes/currents-mockup.html`), awaiting approval, with the proposed `currents` flocking model (DEC-0049); research notes in research/flocking.md.
 - PH1.11 built (DEC-0047): FLK-34, FLK-36 and FLK-61 as built (flock-and-light.md); the blend model, the stream along the leader's trail, new spark state and the `murmur` random stream (simulation.md); the Flocking and Steering contracts (modularity.md); light waves (rendering.md); the tuning reference's murmuration and stream keys; the new tests and benchmark numbers (testing-strategy.md).
 - Lead in real time with a heavy rocket (DEC-0046): CTL-13, CTL-14 and CTL-19 (controls.md), the burn in simulation.md and modularity.md, tuning-reference.md, OQ-26 and OQ-28, accessibility.md, AGENTS.md.
 - PH1.10 done: the owner confirmed planets and avoidance on the phone.

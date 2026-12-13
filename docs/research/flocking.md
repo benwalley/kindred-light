@@ -2,8 +2,8 @@
 title: "Research: bird flocking physics"
 status: review
 owner: Lead developer
-last_updated: 2026-12-06
-decisions: [DEC-0013, DEC-0016]
+last_updated: 2026-12-13
+decisions: [DEC-0013, DEC-0016, DEC-0048, DEC-0049]
 ---
 
 # Research: bird flocking physics
@@ -63,3 +63,16 @@ After seeing mockup UI-001 rev 1 and rev 2, the owner asked for a much slower fl
 ## Murmuration model rules (kept as an alternative)
 
 The murmuration rules FLK-30 to FLK-36 are now part of the default flock ([flock-and-light.md](../design/flock-and-light.md#how-the-flock-moves-together-murmuration)). They can still run alone under uniform gravity as the `murmurationOnly` model with the `uniform` grab, which is what UI-001 rev 1 showed. The lead-from-the-front stream from rev 2 is kept as `leadStream` ([simulation.md](../technical/simulation.md#movement-and-flocking-models)).
+
+## Thousands of sparks, and a look of its own (DEC-0048, DEC-0049)
+
+The owner asked for thousands of sparks, allowed sparks to cross (a 2D view of 3D), and found the PH1.11 flock not beautiful enough: it turned in place at rest and drew a single line when flying. Measured on a desktop, `blend` costs 0.9 ms a step at 1,000 sparks and 3.0 ms at 3,000, mostly the k-nearest search and separation. With crossing allowed, neither is needed. Mockup UI-004 tries a model of our own, `currents`, built from these ideas:
+
+| Idea | From | Used as |
+|---|---|---|
+| Velocity on a grid instead of between pairs | Particle-in-cell fluid methods; Eulerian fields | One coarse grid round the flock each step; each spark reads its cell for alignment, spreading and glow crowding. Cost grows with N, not N·k |
+| Curl noise: the curl of a potential is divergence-free | [Bridson, Hourihan and Nordenstam 2007](https://history.siggraph.org/?p=115355) | Turbulence from four moving plane waves: swirls without the sinks where plain noise bunches particles |
+| Swarm, torus (mill) and parallel states from the same rules | [Couzin et al. 2002](https://www.cs.princeton.edu/courses/archive/fall24/cos597C/bib/couzinKJRF.pdf) | At rest: wandering vortices that sparks spiral into and are flung out of, so groups mill, merge and stream between each other. Flying: a parallel stream |
+| A 2D view of 3D motion | The owner (DEC-0048) | The stream is a helix round the trail seen from the side; depth shows as size and brightness, so strands cross over each other |
+
+Measured in the mockup on a desktop: 0.09 ms a step at 1,000 sparks and 0.2 to 0.45 ms at 4,000, about 10× cheaper than `blend` at the same count.

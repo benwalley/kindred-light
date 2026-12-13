@@ -2,8 +2,8 @@
 title: Performance budget
 status: approved
 owner: Lead developer
-last_updated: 2026-12-09
-decisions: [DEC-0025, DEC-0028, DEC-0031, DEC-0042]
+last_updated: 2026-12-13
+decisions: [DEC-0025, DEC-0028, DEC-0031, DEC-0042, DEC-0048]
 ---
 
 # Performance budget
@@ -16,7 +16,7 @@ Target a mid-range phone (about iPhone 12 or Pixel 6 class) at 60 fps, with auto
 |---|---|---|
 | PERF-01 | Simulation per frame | 4 ms or less |
 | PERF-02 | Rendering per frame | 8 ms or less |
-| PERF-03 | Active simulated sparks | 300 at launch, 1,000 as a stretch goal |
+| PERF-03 | Active simulated sparks | Thousands (DEC-0048): the flock is built for 4,000 within PERF-01; the launch number is set at the PH1 gate. Was 300 at launch, 1,000 as a stretch goal |
 | PERF-04 | Draw calls | Under 50 |
 | PERF-05 | Bloom and light map | Half resolution or lower; light map at quarter resolution |
 | PERF-06 | JavaScript bundle | Under 500 KB gzipped, excluding audio |

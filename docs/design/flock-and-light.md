@@ -2,8 +2,8 @@
 title: Flock, impacts, light and healing
 status: approved
 owner: Project owner
-last_updated: 2026-12-11
-decisions: [DEC-0013, DEC-0016, DEC-0017, DEC-0019, DEC-0020, DEC-0021, DEC-0032, DEC-0035, DEC-0036, DEC-0038, DEC-0043, DEC-0044, DEC-0047]
+last_updated: 2026-12-13
+decisions: [DEC-0013, DEC-0016, DEC-0017, DEC-0019, DEC-0020, DEC-0021, DEC-0032, DEC-0035, DEC-0036, DEC-0038, DEC-0043, DEC-0044, DEC-0047, DEC-0048]
 ---
 
 # Flock, impacts, light and healing
@@ -22,6 +22,9 @@ The flock is a **slow murmuration that follows its leader** (DEC-0035). In Lead 
 | FLK-04 | The species mix changes how the flock moves (to be re-thought for space and encounters, [OQ-29](../open-questions.md)): sticky sparks (Clingers) cling to walls, floaty ones (Puffs) fall slower, heavy ones (Stones) push through currents. Species can also adjust grab, spread and stream values (for example Puffs spread a pull slowly and stream loosely). See [species-and-trust.md](species-and-trust.md#species). |
 | FLK-05 | Each spark is simulated individually; there is no "flock object" with its own physics. Which group a spark belongs to is chosen by the player (CTL-16), but the stream and the murmuration emerge from per-spark rules. |
 | FLK-06 | Neighbor lookups use a spatial hash so cost grows with spark count, not its square. See [simulation.md](../technical/simulation.md). |
+| FLK-07 | **Sparks may overlap and cross** (DEC-0048): the screen is a 2D view of something happening in 3D, so sparks pass in front of and behind each other and nothing has to keep them apart. Depth may show as size and brightness. The flock stays fast with thousands of sparks (PERF-03). |
+
+> **Proposed (DEC-0049, mockup UI-004 awaiting approval):** a new `currents` flocking model for thousands of sparks: spiralling vortex groups at rest, a braided helix along your trail when flying, no neighbour search. If approved it replaces how FLK-30 to FLK-36 and FLK-60 to FLK-65 are built.
 
 > **Changed:** the flock was pulled by gravity from where the swipe started (DEC-0016). It now follows a leader or goes where it is sent, and avoids planets on its own ([DEC-0035](../DECISIONS.md)). The slow murmuration and the stream carry forward.
 

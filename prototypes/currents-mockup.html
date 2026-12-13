@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Currents: Flock Mockup</title>
+<meta name="claude:search" content="An interactive mockup of a space flocking game: thousands of glowing sparks follow a leader you push with swipes. At rest they spiral into drifting vortices and stream between them; flying straight they braid into twisting helical strands that cross over each other. Night-sky particle toy, murmuration, swarm, flow field.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600&display=swap">
+<style>
+/* VOICE  a hushed night toy; the flock is the whole page
+   IDEA   thousands of lights that never stop being beautiful: spirals when still, braided rivers when flying
+   PICTURE the live flock on a WebGL canvas; your gold spark mid-screen; a sim-cost readout so speed is visible
+   COLOUR fixed night palette: deep indigo ground, white-gold sparks, gold for you and your push, cool blue for Send
+   TYPE   Figtree for the few labels
+   LAYOUT full-screen canvases; title top-left, chip top-right, one dock bottom-centre; options sheet slides up */
+:root{color-scheme:dark;--bg:#05060f;--ink:#e9e6f5;--dim:#8f8ca8;--glass:rgba(20,22,44,.78);--edge:rgba(255,255,255,.12);--gold:#ffd89a;--cool:#bfe6ff;--warm:#ffb070}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.4 Figtree,system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#ui{touch-action:none}
+.top{position:fixed;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:max(14px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-inset-left));pointer-events:none}
+.ttl{font-weight:600;font-size:16px;opacity:.85}
+.sub{font-size:13px;color:var(--dim)}
+.chip{font-size:13px;padding:6px 10px;border-radius:12px;background:var(--glass);border:1px solid var(--edge);color:var(--dim);white-space:nowrap;text-align:right;transition:border-color .4s}
+.chip b{color:var(--gold);font-weight:600}
+.chip.send{border-color:rgba(191,230,255,.45)}
+.chip.send b{color:var(--cool)}
+.chip .perf{display:block;font-size:12px;font-variant-numeric:tabular-nums}
+.chip .perf.over{color:var(--warm)}
+.dock{position:fixed;left:50%;transform:translateX(-50%);bottom:max(14px,env(safe-area-inset-bottom));display:flex;gap:6px;align-items:center;padding:6px;border-radius:16px;background:var(--glass);border:1px solid var(--edge);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);max-width:calc(100% - 16px)}
+.seg{display:flex;background:rgba(255,255,255,.06);border-radius:11px;padding:3px}
+button{font:inherit;color:var(--ink);background:transparent;border:0;min-height:44px;padding:0 12px;border-radius:9px;cursor:pointer;white-space:nowrap}
+button:focus-visible{outline:2px solid var(--cool);outline-offset:2px}
+.seg button[aria-pressed=true],.tog[aria-pressed=true]{background:rgba(255,216,154,.18);color:var(--gold);font-weight:600}
+.act{background:rgba(255,255,255,.06)}
+.act:active,.seg button:active{transform:scale(.97)}
+.hint{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(max(14px,env(safe-area-inset-bottom)) + 70px);font-size:13px;color:var(--dim);background:rgba(5,6,15,.55);padding:6px 12px;border-radius:999px;white-space:nowrap;max-width:calc(100% - 24px);overflow:hidden;text-overflow:ellipsis;transition:opacity .8s;pointer-events:none}
+.sheet{position:fixed;left:50%;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 66px);transform:translate(-50%,12px);width:min(420px,calc(100% - 24px));max-height:calc(100% - max(14px,env(safe-area-inset-bottom)) - 140px);overflow-y:auto;background:var(--glass);border:1px solid var(--edge);border-radius:16px;padding:12px 16px 10px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);opacity:0;pointer-events:none;transition:opacity .25s,transform .25s}
+.sheet.on{opacity:1;pointer-events:auto;transform:translate(-50%,0)}
+.opt{display:grid;gap:4px;padding:6px 0}
+.opt>span{font-size:14px}
+.opt .seg button{flex:1 1 0;padding:0 8px}
+.row{display:grid;grid-template-columns:7.5em minmax(0,1fr) 3.4em;align-items:center;gap:10px;min-height:40px}
+.row label{font-size:14px}
+.row output{font-size:13px;color:var(--dim);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:28px;background:transparent}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:4px;background:rgba(255,255,255,.16)}
+input[type=range]::-moz-range-track{height:4px;border-radius:4px;background:rgba(255,255,255,.16)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;margin-top:-8px;border-radius:50%;background:var(--gold);box-shadow:0 0 12px rgba(255,216,154,.7)}
+input[type=range]::-moz-range-thumb{width:20px;height:20px;border:0;border-radius:50%;background:var(--gold)}
+.note{font-size:13px;color:var(--dim);margin:8px 0 4px;line-height:1.45}
+.note b{color:var(--ink);font-weight:600}
+.foot{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.nogl{position:fixed;inset:0;display:none;place-items:center;padding:24px;text-align:center;color:var(--dim)}
+@media(max-width:400px){.dock button{padding:0 10px}.sub{display:none}}
+@media(prefers-reduced-motion:reduce){.sheet,.hint,.chip{transition:none}}
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<canvas id="ui" aria-label="A flock of lights in space. Lead: swipe to push your spark, a longer swipe pushes harder. Double tap to switch to Send, then tap to send the flock somewhere and watch it settle. Pinch or scroll to zoom."></canvas>
+<div class="nogl" id="nogl">This mockup needs WebGL 2.</div>
+<div class="top">
+  <div><div class="ttl">Currents</div><div class="sub">Mockup UI-004 · flock look for thousands</div></div>
+  <div class="chip" id="chip"><b>Lead</b></div>
+</div>
+<div class="hint" id="hint"></div>
+<div class="sheet" id="sheet" role="dialog" aria-label="Flock options">
+  <div class="opt"><span>Flying straight, the stream is</span><div class="seg" role="group" aria-label="Stream look" data-k="stream"><button data-v="braid">Braid</button><button data-v="helix">Helix</button><button data-v="tube">Tube</button></div></div>
+  <div class="opt"><span>At rest, the flock</span><div class="seg" role="group" aria-label="Rest look" data-k="rest"><button data-v="spirals">Spirals</button><button data-v="swarm">Swarm</button></div></div>
+  <div class="opt"><span>Planets</span><div class="seg" role="group" aria-label="Planets" data-k="planets"><button data-v="off">Off</button><button data-v="on">On</button></div></div>
+  <p class="note"><b>Braid</b>: three strands twisting round your trail. <b>Helix</b>: two, like a double helix. <b>Tube</b>: every spark on its own turn. Sparks pass in front of and behind each other: brighter and larger is nearer.</p>
+  <div class="row"><label for="s-swirl">Swirl</label><input id="s-swirl" type="range" min="0" max="2" step="0.05"><output id="o-swirl"></output></div>
+  <div class="row"><label for="s-turb">Turbulence</label><input id="s-turb" type="range" min="0" max="2.5" step="0.05"><output id="o-turb"></output></div>
+  <div class="row"><label for="s-eject">Exchange</label><input id="s-eject" type="range" min="0" max="3" step="0.05"><output id="o-eject"></output></div>
+  <div class="row"><label for="s-width">Stream width</label><input id="s-width" type="range" min="0.3" max="2.5" step="0.05"><output id="o-width"></output></div>
+  <div class="row"><label for="s-twist">Twist</label><input id="s-twist" type="range" min="0" max="2" step="0.05"><output id="o-twist"></output></div>
+  <div class="row"><label for="s-clump">Clumping</label><input id="s-clump" type="range" min="0" max="1.5" step="0.05"><output id="o-clump"></output></div>
+  <div class="row"><label for="s-align">Alignment</label><input id="s-align" type="range" min="0" max="3" step="0.05"><output id="o-align"></output></div>
+  <div class="row"><label for="s-glow">Glow</label><input id="s-glow" type="range" min="0.3" max="2" step="0.05"><output id="o-glow"></output></div>
+  <p class="note"><b>Exchange</b>: how often a spark leaves its vortex for another. <b>Clumping</b>: groups travelling down the stream. The top-right number is the flock's simulation cost per step on this phone; the game's budget is 2 ms a step.</p>
+  <div class="foot"><button class="act tog" id="reduce" aria-pressed="false">Reduced motion</button><button class="act" id="reset">Reset</button></div>
+</div>
+<div class="dock">
+  <div class="seg" role="group" aria-label="Number of sparks">
+    <button data-n="300">300</button><button data-n="1000">1k</button><button data-n="2000">2k</button><button data-n="4000">4k</button>
+  </div>
+  <button class="act" id="opts" aria-expanded="false">Options</button>
+</div>
+<script>
+{
+/* ================= settings ================= */
+const DEF={n:1000,swirl:1,turb:1,eject:1,width:1,twist:1,clump:.6,align:1,glow:1};
+const ODEF={stream:'braid',rest:'spirals',planets:'off',reduce:matchMedia('(prefers-reduced-motion: reduce)').matches};
+let P=Object.assign({},DEF),O=Object.assign({},ODEF);
+/* the game's approved controls (UI-003 rev 2, DEC-0040, DEC-0046) */
+const DT=1/120,TOP=420,SAFE=75,PUSH=140,FULL=150,DEAD=16,ACC=60,AGIL=240,DBL=250;
+const CAP=4000,TRN=1024,G=64;
+const TAU=Math.PI*2;
+
+/* ================= state ================= */
+const px=new Float32Array(CAP),py=new Float32Array(CAP),vx=new Float32Array(CAP),vy=new Float32Array(CAP);
+const place=new Float32Array(CAP),   // where along the stream, 0 front to 1 tail
+      jit=new Float32Array(CAP),     // own offset of phase round the helix
+      reach=new Float32Array(CAP),   // how far out from the trail, 0..1
+      own=new Float32Array(CAP),     // own phase for twinkle and depth at rest
+      pace=new Float32Array(CAP),    // own pace
+      sf=new Float32Array(CAP),      // stream factor 0 (cloud) .. 1 (stream)
+      br=new Float32Array(CAP),      // light from turning
+      dep=new Float32Array(CAP),     // depth -1 far .. 1 near (drawn as size and brightness)
+      dens=new Float32Array(CAP);
+const home=new Uint8Array(CAP),cell=new Int32Array(CAP);
+const trX=new Float32Array(TRN),trY=new Float32Array(TRN);let trH=0;
+/* the coarse field: counts and velocity sums per cell, then smoothed */
+const gC=new Float32Array(G*G),gX=new Float32Array(G*G),gY=new Float32Array(G*G),tC=new Float32Array(G*G),tX=new Float32Array(G*G),tY=new Float32Array(G*G);
+let gx0=0,gy0=0,gs=16;
+/* vortices */
+const MAXE=8,eX=new Float32Array(MAXE),eY=new Float32Array(MAXE),eVX=new Float32Array(MAXE),eVY=new Float32Array(MAXE),eSpin=new Float32Array(MAXE),eA=new Float32Array(MAXE),eB=new Float32Array(MAXE),eP=new Float32Array(MAXE),eQ=new Float32Array(MAXE),eR=new Float32Array(MAXE);
+let M=4;
+const L={x:0,y:0,vx:0,vy:0,bx:0,by:0,tx:0,ty:0,going:false};
+let N=0,t=0,tick=0,sG=0,lastHead=0,headRate=0,mode='lead',planets=[],near=[],tileKey='';
+let seed=1;const rnd=()=>(seed=Math.imul(seed^(seed>>>15),2246822519)+0x6d2b79f5|0,((seed>>>0)%1000003)/1000003);
+const clamp=(v,a,b)=>v<a?a:v>b?b:v;
+const wrap=a=>{while(a>Math.PI)a-=TAU;while(a<-Math.PI)a+=TAU;return a};
+
+/* curl noise: the curl of a sum of plane waves is divergence-free, so it swirls without bunching */
+const NW=[{a:.3,l:210,w:.21,c:0,v:1},{a:2.1,l:150,w:-.27,c:1.7,v:.85},{a:4.0,l:95,w:.36,c:3.1,v:.6},{a:5.3,l:60,w:-.5,c:4.4,v:.45}];
+for(const k of NW){k.dx=Math.cos(k.a);k.dy=Math.sin(k.a);k.kk=TAU/k.l}
+
+function cloudR(){return 26+3.1*Math.sqrt(N)}
+function span(){return clamp(.45+.00038*N,.45,2.1)}
+
+/* ================= scene ================= */
+function reset(){seed=1234567;N=P.n;t=0;tick=0;sG=0;headRate=0;
+  Object.assign(L,{x:0,y:0,vx:0,vy:0,bx:0,by:0,going:false});
+  M=clamp(Math.round(Math.sqrt(N)/7),3,MAXE);
+  for(let e=0;e<M;e++){eA[e]=.11+rnd()*.17;eB[e]=.09+rnd()*.17;eP[e]=rnd()*TAU;eQ[e]=rnd()*TAU;eR[e]=.6+rnd()*.5;eVX[e]=eVY[e]=0;eSpin[e]=e%2?1:-1}
+  const R=cloudR();
+  for(let i=0;i<N;i++){const a=rnd()*TAU,r=Math.sqrt(rnd())*R;px[i]=Math.cos(a)*r;py[i]=Math.sin(a)*r;vx[i]=vy[i]=0;
+    place[i]=Math.pow(rnd(),1.2);jit[i]=rnd()-.5;reach[i]=.35+.65*Math.sqrt(rnd());own[i]=rnd()*TAU;pace[i]=.6+.8*rnd();
+    sf[i]=0;br[i]=0;dep[i]=0;home[i]=i%M}
+  for(let k=0;k<TRN;k++){trX[k]=0;trY[k]=0}
+  tileKey='';userZ=1;camX=camY=0;setMode('lead',true)}
+
+/* ================= planets (as UI-003) ================= */
+const TS=520;
+function tilePlanets(tx,ty,out){let h=(Math.imul(tx,92837111)^Math.imul(ty,689287499)^0x5bd1e995)>>>0;const r=()=>((h=Math.imul(h^(h>>>15),2246822519)>>>0)/4294967296);
+  const n=(r()<.75?1:0)+(r()<.35?1:0);const mine=[];
+  for(let k=0;k<n;k++){const rad=24+r()*r()*80,x=(tx+.2+.6*r())*TS,y=(ty+.2+.6*r())*TS;
+    if(Math.hypot(x,y)<380+rad)continue;if(mine.some(o=>Math.hypot(o.x-x,o.y-y)<o.r+rad+40))continue;const p={x,y,r:rad,hue:r()};mine.push(p);out.push(p)}}
+function updatePlanets(){if(O.planets!=='on'){planets=[];tileKey='';return}
+  const hw=W/2/Z+TS,hh=H/2/Z+TS,set=[];
+  for(let tx=Math.floor((camX-hw)/TS);tx<=Math.floor((camX+hw)/TS);tx++)for(let ty=Math.floor((camY-hh)/TS);ty<=Math.floor((camY+hh)/TS);ty++)set.push(tx+','+ty);
+  for(let tx=Math.floor((L.x-TS)/TS);tx<=Math.floor((L.x+TS)/TS);tx++)for(let ty=Math.floor((L.y-TS)/TS);ty<=Math.floor((L.y+TS)/TS);ty++)set.push(tx+','+ty);
+  const key=[...new Set(set)].sort().join(';');if(key===tileKey)return;tileKey=key;planets=[];
+  for(const k of new Set(set)){const [a,b]=k.split(',');tilePlanets(+a,+b,planets)}}
+const AV=[0,0];
+function avoid(x,y,vx0,vy0,o2){o2[0]=0;o2[1]=0;const sp=Math.sqrt(vx0*vx0+vy0*vy0);if(sp<6)return;const ux=vx0/sp,uy=vy0/sp,Lr=Math.min(sp*1.1+18,110);let best=0,bx=0,by=0;
+  for(let q=0;q<near.length;q++){const o=near[q],dx=o.x-x,dy=o.y-y;if(dx>Lr+o.r+20||dx<-Lr-o.r-20||dy>Lr+o.r+20||dy<-Lr-o.r-20)continue;const along=dx*ux+dy*uy;if(along<-o.r*.3||along>Lr+o.r)continue;
+    const perp=dx*-uy+dy*ux,clear=o.r+9;if(Math.abs(perp)>=clear)continue;const urg=1-Math.max(0,along-o.r)/Lr;if(urg<=best)continue;best=urg;
+    const side=perp>0?-1:1,push=(1-Math.abs(perp)/clear)*.6+.4;bx=(-uy*side*push-ux*.35)*urg;by=(ux*side*push-uy*.35)*urg}
+  const m=Math.sqrt(bx*bx+by*by);if(m>0){const a=AGIL*Math.min(1,m*1.6);o2[0]=bx/m*a;o2[1]=by/m*a}}
+
+/* ================= simulation ================= */
+function trailAt(back){const k=(trH-Math.min(TRN-8,Math.round(back/DT))+TRN)%TRN;return k}
+let simMs=0,simSteps=0;
+function step(){const t0=performance.now();t+=DT;tick++;
+  /* --- you: Lead burns pushes at ACC (DEC-0046); Send flies to the point at the safe speed --- */
+  if(mode==='lead'){const m=Math.hypot(L.bx,L.by);if(m>0){const s=Math.min(m,ACC*DT);L.vx+=L.bx/m*s;L.vy+=L.by/m*s;L.bx-=L.bx/m*s;L.by-=L.by/m*s}}
+  else{let dvx=0,dvy=0;if(L.going){const dx=L.tx-L.x,dy=L.ty-L.y,d=Math.hypot(dx,dy);if(d<4&&Math.hypot(L.vx,L.vy)<6)L.going=false;else{const s=Math.min(SAFE,Math.sqrt(2*ACC*.9*Math.max(0,d-2)));dvx=dx/d*s;dvy=dy/d*s}}
+    let ax=(dvx-L.vx)*2.5,ay=(dvy-L.vy)*2.5;if(near.length){avoid(L.x,L.y,L.vx,L.vy,AV);ax+=AV[0];ay+=AV[1]}const am=Math.hypot(ax,ay),cap=Math.hypot(L.vx,L.vy)>SAFE*1.05?ACC:AGIL*.5;if(am>cap){ax*=cap/am;ay*=cap/am}L.vx+=ax*DT;L.vy+=ay*DT}
+  let lsp=Math.hypot(L.vx,L.vy);if(lsp>TOP){L.vx*=TOP/lsp;L.vy*=TOP/lsp;lsp=TOP}
+  L.x+=L.vx*DT;L.y+=L.vy*DT;
+  for(const o of near){const dx=L.x-o.x,dy=L.y-o.y,d=Math.hypot(dx,dy),R=o.r+3;if(d<R&&d>0){const nx=dx/d,ny=dy/d;L.x=o.x+nx*R;L.y=o.y+ny*R;const vn=-(L.vx*nx+L.vy*ny);if(vn>0){L.vx+=nx*vn*1.35;L.vy+=ny*vn*1.35}}}
+  trH=(trH+1)%TRN;trX[trH]=L.x;trY[trH]=L.y;
+  /* --- streaming? fast and straight (FLK-60, simplified to one flock-wide signal; each spark follows it, front first) --- */
+  const head=Math.atan2(L.vy,L.vx);if(lsp>8)headRate+=(Math.abs(wrap(head-lastHead))/DT-headRate)*Math.min(1,DT*4);else headRate*=1-DT*4;lastHead=head;
+  const want=lsp>TOP*.28&&headRate<.55?1:0;sG+=(want-sG)*Math.min(1,DT*(want?.5:2.2));
+
+  /* --- the field: one pass to bin sparks into a coarse grid, then smooth it --- */
+  let mnx=L.x,mxx=L.x,mny=L.y,mxy=L.y;
+  for(let i=0;i<N;i++){const x=px[i],y=py[i];if(x<mnx)mnx=x;else if(x>mxx)mxx=x;if(y<mny)mny=y;else if(y>mxy)mxy=y}
+  gs=Math.max(14,(Math.max(mxx-mnx,mxy-mny)+80)/(G-4));gx0=(mnx+mxx)/2-G/2*gs;gy0=(mny+mxy)/2-G/2*gs;
+  gC.fill(0);gX.fill(0);gY.fill(0);const inv=1/gs;
+  for(let i=0;i<N;i++){let cx=((px[i]-gx0)*inv)|0,cy=((py[i]-gy0)*inv)|0;cx=cx<1?1:cx>G-2?G-2:cx;cy=cy<1?1:cy>G-2?G-2:cy;const c=cy*G+cx;cell[i]=c;gC[c]++;gX[c]+=vx[i];gY[c]+=vy[i]}
+  blur(gC,tC);blur(gX,tX);blur(gY,tY);
+  /* planets near the flock */
+  near.length=0;for(const o of planets)if(o.x+o.r+130>mnx&&o.x-o.r-130<mxx&&o.y+o.r+130>mny&&o.y-o.r-130<mxy)near.push(o);
+
+  /* --- vortices: wander round your trail; spread down it while you fly --- */
+  const R=cloudR(),SP=span(),core=R*.16;
+  for(let e=0;e<M;e++){const k=trailAt(.12+(e+.5)/M*SP*.85),wr=R*(.78-.5*sG)*eR[e];
+    const nx=trX[k]+Math.cos(t*eA[e]+eP[e])*wr,ny=trY[k]+Math.sin(t*eB[e]+eQ[e])*wr*.85;
+    eVX[e]+=((nx-eX[e])/DT-eVX[e])*.08;eVY[e]+=((ny-eY[e])/DT-eVY[e])*.08;if(tick===1){eVX[e]=eVY[e]=0}eX[e]=nx;eY[e]=ny;
+    eSpin[e]=clamp(1.7*Math.sin(t*(.05+.025*e)+eP[e]*3),-1,1)}
+
+  /* --- every spark: one pass, no neighbour search --- */
+  const spirals=O.rest==='spirals',strands=O.stream==='braid'?3:O.stream==='helix'?2:0,jitS=strands?.55:TAU;
+  const swirl=66*P.swirl,inflow=36,eject=.55*P.eject*DT,turb=26*P.turb,align=1.6*P.align,kp=7000;
+  const W0=(22+.8*Math.sqrt(N))*P.width,spin=TAU*.45*P.twist,lag=TAU*1.9,clump=P.clump*.09*SP;
+  const fade=1/(SP*.55),rise=DT/1.4,fall=DT*2.2,rel=6*SP;
+  /* noise phases once a step */
+  const c0=NW[0].w*t+NW[0].c,c1=NW[1].w*t+NW[1].c,c2=NW[2].w*t+NW[2].c,c3=NW[3].w*t+NW[3].c;
+  const w0=NW[0],w1=NW[1],w2=NW[2],w3=NW[3];
+  const ux0=lsp>1?L.vx/lsp:1,uy0=lsp>1?L.vy/lsp:0;
+  for(let i=0;i<N;i++){
+    const x=px[i],y=py[i],ox=vx[i],oy=vy[i],u=place[i];
+    /* stream factor follows the flock's, the front first */
+    let s=sf[i];if(sG>.5){if(s<1)s+=rise/(.35+u)*sG}else if(s>0)s-=fall;s=s<0?0:s>1?1:s;sf[i]=s;
+    let wx=0,wy=0;
+    /* at rest: spiral into a vortex; flung out of its core, head for another */
+    if(s<.999){let cx,cy;
+      if(spirals){const h=home[i],rx=x-eX[h],ry=y-eY[h],d=Math.sqrt(rx*rx+ry*ry)+.01,
+          vt=swirl*eSpin[h]*(d<core?d/core:Math.sqrt(core/d)),vin=inflow*(.35+d/R);
+        cx=eVX[h]+(-ry*vt-rx*vin)/d;cy=eVY[h]+(rx*vt-ry*vin)/d;
+        if(d<core*.8&&rnd()<eject*(1.5-s))home[i]=(h+1+((rnd()*(M-1))|0))%M}
+      else{const k=trailAt(.15),rx=x-trX[k],ry=y-trY[k],d=Math.sqrt(rx*rx+ry*ry)+.01,pull=Math.min(1,d/R)*55;
+        cx=L.vx*.8-rx/d*pull*(d/R);cy=L.vy*.8-ry/d*pull*(d/R)}
+      wx=cx*(1-s);wy=cy*(1-s)}
+    /* flying: a place on your trail, round a helix about it */
+    let ph=0;
+    if(s>.001){const b=.1+u*SP+clump*Math.sin(t*3.2-u*9),k=trailAt(b),k2=(k-5+TRN)%TRN,k3=(k+5)%TRN;
+      let tx=trX[k3]-trX[k2],ty=trY[k3]-trY[k2];const tl=Math.sqrt(tx*tx+ty*ty);if(tl>.5){tx/=tl;ty/=tl}else{tx=ux0;ty=uy0}
+      ph=(strands?((i%strands)/strands)*TAU:0)+jit[i]*jitS+spin*t-lag*b;
+      const wd=W0*(.22+.78*Math.sqrt(u))*(1-.3*u*u*u),lat=wd*reach[i]*Math.cos(ph);
+      const gx=trX[k]-ty*lat,gy=trY[k]+tx*lat,tvx=tl/(10*DT);
+      wx+=(tx*tvx+(gx-x)*3)*s;wy+=(ty*tvx+(gy-y)*3)*s}
+    /* turbulence, everywhere (curl noise) */
+    const tq=turb*(1-.4*s);
+    if(tq>0){let a=w0.kk*(w0.dx*x+w0.dy*y)+c0,f=Math.cos(a)*w0.v;let nx=f*w0.dy,ny=-f*w0.dx;
+      a=w1.kk*(w1.dx*x+w1.dy*y)+c1;f=Math.cos(a)*w1.v;nx+=f*w1.dy;ny-=f*w1.dx;
+      a=w2.kk*(w2.dx*x+w2.dy*y)+c2;f=Math.cos(a)*w2.v;nx+=f*w2.dy;ny-=f*w2.dx;
+      a=w3.kk*(w3.dx*x+w3.dy*y)+c3;f=Math.cos(a)*w3.v;nx+=f*w3.dy;ny-=f*w3.dx;
+      wx+=nx*tq;wy+=ny*tq}
+    /* the field: spread out of crowds, swim with the sparks about you */
+    const c=cell[i],cc=tC[c],ar=1/(gs*gs);
+    wx-=kp*(tC[c+1]-tC[c-1])*ar/(2*gs)*(1-.7*s);wy-=kp*(tC[c+G]-tC[c-G])*ar/(2*gs)*(1-.7*s);
+    dens[i]=cc*ar;
+    let ax=(wx-ox)*(3.2+2*s),ay=(wy-oy)*(3.2+2*s);
+    if(cc>0){const al=align*(1-.6*s);ax+=(tX[c]/cc-ox)*al;ay+=(tY[c]/cc-oy)*al}
+    if(near.length){avoid(x,y,ox,oy,AV);if(AV[0]||AV[1]){const am=Math.sqrt(ax*ax+ay*ay),room=Math.max(0,AGIL*1.3-Math.sqrt(AV[0]*AV[0]+AV[1]*AV[1]));if(am>room){ax*=room/am;ay*=room/am}ax+=AV[0];ay+=AV[1]}}
+    const am=Math.sqrt(ax*ax+ay*ay),amax=AGIL*1.6;if(am>amax){ax*=amax/am;ay*=amax/am}
+    let nvx=ox+ax*DT,nvy=oy+ay*DT;const sp=Math.sqrt(nvx*nvx+nvy*nvy),cap=TOP*1.35;if(sp>cap){nvx*=cap/sp;nvy*=cap/sp}
+    let nx2=x+nvx*DT,ny2=y+nvy*DT;
+    for(let q=0;q<near.length;q++){const o=near[q],dx=nx2-o.x,dy=ny2-o.y,R2=o.r+2;if(dx>R2||dx<-R2||dy>R2||dy<-R2)continue;const d=Math.sqrt(dx*dx+dy*dy);if(d<R2&&d>0){const qx=dx/d,qy=dy/d;nx2=o.x+qx*R2;ny2=o.y+qy*R2;const vn=-(nvx*qx+nvy*qy);if(vn>0){nvx+=qx*vn*1.35;nvy+=qy*vn*1.35}}}
+    vx[i]=nvx;vy[i]=nvy;px[i]=nx2;py[i]=ny2;
+    /* light: turning brightens (FLK-32), depth from the helix or a slow roll at rest */
+    const o2=ox*ox+oy*oy,n2=nvx*nvx+nvy*nvy;let turn=0;if(o2>25&&n2>25)turn=Math.abs(ox*nvy-oy*nvx)/Math.sqrt(o2*n2)/DT;
+    br[i]+=(Math.min(1,turn*.45)-br[i])*.06;
+    dep[i]=Math.sin(ph)*s+Math.sin(own[i]+t*pace[i]*.8)*(1-s)}
+  simMs+=performance.now()-t0;simSteps++}
+/* a [1 2 1] blur each way: the field's sums, smooth enough to sample at a spark's cell */
+function blur(a,tmp){for(let y=0;y<G;y++){const r=y*G;tmp[r]=a[r];tmp[r+G-1]=a[r+G-1];for(let x=1;x<G-1;x++)tmp[r+x]=(a[r+x-1]+2*a[r+x]+a[r+x+1])*.25}
+  for(let x=0;x<G;x++){a[x]=tmp[x];a[(G-1)*G+x]=tmp[(G-1)*G+x]}
+  for(let y=1;y<G-1;y++){const r=y*G;for(let x=0;x<G;x++)a[r+x]=(tmp[r+x-G]+2*tmp[r+x]+tmp[r+x+G])*.25}
+  tmp.set(a)}
+
+/* ================= WebGL drawing ================= */
+const glc=document.getElementById('gl'),uic=document.getElementById('ui'),ui=uic.getContext('2d');
+const gl=glc.getContext('webgl2',{antialias:false,alpha:false,powerPreference:'high-performance'});
+let W=0,H=0,DPR=1,Z=1,userZ=1,camX=0,camY=0,camFree=false;
+function sh(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s));return s}
+function prog(vs,fs){const p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,vs));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,fs));gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));return p}
+const HDR='#version 300 es\nprecision highp float;\n';
+const bgP=gl&&prog(HDR+`void main(){vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);gl_Position=vec4(p,0,1);}`,
+HDR+`uniform vec2 res;uniform vec2 cam;uniform float dpr;out vec4 o;
+float h(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
+void main(){vec2 sp=vec2(gl_FragCoord.x,res.y*dpr-gl_FragCoord.y)/dpr;float v=sp.y/res.y;
+vec3 col=mix(vec3(.043,.051,.141),vec3(.016,.02,.047),v);
+vec2 q=sp/max(res.x,res.y);
+col+=vec3(.235,.157,.47)*.07*smoothstep(.6,0.,length(q-vec2(.2,.25)*res/max(res.x,res.y)));
+col+=vec3(.078,.27,.43)*.07*smoothstep(.55,0.,length(q-vec2(.85,.6)*res/max(res.x,res.y)));
+vec2 w=cam*.35+sp;for(int l=0;l<2;l++){float s=l==0?37.:61.;vec2 c=floor(w/s),f=w/s-c;float r=h(c+float(l)*17.);
+ vec2 at=vec2(h(c+3.1),h(c+7.7));float d=length(f-at)*s;float b=step(.62,r)*smoothstep(1.4,.2,d)*(.25+.55*h(c+11.3));col+=b*vec3(.86,.88,1.)*.55;w=cam*.6+sp;}
+o=vec4(col,1);}`);
+/* instanced quads: x, y, axis x, axis y (half length along travel), half width, alpha, whiteness, kind (0 spark, 1 planet) */
+const plP=gl&&prog(HDR+`layout(location=0) in vec2 corner;layout(location=1) in vec4 a;layout(location=2) in vec4 b;
+uniform vec2 res;uniform vec2 cam;uniform float zoom;out vec2 uv;out float r;out float hue;out float home;
+void main(){float s=a.z*2.6;vec2 w=a.xy+corner*s;vec2 p=(w-cam)*zoom;gl_Position=vec4(p.x/(res.x*.5),-p.y/(res.y*.5),0,1);uv=corner*2.6;r=a.z;hue=a.w;home=b.x;}`,
+HDR+`in vec2 uv;in float r;in float hue;in float home;out vec4 o;
+void main(){float d=length(uv);vec3 hc=home>.5?vec3(1.,.75,.47):hue<.33?vec3(.47,.43,.78):hue<.66?vec3(.35,.55,.75):vec3(.67,.43,.67);
+if(d<1.){float s=clamp(1.-length(uv-vec2(-.4,-.45))/1.15,0.,1.);vec3 c=mix(vec3(.016,.02,.047),hc*.32,s*s);c+=hc*.35*smoothstep(.9,1.,d);o=vec4(c,smoothstep(1.,.97,d));}
+else{float a=.09*(1.-(d-1.)/1.6);if(a<=0.)discard;o=vec4(hc,a);}}`);
+const spP=gl&&prog(HDR+`layout(location=0) in vec2 corner;layout(location=1) in vec4 a;layout(location=2) in vec4 b;
+uniform vec2 res;uniform vec2 cam;uniform float zoom;out vec2 uv;out float al;out float wh;out float tint;
+void main(){float L=length(a.zw);vec2 d=L>0.?a.zw/L:vec2(1,0);vec2 n=vec2(-d.y,d.x);float hw=b.x;
+vec2 w=a.xy+d*corner.x*max(L,hw)+n*corner.y*hw;vec2 p=(w-cam)*zoom;gl_Position=vec4(p.x/(res.x*.5),-p.y/(res.y*.5),0,1);uv=corner;al=b.y;wh=b.z;tint=b.w;}`,
+HDR+`in vec2 uv;in float al;in float wh;in float tint;out vec4 o;
+void main(){float r2=dot(uv,uv);if(r2>1.)discard;float g=exp(-r2*4.5)*.55+exp(-r2*26.)*.9;
+vec3 gold=vec3(1.,.8,.5),white=vec3(1.,.97,.9),cool=vec3(.6,.8,1.),amber=vec3(1.,.6,.32);
+vec3 c=mix(gold,white,wh);c=mix(c,cool,max(0.,-tint)*.6);c=mix(c,amber,max(0.,tint));o=vec4(c*g*al,1.);}`);
+let vao,ibuf,inst=new Float32Array((CAP+64)*8),U={};
+if(gl){
+  vao=gl.createVertexArray();gl.bindVertexArray(vao);
+  const qb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,qb);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
+  ibuf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,ibuf);gl.bufferData(gl.ARRAY_BUFFER,inst.byteLength,gl.DYNAMIC_DRAW);
+  gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,4,gl.FLOAT,false,32,0);gl.vertexAttribDivisor(1,1);
+  gl.enableVertexAttribArray(2);gl.vertexAttribPointer(2,4,gl.FLOAT,false,32,16);gl.vertexAttribDivisor(2,1);
+  for(const [k,p] of [['bg',bgP],['pl',plP],['sp',spP]])U[k]={res:gl.getUniformLocation(p,'res'),cam:gl.getUniformLocation(p,'cam'),zoom:gl.getUniformLocation(p,'zoom'),dpr:gl.getUniformLocation(p,'dpr')};
+}else document.getElementById('nogl').style.display='grid';
+function resize(){DPR=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;glc.width=uic.width=Math.round(W*DPR);glc.height=uic.height=Math.round(H*DPR);tileKey=''}
+function draw(){if(!gl)return;gl.viewport(0,0,glc.width,glc.height);gl.disable(gl.BLEND);
+  gl.useProgram(bgP);gl.uniform2f(U.bg.res,W,H);gl.uniform2f(U.bg.cam,camX,camY);gl.uniform1f(U.bg.dpr,DPR);gl.drawArrays(gl.TRIANGLES,0,3);
+  gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,ibuf);gl.enable(gl.BLEND);
+  /* planets */
+  if(planets.length){let m=0;for(const o of planets){if(Math.abs(o.x-camX)>W/2/Z+o.r*2.6||Math.abs(o.y-camY)>H/2/Z+o.r*2.6)continue;const j=m*8;inst[j]=o.x;inst[j+1]=o.y;inst[j+2]=o.r;inst[j+3]=o.hue;inst[j+4]=0;m++;if(m>=63)break}
+    if(m){gl.bufferSubData(gl.ARRAY_BUFFER,0,inst,0,m*8);gl.useProgram(plP);gl.uniform2f(U.pl.res,W,H);gl.uniform2f(U.pl.cam,camX,camY);gl.uniform1f(U.pl.zoom,Z);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,m)}}
+  /* sparks, added as light */
+  const base=Math.max(2.2,4.6*Math.pow(1000/Math.max(N,100),.18))*Math.max(1,.75/Z),glow=P.glow*(O.reduce?.8:1);
+  const halfX=W/2/Z+20,halfY=H/2/Z+20;let m=0;
+  for(let i=0;i<N;i++){const x=px[i],y=py[i];if(x<camX-halfX||x>camX+halfX||y<camY-halfY||y>camY+halfY)continue;
+    const d=dep[i],near01=d*.5+.5,hw=base*(.62+.55*near01),sp=Math.sqrt(vx[i]*vx[i]+vy[i]*vy[i]),b=O.reduce?br[i]*.4:br[i];
+    const len=hw*(1+Math.min(2.4,sp/150)+b*.8),k=sp>1?len/sp:0,crowd=1/(1+dens[i]*base*base*2.2);
+    const j=m*8;inst[j]=x;inst[j+1]=y;inst[j+2]=vx[i]*k;inst[j+3]=vy[i]*k;inst[j+4]=hw;
+    inst[j+5]=(.45+.65*near01)*(.7+.6*b)*crowd*glow;inst[j+6]=Math.min(1,.08+.7*b+.32*near01*near01);inst[j+7]=0;m++}
+  /* you */
+  {const j=m*8,ls=Math.max(1,.8/Z);inst[j]=L.x;inst[j+1]=L.y;inst[j+2]=0;inst[j+3]=0;inst[j+4]=20*ls;inst[j+5]=.95;inst[j+6]=.55;inst[j+7]=0;m++}
+  gl.bufferSubData(gl.ARRAY_BUFFER,0,inst,0,m*8);gl.useProgram(spP);gl.uniform2f(U.sp.res,W,H);gl.uniform2f(U.sp.cam,camX,camY);gl.uniform1f(U.sp.zoom,Z);gl.blendFunc(gl.ONE,gl.ONE);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,m)}
+
+/* ================= input (as UI-003 rev 2, with DEC-0046's burn) ================= */
+const ptrs=new Map();let gest='none',pinch=null,swipe=null,lastTap=null,tapT=0,bursts=[],flash=null;
+const toWorld=(sx,sy)=>[(sx-W/2)/Z+camX,(sy-H/2)/Z+camY],toScreen=(x,y)=>[(x-camX)*Z+W/2,(y-camY)*Z+H/2];
+uic.addEventListener('pointerdown',e=>{uic.setPointerCapture(e.pointerId);closeSheet();ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(ptrs.size===2){const [a,b]=[...ptrs.values()];pinch={d0:Math.hypot(a.x-b.x,a.y-b.y)||1,z0:userZ};gest='pinch';swipe=null;return}
+  if(ptrs.size>2)return;gest='pending';swipe={x0:e.clientX,y0:e.clientY,x:e.clientX,y:e.clientY}});
+uic.addEventListener('pointermove',e=>{const p=ptrs.get(e.pointerId);if(!p)return;const ox=p.x,oy=p.y;p.x=e.clientX;p.y=e.clientY;
+  if(gest==='pinch'&&ptrs.size>=2){const [a,b]=[...ptrs.values()];userZ=clamp(pinch.z0*Math.hypot(a.x-b.x,a.y-b.y)/pinch.d0,.35,3);return}
+  if(!swipe)return;swipe.x=e.clientX;swipe.y=e.clientY;
+  if(gest==='pending'&&Math.hypot(swipe.x-swipe.x0,swipe.y-swipe.y0)>DEAD)gest=mode==='lead'?'swipe':'pan';
+  if(gest==='pan'){camFree=true;camX-=(e.clientX-ox)/Z;camY-=(e.clientY-oy)/Z}});
+function flickNow(){if(!swipe)return null;const dx=swipe.x-swipe.x0,dy=swipe.y-swipe.y0,l=Math.hypot(dx,dy);if(l<DEAD)return null;let s=Math.min(1,(l-DEAD)/(FULL-DEAD));s=s>.9?1:Math.max(s,.08);return {ux:dx/l,uy:dy/l,s,l}}
+function up(e){if(!ptrs.has(e.pointerId))return;ptrs.delete(e.pointerId);
+  if(gest==='pinch'){if(!ptrs.size)gest='none';return}
+  if(gest==='swipe'){const f=flickNow();if(f){L.bx+=f.ux*f.s*PUSH;L.by+=f.uy*f.s*PUSH;const b=Math.hypot(L.bx,L.by);if(b>2*TOP){L.bx*=2*TOP/b;L.by*=2*TOP/b}bursts.push({x:L.x,y:L.y,t:0,c:'255,216,154',r:14+22*f.s})}}
+  else if(gest==='pending')tap(e.clientX,e.clientY);
+  gest='none';swipe=null}
+uic.addEventListener('pointerup',up);uic.addEventListener('pointercancel',e=>{ptrs.delete(e.pointerId);if(!ptrs.size){gest='none';swipe=null}});
+uic.addEventListener('wheel',e=>{e.preventDefault();userZ=clamp(userZ*Math.exp(-e.deltaY*.0015),.35,3)},{passive:false});
+function tap(x,y){const now=performance.now();
+  if(lastTap&&now-lastTap.t<DBL&&Math.hypot(x-lastTap.x,y-lastTap.y)<34){clearTimeout(tapT);lastTap=null;setMode(mode==='lead'?'send':'lead');return}
+  lastTap={t:now,x,y};if(mode==='send'){clearTimeout(tapT);tapT=setTimeout(()=>{if(mode!=='send')return;const [wx,wy]=toWorld(x,y);L.tx=wx;L.ty=wy;L.going=true;bursts.push({x:wx,y:wy,t:0,c:'191,230,255',r:20})},DBL)}}
+addEventListener('keydown',e=>{if(e.key==='m'||e.key==='M')setMode(mode==='lead'?'send':'lead')});
+function setMode(m,quiet){mode=m;camFree=false;if(m==='send'){L.bx=L.by=0;L.going=false}if(!quiet)flash={t:0,text:m==='lead'?'Lead':'Send'};chip.classList.toggle('send',m==='send');
+  hint.textContent=m==='lead'?'Swipe to push · longer swipe, harder push · double tap for Send':'Tap to send the flock · drag to look · double tap to fly';
+  hint.style.opacity=1;clearTimeout(hintT);hintT=setTimeout(()=>hint.style.opacity=0,6000)}
+let hintT=0;
+
+/* ================= overlay: your push, the destination, the mode ================= */
+function drawUI(rdt){const D=DPR;ui.setTransform(1,0,0,1,0,0);ui.clearRect(0,0,uic.width,uic.height);ui.setTransform(D,0,0,D,0,0);
+  const [LX,LY]=toScreen(L.x,L.y);
+  if(mode==='send'&&L.going){const [X,Y]=toScreen(L.tx,L.ty);ui.strokeStyle='rgba(191,230,255,.45)';ui.lineWidth=1.3;ui.setLineDash([5,6]);ui.beginPath();ui.moveTo(LX,LY);ui.lineTo(X,Y);ui.stroke();ui.setLineDash([]);ui.beginPath();ui.arc(X,Y,7+2*Math.sin(t*4),0,7);ui.stroke()}
+  if(mode==='lead'){const lsp=Math.hypot(L.vx,L.vy),R=26,f=clamp(lsp/TOP,0,1),a0=-Math.PI/2;ui.lineWidth=2.5;ui.lineCap='round';ui.strokeStyle='rgba(255,255,255,.09)';ui.beginPath();ui.arc(LX,LY,R,0,7);ui.stroke();
+    if(f>.01){ui.strokeStyle='rgba(191,230,255,.6)';ui.beginPath();ui.arc(LX,LY,R,a0,a0+TAU*f);ui.stroke()}
+    const bl=Math.hypot(L.bx,L.by);if(bl>1){const g=Math.min(1,bl/TOP);ui.strokeStyle='rgba(255,216,154,.55)';ui.beginPath();ui.arc(LX,LY,R+5,a0,a0+TAU*g);ui.stroke()}ui.lineCap='butt'}
+  if(gest==='swipe'){const f=flickNow();ui.strokeStyle='rgba(233,230,245,.3)';ui.lineWidth=1.5;ui.beginPath();ui.arc(swipe.x0,swipe.y0,12,0,7);ui.stroke();
+    if(f){const Lg=Math.min(f.l,FULL),tx=swipe.x0+f.ux*FULL,ty=swipe.y0+f.uy*FULL;ui.strokeStyle='#ffd89a';ui.lineCap='round';ui.globalAlpha=.85;ui.lineWidth=1.5+3*f.s;ui.beginPath();ui.moveTo(swipe.x0+f.ux*12,swipe.y0+f.uy*12);ui.lineTo(swipe.x0+f.ux*Lg,swipe.y0+f.uy*Lg);ui.stroke();
+      ui.globalAlpha=f.s>=1?.95:.35;ui.lineWidth=2;ui.beginPath();ui.moveTo(tx-f.uy*8,ty+f.ux*8);ui.lineTo(tx+f.uy*8,ty-f.ux*8);ui.stroke();
+      ui.globalAlpha=.9;ui.lineWidth=2+3*f.s;const Lr=18+60*f.s;ui.beginPath();ui.moveTo(LX+f.ux*14,LY+f.uy*14);ui.lineTo(LX+f.ux*Lr,LY+f.uy*Lr);ui.stroke();ui.globalAlpha=1;ui.lineCap='butt'}}
+  for(let k=bursts.length-1;k>=0;k--){const b=bursts[k];b.t+=rdt;if(b.t>.6){bursts.splice(k,1);continue}const f=b.t/.6,[X,Y]=toScreen(b.x,b.y);ui.strokeStyle=`rgba(${b.c},${(.7*(1-f)).toFixed(3)})`;ui.lineWidth=1.5;ui.beginPath();ui.arc(X,Y,b.r*(.4+f),0,7);ui.stroke()}
+  if(mode==='send'){const m=12,l=26;ui.strokeStyle='rgba(191,230,255,.55)';ui.lineWidth=2;ui.lineCap='round';ui.beginPath();for(const [x,y,dx,dy] of [[m,m+64,1,1],[W-m,m+64,-1,1],[m,H-m-62,1,-1],[W-m,H-m-62,-1,-1]]){ui.moveTo(x,y+dy*l);ui.lineTo(x,y);ui.lineTo(x+dx*l,y)}ui.stroke();ui.lineCap='butt'}
+  if(flash){flash.t+=rdt;const f=flash.t/.9;if(f>=1)flash=null;else{ui.font='600 22px Figtree,system-ui,sans-serif';ui.textAlign='center';ui.globalAlpha=Math.sin(Math.PI*f)*.9;ui.fillStyle=mode==='send'?'#bfe6ff':'#ffd89a';ui.fillText(flash.text,W/2,H*.3);ui.globalAlpha=1}}}
+
+/* ================= loop ================= */
+let acc=0,last=performance.now(),fpsT=0,fpsN=0,fps=60,chipText='',shownMs=0;
+function frame(now){const rdt=Math.min(.05,(now-last)/1000);last=now;
+  acc+=rdt;let steps=0;while(acc>=DT&&steps<6){step();acc-=DT;steps++}if(steps===6)acc=0;
+  const fit=clamp(Math.min(W,H)/(2.5*cloudR()+140),.38,1.1);Z=fit*userZ;
+  if(!camFree){const k=Math.min(1,rdt*(mode==='lead'?8:2));camX+=(L.x-camX)*k;camY+=(L.y-camY)*k}
+  updatePlanets();draw();drawUI(rdt);
+  fpsN++;fpsT+=rdt;if(fpsT>=.5){fps=fpsN/fpsT;fpsN=0;fpsT=0;shownMs=simSteps?simMs/simSteps:0;simMs=0;simSteps=0}
+  const lsp=Math.hypot(L.vx,L.vy),over=shownMs>2;
+  const tx=`<b>${mode==='lead'?'Lead':'Send'}</b> · ${N} sparks · ${Math.round(lsp)} px/s<span class="perf${over?' over':''}">sim ${shownMs.toFixed(2)} ms a step · ${Math.round(fps)} fps</span>`;
+  if(tx!==chipText){chip.innerHTML=tx;chipText=tx}
+  requestAnimationFrame(frame)}
+
+/* ================= options ================= */
+const chip=document.getElementById('chip'),hint=document.getElementById('hint'),sheet=document.getElementById('sheet'),optB=document.getElementById('opts'),redB=document.getElementById('reduce');
+const sl=['swirl','turb','eject','width','twist','clump','align','glow'];
+function syncUI(){for(const k of sl){document.getElementById('s-'+k).value=P[k];document.getElementById('o-'+k).textContent=(+P[k]).toFixed(2)}
+  for(const g of document.querySelectorAll('.sheet .seg'))for(const b of g.querySelectorAll('button'))b.setAttribute('aria-pressed',O[g.dataset.k]===b.dataset.v);
+  for(const b of document.querySelectorAll('[data-n]'))b.setAttribute('aria-pressed',+b.dataset.n===P.n);redB.setAttribute('aria-pressed',O.reduce)}
+for(const k of sl)document.getElementById('s-'+k).addEventListener('input',e=>{P[k]=+e.target.value;document.getElementById('o-'+k).textContent=P[k].toFixed(2)});
+for(const g of document.querySelectorAll('.sheet .seg'))g.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;O[g.dataset.k]=b.dataset.v;syncUI();if(g.dataset.k==='planets')tileKey=''});
+for(const b of document.querySelectorAll('[data-n]'))b.onclick=()=>{P.n=+b.dataset.n;syncUI();reset()};
+redB.onclick=()=>{O.reduce=!O.reduce;syncUI()};
+document.getElementById('reset').onclick=()=>{const n=P.n;P=Object.assign({},DEF,{n});const r=O.reduce;O=Object.assign({},ODEF,{reduce:r});syncUI();reset()};
+function closeSheet(){sheet.classList.remove('on');optB.setAttribute('aria-expanded','false')}
+optB.onclick=()=>{const on=!sheet.classList.contains('on');sheet.classList.toggle('on',on);optB.setAttribute('aria-expanded',on)};
+addEventListener('resize',resize);
+/* for automated checks: push the leader, switch mode */
+window.__mock={push:(a,s)=>{L.bx+=Math.cos(a)*s*PUSH;L.by+=Math.sin(a)*s*PUSH},mode:m=>setMode(m),send:(x,y)=>{L.tx=x;L.ty=y;L.going=true},state:()=>({L,sG,N,simMs:shownMs})};
+window.claude?.hot?.snapshot?.(()=>({v:1,P,O}));
+function start(data){if(data&&data.v===1&&data.P){P=Object.assign({},DEF,data.P);O=Object.assign({},ODEF,data.O)}resize();syncUI();reset();requestAnimationFrame(t0=>{last=t0;frame(t0)})}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
