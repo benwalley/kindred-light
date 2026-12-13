@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import './debug-hook';
+import { doubleTap } from './debug-hook';
 
 function collectErrors(page: Page): string[] {
   const errors: string[] = [];
@@ -20,30 +20,6 @@ async function open(page: Page): Promise<void> {
   await page.goto('./?debug&sparks=100');
   await expect(page.locator('html')).toHaveAttribute('data-boot', 'ok');
   await expect.poll(() => page.evaluate(() => typeof window.klDebug)).toBe('object');
-}
-
-/**
- * Two quick taps at the same spot, 60 ms apart (CTL-13). Each event carries its own time, as
- * a phone's touches do, and the game times taps by it (DEC-0062): Playwright waits for each
- * event to be handled before sending the next, so on CI's slow software WebGL the taps would
- * otherwise land more than the 250 ms window apart (DEC-0063).
- */
-async function doubleTap(page: Page, x: number, y: number): Promise<void> {
-  const cdp = await page.context().newCDPSession(page);
-  const start = Date.now() / 1000;
-  for (const time of [start, start + 0.06]) {
-    for (const type of ['mousePressed', 'mouseReleased'] as const) {
-      await cdp.send('Input.dispatchMouseEvent', {
-        type,
-        x,
-        y,
-        button: 'left',
-        clickCount: 1,
-        timestamp: time,
-      });
-    }
-  }
-  await cdp.detach();
 }
 
 test('PH1.9 CTL-13, CTL-15, CTL-18: double tap to Send, tap to send, double tap back', async ({

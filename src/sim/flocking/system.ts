@@ -194,8 +194,10 @@ function kickFromPush(state: SimState, ctx: StepContext): void {
   const strength = Math.min(1, Math.sqrt(thrust.x * thrust.x + thrust.y * thrust.y));
   const lx = posX[li] ?? 0;
   const ly = posY[li] ?? 0;
+  const { group } = state;
   for (let i = 0; i < n; i++) {
-    if (i === li) continue;
+    // Only your group feels your push (PH1.12).
+    if (i === li || group[i] !== 0) continue;
     const dx = (posX[i] ?? 0) - lx;
     const dy = (posY[i] ?? 0) - ly;
     const d2 = dx * dx + dy * dy;
@@ -208,14 +210,15 @@ function kickFromPush(state: SimState, ctx: StepContext): void {
 
 /** Step 4: mill, flow or swarm, blending over `murmur.stateBlendTime` (FLK-34). */
 function updateShape(state: SimState, ctx: StepContext): void {
-  const { velX, velY, order, shape } = state;
+  const { velX, velY, order, shape, group } = state;
   const n = state.sparkCount;
   const li = state.leader;
   let mvx = 0;
   let mvy = 0;
   let members = 0;
   for (let i = 0; i < n; i++) {
-    if (i === li) continue;
+    // Your group's shape (PH1.12: groups you sent mill where they are).
+    if (i === li || group[i] !== 0) continue;
     mvx += velX[i] ?? 0;
     mvy += velY[i] ?? 0;
     members++;

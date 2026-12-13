@@ -15,6 +15,8 @@ export const flockingContract: SystemContract = {
   reads: [
     'sparkCount',
     'leader',
+    'group',
+    'groups',
     'posX',
     'posY',
     'velX',

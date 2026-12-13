@@ -148,7 +148,17 @@ contractSuite('SteeringModel', implementations, (make) => {
       state.velX[i] = rng.range(-400, 400);
       state.velY[i] = rng.range(-400, 400);
     }
-    const leader = { x: 300, y: -200, vx: -420, vy: 0, maxSpeed: 503 };
+    const leader = {
+      group: 0,
+      index: 0,
+      members: 100,
+      form: 0,
+      x: 300,
+      y: -200,
+      vx: -420,
+      vy: 0,
+      maxSpeed: 503,
+    };
     state.steerX.fill(7);
     state.steerY.fill(7);
     make().step(state, leader, state.steerX, state.steerY, stepContext(tuning, 360));

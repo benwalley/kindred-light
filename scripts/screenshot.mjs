@@ -92,6 +92,42 @@ try {
   file = resolve(outDir, 'portrait-send.png');
   await page.screenshot({ path: file });
   console.log(file);
+
+  // How many to send (PH1.12, UI-006): a tap on your group opens the card, a tap on space sends
+  // the chosen share off as its own group, and a tap on that group selects it and opens its card.
+  const shot = async (name) => {
+    const f = resolve(outDir, name);
+    await page.screenshot({ path: f });
+    console.log(f);
+  };
+  if (await page.evaluate(() => 'klDebug' in window)) {
+    await page.waitForTimeout(2500);
+    const at = () =>
+      page.evaluate(() => {
+        const d = window.klDebug;
+        const g = d.groups()[0];
+        return d.toScreen(g.x, g.y);
+      });
+    let p = await at();
+    await page.mouse.click(p.x, p.y);
+    await page.waitForTimeout(400);
+    await shot('portrait-send-card.png');
+    await page.mouse.click(300, 330);
+    await page.waitForTimeout(2200);
+    await shot('portrait-send-group.png');
+    p = await page.evaluate(() => {
+      const d = window.klDebug;
+      const g = d.groups().find((x) => x.id !== 0);
+      return g ? d.toScreen(g.cx, g.cy) : null;
+    });
+    if (p) {
+      await page.mouse.click(p.x, p.y);
+      await page.waitForTimeout(400);
+      await shot('portrait-send-group-card.png');
+      await page.mouse.click(p.x, p.y);
+      await page.waitForTimeout(200);
+    }
+  }
   await page.mouse.move(100, 700);
   await page.mouse.down();
   await page.mouse.move(380, 300, { steps: 8 });

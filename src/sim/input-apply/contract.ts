@@ -5,8 +5,8 @@ import type { SystemContract } from '../system';
  * Input apply (modularity.md#system-contracts-first-version): turns this tick's `thrust`
  * commands into the step's pushes, which add up (CTL-14), and says so with a `Thrust` event
  * for each, carrying its strength. `send` and `mode` set the group's order (CTL-13, CTL-15,
- * DEC-0043); a send to a planet stops beside it (DEC-0044). `select` and `split` join with
- * PH1.12.
+ * DEC-0043); a send to a planet stops beside it (DEC-0044). Only a `send` of your whole group
+ * is its own: one naming another group or a count is the Groups system's (PH1.12).
  */
 export const inputApplyContract: SystemContract = {
   name: 'inputApply',

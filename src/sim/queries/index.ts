@@ -1,7 +1,9 @@
 import type { Tuning } from '../../config/tuning';
 import { createHeadingPredictor, type HeadingPath } from '../heading';
+import { groupRadius } from '../groups/system';
+import { pickSpread } from '../groups/pick';
 import { RockField, type RockList } from '../rocks';
-import type { OrderKind, SimState } from '../state';
+import { GroupKind, MAX_GROUPS, type OrderKind, type SimState } from '../state';
 import { len } from '../vec';
 
 /**
@@ -46,6 +48,60 @@ export interface SimQueries {
     padRadii: number,
     out: RockList,
   ): RockList;
+  /** Every group in use, yours first, written into `out` (PH1.12, DEC-0068). */
+  getGroups(out: GroupList): GroupList;
+  /**
+   * Which sparks a `send` or `join` with `count` would take from group `group` (the card's
+   * preview, UI-006): `out[i]` is 1 for each, 0 for every other spark. Returns how many.
+   * Allocates only to grow its scratch.
+   */
+  chooseSent(group: number, count: number, out: Uint8Array): number;
+}
+
+/** The groups in use (PH1.12): `count` entries, yours first. Fixed room for `MAX_GROUPS`. */
+export interface GroupList {
+  count: number;
+  /** Its slot: the `group` a command names. */
+  readonly id: Int32Array;
+  /** Its leader spark and where it is, world px. */
+  readonly leader: Int32Array;
+  readonly x: Float32Array;
+  readonly y: Float32Array;
+  /** Its sparks, its leader included. */
+  readonly size: Int32Array;
+  /** A `GroupKind`: yours, hold, goto or join. */
+  readonly kind: Uint8Array;
+  /** Where it is going, world px (`goto`, `join`). */
+  readonly toX: Float32Array;
+  readonly toY: Float32Array;
+  /** 1 while it is on its way somewhere (not yet arrived). */
+  readonly moving: Uint8Array;
+  /** How wide it is round its leader, px. */
+  readonly radius: Float32Array;
+  /** The middle of its sparks, world px, and their rms distance from it, px: where it is for
+   * the eye, as a just-split group trails its leader until it gathers. */
+  readonly cx: Float32Array;
+  readonly cy: Float32Array;
+  readonly spread: Float32Array;
+}
+
+export function createGroupList(): GroupList {
+  return {
+    count: 0,
+    id: new Int32Array(MAX_GROUPS),
+    leader: new Int32Array(MAX_GROUPS),
+    x: new Float32Array(MAX_GROUPS),
+    y: new Float32Array(MAX_GROUPS),
+    size: new Int32Array(MAX_GROUPS),
+    kind: new Uint8Array(MAX_GROUPS),
+    toX: new Float32Array(MAX_GROUPS),
+    toY: new Float32Array(MAX_GROUPS),
+    moving: new Uint8Array(MAX_GROUPS),
+    radius: new Float32Array(MAX_GROUPS),
+    cx: new Float32Array(MAX_GROUPS),
+    cy: new Float32Array(MAX_GROUPS),
+    spread: new Float32Array(MAX_GROUPS),
+  };
 }
 
 export interface SparkArrays {
@@ -63,6 +119,8 @@ export interface SparkArrays {
   readonly density: Float32Array;
   /** Each spark's depth, -1 far to 1 near, for size and brightness (DEC-0048, DEC-0056). */
   readonly depth: Float32Array;
+  /** Which group each spark is in: 0 yours (PH1.12). */
+  readonly group: Uint8Array;
 }
 
 export interface LeaderSummary {
@@ -106,6 +164,10 @@ export function createQueries(
 ): SimQueries {
   const heading = createHeadingPredictor(state, tuning);
   const field = new RockField();
+  let picked = new Int32Array(0);
+  const sumX = new Float64Array(MAX_GROUPS);
+  const sumY = new Float64Array(MAX_GROUPS);
+  const sumR = new Float64Array(MAX_GROUPS);
   return {
     getTick: () => state.tick,
     getSimSeconds: () => state.tick / tuning.sim.hz,
@@ -146,5 +208,67 @@ export function createQueries(
     },
     getRocks: (minX, minY, maxX, maxY, padRadii, out) =>
       field.gather(state.seed, tuning.field, minX, minY, maxX, maxY, 0, padRadii, out),
+    getGroups(out) {
+      const { groups, order } = state;
+      const n = state.sparkCount;
+      sumX.fill(0);
+      sumY.fill(0);
+      sumR.fill(0);
+      for (let i = 0; i < n; i++) {
+        const g = state.group[i] ?? 0;
+        sumX[g] = (sumX[g] ?? 0) + (state.posX[i] ?? 0);
+        sumY[g] = (sumY[g] ?? 0) + (state.posY[i] ?? 0);
+      }
+      for (let g = 0; g < MAX_GROUPS; g++) {
+        const m = Math.max(1, groups.size[g] ?? 0);
+        sumX[g] = (sumX[g] ?? 0) / m;
+        sumY[g] = (sumY[g] ?? 0) / m;
+      }
+      for (let i = 0; i < n; i++) {
+        const g = state.group[i] ?? 0;
+        const dx = (state.posX[i] ?? 0) - (sumX[g] ?? 0);
+        const dy = (state.posY[i] ?? 0) - (sumY[g] ?? 0);
+        sumR[g] = (sumR[g] ?? 0) + dx * dx + dy * dy;
+      }
+      let k = 0;
+      for (let g = 0; g < MAX_GROUPS; g++) {
+        const kind = groups.kind[g] ?? GroupKind.free;
+        const lead = groups.leader[g] ?? -1;
+        if (kind === GroupKind.free || lead < 0 || lead >= state.sparkCount) continue;
+        const x = state.posX[lead] ?? 0;
+        const y = state.posY[lead] ?? 0;
+        const size = groups.size[g] ?? 0;
+        out.id[k] = g;
+        out.leader[k] = lead;
+        out.x[k] = x;
+        out.y[k] = y;
+        out.size[k] = size;
+        out.kind[k] = kind;
+        const toX = g === 0 ? order.x : (groups.x[g] ?? 0);
+        const toY = g === 0 ? order.y : (groups.y[g] ?? 0);
+        out.toX[k] = toX;
+        out.toY[k] = toY;
+        const going = g === 0 ? order.kind === 'goto' : kind !== GroupKind.hold;
+        const there = len(toX - x, toY - y) < tuning.send.arriveRadius;
+        out.moving[k] = going && !there && (g === 0 || groups.arrived[g] !== 1) ? 1 : 0;
+        out.radius[k] = groupRadius(tuning, Math.max(0, size - 1));
+        out.cx[k] = sumX[g] ?? x;
+        out.cy[k] = sumY[g] ?? y;
+        out.spread[k] = Math.sqrt((sumR[g] ?? 0) / Math.max(1, size));
+        k++;
+      }
+      out.count = k;
+      return out;
+    },
+    chooseSent(group, count, out) {
+      const n = state.sparkCount;
+      out.fill(0, 0, n);
+      if (!Number.isInteger(group) || group < 0 || group >= MAX_GROUPS) return 0;
+      if (picked.length < n) picked = new Int32Array(state.posX.length);
+      const lead = state.groups.leader[group] ?? -1;
+      const m = pickSpread(state.group, state.lateral, n, group, lead, count, picked);
+      for (let k = 0; k < m; k++) out[picked[k] ?? 0] = 1;
+      return m;
+    },
   };
 }

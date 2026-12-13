@@ -12,6 +12,7 @@ import { avoidance } from './avoidance/system';
 import { field } from './field/system';
 import { flocking } from './flocking/system';
 import { forces } from './forces/system';
+import { groupsSystem } from './groups/system';
 import { inputApply } from './input-apply/system';
 import { integrate } from './integrate/system';
 import type { Invariant } from './invariants';
@@ -40,10 +41,12 @@ import type { SimSystem, StepContext, SystemContract } from './system';
 /**
  * The step order (simulation.md#step-order). Each system is added here with its contract and a
  * row in modularity.md's contract table. PH1.10: commands, the planets near the flock,
- * neighbours, avoidance, steering, planet pull, flocking, then movement with bounces.
+ * neighbours, avoidance, steering, planet pull, flocking, then movement with bounces. PH1.12:
+ * groups split, sent and merged right after the commands (DEC-0068).
  */
 const GAME_ORDER = [
   'inputApply',
+  'groups',
   'field',
   'spatialHash',
   'avoidance',
@@ -63,6 +66,7 @@ export const SYSTEMS: readonly SimSystem[] = gameSystems();
 export function gameSystems(swap: Partial<Record<GameSystemName, SimSystem>> = {}): SimSystem[] {
   const parts: Record<GameSystemName, SimSystem> = {
     inputApply,
+    groups: groupsSystem,
     field,
     spatialHash,
     avoidance,

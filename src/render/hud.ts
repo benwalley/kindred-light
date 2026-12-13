@@ -5,9 +5,11 @@ import type { PlayMode } from '../sim';
  * over the canvas: crisp text at no cost to the renderer. Nothing here takes touches.
  *
  * - The **mode chip**, top right: `Lead · 123 px/s · safe` (or `rushing`, warm) in Lead,
- *   `Send · you + 99` in Send.
+ *   `Send · you + 99` in Send, or `Send · group of 40` with a group you sent selected, and how
+ *   many groups are out (PH1.12).
  * - **Corner marks** in cool blue while in Send.
  * - A brief **Lead** or **Send** label when you switch (the ripple is drawn on the canvas).
+ * - The **count** over each group you sent (UI-006).
  *
  * Placeholder look from the mockups until the style tests (PH3).
  */
@@ -15,10 +17,15 @@ export interface Hud {
   /** Shows `mode`; with `announce`, flashes its label (a switch, not the start). */
   setMode(mode: PlayMode, announce: boolean): void;
   /**
-   * Updates the chip: the leader's speed (Lead: `Lead · 160 px/s`), or how many follow it
-   * (Send). The speed it is headed for went with DEC-0065.
+   * Updates the chip: the leader's speed (Lead: `Lead · 160 px/s`), or in Send the selected
+   * group (`you + 99`, or `group of 40` when it is one you sent, `selectedSize` its sparks) and
+   * how many groups are `out`. The speed it is headed for went with DEC-0065.
    */
-  update(speed: number, safeSpeed: number, followers: number): void;
+  update(speed: number, safeSpeed: number, yours: boolean, selectedSize: number, out: number): void;
+  /** Shows label `k` reading `text` centred at screen `x`, `y` (a sent group's count). */
+  label(k: number, x: number, y: number, text: string): void;
+  /** Hides labels from `k` on. */
+  hideLabelsFrom(k: number): void;
   destroy(): void;
 }
 
@@ -79,6 +86,16 @@ const CSS = `
   opacity: 0;
   transform: translateY(-50%);
 }
+.kl-count {
+  position: absolute;
+  left: 0;
+  top: 0;
+  font-weight: 600;
+  color: rgba(233, 230, 245, 0.7);
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 0 4px #05060f, 0 0 2px #05060f;
+  white-space: nowrap;
+}
 @media (prefers-reduced-motion: reduce) { .kl-chip { transition: none; } }
 `;
 
@@ -109,6 +126,7 @@ export function createHud(host: HTMLElement): Hud {
   }
   host.append(root);
 
+  const counts: HTMLDivElement[] = [];
   let mode: PlayMode = 'lead';
   let restText = '';
   let warnText = '';
@@ -133,17 +151,36 @@ export function createHud(host: HTMLElement): Hud {
         easing: 'ease-in-out',
       });
     },
-    update(speed, safeSpeed, followers) {
+    update(speed, safeSpeed, yours, selectedSize, out) {
       if (mode === 'lead') {
         const rushing = speed > safeSpeed + 1;
         restText = ` · ${Math.round(speed)} px/s · ${rushing ? '' : 'safe'}`;
         warnText = rushing ? 'rushing' : '';
       } else {
-        restText = ` · you + ${followers}`;
+        const who = yours ? `you + ${Math.max(0, selectedSize - 1)}` : `group of ${selectedSize}`;
+        restText = ` · ${who}${out > 0 ? ` · ${out} out` : ''}`;
         warnText = '';
       }
       setText(rest, restText);
       setText(warn, warnText);
+    },
+    label(k, x, y, text) {
+      let el = counts[k];
+      if (!el) {
+        el = document.createElement('div');
+        el.className = 'kl-count';
+        counts[k] = el;
+        root.append(el);
+      }
+      el.hidden = false;
+      setText(el, text);
+      el.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px) translate(-50%, -100%)`;
+    },
+    hideLabelsFrom(k) {
+      for (let i = k; i < counts.length; i++) {
+        const el = counts[i];
+        if (el && !el.hidden) el.hidden = true;
+      }
     },
     destroy() {
       flash?.cancel();

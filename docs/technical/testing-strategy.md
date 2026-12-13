@@ -3,7 +3,7 @@ title: Testing strategy
 status: approved
 owner: Lead developer
 last_updated: 2026-12-13
-decisions: [DEC-0003, DEC-0014, DEC-0016, DEC-0019, DEC-0026, DEC-0028, DEC-0035, DEC-0039, DEC-0042, DEC-0044, DEC-0045, DEC-0047, DEC-0054, DEC-0055, DEC-0056, DEC-0057, DEC-0059, DEC-0060, DEC-0063]
+decisions: [DEC-0003, DEC-0014, DEC-0016, DEC-0019, DEC-0026, DEC-0028, DEC-0035, DEC-0039, DEC-0042, DEC-0044, DEC-0045, DEC-0047, DEC-0054, DEC-0055, DEC-0056, DEC-0057, DEC-0059, DEC-0060, DEC-0063, DEC-0068]
 ---
 
 # Testing strategy
@@ -41,7 +41,7 @@ One shared suite per interface (`tests/contracts/<interface>.contract.ts`), run 
 | Interface | Contract checks (examples) |
 |---|---|
 | `FlockingModel` | Sum of flocking accelerations is zero within ε for each group, and the group's centre stays put with nothing else acting (FLK-20); speed relative to the group mean never exceeds the cap, even with separation 20× too strong (FLK-21); zero flocking at contact (FLK-22); non-flocking sparks untouched (FLK-53); identical results for identical input and no allocations during `step` (FLK-52); `streamFactor` stays in 0..1 and falls while turning (FLK-60); handles 0, 1 and capacity sparks and several groups. The stream factor, waves, shapes and disturbances are the Flocking system's and are checked in `ph1-11-blend.test.ts` (PH1.11) |
-| `SteeringModel` | At rest the followers settle round the leader; travelling, their centre is behind it and their mean velocity within 5% of its own; never steers harder than `avoid.agility`; leaves the leader's entry alone (FLK-80, FLK-82) |
+| `SteeringModel` | At rest the followers settle round the leader; travelling, their centre is behind it and their mean velocity within 5% of its own; never steers harder than `avoid.agility`; leaves the leader's entry alone (FLK-80, FLK-82). Since PH1.12 a model steers only the sparks of its leader's group; groups are checked in `ph1-12-groups.test.ts`: splitting, a sent group's speed, spread and arrival, sending again, calling back, merging only where one stops, a full table, determinism and no hard planet hits (FLK-83) (DEC-0068) |
 | `AvoidanceModel` | Nothing ahead, a planet behind or well to the side: no turn; a planet ahead: turns to the side it is not on; looks farther the faster it goes; never harder than `avoid.agility`, and not at all below `avoid.minSpeed` (FLK-82). FLK-83: a spark passing any planet size at any offset below the safe speed never touches it without pull and never faster than a crawl with it; well above, it can hit hard; a group sent across seeded fields always arrives with the leader never touching and no follower hitting; in Lead at the safe speed no follower hits past `impact.soft`, at top speed some do (DEC-0044); a lone planet is passed about `avoid.clearance` clear, and a gap between two planets too narrow for twice that is threaded without stalling (DEC-0057) |
 | `GrabModel` | Removed with the grab (DEC-0035) |
 | `ImpactModel` | Below soft limit never scatters or loses light; outcome monotonic in impact speed; toughness scales limits |

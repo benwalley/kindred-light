@@ -3,7 +3,7 @@ title: Flock, impacts, light and healing
 status: approved
 owner: Project owner
 last_updated: 2026-12-13
-decisions: [DEC-0013, DEC-0016, DEC-0017, DEC-0019, DEC-0020, DEC-0021, DEC-0032, DEC-0035, DEC-0036, DEC-0038, DEC-0043, DEC-0044, DEC-0047, DEC-0048, DEC-0054, DEC-0055, DEC-0056, DEC-0057, DEC-0064]
+decisions: [DEC-0013, DEC-0016, DEC-0017, DEC-0019, DEC-0020, DEC-0021, DEC-0032, DEC-0035, DEC-0036, DEC-0038, DEC-0043, DEC-0044, DEC-0047, DEC-0048, DEC-0054, DEC-0055, DEC-0056, DEC-0057, DEC-0064, DEC-0068]
 ---
 
 # Flock, impacts, light and healing
@@ -42,7 +42,7 @@ How a group travels (DEC-0035). Built in the new PH1.
 | FLK-83 | **Safe speed:** below the safe speed, avoidance always succeeds. Above it, the faster the group goes, the more sparks fail to turn in time and hit things; impacts then follow the [impact rules](#impacts). Send never goes above the safe speed (CTL-15). Upgrades can raise the safe speed and agility ([OQ-26](../open-questions.md)). As built in PH1.10 (DEC-0044), "succeeds" means no spark ever hits a planet: a big planet's pull can draw a spark crossing its face onto the surface at a crawl (under a tenth of the safe speed) while it turns away, a brush far below the soft limit. Checked by the avoidance contract suite. |
 | FLK-84 | **Readable rush:** when a group is above the safe speed it shows it, so a crash always reads as "I went too fast" (PRG-06). How it shows is decided in mockup UI-003: as built (PH1.7, PH1.10), every spark warms to amber past the safe speed, the speed ring turns amber past its tick, the heading line ends in a cross where you would hit (pale, amber past the soft limit, red past the hard), and a hit past the soft limit flashes with a ring. |
 | FLK-85 | **Leaderless groups:** if a group's leader goes out, the group drifts, keeping its speed and milling. If no leader comes for it within a while (a tuning value), its sparks forget you and become strays (FLK-70, DEC-0036). |
-| FLK-86 | **Gathering:** a group passing within about 60 px of a leaderless group, or of scattered or left-behind sparks, takes them in: they follow its leader. |
+| FLK-86 | **Gathering:** a group passing within about 60 px of a leaderless group, or of scattered or left-behind sparks, takes them in: they follow its leader. **As built (PH1.12, DEC-0068):** groups that each have a leader merge only where one stops: one sent to arrive within `group.gatherReach` (60 px) of another's edge, or called back to you. Scattered and left-behind sparks come with PH2. |
 
 ### Removed: the grab
 

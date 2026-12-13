@@ -119,12 +119,15 @@ function tuningSwitch(tuning: Tuning): (name: string) => boolean {
 export type { Command, PlayMode } from './commands';
 export { EventType, type EventTypeId, type EventReader } from './events';
 export {
+  createGroupList,
   createLeaderSummary,
   createOrderSummary,
+  type GroupList,
   type LeaderSummary,
   type OrderSummary,
   type SimQueries,
 } from './queries';
 export type { OrderKind } from './state';
+export { GroupKind, MAX_GROUPS } from './state';
 export { createHeadingPath, type HeadingPath } from './heading';
 export { createRockList, START_PLANET_LOOK, type RockList } from './rocks';

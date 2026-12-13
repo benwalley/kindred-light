@@ -14,7 +14,8 @@
  * PH1.10: the planets near the flock, and the avoidance and planet-pull accelerations
  * (DEC-0044). PH1.11: each spark's heading, turn rate and stream factor, the flock's shape, and
  * the leader's trail the stream follows (DEC-0047). PH1.11 again (DEC-0056): the leader's path
- * by distance and the plume's state for the `orbits` look, and each spark's depth.
+ * by distance and the plume's state for the `orbits` look, and each spark's depth. PH1.12
+ * (DEC-0066 to DEC-0068): which group each spark is in, and the groups you sent elsewhere.
  */
 
 import { createRng } from './rng';
@@ -87,6 +88,61 @@ export interface SimState {
   burn: Burn;
   /** What the leader's group is doing: Lead, or where Send sent it (Input apply). */
   order: Order;
+  /** Which group each spark is in: 0 is yours, led by `leader`; others you sent (Groups, PH1.12). */
+  group: Uint8Array;
+  /** The groups you sent elsewhere, each with its own leader spark and order (Groups, PH1.12). */
+  groups: Groups;
+}
+
+/** Room for groups, yours included (PH1.12, DEC-0068): a capacity, not a feel number. */
+export const MAX_GROUPS = 32;
+
+/** What a group slot holds (DEC-0068). Slot 0 is always yours; its order is `order`. */
+export const GroupKind = {
+  /** An empty slot. */
+  free: 0,
+  /** Stopped where it is, milling. */
+  hold: 1,
+  /** Sent to a point at the safe speed; it mills there (CTL-15, FLK-81). */
+  goto: 2,
+  /** Called back: it goes to your leader and joins your group (UI-003, UI-006). */
+  join: 3,
+  /** Your group: you and the sparks that follow you. */
+  yours: 4,
+} as const;
+export type GroupKindId = (typeof GroupKind)[keyof typeof GroupKind];
+
+/**
+ * The groups (PH1.12, DEC-0068), one slot each, `MAX_GROUPS` slots. A sent group is led by one
+ * of its own sparks (DEC-0036; for now the one that was nearest where it was sent) and goes
+ * where its order says at the safe speed; its sparks circle that leader as yours circle you.
+ */
+export interface Groups {
+  /** Per slot: a `GroupKind`. */
+  readonly kind: Uint8Array;
+  /** Per slot: its leader spark. */
+  readonly leader: Int32Array;
+  /** Per slot: where it was sent, or for `join` where your leader is, world px. */
+  readonly x: Float32Array;
+  readonly y: Float32Array;
+  /** Per slot: its sparks, its leader included, as counted at the start of this step. */
+  readonly size: Int32Array;
+  /** Per slot: 1 once a `goto` group reached its point (it mills there and can take others in). */
+  readonly arrived: Uint8Array;
+}
+
+export function createGroups(): Groups {
+  const groups: Groups = {
+    kind: new Uint8Array(MAX_GROUPS),
+    leader: new Int32Array(MAX_GROUPS).fill(-1),
+    x: new Float32Array(MAX_GROUPS),
+    y: new Float32Array(MAX_GROUPS),
+    size: new Int32Array(MAX_GROUPS),
+    arrived: new Uint8Array(MAX_GROUPS),
+  };
+  groups.kind[0] = GroupKind.yours;
+  groups.leader[0] = 0;
+  return groups;
 }
 
 /**
@@ -212,6 +268,8 @@ export const STATE_FIELDS = {
   thrust: { saved: false, note: "This step's pushes (CTL-14)" },
   burn: { saved: true, note: "The thrust the leader's engine has on (DEC-0065)" },
   order: { saved: true, note: "The group's order: Lead, hold or go to a point (DEC-0043)" },
+  group: { saved: true, note: 'Which group each spark is in, 0 yours (PH1.12, DEC-0068)' },
+  groups: { saved: true, note: 'The groups you sent, each with a leader and order (PH1.12)' },
 } as const satisfies Record<string, FieldInfo>;
 
 export type StateField = keyof typeof STATE_FIELDS;
@@ -294,6 +352,8 @@ export function createState(options: StateOptions = {}): SimState {
     thrust: { x: 0, y: 0 },
     burn: { x: 0, y: 0 },
     order: { kind: 'lead', x: 0, y: 0 },
+    group: new Uint8Array(capacity),
+    groups: createGroups(),
   };
   const rng = createRng(seed, 'spawn');
   const radius = options.startRadius ?? 0;

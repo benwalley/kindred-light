@@ -1290,6 +1290,40 @@ export const tuningSpec = {
       note: 'In a stream, brightness per rad/s of bend',
     }),
   },
+  group: {
+    gatherReach: num(60, {
+      min: 0,
+      max: 300,
+      step: 5,
+      unit: 'px',
+      ref: 'FLK-86, DEC-0068',
+      note: "A group arriving this close to another's edge (or called back this close to yours) joins it",
+    }),
+    goSpread: num(1, {
+      min: 0.3,
+      max: 3,
+      step: 0.05,
+      unit: '× radius',
+      ref: 'CTL-15, DEC-0068',
+      note: "A sent group's leader goes at the full safe speed once its sparks are gathered this close (root mean square)",
+    }),
+    waitSpread: num(1.6, {
+      min: 0.5,
+      max: 5,
+      step: 0.05,
+      unit: '× radius',
+      ref: 'CTL-15, DEC-0068',
+      note: "A sent group's leader waits for its sparks while they are spread this wide, slowing in between",
+    }),
+    cardStart: num(0.5, {
+      min: 0,
+      max: 1,
+      step: 0.05,
+      unit: 'share',
+      ref: 'DEC-0067, UI-006',
+      note: "The how-many card's starting share of the group, until you set one",
+    }),
+  },
   input: {
     swipeDeadZone: num(16, {
       min: 4,

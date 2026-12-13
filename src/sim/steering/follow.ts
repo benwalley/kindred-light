@@ -37,7 +37,11 @@ export const followModel: SteeringModel = {
     const agility = ctx.tuning.avoid.agility;
     const n = view.sparkCount;
     const li = view.leader;
-    const followers = li >= 0 && li < n ? n - 1 : n;
+    // Only this group's sparks, never its leader (PH1.12, DEC-0068).
+    const gid = leader.group;
+    const skip = leader.index;
+    const group = view.group;
+    const followers = Math.max(0, leader.members - 1);
     const radius = f.radius + f.radiusPerSpark * Math.sqrt(followers + 1);
     const turn = ctx.tick * ctx.dt * f.spin;
     const centreX = leader.x - leader.vx * f.behind;
@@ -56,12 +60,13 @@ export const followModel: SteeringModel = {
     const uy = leaderSpeed > 1 ? leader.vy / leaderSpeed : 0;
 
     for (let i = 0; i < n; i++) {
-      if (i === li) continue;
+      if (i === skip || group[i] !== gid) continue;
       const angle = (placeAngle[i] ?? 0) + turn;
       const reach = (placeShare[i] ?? 0) * radius;
       let placeX = centreX + Math.cos(angle) * reach;
       let placeY = centreY + Math.sin(angle) * reach;
-      const s = streamFactor[i] ?? 0;
+      // Only your group streams along your trail.
+      const s = gid === 0 ? (streamFactor[i] ?? 0) : 0;
       if (s > 0) {
         // Each spark sits further back along the trail by its rank, a little to one side.
         const rank = i > li && li >= 0 ? i - 1 : i;

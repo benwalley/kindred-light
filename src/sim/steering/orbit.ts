@@ -95,6 +95,9 @@ interface Orbits {
  * - Orbit points on planets move clear, and a spark with a planet in the way heads round it,
  *   as in `follow` (DEC-0044).
  *
+ * Steering calls it once for each group (PH1.12): a sent group's sparks circle their own leader
+ * with the plume unformed, as yours do at rest.
+ *
  * Angles that change with time are worked out once a group a step; a spark adds its own fixed
  * offsets by angle addition, so the loop over sparks has no trig (PERF-01 at 4,000 sparks).
  */
@@ -208,7 +211,10 @@ export function createOrbitModel(): SteeringModel {
         }
         ob.tiltFor = o.tilt;
       }
-      const { plume, path, posX, posY, velX, velY, rocks, depth } = view;
+      const { plume, path, posX, posY, velX, velY, rocks, depth, group } = view;
+      // Only this group's sparks, never its leader (PH1.12, DEC-0068).
+      const gid = leader.group;
+      const skip = leader.index;
       const clock = plume.clock;
       // This step's slide, sway, spin angle and node of every group (the clock runs at `orbit.pace`).
       for (let k = 0; k < ob.groups; k++) {
@@ -225,10 +231,14 @@ export function createOrbitModel(): SteeringModel {
         ob.nodeCos[k] = Math.cos(nodeAngle);
         ob.nodeSin[k] = Math.sin(nodeAngle);
       }
-      const followers = li >= 0 && li < n ? n - 1 : n;
+      const followers = Math.max(0, leader.members - 1);
       const radius = flockRadius(o, followers);
       plumeShape(plume, o, radius, shape);
-      const form = plume.form;
+      // A sent group keeps its plume unformed (form 0): a round cloud round its leader.
+      const form = leader.form;
+      const formed = plume.form > 0 ? form / plume.form : 0;
+      shape.gap *= formed;
+      shape.length *= formed;
       const hx = plume.headX;
       const hy = plume.headY;
       const leaderSpeed = len(leader.vx, leader.vy);
@@ -258,7 +268,7 @@ export function createOrbitModel(): SteeringModel {
       const lastSample = samples - 1;
 
       for (let i = 0; i < n; i++) {
-        if (i === li) continue;
+        if (i === skip || group[i] !== gid) continue;
         const k = ob.group[i] ?? 0;
         // Its group's place down the plume, sliding up and back, reflected at the ends.
         let u = (ob.place[i] ?? 0) + (ob.slideNow[k] ?? 0);

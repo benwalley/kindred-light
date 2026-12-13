@@ -2,11 +2,13 @@ import { Container, Graphics, Sprite, type Texture } from 'pixi.js';
 import { tuningSpec, type Tuning } from '../config/tuning';
 import type { SwipeReading } from '../input/swipe';
 import {
+  createGroupList,
   createHeadingPath,
   createLeaderSummary,
   createOrderSummary,
   createRockList,
   START_PLANET_LOOK,
+  type GroupList,
   type PlayMode,
   type SimQueries,
 } from '../sim';
@@ -117,6 +119,8 @@ export interface PlayScene {
   pan(dx: number, dy: number): void;
   /** The world point under screen point `x`, `y`, written into `out`. */
   toWorld(x: number, y: number, out: { x: number; y: number }): void;
+  /** The screen point over world point `x`, `y`, written into `out`. */
+  toScreen(x: number, y: number, out: { x: number; y: number }): void;
   /** The leader was just pushed with this strength: leave a ring where it is. */
   pushed(strength: number): void;
   /** The group was just sent to world point `x`, `y`: leave a ring there. */
@@ -127,6 +131,15 @@ export interface PlayScene {
   onArrow(x: number, y: number): boolean;
   /** Glides the camera to your leader (a tap on the edge arrow). */
   recentre(): void;
+  /**
+   * Shows group `group` as selected in Send (PH1.12); with the how-many card open, `chosen`
+   * marks the sparks that would go (UI-006).
+   */
+  setSelection(group: number, chosen: Uint8Array | undefined): void;
+  /** The group under screen point `x`, `y` (the smallest, if several), or -1. */
+  groupAt(x: number, y: number): number;
+  /** Whether screen point `x`, `y` is on your leader (a tap there calls a group back). */
+  onLeader(x: number, y: number): boolean;
   /** Draws a frame. `alpha` is how far past the last sim step; `seconds` is real time since the last frame. */
   draw(alpha: number, seconds: number): void;
   destroy(): void;
@@ -203,6 +216,25 @@ const SELECT_ALPHA = 0.22;
 const SELECT_COUNT = 100;
 /** The cool ring round your leader when its group is selected in Send, screen px. */
 const SELECT_RING = 15;
+/**
+ * With the how-many card open (UI-006): the sparks that would go glow this much more, and the
+ * rest of the group dims to this share of its light.
+ */
+const CHOSEN_GLOW = 1.8;
+const UNCHOSEN_LIGHT = 0.5;
+/** A selected group you sent: a cool ring this much wider than the group, plus this many px. */
+const GROUP_RING_SCALE = 1.12;
+const GROUP_RING_PAD = 8;
+/** Tapping a group: within its radius × this, plus this many screen px (UI-006). */
+const GROUP_HIT_SCALE = 0.95;
+const GROUP_HIT_PAD = 14;
+/** Tapping your leader to call a group back: within this many screen px (UI-003). */
+const LEADER_HIT = 26;
+/** A group's ring and hit circle reach its usual radius, or this many rms spreads while it is
+ * still gathering after a split (PH1.12). */
+const SPREAD_REACH = 1.4;
+/** A sent group's count sits this many screen px above its edge (UI-006). */
+const COUNT_GAP = 10;
 /** The leader: glow and core half-sizes at zoom 1, shrinking no further than 0.8 × (UI-003). */
 const LEADER_HALF = 22;
 const LEADER_ALPHA = 0.55;
@@ -439,6 +471,9 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
   const unsubscribeResize = display.onResize(layout);
 
   const camera = createCamera();
+  const groupList = createGroupList();
+  let selectedGroup = 0;
+  let chosen: Uint8Array | undefined;
   const leader = createLeaderSummary();
   const order = createOrderSummary();
   const heading = createHeadingPath(tuningSpec.lead.headingHorizon.max, tuning.sim.hz);
@@ -546,6 +581,11 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
       out.x = screenToWorldX(camera, x, w);
       out.y = screenToWorldY(camera, y, h);
     },
+    toScreen(x, y, out) {
+      const { cssWidth: w, cssHeight: h } = display.size;
+      out.x = worldToScreenX(camera, x, w);
+      out.y = worldToScreenY(camera, y, h);
+    },
     pushed(strength) {
       queries.getLeader(leader);
       bursts.push({ kind: 'push', x: leader.x, y: leader.y, strength, age: 0 });
@@ -571,6 +611,35 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
       glide.on = true;
       glide.x = leader.x;
       glide.y = leader.y;
+    },
+    setSelection(group, marks) {
+      selectedGroup = group;
+      chosen = marks;
+    },
+    groupAt(x, y) {
+      const { cssWidth: w, cssHeight: h } = display.size;
+      queries.getGroups(groupList);
+      let best = -1;
+      let bestRadius = Infinity;
+      for (let k = 0; k < groupList.count; k++) {
+        const r = groupReach(groupList, k) * camera.zoom;
+        const gx = worldToScreenX(camera, groupList.cx[k] ?? 0, w);
+        const gy = worldToScreenY(camera, groupList.cy[k] ?? 0, h);
+        if (Math.hypot(x - gx, y - gy) > r * GROUP_HIT_SCALE + GROUP_HIT_PAD) continue;
+        if (r < bestRadius) {
+          bestRadius = r;
+          best = groupList.id[k] ?? -1;
+        }
+      }
+      return best;
+    },
+    onLeader(x, y) {
+      const { cssWidth: w, cssHeight: h } = display.size;
+      queries.getLeader(leader);
+      if (leader.index < 0) return false;
+      const lx = worldToScreenX(camera, leader.x, w);
+      const ly = worldToScreenY(camera, leader.y, h);
+      return Math.hypot(x - lx, y - ly) < LEADER_HIT;
     },
     draw(alpha, seconds) {
       const { cssWidth: w, cssHeight: h } = display.size;
@@ -631,7 +700,15 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
       for (let i = 0; i < count; i++) flash[i] = Math.max(0, (flash[i] ?? 0) - seconds);
       const half = Math.max(SPARK_HALF * zoom, SPARK_HALF_FLOOR);
       selection.visible = !lead;
-      const selectAlpha = SELECT_ALPHA * Math.min(1, SELECT_COUNT / Math.max(1, count));
+      // The selected group (PH1.12): its size, and where it is in the group list.
+      queries.getGroups(groupList);
+      let selectedAt = -1;
+      for (let k = 0; k < groupList.count; k++)
+        if (groupList.id[k] === selectedGroup) selectedAt = k;
+      const selectedSize = selectedAt >= 0 ? (groupList.size[selectedAt] ?? 0) : 0;
+      const sparkGroup = sparkArrays.group;
+      const marked = !lead ? chosen : undefined;
+      const selectAlpha = SELECT_ALPHA * Math.min(1, SELECT_COUNT / Math.max(1, selectedSize));
       // The `orbits` look (DEC-0056): the flock's mean density and velocity, for brightness and streaks.
       const orbitsLook = Math.round(tuning.flock.model) === 2;
       const { depth } = sparkArrays;
@@ -665,7 +742,10 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
         const hitFlash = flashes[i];
         const wave = waves[i];
         if (!rush || !hitFlash || !wave) continue;
-        spark.visible = halo.visible = i < count && i !== li;
+        spark.visible = i < count && i !== li;
+        const inSelected = sparkGroup[i] === selectedGroup;
+        const isChosen = marked !== undefined && marked[i] === 1;
+        halo.visible = spark.visible && !lead && inSelected && (marked === undefined || isChosen);
         rush.visible = hitFlash.visible = wave.visible = false;
         if (!spark.visible) continue;
         const x = sx(flock.x(i, alpha));
@@ -757,9 +837,14 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
           hitFlash.width = hitFlash.height = half * 2 * FLASH_SCALE;
           hitFlash.alpha = Math.min(1, flashLeft * FLASH_ALPHA);
         }
-        if (!lead) {
+        if (marked !== undefined && inSelected && !isChosen) {
+          // The card is open: the ones that would stay dim (UI-006).
+          spark.alpha *= UNCHOSEN_LIGHT;
+          wave.alpha *= UNCHOSEN_LIGHT;
+        }
+        if (halo.visible) {
           halo.position.set(x, y);
-          halo.alpha = selectAlpha;
+          halo.alpha = Math.min(1, selectAlpha * (isChosen ? CHOSEN_GLOW : 1));
           halo.width = halo.height = half * 2 * SELECT_SCALE;
         }
       }
@@ -811,6 +896,19 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
             .stroke({ width: 2, color, alpha: 0.85 });
         }
       }
+      // Groups you sent, on their way (PH1.12, UI-006): a dashed gold line to a pulsing ring.
+      for (let k = 0; k < groupList.count; k++) {
+        if (groupList.id[k] === 0 || groupList.moving[k] !== 1) continue;
+        const gx = sx(groupList.x[k] ?? 0);
+        const gy = sy(groupList.y[k] ?? 0);
+        const dx = sx(groupList.toX[k] ?? 0);
+        const dy = sy(groupList.toY[k] ?? 0);
+        dashedLine(under, gx, gy, dx, dy, DEST_DASH, DEST_GAP);
+        under.stroke({ width: 1.3, color: GOLD, alpha: 0.4 });
+        const pulse = reduced ? 0 : Math.sin(queries.getSimSeconds() * DEST_PULSE_RATE);
+        const r = ((DEST_RING + DEST_PULSE * pulse) / Math.max(zoom, 0.5)) * zoom;
+        under.circle(dx, dy, r).stroke({ width: 1.3, color: GOLD, alpha: 0.7 });
+      }
       if (li >= 0 && order.kind === 'goto' && !order.arrived) {
         // Where the group was sent, until it arrives (UI-003): shown in either mode.
         const dx = sx(order.x);
@@ -826,9 +924,26 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
       if (lead && li >= 0) {
         drawSpeedRing(marks, lsx, lsy, leader.speed / top, safe / top);
       }
-      if (!lead && li >= 0) {
+      if (!lead && li >= 0 && selectedGroup === 0) {
         marks.circle(lsx, lsy, SELECT_RING).stroke({ width: 1.5, color: COOL, alpha: 0.55 });
       }
+      let labels = 0;
+      let out = 0;
+      for (let k = 0; k < groupList.count; k++) {
+        if (groupList.id[k] === 0) continue;
+        out++;
+        const gx = sx(groupList.cx[k] ?? 0);
+        const gy = sy(groupList.cy[k] ?? 0);
+        const r = groupReach(groupList, k) * zoom;
+        if (!lead && k === selectedAt) {
+          // A group you sent, selected: a faint cool ring round it.
+          marks
+            .circle(gx, gy, r * GROUP_RING_SCALE + GROUP_RING_PAD)
+            .stroke({ width: 1.5, color: COOL, alpha: 0.4 });
+        }
+        if (!lead) hud.label(labels++, gx, gy - r - COUNT_GAP, String(groupList.size[k] ?? 0));
+      }
+      hud.hideLabelsFrom(labels);
       if (lead && li >= 0 && aim.active && !aim.reading.isTap) {
         drawPush(marks, lsx, lsy, aim.reading);
       }
@@ -863,7 +978,7 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
         drawEdgeArrow(marks, arrow.x, arrow.y, Math.atan2(lsy - arrow.y, lsx - arrow.x));
       }
 
-      hud.update(leader.speed, safe, li >= 0 ? Math.max(0, count - 1) : count);
+      hud.update(leader.speed, safe, selectedGroup === 0, selectedSize, out);
     },
     destroy() {
       unsubscribeResize();
@@ -1013,4 +1128,9 @@ function dashedLine(
     const e = Math.min(length, d + dash);
     g.moveTo(x0 + ux * d, y0 + uy * d).lineTo(x0 + ux * e, y0 + uy * e);
   }
+}
+
+/** How far round its middle a group's ring and hit circle go, world px (PH1.12). */
+function groupReach(list: GroupList, k: number): number {
+  return Math.max(list.radius[k] ?? 0, (list.spread[k] ?? 0) * SPREAD_REACH);
 }

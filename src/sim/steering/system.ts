@@ -1,5 +1,6 @@
-import { addThrust, steerLeader, steeringBudget, type Vec } from '../motion';
-import type { SimState } from '../state';
+import { groupRadius } from '../groups/system';
+import { addThrust, steerLeader, steeringBudget, type SendSettings, type Vec } from '../motion';
+import { GroupKind, MAX_GROUPS, type Order, type SimState } from '../state';
 import type { SimSystem } from '../system';
 import { steeringContract } from './contract';
 import { followModel } from './follow';
@@ -37,10 +38,36 @@ export function steeringFor(look: number): SteeringModel {
  *
  * It also records the leader's path by distance and eases the plume's state (`advancePlume`,
  * DEC-0056), which the `orbit` model and the `drift` flocking model read.
+ *
+ * Then each group you sent (PH1.12, DEC-0068): its leader spark steers by the group's order as
+ * yours does in Send (`steerLeader`, with no thrust: to its point at the safe speed, or to you
+ * when called back), and the model steers the group's sparks round it, its plume unformed.
  */
 export function createSteering(model?: SteeringModel): SimSystem {
   const steer: Vec = { x: 0, y: 0 };
-  const motion: LeaderMotion = { x: 0, y: 0, vx: 0, vy: 0, maxSpeed: 0 };
+  const motion: LeaderMotion = {
+    group: 0,
+    index: 0,
+    members: 0,
+    form: 0,
+    x: 0,
+    y: 0,
+    vx: 0,
+    vy: 0,
+    maxSpeed: 0,
+  };
+  const sentOrder: Order = { kind: 'goto', x: 0, y: 0 };
+  // A sent leader's Send settings, its speed scaled while it waits for its sparks to gather.
+  const sentSend: { -readonly [K in keyof SendSettings]: SendSettings[K] } = {
+    safeSpeed: 0,
+    response: 0,
+    arriveGain: 0,
+    leaderMargin: 0,
+    passMargin: 0,
+  };
+  const spreadSum = new Float64Array(MAX_GROUPS);
+  const spreadCount = new Int32Array(MAX_GROUPS);
+  const noBurn = { x: 0, y: 0 } as const;
   return {
     contract: steeringContract,
     step(state: SimState, ctx) {
@@ -87,7 +114,84 @@ export function createSteering(model?: SteeringModel): SimSystem {
           ? tuning.lead.topSpeed * follow.speedOverTop + follow.speedExtra
           : // In Send no faster than the safe speed, or than the leader, still braking (DEC-0046).
             Math.max(tuning.send.safeSpeed, len(vx, vy)) * tuning.send.followMargin;
-      (model ?? steeringFor(tuning.flock.model)).step(state, motion, steerX, steerY, ctx);
+      const groups = state.groups;
+      motion.group = 0;
+      motion.index = leader;
+      motion.members = groups.size[0] ?? n;
+      motion.form = state.plume.form;
+      const followers = model ?? steeringFor(tuning.flock.model);
+      followers.step(state, motion, steerX, steerY, ctx);
+
+      // The groups you sent (PH1.12, DEC-0068). How spread each is round its leader, so a leader
+      // waits for sparks split off from all over your flock to gather before it sets off.
+      const safeWanted = tuning.send.safeSpeed;
+      spreadSum.fill(0);
+      spreadCount.fill(0);
+      const { group, posX, posY } = state;
+      for (let i = 0; i < n; i++) {
+        const g = group[i] ?? 0;
+        if (g === 0) continue;
+        const gl = groups.leader[g] ?? -1;
+        const dx = (posX[i] ?? 0) - (posX[gl] ?? 0);
+        const dy = (posY[i] ?? 0) - (posY[gl] ?? 0);
+        spreadSum[g] = (spreadSum[g] ?? 0) + dx * dx + dy * dy;
+        spreadCount[g] = (spreadCount[g] ?? 0) + 1;
+      }
+      Object.assign(sentSend, tuning.send);
+      const sentSettings = {
+        lead: tuning.lead,
+        rock: tuning.rock,
+        avoid: tuning.avoid,
+        send: sentSend,
+      };
+      const { goSpread, waitSpread } = tuning.group;
+      for (let g = 1; g < MAX_GROUPS; g++) {
+        const kind = groups.kind[g];
+        const gl = groups.leader[g] ?? -1;
+        if (kind === GroupKind.free || gl < 0 || gl >= n) continue;
+        sentOrder.kind = kind === GroupKind.hold ? 'hold' : 'goto';
+        sentOrder.x = groups.x[g] ?? 0;
+        sentOrder.y = groups.y[g] ?? 0;
+        const gx = state.posX[gl] ?? 0;
+        const gy = state.posY[gl] ?? 0;
+        const gvx = state.velX[gl] ?? 0;
+        const gvy = state.velY[gl] ?? 0;
+        const room = steeringBudget(agility, avoidX[gl] ?? 0, avoidY[gl] ?? 0);
+        const radius = groupRadius(tuning, Math.max(0, (groups.size[g] ?? 1) - 1));
+        const spread = Math.sqrt((spreadSum[g] ?? 0) / Math.max(1, spreadCount[g] ?? 0)) / radius;
+        const pace =
+          waitSpread > goSpread
+            ? Math.min(1, Math.max(0, (waitSpread - spread) / (waitSpread - goSpread)))
+            : spread <= goSpread
+              ? 1
+              : 0;
+        sentSend.safeSpeed = safeWanted * pace;
+        steerLeader(
+          gx,
+          gy,
+          gvx,
+          gvy,
+          noBurn,
+          sentOrder,
+          state.rocks,
+          sentSettings,
+          room,
+          dt,
+          steer,
+        );
+        steerX[gl] = steer.x;
+        steerY[gl] = steer.y;
+        motion.group = g;
+        motion.index = gl;
+        motion.members = groups.size[g] ?? 0;
+        motion.form = 0;
+        motion.vx = gvx + steer.x * dt;
+        motion.vy = gvy + steer.y * dt;
+        motion.x = gx + motion.vx * dt;
+        motion.y = gy + motion.vy * dt;
+        motion.maxSpeed = Math.max(safeWanted, len(gvx, gvy)) * tuning.send.followMargin;
+        followers.step(state, motion, steerX, steerY, ctx);
+      }
 
       for (let i = 0; i < n; i++) {
         if (i === leader) continue;

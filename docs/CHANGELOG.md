@@ -15,6 +15,9 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Added
 
+- **Choose how many to send, and groups of your own** (PH1.12, CTL-16, FLK-86, DEC-0066 to DEC-0068), as approved in UI-006 rev 2. In Send, tap your flock to open the how-many card: the count, a slider and None, ¼, ½, ¾, All; it starts at half and remembers what you set. The sparks that would go glow and the rest dim. Tap space to send them off as a group of their own while you stay; with the card shut a tap moves everyone, you included, as before. A sent group is led by one of its sparks, waits for the rest to gather, then travels at the safe speed round planets, showing its count and, on the way, a dashed gold line to its ring. Tap it to select it and open its card, then tap space to send it on, all of it or part, or tap you to call it back. Groups merge where one stops beside another, never as they pass. Up to 32 groups.
+- A new **Groups** system (it owns which group each spark is in), `send` with a group and a count, a `join` command, `getGroups` and `chooseSent` queries. Debug builds: `group.*` on the tuning panel; `window.klDebug` offers `groups()`, `selected()`, `cardOpen()` and `toScreen()`; `npm run screenshot` also captures the card and a sent group.
+
 - **Your leader orbits a planet instead of getting stuck on it** (PH1.11, CTL-20, DEC-0061). Drift slowly into a planet and your leader swings into an orbit just above it, and the flock circles with it; swipe away to leave. Fly in fast and it still hits, then lifts off into orbit. Debug builds: five `lead.orbit*` numbers on the tuning panel.
 
 - **The flock orbits you, and flies as a plume** (PH1.11, DEC-0054 to DEC-0056), as approved in UI-004 rev 8. A thousand sparks by default (up to 4,000 on the tuning panel). At rest small groups circle you on slow, tilted orbits, crossing over each other, nearer sparks bigger and brighter. Flying, they keep orbiting in a plume with its point just behind you and a ragged back that bends along your path; its tail grows with speed but stays short, and no spark passes you while you fly steadily. Groups slide up towards the point and back, slow turbulence moves patches together, and denser patches glow brighter. In Send the selection glow no longer blows out with many sparks.
@@ -88,6 +91,7 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Docs
 
+- **How groups are built** (DEC-0068): a Groups system, `send` with a group and count, `join`, sent leaders that wait for their sparks, merging only where a group stops: simulation.md, modularity.md, controls.md, flock-and-light.md (FLK-86), tuning-reference.md (Groups), testing-strategy.md, phases PH1.12 built.
 - **Send may have small cards** (DEC-0067, with a full record): the owner chose the Card from UI-006 (rev 2 approved): tap a group to choose how many go; without the card a tap sends everyone. P1 (vision.md) and STD-D01 (development-standards.md) now allow small cards in Send, Lead stays gestures only; controls.md (CTL-01, the Send table), PH1.12, OQ-34.
 - **In Send you choose how many go** (DEC-0066), replacing drawing a loop to split a group: PH1.12, controls.md. Mockup **UI-006** for approval (`prototypes/send-amount-mockup.html`): Bar, Card, Drag or Pour, with one or three kinds of spark.
 - PH1.11 done: the owner confirmed the orbiting flock and thrust that stays on, on the phone; UI-005 approved.

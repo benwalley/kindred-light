@@ -45,5 +45,7 @@ export type FlockingView = Readonly<
     | 'smoothVelY'
     | 'shape'
     | 'plume'
+    | 'group'
+    | 'groups'
   >
 >;

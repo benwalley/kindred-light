@@ -16,6 +16,18 @@ export interface OrderReading {
   arrived: boolean;
 }
 
+export interface GroupReading {
+  id: number;
+  size: number;
+  /** Its leader. */
+  x: number;
+  y: number;
+  /** The middle of its sparks. */
+  cx: number;
+  cy: number;
+  moving: boolean;
+}
+
 declare global {
   interface Window {
     klDebug?: {
@@ -25,6 +37,10 @@ declare global {
       zoom(): number;
       mode(): 'lead' | 'send';
       order(): OrderReading;
+      groups(): GroupReading[];
+      selected(): number;
+      cardOpen(): boolean;
+      toScreen(x: number, y: number): { x: number; y: number };
     };
   }
 }
@@ -46,4 +62,28 @@ export function stepsPerSecond(page: Page, seconds = 2): Promise<number> {
     await afterFrame();
     return (hook.tick() - k0) / ((performance.now() - t0) / 1000);
   }, seconds * 1000);
+}
+
+/**
+ * Two quick taps at the same spot, 60 ms apart (CTL-13). Each event carries its own time, as
+ * a phone's touches do, and the game times taps by it (DEC-0062): Playwright waits for each
+ * event to be handled before sending the next, so on CI's slow software WebGL the taps would
+ * otherwise land more than the 250 ms window apart (DEC-0063).
+ */
+export async function doubleTap(page: Page, x: number, y: number): Promise<void> {
+  const cdp = await page.context().newCDPSession(page);
+  const start = Date.now() / 1000;
+  for (const time of [start, start + 0.06]) {
+    for (const type of ['mousePressed', 'mouseReleased'] as const) {
+      await cdp.send('Input.dispatchMouseEvent', {
+        type,
+        x,
+        y,
+        button: 'left',
+        clickCount: 1,
+        timestamp: time,
+      });
+    }
+  }
+  await cdp.detach();
 }

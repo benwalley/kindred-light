@@ -3,7 +3,7 @@ title: Starting numbers (tuning reference)
 status: living
 owner: Lead developer
 last_updated: 2026-12-13
-decisions: [DEC-0016, DEC-0017, DEC-0022, DEC-0025, DEC-0032, DEC-0033, DEC-0035, DEC-0038, DEC-0039, DEC-0040, DEC-0042, DEC-0043, DEC-0044, DEC-0046, DEC-0047, DEC-0054, DEC-0055, DEC-0056, DEC-0057, DEC-0058, DEC-0061, DEC-0065]
+decisions: [DEC-0016, DEC-0017, DEC-0022, DEC-0025, DEC-0032, DEC-0033, DEC-0035, DEC-0038, DEC-0039, DEC-0040, DEC-0042, DEC-0043, DEC-0044, DEC-0046, DEC-0047, DEC-0054, DEC-0055, DEC-0056, DEC-0057, DEC-0058, DEC-0061, DEC-0065, DEC-0068]
 ---
 
 # Starting numbers
@@ -180,6 +180,16 @@ Starting values from the approved mockup [UI-004 rev 8](ui-mockups.md#registry).
 | `drift.calm` | Turbulence falls by this at the plume's point | 0.4 |
 | `drift.clump`, `drift.response` | Share of the way to the patch's mean velocity; how fast drift changes a spark | 0.22, 2.4 per s |
 | `drift.maxAccel` | Drift's push never exceeds this, so avoidance wins (FLK-83) | 120 px/s² |
+
+## Groups (PH1.12, DEC-0067, DEC-0068)
+
+All are on the debug tuning panel.
+
+| Key | Meaning | Current |
+|---|---|---|
+| `group.gatherReach` | A group that stops this far beyond another's edge merges with it (FLK-86) | 60 px |
+| `group.goSpread`, `group.waitSpread` | A sent leader goes at the safe speed while its sparks' rms spread is under the first, × its radius, and waits for them at the second | 1, 1.6 |
+| `group.cardStart` | The how-many card's starting share (UI-006) | 0.5 |
 
 ## Light and impacts
 

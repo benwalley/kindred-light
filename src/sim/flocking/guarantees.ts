@@ -1,10 +1,10 @@
+import { MAX_GROUPS } from '../state';
 import type { FlockingView } from './model';
 
 /**
  * The flocking guarantees, kept by the Flocking system around any model (MOD-04,
- * simulation.md#movement-and-flocking-models). PH1.8 has one group: every spark but the
- * leader, which follows it. Groups the player draws arrive with PH1.12 and each keeps these
- * on its own.
+ * simulation.md#movement-and-flocking-models). Each group keeps them on its own (PH1.12,
+ * DEC-0068): yours, every spark but you, and each group you sent, every spark but its leader.
  */
 
 /**
@@ -34,7 +34,7 @@ export function surfaceFade(timeToContact: number, fadeTime: number): number {
  *    streaming spark's cap grows with its stream factor, to `streamScale` × at full stream
  *    (PH1.11, DEC-0047): a stream is narrower and faster inside than a murmuration.
  *
- * Returns the scale step 3 applied: 1 unless the bound bit.
+ * Returns the smallest scale step 3 applied to any group: 1 unless the bound bit.
  */
 export function keepFlockingGuarantees(
   view: FlockingView,
@@ -47,51 +47,57 @@ export function keepFlockingGuarantees(
   streamScale = 1,
 ): number {
   const n = view.sparkCount;
-  const li = view.leader;
-  const { velX, velY } = view;
-  let weight = 0;
-  let sumX = 0;
-  let sumY = 0;
-  let meanVX = 0;
-  let meanVY = 0;
-  let members = 0;
+  const { velX, velY, group, groups } = view;
+  weight.fill(0);
+  sumX.fill(0);
+  sumY.fill(0);
+  meanVX.fill(0);
+  meanVY.fill(0);
+  members.fill(0);
+  scale.fill(1);
   for (let i = 0; i < n; i++) {
-    if (i === li) continue;
+    const g = group[i] ?? 0;
+    // Leaders steer; flocking never moves them (yours, and each sent group's).
+    if (i === view.leader || groups.leader[g] === i) {
+      ax[i] = 0;
+      ay[i] = 0;
+      continue;
+    }
     const f = fade[i] ?? 1;
     const x = (ax[i] ?? 0) * f;
     const y = (ay[i] ?? 0) * f;
     ax[i] = x;
     ay[i] = y;
-    weight += f;
-    sumX += x;
-    sumY += y;
-    meanVX += velX[i] ?? 0;
-    meanVY += velY[i] ?? 0;
-    members++;
+    weight[g] = (weight[g] ?? 0) + f;
+    sumX[g] = (sumX[g] ?? 0) + x;
+    sumY[g] = (sumY[g] ?? 0) + y;
+    meanVX[g] = (meanVX[g] ?? 0) + (velX[i] ?? 0);
+    meanVY[g] = (meanVY[g] ?? 0) + (velY[i] ?? 0);
+    members[g] = (members[g] ?? 0) + 1;
   }
-  if (li >= 0 && li < n) {
-    ax[li] = 0;
-    ay[li] = 0;
+  for (let g = 0; g < MAX_GROUPS; g++) {
+    const m = members[g] ?? 0;
+    if (m === 0) continue;
+    meanVX[g] = (meanVX[g] ?? 0) / m;
+    meanVY[g] = (meanVY[g] ?? 0) / m;
+    const w = weight[g] ?? 0;
+    sumX[g] = w > 0 ? (sumX[g] ?? 0) / w : 0;
+    sumY[g] = w > 0 ? (sumY[g] ?? 0) / w : 0;
   }
-  if (members === 0) return 1;
-  meanVX /= members;
-  meanVY /= members;
-  const offX = weight > 0 ? sumX / weight : 0;
-  const offY = weight > 0 ? sumY / weight : 0;
-  let scale = 1;
 
   for (let i = 0; i < n; i++) {
-    if (i === li) continue;
+    const g = group[i] ?? 0;
+    if (i === view.leader || groups.leader[g] === i) continue;
     const f = fade[i] ?? 1;
     // A spark with no flocking left keeps exactly none (not -0 from the subtraction).
-    const x = f === 0 ? 0 : (ax[i] ?? 0) - offX * f;
-    const y = f === 0 ? 0 : (ay[i] ?? 0) - offY * f;
+    const x = f === 0 ? 0 : (ax[i] ?? 0) - (sumX[g] ?? 0) * f;
+    const y = f === 0 ? 0 : (ay[i] ?? 0) - (sumY[g] ?? 0) * f;
     ax[i] = x;
     ay[i] = y;
 
     // The largest share s of this push that keeps |rel + s·push·dt| within the cap.
-    const rx = (velX[i] ?? 0) - meanVX;
-    const ry = (velY[i] ?? 0) - meanVY;
+    const rx = (velX[i] ?? 0) - (meanVX[g] ?? 0);
+    const ry = (velY[i] ?? 0) - (meanVY[g] ?? 0);
     // A spark already over the cap may not be pushed further over it.
     const r2 = rx * rx + ry * ry;
     const cap = maxRelativeSpeed * (1 + (streamScale - 1) * (streamFactor?.[i] ?? 0));
@@ -100,19 +106,33 @@ export function keepFlockingGuarantees(
     const bx = x * dt;
     const by = y * dt;
     const b2 = bx * bx + by * by;
-    const ex = rx + bx * scale;
-    const ey = ry + by * scale;
+    const k = scale[g] ?? 1;
+    const ex = rx + bx * k;
+    const ey = ry + by * k;
     if (b2 === 0 || ex * ex + ey * ey <= limit2) continue;
     const rb = rx * bx + ry * by;
     const s = (-rb + Math.sqrt(Math.max(0, rb * rb + b2 * (limit2 - r2)))) / b2;
-    if (s < scale) scale = Math.max(0, s);
+    if (s < k) scale[g] = Math.max(0, s);
   }
 
-  if (scale < 1) {
+  let least = 1;
+  for (let g = 0; g < MAX_GROUPS; g++) least = Math.min(least, scale[g] ?? 1);
+  if (least < 1) {
     for (let i = 0; i < n; i++) {
-      ax[i] = (ax[i] ?? 0) * scale;
-      ay[i] = (ay[i] ?? 0) * scale;
+      const k = scale[group[i] ?? 0] ?? 1;
+      if (k === 1) continue;
+      ax[i] = (ax[i] ?? 0) * k;
+      ay[i] = (ay[i] ?? 0) * k;
     }
   }
-  return scale;
+  return least;
 }
+
+// Per-group sums, reused every step (SIM-05).
+const weight = new Float64Array(MAX_GROUPS);
+const sumX = new Float64Array(MAX_GROUPS);
+const sumY = new Float64Array(MAX_GROUPS);
+const meanVX = new Float64Array(MAX_GROUPS);
+const meanVY = new Float64Array(MAX_GROUPS);
+const members = new Int32Array(MAX_GROUPS);
+const scale = new Float64Array(MAX_GROUPS);

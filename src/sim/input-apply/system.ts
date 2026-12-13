@@ -10,8 +10,10 @@ import { inputApplyContract } from './contract';
  * - `thrust` adds its strength (clamped to 0..1) along its angle to the step's pushes, which
  *   Steering turns into speed, and puts the group back in Lead. The `Thrust` event names the
  *   leader that was pushed and carries the strength, for the push ring (and sound, later).
- * - `send` sends the group to its point (CTL-15, FLK-81). A point on or near a planet becomes
- *   one `send.planetClearance` clear of its surface, so the group mills beside it (DEC-0044).
+ * - `send` with no group or count sends your whole group, you in it, to its point (CTL-15,
+ *   FLK-81). A point on or near a planet becomes one `send.planetClearance` clear of its
+ *   surface, so the group mills beside it (DEC-0044). A send that names another group or a
+ *   count is the Groups system's (PH1.12, DEC-0068).
  * - `mode` is the player switching (CTL-13, DEC-0043): to Send, the group holds where it is
  *   until it is sent; to Lead, it coasts on as it was going.
  *
@@ -39,6 +41,7 @@ export function createInputApply(): SimSystem {
           order.kind = 'lead';
           ctx.emit(EventType.Thrust, state.leader, undefined, strength);
         } else if (command.t === 'send') {
+          if ((command.group ?? 0) !== 0 || command.count !== undefined) continue;
           if (!Number.isFinite(command.x) || !Number.isFinite(command.y)) continue;
           const clearance = ctx.tuning.send.planetClearance;
           const { x, y } = command;
