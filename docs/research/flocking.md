@@ -3,7 +3,7 @@ title: "Research: bird flocking physics"
 status: review
 owner: Lead developer
 last_updated: 2026-12-13
-decisions: [DEC-0013, DEC-0016, DEC-0048, DEC-0049, DEC-0050, DEC-0051]
+decisions: [DEC-0013, DEC-0016, DEC-0048, DEC-0049, DEC-0050, DEC-0051, DEC-0052, DEC-0053]
 ---
 
 # Research: bird flocking physics
@@ -88,3 +88,17 @@ The owner turned rev 1 down (DEC-0049): its vortices and helix read as set shape
 Measured in the mockup on a desktop: 0.1 ms a step at 1,000 sparks, 0.33 ms at 4,000.
 
 The owner turned rev 2 down too (DEC-0050): following other sparks made groups fall behind and surge ahead together. What they want is "excited children following a parent": mostly a line, varying side to side, individuals lagging and running to catch up, occasional flares and a light touch of spirals, "a mix of school of fish and smoke trail with a hint of embers". Rev 3, `trail` (DEC-0051), drops spark-to-spark following altogether: each spark relates only to your path, with its own weave and its own moments, so variety is individual and never collective. Places along the path are measured in distance, not time, so the line keeps its shape at every speed; at rest its head drifts round you and the line curls like smoke. 0.09 ms a step at 1,000 sparks, 0.31 ms at 4,000.
+
+## Starting over: four ways to follow (UI-004 rev 6)
+
+The owner turned down revs 3 to 5 and asked to start over (2026-12-13): natural, beautiful and interesting to just watch; everything following the leader, with fewer direction changes than a starling murmuration; some spiralling but not obvious; overlap is fine, but never a narrow stream. Five revisions each tried one idea in turn, so rev 6 is a study: four ideas, each from a different kind of real group, on one page with the same look, the same autopilot route and the same six sliders, to find the direction before tuning one.
+
+| Model | From | How it follows | Where the life comes from |
+|---|---|---|---|
+| Swarm | Midge and gnat swarms: each insect is held to the swarm as if by a spring, and the swarm keeps a steady size while every insect moves ([Kelley and Ouellette 2013](https://www.nature.com/articles/srep01073)) | Each spark is pulled loosely, harder the further out it is, to where you were a moment ago; each has its own delay, so moving draws the cloud out behind you as a teardrop | Shared curl-noise turbulence in the flock's frame (patches move together), a little wander of its own, and a slow turn about a tilted axis |
+| Orbits | Clouds of bodies on tilted orbits: a 2D view of 3D motion (DEC-0048), and inner orbits turning faster, as in a galaxy | Groups of about 25 sparks share a tilted orbit round where you were a moment ago and travel along it as an arc | The arcs cross and shear slowly; their planes drift; depth shows as size and brightness |
+| Wake | A body moving through a fluid sheds eddies left and right behind it (a Kármán vortex street) | Each spark keeps a loose place in a disc round where you were a moment ago | Eddies shed as you move, drifting back along your path, wind the cloud's edges into curls; at rest a few slow eddies stir round you |
+| School | Fish schools: swarm, mill and parallel groups from the same rules ([Couzin et al. 2002](https://www.cs.princeton.edu/courses/archive/fall24/cos597C/bib/couzinKJRF.pdf)) | Each spark swims with its neighbours' heading (read from the coarse grid), moves out of crowds, and steers to where you were a moment ago, with a limited turn rate and a minimum speed | It never stops, so at rest the school circles you in a mill; flying, it is one body that bends round turns |
+
+All four keep DEC-0048: no pairwise neighbour search (the school reads the coarse grid, the rest need no neighbours), sparks may cross, and the cost grows with N. Measured in the headless check browser (software rendering, so slower than a phone's GPU path but the same JavaScript): about 0.06 to 0.3 ms a step at 1,000 sparks, at 60 steps a second.
+
