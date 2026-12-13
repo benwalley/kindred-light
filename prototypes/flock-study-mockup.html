@@ -61,7 +61,7 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border:0;border-radiu
 <canvas id="ui" aria-label="A flock of lights following a gold leader that flies itself. Swipe to fly it yourself. Pinch or scroll to zoom."></canvas>
 <div class="nogl" id="nogl">This mockup needs WebGL 2.</div>
 <div class="top">
-  <div><div class="ttl">Orbits</div><div class="sub">Mockup UI-004 rev 7 · small groups circle you on slow, tilted orbits; flying, they gather into a soft wedge just behind you</div></div>
+  <div><div class="ttl">Orbits</div><div class="sub">Mockup UI-004 rev 8 · small groups circle you on slow, tilted orbits; flying, they keep orbiting in a loose plume with its point just behind you</div></div>
   <div class="chip" id="chip"><b>Autopilot</b></div>
 </div>
 <div class="hint" id="hint"></div>
@@ -99,7 +99,7 @@ const CAP=4000,G=48,TAU=Math.PI*2,STEP=2,TRN=1600;
 const F32=n=>new Float32Array(n),F64=n=>new Float64Array(n);
 const px=F32(CAP),py=F32(CAP),pz=F32(CAP),vx=F32(CAP),vy=F32(CAP),vz=F32(CAP),dens=F32(CAP),cell=new Int32Array(CAP);
 /* each spark's own nature, set once: its group's place down the wedge (u), orbit size, tilt, spin */
-const uu=F32(CAP),rf=F32(CAP),r0=F32(CAP),sgn=F32(CAP),ic=F32(CAP),is=F32(CAP),tw=F32(CAP);
+const fuP=F32(CAP),fuW=F32(CAP),flP=F32(CAP),flW=F32(CAP),flA=F32(CAP),uu=F32(CAP),rf=F32(CAP),r0=F32(CAP),sgn=F32(CAP),ic=F32(CAP),is=F32(CAP),tw=F32(CAP);
 /* slowly turning phasors (cos, sin) and their per-step rotations: a wander, an orbit angle, an orbit's node */
 const o1c=F64(CAP),o1s=F64(CAP),o1rc=F64(CAP),o1rs=F64(CAP),thc=F64(CAP),ths=F64(CAP),thrc=F64(CAP),thrs=F64(CAP),om=F32(CAP),nc=F64(CAP),ns=F64(CAP),nrc=F64(CAP),nrs=F64(CAP);
 /* your path, recorded every 2 px you travel, so the wedge bends along it */
@@ -107,7 +107,7 @@ const trX=F64(TRN),trY=F64(TRN);let trH=0;
 /* a coarse grid round the flock: counts and summed velocities (glow crowding, and clumps that swim together) */
 const gC=F32(G*G),gX=F32(G*G),gY=F32(G*G),tmp=F32(G*G);let gs=10,gx0=0,gy0=0;
 const L={x:0,y:0,vx:0,vy:0,bx:0,by:0},AP={t:0,h:-0.4,s:0};
-let N=0,t=0,tick=0,seed=1,cx=0,cy=0,cvx=0,cvy=0,ex=60,ey=60,mv=0,ss=0,hx=Math.cos(-.4),hy=Math.sin(-.4),tp=0;
+let tq=0,dmean=1,N=0,t=0,tick=0,seed=1,cx=0,cy=0,cvx=0,cvy=0,ex=60,ey=60,mv=0,ss=0,hx=Math.cos(-.4),hy=Math.sin(-.4),tp=0;
 const rnd=()=>{seed=(seed+0x6D2B79F5)|0;let q=Math.imul(seed^(seed>>>15),1|seed);q=(q+Math.imul(q^(q>>>7),61|q))^q;return((q^(q>>>14))>>>0)/4294967296};
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const Rad=()=>P.size*(26+1.5*Math.sqrt(N));
@@ -118,9 +118,9 @@ function reset(){seed=20261213;N=P.n;t=0;tick=0;tp=0;AP.t=0;AP.h=-0.4;AP.s=0;mv=
   for(let k=0;k<TRN;k++){trX[k]=-hx*(TRN-1-k)*STEP;trY[k]=-hy*(TRN-1-k)*STEP}trH=TRN-1;
   const R=Rad(),NF=Math.max(14,Math.round(Math.sqrt(N)*1.6)),fam=[];
   /* groups: sparks that share a tilted orbit and travel round it as a loose arc; more groups towards the wide back of the wedge */
-  for(let f=0;f<NF;f++)fam.push({u:Math.pow(rnd(),.8),r:.2+.8*Math.pow(rnd(),.7),inc:(rnd()*2-1)*1.15,node:rnd()*TAU,th:rnd()*TAU,arc:1.6+2.6*rnd(),sg:rnd()<.85?1:-1});
+  for(let f=0;f<NF;f++)fam.push({u:Math.pow(rnd(),.8),r:.2+.8*Math.pow(rnd(),.7),inc:(rnd()*2-1)*1.15,node:rnd()*TAU,th:rnd()*TAU,arc:1.6+2.6*rnd(),sg:rnd()<.85?1:-1,up:rnd()*TAU,uw:(rnd()<.5?-1:1)*(.12+.18*rnd()),lp:rnd()*TAU,lw:(rnd()<.5?-1:1)*(.1+.2*rnd()),la:.3+.7*rnd()});
   for(let i=0;i<N;i++){const F=fam[i%NF];
-    uu[i]=clamp(F.u+(rnd()-.5)*.14,0,1);rf[i]=F.r;r0[i]=F.r*(1+.09*(rnd()+rnd()-1));sgn[i]=F.sg;const inc=F.inc+(rnd()-.5)*.16;ic[i]=Math.cos(inc);is[i]=Math.sin(inc);tw[i]=rnd()*TAU;
+    uu[i]=clamp(F.u+(rnd()-.5)*.14,0,1);fuP[i]=F.up;fuW[i]=F.uw;flP[i]=F.lp;flW[i]=F.lw;flA[i]=F.la;rf[i]=F.r;r0[i]=F.r*(1+.09*(rnd()+rnd()-1));sgn[i]=F.sg;const inc=F.inc+(rnd()-.5)*.16;ic[i]=Math.cos(inc);is[i]=Math.sin(inc);tw[i]=rnd()*TAU;
     let b=rnd()*TAU;o1c[i]=Math.cos(b);o1s[i]=Math.sin(b);const w=(rnd()<.5?-1:1)*(.3+.5*rnd())*DT;o1rc[i]=Math.cos(w);o1rs[i]=Math.sin(w);
     b=F.th+F.arc*(rnd()-.5);thc[i]=Math.cos(b);ths[i]=Math.sin(b);b=F.node+(rnd()-.5)*.2;nc[i]=Math.cos(b);ns[i]=Math.sin(b);
     const ang=rnd()*TAU,d=R*Math.sqrt(rnd());px[i]=Math.cos(ang)*d;py[i]=Math.sin(ang)*d;pz[i]=(rnd()*2-1)*R*.5;vx[i]=vy[i]=vz[i]=0}
@@ -155,29 +155,31 @@ const WV=[[2.4,.3,.05,1.0],[1.6,-.45,-.04,.75],[3.3,.2,.03,.6]],wk=F64(9);let cu
 function waves(R){for(let j=0;j<3;j++){const [l,w,turn]=WV[j],k=TAU/(l*R),a=j*2.1+tp*turn;wk[j*3]=Math.cos(a)*k;wk[j*3+1]=Math.sin(a)*k;wk[j*3+2]=tp*w+j*1.7}kn=TAU/(2.4*R)}
 function curl(rx,ry){let u=0,v=0;for(let j=0;j<3;j++){const kx=wk[j*3],ky=wk[j*3+1],c=Math.cos(kx*rx+ky*ry+wk[j*3+2])*WV[j][3];u+=c*ky;v-=c*kx}cuX=u/kn;cuY=v/kn}
 
-function step(){const t0=performance.now();t+=DT;tick++;tp+=DT*.5*P.pace;
+function step(){const t0=performance.now();t+=DT;tick++;tp+=DT*.5*P.pace;tq+=DT*P.pace;
   lead();
   const R=Rad(),resp=Math.min(1,2.4/P.mass*DT),pull=1.5;
   waves(R);binGrid();
   /* the wedge: its point just behind you, opening slightly as it goes back; longer the faster you fly, up to a cap */
-  const gap=(3+.02*ss)*mv,Lt=R*P.tail*3.6*(1-Math.exp(-ss/230))*mv,w0=.07*R,w1=.72*R*P.width,sq=1-.45*mv,front=6+.025*ss;
+  const gap=(10+.025*ss)*mv,Lt=R*P.tail*3.6*(1-Math.exp(-ss/230))*mv,w0=.07*R,w1=.72*R*P.width,sq=1-.45*mv,front=6+.025*ss;
   const Cu=.32*R*P.turb,Wn=.05*R*P.turb,al=clamp(.22*P.clump,0,.6),lsp=Math.hypot(L.vx,L.vy);
   if((tick&255)===0)for(let i=0;i<N;i++){let m=Math.hypot(o1c[i],o1s[i]);o1c[i]/=m;o1s[i]/=m;m=Math.hypot(thc[i],ths[i]);thc[i]/=m;ths[i]/=m;m=Math.hypot(nc[i],ns[i]);nc[i]/=m;ns[i]/=m}
   for(let i=0;i<N;i++){
     let c=o1c[i],s=o1s[i];o1c[i]=c*o1rc[i]-s*o1rs[i];o1s[i]=c*o1rs[i]+s*o1rc[i];
     c=thc[i];s=ths[i];thc[i]=c*thrc[i]-s*thrs[i];ths[i]=c*thrs[i]+s*thrc[i];c=nc[i];s=ns[i];nc[i]=c*nrc[i]-s*nrs[i];ns[i]=c*nrs[i]+s*nrc[i];
-    const u=uu[i];trail(gap+u*Lt);
+    /* its group slides slowly up towards the point and back, and wanders side to side, more at the back, so the back is ragged */
+    let u=uu[i]+.24*Math.sin(fuW[i]*tq+fuP[i]);u=u<0?-u:u>1?2-u:u;trail(gap+u*Lt);
+    const lat=mv*(.06+.6*Math.pow(u,1.3))*R*P.width*flA[i]*Math.sin(flW[i]*tq+flP[i]);Tp.x-=Tp.ty*lat;Tp.y+=Tp.tx*lat;
     /* its orbit round its group's centre: full size round you at rest, the wedge's width when flying, squashed along the path */
-    const r=r0[i]*R*((1-mv)*1.05+mv*(w0+(w1-w0)*u)/R)*(1+.06*P.turb*o1c[i]),ct=thc[i],st=ths[i],cp=nc[i],sp=ns[i],ci=ic[i],si=is[i],w=om[i]*r;
+    const r=r0[i]*R*((1-mv)*1.05+mv*(.1+.5*u)*P.width)*(1+.06*P.turb*o1c[i]),ct=thc[i],st=ths[i],cp=nc[i],sp=ns[i],ci=ic[i],si=is[i],w=om[i]*r;
     let ox=r*(cp*ct-sp*st*ci),oy=r*(sp*ct+cp*st*ci);const oz=r*st*si;
     let dvx=w*(-cp*st-sp*ct*ci),dvy=w*(-sp*st+cp*ct*ci);const dvz=w*ct*si;
-    const tx=Tp.tx,ty=Tp.ty,a=(ox*tx+oy*ty)*(sq-1),ad=(dvx*tx+dvy*ty)*(sq-1);ox+=a*tx;oy+=a*ty;dvx+=ad*tx;dvy+=ad*ty;
+    const tx=Tp.tx,ty=Tp.ty,a=(ox*tx+oy*ty)*(.25*mv),ad=(dvx*tx+dvy*ty)*(.25*mv);ox+=a*tx;oy+=a*ty;dvx+=ad*tx;dvy+=ad*ty;
     let gx=Tp.x+ox,gy=Tp.y+oy;
     /* never ahead of you once you are flying steadily */
-    const ah=(gx-L.x)*hx+(gy-L.y)*hy+front;if(ah>0){gx-=hx*ah*mv;gy-=hy*ah*mv}
+    const SO=12,ah=(gx-L.x)*hx+(gy-L.y)*hy+front+SO;if(ah>0){const back=(ah-SO*(1-Math.exp(-ah/SO)))*mv;gx-=hx*back;gy-=hy*back}
     /* drift: turbulence in your frame (rotated with your heading), plus a little wander of its own */
     const rx=px[i]-L.x,ry=py[i]-L.y;curl(rx*hx+ry*hy,-rx*hy+ry*hx);const ux=cuX*hx-cuY*hy,uy=cuX*hy+cuY*hx;
-    const calm=1-mv*.75*(1-u),cu=Cu*calm,wn=Wn*calm;
+    const calm=1-mv*.4*(1-u),cu=Cu*calm,wn=Wn*calm;
     let qx=lsp*tx*mv+L.vx*(1-mv)+dvx+pull*(gx-px[i])+cu*ux+wn*o1c[i],qy=lsp*ty*mv+L.vy*(1-mv)+dvy+pull*(gy-py[i])+cu*uy+wn*o1s[i];
     /* clumps: swim a little with the sparks round you, as a school does */
     const cc=cell[i],n=gC[cc];if(n>.5){qx+=(gX[cc]/n-qx)*al;qy+=(gY[cc]/n-qy)*al}
@@ -195,7 +197,7 @@ function binGrid(){let mnx=1e9,mxx=-1e9,mny=1e9,mxy=-1e9;
   gC.fill(0);gX.fill(0);gY.fill(0);const inv=1/gs;
   for(let i=0;i<N;i++){let qx=((px[i]-gx0)*inv)|0,qy=((py[i]-gy0)*inv)|0;qx=qx<1?1:qx>G-2?G-2:qx;qy=qy<1?1:qy>G-2?G-2:qy;const c=qy*G+qx;cell[i]=c;gC[c]++;gX[c]+=vx[i];gY[c]+=vy[i]}
   blur(gC);blur(gX);blur(gY);
-  const area=gs*gs;for(let i=0;i<N;i++)dens[i]=gC[cell[i]]/area}
+  const area=gs*gs;let sd=0;for(let i=0;i<N;i++){dens[i]=gC[cell[i]]/area;sd+=dens[i]}dmean+=(sd/N-dmean)*.1}
 function blur(a){for(let y=0;y<G;y++){const r=y*G;tmp[r]=a[r];tmp[r+G-1]=a[r+G-1];for(let x=1;x<G-1;x++)tmp[r+x]=(a[r+x-1]+2*a[r+x]+a[r+x+1])*.25}
   for(let x=0;x<G;x++){a[x]=tmp[x];a[(G-1)*G+x]=tmp[(G-1)*G+x]}
   for(let y=1;y<G-1;y++){const r=y*G;for(let x=0;x<G;x++)a[r+x]=(tmp[r+x-G]+2*tmp[r+x]+tmp[r+x+G])*.25}}
@@ -242,10 +244,10 @@ function draw(){if(!gl)return;gl.viewport(0,0,glc.width,glc.height);gl.disable(g
   for(let i=0;i<N;i++){const x=px[i],y=py[i];if(x<camX-halfX||x>camX+halfX||y<camY-halfY||y>camY+halfY)continue;
     const near01=clamp(.5+.5*pz[i]*iR,0,1),hw=base*(.6+.6*near01);
     const sp=Math.sqrt(vx[i]*vx[i]+vy[i]*vy[i]),rvx=vx[i]-cvx,rvy=vy[i]-cvy,rel=Math.sqrt(rvx*rvx+rvy*rvy);
-    const len=hw*(1+Math.min(2.2,(.25*sp+.75*rel)/130)),k=sp>1?len/sp:0,crowd=1/(1+dens[i]*base*base*2.4);
+    const len=hw*(1+Math.min(2.2,(.25*sp+.75*rel)/130)),k=sp>1?len/sp:0,crowd=1/(1+dens[i]*base*base*.9),rd=dens[i]/dmean;
     const twk=reduce?1:.88+.12*Math.sin(tw[i]+t*(1.3+(i&7)*.21));
     const j=m*8;inst[j]=x;inst[j+1]=y;inst[j+2]=vx[i]*k;inst[j+3]=vy[i]*k;inst[j+4]=hw;
-    inst[j+5]=(.4+.7*near01)*crowd*glow*twk;inst[j+6]=Math.min(1,.1+.45*near01*near01);inst[j+7]=0;m++}
+    inst[j+5]=(.4+.7*near01)*crowd*glow*twk*(.45+.5*Math.min(2,rd));inst[j+6]=Math.min(1,.1+.45*near01*near01+.3*clamp(rd-1,0,1.5));inst[j+7]=0;m++}
   {const j=m*8,ls=Math.max(1,.8/Z);inst[j]=L.x;inst[j+1]=L.y;inst[j+2]=0;inst[j+3]=0;inst[j+4]=18*ls;inst[j+5]=.95;inst[j+6]=.5;inst[j+7]=0;m++}
   gl.bufferSubData(gl.ARRAY_BUFFER,0,inst,0,m*8);gl.useProgram(spP);gl.uniform2f(U.sp.res,W,H);gl.uniform2f(U.sp.cam,camX,camY);gl.uniform1f(U.sp.zoom,Z);gl.blendFunc(gl.ONE,gl.ONE);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,m)}
 
