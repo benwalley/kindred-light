@@ -1,4 +1,4 @@
-import { addBurn, steerLeader, steeringBudget, type Vec } from '../motion';
+import { addThrust, steerLeader, steeringBudget, type Vec } from '../motion';
 import type { SimState } from '../state';
 import type { SimSystem } from '../system';
 import { steeringContract } from './contract';
@@ -25,8 +25,8 @@ export function steeringFor(look: number): SteeringModel {
 /**
  * Steering (PH1.7 to PH1.11) with the given steering model for the followers, or, with none, the
  * one `flock.model` picks each step (`steeringFor`). The leader steers
- * first, by its group's order (`steerLeader`: in Lead, its pushes, added to the burn its engine
- * spends at `lead.acceleration` (DEC-0046); in Send, where it was sent, with no burn),
+ * first, by its group's order (`steerLeader`: in Lead, the thrust its engine has on, which
+ * this step's pushes add to and which stays on (DEC-0065); in Send, where it was sent, with none),
  * so its followers aim at where it will be after this step, not where it was. In Send they
  * want no more than the safe speed × `send.followMargin` (CTL-15); in Lead, enough to catch a
  * leader at top speed.
@@ -57,9 +57,9 @@ export function createSteering(model?: SteeringModel): SimSystem {
       const vx = state.velX[leader] ?? 0;
       const vy = state.velY[leader] ?? 0;
       const { order, thrust, burn } = state;
-      // Pushes go into the burn, which only Lead's engine spends (DEC-0046).
+      // Pushes change the thrust on, which only Lead's engine uses (DEC-0065).
       if (order.kind === 'lead') {
-        addBurn(burn, thrust.x, thrust.y, tuning.lead);
+        addThrust(burn, thrust.x, thrust.y, tuning.lead);
       } else {
         burn.x = 0;
         burn.y = 0;

@@ -3,7 +3,8 @@ import type { SystemContract } from '../system';
 /**
  * Steering (modularity.md#system-contracts-first-version, FLK-01): how each spark wants to
  * move, as an acceleration Integrate applies. The leader in Lead adds this step's pushes to
- * its burn, which its engine spends at `lead.acceleration` (DEC-0046), keeps its speed between them (no friction, DEC-0040) and is held to its top speed (CTL-14).
+ * the thrust its engine has on, which stays on and speeds it up along it (DEC-0065); it keeps
+ * its speed with no thrust on (no friction, DEC-0040) and is held to its top speed (CTL-14).
  * In Send it goes where it was sent at the safe speed, or stops where it is (CTL-15, FLK-81).
  * Every other spark follows it by the swappable steering model, `follow` (FLK-80, PH1.8) or
  * `orbit` (DEC-0056), picked by `flock.model`. Avoidance takes its share of each spark's agility

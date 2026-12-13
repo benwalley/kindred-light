@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createTuning } from '../../src/config/tuning';
-import { instantEngine } from '../support/space';
+import { kick } from '../support/space';
 import { setTuningValue } from '../../src/config/tuning-paths';
 import {
   createHeadingPath,
@@ -206,12 +206,13 @@ describe('PH1.10 DEC-0044: touching a planet', () => {
   });
 
   it('Integrate says so with a Contact event: spark, planet and speed into it', () => {
-    const tuning = instantEngine(createTuning());
+    const tuning = createTuning();
     const sim = createSim({ tuning, checks: true });
     const contacts = sim.createEventReader([EventType.Contact]);
     // Straight at the start planet's centre, at the safe speed: the leader in Lead doesn't avoid.
     const angle = Math.atan2(150, -150);
-    sim.step([{ t: 'thrust', tick: 0, angle, strength: 75 / tuning.lead.thrust }]);
+    kick(sim, tuning, angle, 75);
+    sim.step();
     let first: { spark: number; rock: number; speed: number } | undefined;
     for (let i = 0; i < 4 * HZ && !first; i++) {
       sim.step();
@@ -275,18 +276,16 @@ describe('PH1.10 FLK-22: flocking fades near planets', () => {
 
 describe('PH1.10 UI-003: the heading line with planets', () => {
   function flyAt(angle: number, speed: number) {
-    // The engine spends pushes at once, so the leader is at `speed` straight away (DEC-0046).
-    const tuning = instantEngine(createTuning());
+    // Kicked, so the leader is at `speed` straight away, with no thrust on (DEC-0065).
+    const tuning = createTuning();
     const sim = createSim({ tuning, checks: true });
     const run = (n: number, commands: Command[] = []) => {
       for (let i = 0; i < n; i++) {
         sim.step(i === 0 ? commands.map((c) => ({ ...c, tick: sim.queries.getTick() })) : []);
       }
     };
-    // Full pushes, then what is left: each push adds lead.thrust (CTL-14).
-    for (let left = speed; left > 0; left -= tuning.lead.thrust) {
-      run(1, [{ t: 'thrust', tick: 0, angle, strength: Math.min(1, left / tuning.lead.thrust) }]);
-    }
+    kick(sim, tuning, angle, speed);
+    run(1);
     return { sim, run, tuning };
   }
 

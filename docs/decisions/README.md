@@ -31,3 +31,4 @@ Full records for decisions big enough to need context, options and consequences.
 | [DEC-0036 The leader is a spark, and at first it is you](DEC-0036-leader-is-a-spark.md) | Accepted |
 | [DEC-0037 Space with planets; each ring adds a new encounter](DEC-0037-space-and-encounters.md) | Accepted |
 | [DEC-0064 Planets make sparks, and the Gloom is a rival swarm](DEC-0064-planets-make-sparks.md) | Accepted |
+| [DEC-0065 Swipes set the engine's thrust, which stays on](DEC-0065-swipes-set-thrust.md) | Accepted |

@@ -10,7 +10,7 @@ import type { StepContext } from '../../src/sim/system';
 import { gameSystems } from '../../src/sim/pipeline';
 import type { SteeringModel } from '../../src/sim/steering/model';
 import { createSteering, STEERING_MODELS } from '../../src/sim/steering/system';
-import { emptySpace, instantEngine } from '../support/space';
+import { emptySpace, kick, KICK } from '../support/space';
 import { contractSuite } from './harness';
 
 /**
@@ -25,8 +25,8 @@ const implementations = Object.fromEntries(
 
 function makeSim(model: SteeringModel) {
   // In empty space: avoiding planets is the avoidance contract's (PH1.10).
-  // The engine spends pushes at once: the leader jumps to top speed (DEC-0046).
-  const tuning = instantEngine(emptySpace(createTuning()));
+  // Kicks set the leader's speed at once (DEC-0065).
+  const tuning = emptySpace(createTuning());
   // Each steering model with the flocking it goes with (DEC-0056): `orbit` with `drift`, `follow` with `blend`.
   setTuningValue(tuning, 'flock.model', model.id === 'orbit' ? 2 : 1);
   // A hundred sparks, as PH1.8 set the rule: the old stream's trail holds about 300 (TRAIL_LENGTH).
@@ -43,10 +43,9 @@ function makeSim(model: SteeringModel) {
 
 function flight(model: SteeringModel, pushes: number) {
   const { sim, tuning, step } = makeSim(model);
-  // Pushes to the right, one per step, then coast at that speed (no friction, DEC-0040).
-  for (let k = 0; k < pushes; k++) {
-    step([{ t: 'thrust', tick: sim.queries.getTick(), angle: 0, strength: 1 }]);
-  }
+  // Kicks to the right, `KICK` each, then coast at that speed (no friction, DEC-0040).
+  kick(sim, tuning, 0, pushes * KICK);
+  step();
   // Long enough for followers, limited by their agility, to catch a leader that jumped from
   // rest to top speed in one step.
   for (let i = 0; i < 12 * tuning.sim.hz; i++) step();
@@ -90,18 +89,16 @@ contractSuite('SteeringModel', implementations, (make) => {
     expect(Math.hypot(meanVel.x, meanVel.y)).toBeLessThan(10);
   });
 
-  // A moderate and a high speed: 200 and 400 px/s at lead.thrust 100 (DEC-0058; it was 1 and 3 pushes of 140).
+  // A moderate and a high speed: 200 and 400 px/s, kicks of 100 (DEC-0065).
   it.each([2, 4])(
-    'FLK-80: travelling (%i full pushes), they settle behind the leader and keep up',
+    'FLK-80: travelling (%i kicks), they settle behind the leader and keep up',
     (pushes) => {
       const { sim, tuning, leader, centre, meanVel, farthest, swarmRadius } = flight(
         make(),
         pushes,
       );
-      // Flying: near what the pushes give (lead.thrust each, held to the top speed).
-      expect(leader.speed).toBeGreaterThan(
-        0.9 * Math.min(tuning.lead.topSpeed, pushes * tuning.lead.thrust),
-      );
+      // Flying: near what the kicks give (`KICK` each, held to the top speed).
+      expect(leader.speed).toBeGreaterThan(0.9 * Math.min(tuning.lead.topSpeed, pushes * KICK));
       // Behind: the centre lies against the leader's travel, and not far off to the side.
       expect(centre.x).toBeLessThan(-swarmRadius * 0.2);
       expect(Math.abs(centre.y)).toBeLessThan(swarmRadius * 0.5);

@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Thrust: Lead mockup</title>
+<meta name="claude:search" content="An interactive mockup of flying a gold leader through space with a flock of a thousand glowing sparks behind it. Each swipe adds a little thrust in the direction you swipe, and the thrust stays on, so the leader keeps speeding up until its top speed; swipe the other way to slow down. A speed ring, a thrust arrow, an engine flame and a curved heading line show what the engine is doing. Night-sky rocket toy, flock of lights.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600&display=swap">
+<style>
+/* VOICE  a hushed night toy; the flock is the whole page
+   IDEA   small groups on slow tilted orbits round you; flying, a soft wedge just behind you
+   PICTURE the live flock on a WebGL canvas; your gold spark; the model's one-line nature under the title
+   COLOUR fixed night palette as UI-004: deep indigo ground, white-gold sparks, gold for you
+   TYPE   Figtree for the few labels
+   LAYOUT full-screen canvases; title top-left, chip top-right, one dock bottom-centre; options sheet slides up */
+:root{color-scheme:dark;--bg:#05060f;--ink:#e9e6f5;--dim:#8f8ca8;--glass:rgba(20,22,44,.78);--edge:rgba(255,255,255,.12);--gold:#ffd89a;--cool:#bfe6ff;--warm:#ffb070}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.4 Figtree,system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#ui{touch-action:none}
+.top{position:fixed;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:max(14px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-inset-left));pointer-events:none}
+.ttl{font-weight:600;font-size:17px;opacity:.9}
+.sub{font-size:13px;color:var(--dim);max-width:30em;margin-top:2px}
+.chip{font-size:13px;padding:6px 10px;border-radius:12px;background:var(--glass);border:1px solid var(--edge);color:var(--dim);text-align:right;max-width:min(52vw,280px)}
+.chip b{color:var(--gold);font-weight:600}
+.chip .perf{display:block;font-size:12px;font-variant-numeric:tabular-nums}
+.chip .perf.over{color:var(--warm)}
+.dock{position:fixed;left:50%;transform:translateX(-50%);bottom:max(14px,env(safe-area-inset-bottom));display:flex;gap:6px;align-items:center;padding:6px;border-radius:16px;background:var(--glass);border:1px solid var(--edge);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);max-width:calc(100% - 12px)}
+.seg{display:flex;background:rgba(255,255,255,.06);border-radius:11px;padding:3px}
+button{font:inherit;color:var(--ink);background:transparent;border:0;min-height:44px;padding:0 12px;border-radius:9px;cursor:pointer;white-space:nowrap}
+button:focus-visible{outline:2px solid var(--cool);outline-offset:2px}
+.seg button[aria-pressed=true],.tog[aria-pressed=true]{background:rgba(255,216,154,.18);color:var(--gold);font-weight:600}
+.act{background:rgba(255,255,255,.06)}
+.act:active,.seg button:active{transform:scale(.97)}
+.hint{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(max(14px,env(safe-area-inset-bottom)) + 70px);font-size:13px;color:var(--dim);background:rgba(5,6,15,.55);padding:6px 12px;border-radius:999px;white-space:nowrap;max-width:calc(100% - 24px);overflow:hidden;text-overflow:ellipsis;transition:opacity .8s;pointer-events:none}
+.sheet{position:fixed;left:50%;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 66px);transform:translate(-50%,12px);width:min(420px,calc(100% - 24px));max-height:calc(100% - max(14px,env(safe-area-inset-bottom)) - 150px);overflow-y:auto;background:var(--glass);border:1px solid var(--edge);border-radius:16px;padding:12px 16px 10px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);opacity:0;pointer-events:none;transition:opacity .25s,transform .25s}
+.sheet.on{opacity:1;pointer-events:auto;transform:translate(-50%,0)}
+.opt{display:grid;gap:4px;padding:6px 0}
+.opt>span{font-size:14px}
+.opt .seg button{flex:1 1 0;padding:0 8px}
+.row{display:grid;grid-template-columns:5.5em minmax(0,1fr) 3em;align-items:center;gap:10px;min-height:40px}
+.row label{font-size:14px}
+.row output{font-size:13px;color:var(--dim);text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:28px;background:transparent}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:4px;background:rgba(255,255,255,.16)}
+input[type=range]::-moz-range-track{height:4px;border-radius:4px;background:rgba(255,255,255,.16)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;margin-top:-8px;border-radius:50%;background:var(--gold);box-shadow:0 0 12px rgba(255,216,154,.7)}
+input[type=range]::-moz-range-thumb{width:20px;height:20px;border:0;border-radius:50%;background:var(--gold)}
+.note{font-size:13px;color:var(--dim);margin:8px 0 4px;line-height:1.45}
+.note b{color:var(--ink);font-weight:600}
+.foot{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.nogl{position:fixed;inset:0;display:none;place-items:center;padding:24px;text-align:center;color:var(--dim)}
+@media(max-width:420px){.dock button{padding:0 9px}.dock{gap:4px;padding:5px}}
+@media(prefers-reduced-motion:reduce){.sheet,.hint{transition:none}}
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<canvas id="ui" aria-label="A flock of lights following a gold leader. Swipe to add thrust in that direction; swipe the other way to take it off. Pinch or scroll to zoom."></canvas>
+<div class="nogl" id="nogl">This mockup needs WebGL 2.</div>
+<div class="top">
+  <div><div class="ttl">Thrust</div><div class="sub">Mockup UI-005 · each swipe adds thrust that stays on; swipe back to take it off</div></div>
+  <div class="chip" id="chip"><b>Lead</b></div>
+</div>
+<div class="hint" id="hint"></div>
+<div class="sheet" id="sheet" role="dialog" aria-label="Flock options">
+  <div class="opt"><span>Show the thrust as</span><div class="seg" role="group" aria-label="Thrust display">
+    <button data-show="both">Arrow and flame</button><button data-show="arrow">Arrow</button><button data-show="flame">Flame</button></div></div>
+  <div class="opt"><span>A swipe against your thrust</span><div class="seg" role="group" aria-label="Swipe against thrust">
+    <button data-back="add">Takes some off</button><button data-back="cut">Cuts it</button></div></div>
+  <div class="row"><label for="s-step">Per swipe</label><input id="s-step" type="range" min="5" max="80" step="5"><output id="o-step"></output></div>
+  <div class="row"><label for="s-maxT">Most</label><input id="s-maxT" type="range" min="25" max="300" step="5"><output id="o-maxT"></output></div>
+  <div class="row"><label for="s-top">Top speed</label><input id="s-top" type="range" min="150" max="600" step="10"><output id="o-top"></output></div>
+  <div class="opt"><span>Sparks</span><div class="seg" role="group" aria-label="Number of sparks">
+    <button data-n="500">500</button><button data-n="1000">1k</button><button data-n="2000">2k</button><button data-n="4000">4k</button></div></div>
+  <p class="note"><b>Per swipe</b>: thrust a full-length swipe adds, px/s² (a shorter swipe adds less, as now). <b>Most</b>: the most thrust the engine holds, px/s². <b>Top speed</b>: px/s (420 in the game). The thrust stays on after you lift your finger: you keep speeding up in its direction until top speed, and stay there. Swipes add up, so several in a row speed you up faster; swiping the other way takes thrust off, and past zero you slow down.</p>
+  <p class="note"><b>A swipe against your thrust</b>. <b>Takes some off</b>: the swipe's thrust adds to yours like any other, so with lots of thrust on, the first swipe back only weakens it. With it, thrust left within a third of a swipe is cut to zero, so two equal opposite swipes leave you coasting. <b>Cuts it</b>: the first swipe against your thrust switches off the part pointing against it, however much there is, so you coast; the next swipe that way starts slowing you.</p>
+  <p class="note">The ring: blue up to the safe speed, amber past it, the white tick at the safe speed. The arrow points where the thrust pushes, one notch for each full swipe of thrust; while your finger is down, a dashed arrow shows what this swipe would make it. The dotted line ahead is where you'll be over the next three seconds.</p>
+  <div class="foot"><button class="act tog" id="reduce" aria-pressed="false">Reduced motion</button><button class="act" id="reset">Reset</button></div>
+</div>
+<div class="dock">
+  <div class="seg" role="group" aria-label="Swipe against thrust">
+    <button data-back="add">Takes off</button><button data-back="cut">Cuts</button>
+  </div>
+  <button class="act" id="coast">Coast</button>
+  <button class="act" id="opts" aria-expanded="false">Options</button>
+</div>
+<script>
+{
+/* ================= settings ================= */
+const DEF={n:1000,size:1,width:1,tail:1,pace:1,turb:1,clump:1,mass:1,glow:1,dot:1.25,step:25,maxT:125,top:420,show:'both',back:'add'};
+let P=Object.assign({},DEF),auto=false,reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+/* the game's approved swipe (UI-003 rev 2, DEC-0038) and safe speed; no friction in space (DEC-0040) */
+const DT=1/60,FULL=150,DEAD=16,SAFE=75;
+const TSEC=0.08,TMAX=9,TINT={blue:[.72,.86,1]};
+const CAP=4000,G=48,TAU=Math.PI*2,STEP=2,TRN=1600;
+
+/* ================= state ================= */
+const F32=n=>new Float32Array(n),F64=n=>new Float64Array(n);
+const px=F32(CAP),py=F32(CAP),pz=F32(CAP),vx=F32(CAP),vy=F32(CAP),vz=F32(CAP),dens=F32(CAP),cell=new Int32Array(CAP);
+/* each spark's own nature, set once: its group's place down the wedge (u), orbit size, tilt, spin */
+const fuP=F32(CAP),fuW=F32(CAP),flP=F32(CAP),flW=F32(CAP),flA=F32(CAP),uu=F32(CAP),rf=F32(CAP),r0=F32(CAP),sgn=F32(CAP),ic=F32(CAP),is=F32(CAP),tw=F32(CAP);
+/* slowly turning phasors (cos, sin) and their per-step rotations: a wander, an orbit angle, an orbit's node */
+const o1c=F64(CAP),o1s=F64(CAP),o1rc=F64(CAP),o1rs=F64(CAP),thc=F64(CAP),ths=F64(CAP),thrc=F64(CAP),thrs=F64(CAP),om=F32(CAP),nc=F64(CAP),ns=F64(CAP),nrc=F64(CAP),nrs=F64(CAP);
+/* your path, recorded every 2 px you travel, so the wedge bends along it */
+const trX=F64(TRN),trY=F64(TRN);let trH=0;
+/* a coarse grid round the flock: counts and summed velocities (glow crowding, and clumps that swim together) */
+const gC=F32(G*G),gX=F32(G*G),gY=F32(G*G),tmp=F32(G*G);let gs=10,gx0=0,gy0=0;
+const L={x:0,y:0,vx:0,vy:0,tx:0,ty:0},AP={t:0,h:-0.4,s:0,ts:0};
+let tq=0,dmean=1,N=0,t=0,tick=0,seed=1,cx=0,cy=0,cvx=0,cvy=0,ex=60,ey=60,mv=0,ss=0,hx=Math.cos(-.4),hy=Math.sin(-.4),tp=0;
+const rnd=()=>{seed=(seed+0x6D2B79F5)|0;let q=Math.imul(seed^(seed>>>15),1|seed);q=(q+Math.imul(q^(q>>>7),61|q))^q;return((q^(q>>>14))>>>0)/4294967296};
+const clamp=(v,a,b)=>v<a?a:v>b?b:v;
+const Rad=()=>P.size*(26+1.5*Math.sqrt(N));
+
+/* ================= scene ================= */
+function reset(){seed=20261213;N=P.n;t=0;tick=0;tp=0;AP.t=0;AP.h=-0.4;AP.s=0;mv=0;ss=0;hx=Math.cos(-.4);hy=Math.sin(-.4);
+  Object.assign(L,{x:0,y:0,vx:0,vy:0,tx:0,ty:0});
+  for(let k=0;k<TRN;k++){trX[k]=-hx*(TRN-1-k)*STEP;trY[k]=-hy*(TRN-1-k)*STEP}trH=TRN-1;
+  const R=Rad(),NF=Math.max(14,Math.round(Math.sqrt(N)*1.6)),fam=[];
+  /* groups: sparks that share a tilted orbit and travel round it as a loose arc; more groups towards the wide back of the wedge */
+  for(let f=0;f<NF;f++)fam.push({u:Math.pow(rnd(),.8),r:.2+.8*Math.pow(rnd(),.7),inc:(rnd()*2-1)*1.15,node:rnd()*TAU,th:rnd()*TAU,arc:1.6+2.6*rnd(),sg:rnd()<.85?1:-1,up:rnd()*TAU,uw:(rnd()<.5?-1:1)*(.12+.18*rnd()),lp:rnd()*TAU,lw:(rnd()<.5?-1:1)*(.1+.2*rnd()),la:.3+.7*rnd()});
+  for(let i=0;i<N;i++){const F=fam[i%NF];
+    uu[i]=clamp(F.u+(rnd()-.5)*.14,0,1);fuP[i]=F.up;fuW[i]=F.uw;flP[i]=F.lp;flW[i]=F.lw;flA[i]=F.la;rf[i]=F.r;r0[i]=F.r*(1+.09*(rnd()+rnd()-1));sgn[i]=F.sg;const inc=F.inc+(rnd()-.5)*.16;ic[i]=Math.cos(inc);is[i]=Math.sin(inc);tw[i]=rnd()*TAU;
+    let b=rnd()*TAU;o1c[i]=Math.cos(b);o1s[i]=Math.sin(b);const w=(rnd()<.5?-1:1)*(.3+.5*rnd())*DT;o1rc[i]=Math.cos(w);o1rs[i]=Math.sin(w);
+    b=F.th+F.arc*(rnd()-.5);thc[i]=Math.cos(b);ths[i]=Math.sin(b);b=F.node+(rnd()-.5)*.2;nc[i]=Math.cos(b);ns[i]=Math.sin(b);
+    const ang=rnd()*TAU,d=R*Math.sqrt(rnd());px[i]=Math.cos(ang)*d;py[i]=Math.sin(ang)*d;pz[i]=(rnd()*2-1)*R*.5;vx[i]=vy[i]=vz[i]=0}
+  rates();cx=cy=cvx=cvy=0;ex=ey=R;camX=camY=0;userZ=1;Zs=0}
+/* orbit speeds and node drift follow Pace: inner orbits turn faster */
+function rates(){for(let i=0;i<N;i++){const w=sgn[i]*.2*P.pace*Math.pow(rf[i],-.5);om[i]=w;thrc[i]=Math.cos(w*DT);thrs[i]=Math.sin(w*DT);
+  const n=(.012+.03*rf[i])*P.pace*DT;nrc[i]=Math.cos(n);nrs[i]=Math.sin(n)}}
+/* a point d px back along your path, and the path's direction there */
+const Tp={x:0,y:0,tx:1,ty:0};
+function trail(d){let f=d/STEP;if(f>TRN-4)f=TRN-4;const i0=f|0,fr=f-i0,a=(trH-i0+TRN)%TRN,b=(a-1+TRN)%TRN;
+  Tp.x=trX[a]+(trX[b]-trX[a])*fr;Tp.y=trY[a]+(trY[b]-trY[a])*fr;
+  const c=(a+2)%TRN,e=(a-3+TRN)%TRN;let tx=trX[c]-trX[e],ty=trY[c]-trY[e];const m=Math.sqrt(tx*tx+ty*ty);if(m>.01){Tp.tx=tx/m;Tp.ty=ty/m}else{Tp.tx=hx;Tp.ty=hy}
+  if(i0<2){Tp.tx=hx;Tp.ty=hy}}
+
+/* ================= you: Lead with thrust (UI-005) ================= */
+/* the thrust (L.tx, L.ty, px/s²) stays on: it speeds you up along it until top speed, where your speed is held */
+function fly(v,T,dt){v.vx+=T.tx*dt;v.vy+=T.ty*dt;const sp=Math.hypot(v.vx,v.vy);if(sp>P.top){v.vx*=P.top/sp;v.vy*=P.top/sp}}
+/* a swipe's thrust (ux, uy) × s × Per swipe goes into T, held to Most; against T, a leftover under a third of a swipe is cut.
+   With 'cut', a swipe against T instead takes off the part of T against it, and adds nothing: you coast; swipe again to slow */
+function addThrust(T,ux,uy,s){const before=Math.hypot(T.tx,T.ty),al=T.tx*ux+T.ty*uy;
+  if(P.back==='cut'&&al<-.5){T.tx-=ux*al;T.ty-=uy*al;if(Math.hypot(T.tx,T.ty)<P.step/3){T.tx=0;T.ty=0}return}
+  T.tx+=ux*s*P.step;T.ty+=uy*s*P.step;let m=Math.hypot(T.tx,T.ty);
+  if(m>P.maxT){T.tx*=P.maxT/m;T.ty*=P.maxT/m;m=P.maxT}
+  if(al<0&&m<before&&m<P.step/3){T.tx=0;T.ty=0}}
+function lead(){fly(L,L,DT);
+  L.x+=L.vx*DT;L.y+=L.vy*DT;
+  const sp=Math.hypot(L.vx,L.vy);if(sp>3){hx=L.vx/sp;hy=L.vy/sp}
+  /* heavy: the wedge forms and relaxes over a second or two; its length follows your speed, eased */
+  mv+=(clamp((sp-10)/90,0,1)-mv)*Math.min(1,DT*1.1);ss+=(sp-ss)*Math.min(1,DT*.9);
+  let lx=trX[trH],ly=trY[trH],dx=L.x-lx,dy=L.y-ly,d=Math.sqrt(dx*dx+dy*dy);while(d>=STEP){lx+=dx/d*STEP;ly+=dy/d*STEP;trH=(trH+1)%TRN;trX[trH]=lx;trY[trH]=ly;dx=L.x-lx;dy=L.y-ly;d=Math.sqrt(dx*dx+dy*dy)}}
+
+/* ================= simulation ================= */
+let simMs=0,simSteps=0;
+/* slow turbulence in your frame (Swarm's, rev 6): the curl of three plane waves, so patches drift together without bunching */
+const WV=[[2.4,.3,.05,1.0],[1.6,-.45,-.04,.75],[3.3,.2,.03,.6]],wk=F64(9);let cuX=0,cuY=0,kn=1;
+function waves(R){for(let j=0;j<3;j++){const [l,w,turn]=WV[j],k=TAU/(l*R),a=j*2.1+tp*turn;wk[j*3]=Math.cos(a)*k;wk[j*3+1]=Math.sin(a)*k;wk[j*3+2]=tp*w+j*1.7}kn=TAU/(2.4*R)}
+function curl(rx,ry){let u=0,v=0;for(let j=0;j<3;j++){const kx=wk[j*3],ky=wk[j*3+1],c=Math.cos(kx*rx+ky*ry+wk[j*3+2])*WV[j][3];u+=c*ky;v-=c*kx}cuX=u/kn;cuY=v/kn}
+
+function step(){const t0=performance.now();t+=DT;tick++;tp+=DT*.5*P.pace;tq+=DT*P.pace;
+  lead();
+  const R=Rad(),resp=Math.min(1,2.4/P.mass*DT),pull=1.5;
+  waves(R);binGrid();
+  /* the wedge: its point just behind you, opening slightly as it goes back; longer the faster you fly, up to a cap */
+  const gap=(10+.025*ss)*mv,Lt=R*P.tail*3.6*(1-Math.exp(-ss/230))*mv,w0=.07*R,w1=.72*R*P.width,sq=1-.45*mv,front=6+.025*ss;
+  const Cu=.32*R*P.turb,Wn=.05*R*P.turb,al=clamp(.22*P.clump,0,.6),lsp=Math.hypot(L.vx,L.vy);
+  if((tick&255)===0)for(let i=0;i<N;i++){let m=Math.hypot(o1c[i],o1s[i]);o1c[i]/=m;o1s[i]/=m;m=Math.hypot(thc[i],ths[i]);thc[i]/=m;ths[i]/=m;m=Math.hypot(nc[i],ns[i]);nc[i]/=m;ns[i]/=m}
+  for(let i=0;i<N;i++){
+    let c=o1c[i],s=o1s[i];o1c[i]=c*o1rc[i]-s*o1rs[i];o1s[i]=c*o1rs[i]+s*o1rc[i];
+    c=thc[i];s=ths[i];thc[i]=c*thrc[i]-s*thrs[i];ths[i]=c*thrs[i]+s*thrc[i];c=nc[i];s=ns[i];nc[i]=c*nrc[i]-s*nrs[i];ns[i]=c*nrs[i]+s*nrc[i];
+    /* its group slides slowly up towards the point and back, and wanders side to side, more at the back, so the back is ragged */
+    let u=uu[i]+.24*Math.sin(fuW[i]*tq+fuP[i]);u=u<0?-u:u>1?2-u:u;trail(gap+u*Lt);
+    const lat=mv*(.06+.6*Math.pow(u,1.3))*R*P.width*flA[i]*Math.sin(flW[i]*tq+flP[i]);Tp.x-=Tp.ty*lat;Tp.y+=Tp.tx*lat;
+    /* its orbit round its group's centre: full size round you at rest, the wedge's width when flying, squashed along the path */
+    const r=r0[i]*R*((1-mv)*1.05+mv*(.1+.5*u)*P.width)*(1+.06*P.turb*o1c[i]),ct=thc[i],st=ths[i],cp=nc[i],sp=ns[i],ci=ic[i],si=is[i],w=om[i]*r;
+    let ox=r*(cp*ct-sp*st*ci),oy=r*(sp*ct+cp*st*ci);const oz=r*st*si;
+    let dvx=w*(-cp*st-sp*ct*ci),dvy=w*(-sp*st+cp*ct*ci);const dvz=w*ct*si;
+    const tx=Tp.tx,ty=Tp.ty,a=(ox*tx+oy*ty)*(.25*mv),ad=(dvx*tx+dvy*ty)*(.25*mv);ox+=a*tx;oy+=a*ty;dvx+=ad*tx;dvy+=ad*ty;
+    let gx=Tp.x+ox,gy=Tp.y+oy;
+    /* never ahead of you once you are flying steadily */
+    const SO=12,ah=(gx-L.x)*hx+(gy-L.y)*hy+front+SO;if(ah>0){const back=(ah-SO*(1-Math.exp(-ah/SO)))*mv;gx-=hx*back;gy-=hy*back}
+    /* drift: turbulence in your frame (rotated with your heading), plus a little wander of its own */
+    const rx=px[i]-L.x,ry=py[i]-L.y;curl(rx*hx+ry*hy,-rx*hy+ry*hx);const ux=cuX*hx-cuY*hy,uy=cuX*hy+cuY*hx;
+    const calm=1-mv*.4*(1-u),cu=Cu*calm,wn=Wn*calm;
+    let qx=lsp*tx*mv+L.vx*(1-mv)+dvx+pull*(gx-px[i])+cu*ux+wn*o1c[i],qy=lsp*ty*mv+L.vy*(1-mv)+dvy+pull*(gy-py[i])+cu*uy+wn*o1s[i];
+    /* clumps: swim a little with the sparks round you, as a school does */
+    const cc=cell[i],n=gC[cc];if(n>.5){qx+=(gX[cc]/n-qx)*al;qy+=(gY[cc]/n-qy)*al}
+    const pa=(px[i]-L.x)*hx+(py[i]-L.y)*hy+front*.6;if(pa>0){qx-=hx*pa*2*mv;qy-=hy*pa*2*mv}
+    vx[i]+=(qx-vx[i])*resp;vy[i]+=(qy-vy[i])*resp;vz[i]+=(dvz+pull*(oz-pz[i])-vz[i])*resp;
+    px[i]+=vx[i]*DT;py[i]+=vy[i]*DT;pz[i]+=vz[i]*DT}
+  let sx=0,sy=0,svx=0,svy=0;for(let i=0;i<N;i++){sx+=px[i];sy+=py[i];svx+=vx[i];svy+=vy[i]}
+  cx=sx/N;cy=sy/N;const k=Math.min(1,DT*3);cvx+=(svx/N-cvx)*k;cvy+=(svy/N-cvy)*k;
+  if((tick&3)===0){let qx=0,qy=0;for(let i=0;i<N;i+=2){const dx=px[i]-cx,dy=py[i]-cy;qx+=dx*dx;qy+=dy*dy}const n=Math.ceil(N/2);ex+=(Math.sqrt(qx/n)-ex)*.05;ey+=(Math.sqrt(qy/n)-ey)*.05}
+  simMs+=performance.now()-t0;simSteps++}
+
+function binGrid(){let mnx=1e9,mxx=-1e9,mny=1e9,mxy=-1e9;
+  for(let i=0;i<N;i++){const x=px[i],y=py[i];if(x<mnx)mnx=x;if(x>mxx)mxx=x;if(y<mny)mny=y;if(y>mxy)mxy=y}
+  gs=Math.max(8,(Math.max(mxx-mnx,mxy-mny)+60)/(G-4));gx0=(mnx+mxx)/2-G/2*gs;gy0=(mny+mxy)/2-G/2*gs;
+  gC.fill(0);gX.fill(0);gY.fill(0);const inv=1/gs;
+  for(let i=0;i<N;i++){let qx=((px[i]-gx0)*inv)|0,qy=((py[i]-gy0)*inv)|0;qx=qx<1?1:qx>G-2?G-2:qx;qy=qy<1?1:qy>G-2?G-2:qy;const c=qy*G+qx;cell[i]=c;gC[c]++;gX[c]+=vx[i];gY[c]+=vy[i]}
+  blur(gC);blur(gX);blur(gY);
+  const area=gs*gs;let sd=0;for(let i=0;i<N;i++){dens[i]=gC[cell[i]]/area;sd+=dens[i]}dmean+=(sd/N-dmean)*.1}
+function blur(a){for(let y=0;y<G;y++){const r=y*G;tmp[r]=a[r];tmp[r+G-1]=a[r+G-1];for(let x=1;x<G-1;x++)tmp[r+x]=(a[r+x-1]+2*a[r+x]+a[r+x+1])*.25}
+  for(let x=0;x<G;x++){a[x]=tmp[x];a[(G-1)*G+x]=tmp[(G-1)*G+x]}
+  for(let y=1;y<G-1;y++){const r=y*G;for(let x=0;x<G;x++)a[r+x]=(tmp[r+x-G]+2*tmp[r+x]+tmp[r+x+G])*.25}}
+/* ================= WebGL drawing (as UI-004) ================= */
+const glc=document.getElementById('gl'),uic=document.getElementById('ui'),ui=uic.getContext('2d');
+const gl=glc.getContext('webgl2',{antialias:false,alpha:false,powerPreference:'high-performance',preserveDrawingBuffer:true});
+let W=0,H=0,DPR=1,Z=1,Zs=0,userZ=1,camX=0,camY=0;
+function sh(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s));return s}
+function prog(vs,fs){const p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,vs));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,fs));gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));return p}
+const HDR='#version 300 es\nprecision highp float;\n';
+const bgP=gl&&prog(HDR+`void main(){vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);gl_Position=vec4(p,0,1);}`,
+HDR+`uniform vec2 res;uniform vec2 cam;uniform float dpr;out vec4 o;
+float h(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
+void main(){vec2 sp=vec2(gl_FragCoord.x,res.y*dpr-gl_FragCoord.y)/dpr;float v=sp.y/res.y;
+vec3 col=mix(vec3(.043,.051,.141),vec3(.016,.02,.047),v);
+vec2 q=sp/max(res.x,res.y);
+col+=vec3(.235,.157,.47)*.07*smoothstep(.6,0.,length(q-vec2(.2,.25)*res/max(res.x,res.y)));
+col+=vec3(.078,.27,.43)*.07*smoothstep(.55,0.,length(q-vec2(.85,.6)*res/max(res.x,res.y)));
+vec2 w=cam*.35+sp;for(int l=0;l<2;l++){float s=l==0?37.:61.;vec2 c=floor(w/s),f=w/s-c;float r=h(c+float(l)*17.);
+ vec2 at=vec2(h(c+3.1),h(c+7.7));float d=length(f-at)*s;float b=step(.62,r)*smoothstep(1.4,.2,d)*(.25+.55*h(c+11.3));col+=b*vec3(.86,.88,1.)*.55;w=cam*.6+sp;}
+o=vec4(col,1);}`);
+const spP=gl&&prog(HDR+`layout(location=0) in vec2 corner;layout(location=1) in vec4 a;layout(location=2) in vec4 b;
+uniform vec2 res;uniform vec2 cam;uniform float zoom;out vec2 uv;out float al;out float wh;out float q;
+void main(){float L=length(a.zw);vec2 d=L>0.?a.zw/L:vec2(1,0);vec2 n=vec2(-d.y,d.x);float hw=b.x;
+vec2 w=a.xy+d*corner.x*max(L,hw)+n*corner.y*hw;vec2 p=(w-cam)*zoom;gl_Position=vec4(p.x/(res.x*.5),-p.y/(res.y*.5),0,1);uv=corner;al=b.y;wh=b.z;q=b.w;}`,
+HDR+`in vec2 uv;in float al;in float wh;in float q;uniform vec3 tc;out vec4 o;
+void main(){
+/* a tail (q 1): thin and bright at the spark (uv.x 1), fading and narrowing behind it, in its own tint */
+if(q>.5){float f=(uv.x+1.)*.5,w=uv.y/(.25+.75*f);float g=exp(-w*w*3.5)*f*f;o=vec4(tc*g*al,1.);return;}
+float r2=dot(uv,uv);if(r2>1.)discard;float g=exp(-r2*4.5)*.55+exp(-r2*26.)*.9;
+vec3 c=mix(vec3(1.,.8,.5),vec3(1.,.97,.9),wh);o=vec4(c*g*al,1.);}`);
+let vao,ibuf,inst=new Float32Array((2*CAP+8)*8),U={};
+if(gl){
+  vao=gl.createVertexArray();gl.bindVertexArray(vao);
+  const qb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,qb);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
+  ibuf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,ibuf);gl.bufferData(gl.ARRAY_BUFFER,inst.byteLength,gl.DYNAMIC_DRAW);
+  gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,4,gl.FLOAT,false,32,0);gl.vertexAttribDivisor(1,1);
+  gl.enableVertexAttribArray(2);gl.vertexAttribPointer(2,4,gl.FLOAT,false,32,16);gl.vertexAttribDivisor(2,1);
+  for(const [k,p] of [['bg',bgP],['sp',spP]])U[k]={tc:gl.getUniformLocation(p,'tc'),res:gl.getUniformLocation(p,'res'),cam:gl.getUniformLocation(p,'cam'),zoom:gl.getUniformLocation(p,'zoom'),dpr:gl.getUniformLocation(p,'dpr')};
+}else document.getElementById('nogl').style.display='grid';
+function resize(){DPR=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;glc.width=uic.width=Math.round(W*DPR);glc.height=uic.height=Math.round(H*DPR)}
+function draw(){if(!gl)return;gl.viewport(0,0,glc.width,glc.height);gl.disable(gl.BLEND);
+  gl.useProgram(bgP);gl.uniform2f(U.bg.res,W,H);gl.uniform2f(U.bg.cam,camX,camY);gl.uniform1f(U.bg.dpr,DPR);gl.drawArrays(gl.TRIANGLES,0,3);
+  gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,ibuf);gl.enable(gl.BLEND);
+  const R=Rad(),base=Math.max(2.2,4.4*Math.pow(1000/Math.max(N,100),.2))*Math.max(1,.7/Z),glow=P.glow*(reduce?.8:1),iR=1/R;
+  const halfX=W/2/Z+20,halfY=H/2/Z+20,tails=false,tk=TSEC;let m=0;
+  for(let i=0;i<N;i++){const x=px[i],y=py[i];if(x<camX-halfX||x>camX+halfX||y<camY-halfY||y>camY+halfY)continue;
+    const near01=clamp(.5+.5*pz[i]*iR,0,1),hw=base*P.dot*(.6+.6*near01);
+    const sp=Math.sqrt(vx[i]*vx[i]+vy[i]*vy[i]),rvx=vx[i]-cvx,rvy=vy[i]-cvy,rel=Math.sqrt(rvx*rvx+rvy*rvy);
+    /* with tails the spark stays a round dot; without, it stretches along its velocity as rev 8 */
+    const len=tails?hw:hw*(1+Math.min(2.2,(.25*sp+.75*rel)/130)),dx=vx[i],dy=vy[i];
+    const k=sp>1?len/sp:0,crowd=1/(1+dens[i]*base*base*.9),rd=dens[i]/dmean;
+    const twk=reduce?1:.88+.12*Math.sin(tw[i]+t*(1.3+(i&7)*.21));
+    const j=m*8;inst[j]=x;inst[j+1]=y;inst[j+2]=dx*k;inst[j+3]=dy*k;inst[j+4]=hw;
+    const lum=(.4+.7*near01)*crowd*glow*twk*(.45+.5*Math.min(2,rd));
+    inst[j+5]=lum;inst[j+6]=Math.min(1,.1+.45*near01*near01+.3*clamp(rd-1,0,1.5));inst[j+7]=0;m++;
+    if(tails&&sp>1){const T=Math.min(TMAX*hw,tk*sp);if(T>hw*.8){const ux=dx/sp,uy=dy/sp,h=T/2,t=m*8;
+      inst[t]=x-ux*h;inst[t+1]=y-uy*h;inst[t+2]=ux*h;inst[t+3]=uy*h;inst[t+4]=hw*.7;inst[t+5]=lum*.55;inst[t+6]=0;inst[t+7]=1;m++}}}
+  {const j=m*8,ls=Math.max(1,.8/Z);inst[j]=L.x;inst[j+1]=L.y;inst[j+2]=0;inst[j+3]=0;inst[j+4]=18*ls;inst[j+5]=.95;inst[j+6]=.5;inst[j+7]=0;m++}
+  gl.bufferSubData(gl.ARRAY_BUFFER,0,inst,0,m*8);gl.useProgram(spP);gl.uniform2f(U.sp.res,W,H);gl.uniform2f(U.sp.cam,camX,camY);gl.uniform1f(U.sp.zoom,Z);{const c=TINT.blue;gl.uniform3f(U.sp.tc,c[0],c[1],c[2])}gl.blendFunc(gl.ONE,gl.ONE);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,m)}
+
+/* ================= input: Lead's swipe (UI-003 rev 2) adds thrust ================= */
+const ptrs=new Map();let gest='none',pinch=null,swipe=null,bursts=[];
+const toScreen=(x,y)=>[(x-camX)*Z+W/2,(y-camY)*Z+H/2];
+uic.addEventListener('pointerdown',e=>{uic.setPointerCapture(e.pointerId);closeSheet();ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(ptrs.size===2){const [a,b]=[...ptrs.values()];pinch={d0:Math.hypot(a.x-b.x,a.y-b.y)||1,z0:userZ};gest='pinch';swipe=null;return}
+  if(ptrs.size>2)return;gest='pending';swipe={x0:e.clientX,y0:e.clientY,x:e.clientX,y:e.clientY}});
+uic.addEventListener('pointermove',e=>{const p=ptrs.get(e.pointerId);if(!p)return;p.x=e.clientX;p.y=e.clientY;
+  if(gest==='pinch'&&ptrs.size>=2){const [a,b]=[...ptrs.values()];userZ=clamp(pinch.z0*Math.hypot(a.x-b.x,a.y-b.y)/pinch.d0,.4,3);return}
+  if(!swipe)return;swipe.x=e.clientX;swipe.y=e.clientY;if(gest==='pending'&&Math.hypot(swipe.x-swipe.x0,swipe.y-swipe.y0)>DEAD)gest='swipe'});
+function flickNow(){if(!swipe)return null;const dx=swipe.x-swipe.x0,dy=swipe.y-swipe.y0,l=Math.hypot(dx,dy);if(l<DEAD)return null;let s=Math.min(1,(l-DEAD)/(FULL-DEAD));s=s>.9?1:Math.max(s,.08);return {ux:dx/l,uy:dy/l,s,l}}
+function up(e){if(!ptrs.has(e.pointerId))return;ptrs.delete(e.pointerId);
+  if(gest==='pinch'){if(!ptrs.size)gest='none';return}
+  if(gest==='swipe'){const f=flickNow();if(f){addThrust(L,f.ux,f.uy,f.s);bursts.push({x:L.x,y:L.y,t:0,r:14+22*f.s})}}
+  gest='none';swipe=null}
+uic.addEventListener('pointerup',up);uic.addEventListener('pointercancel',e=>{ptrs.delete(e.pointerId);if(!ptrs.size){gest='none';swipe=null}});
+uic.addEventListener('wheel',e=>{e.preventDefault();userZ=clamp(userZ*Math.exp(-e.deltaY*.0015),.4,3)},{passive:false});
+
+function drawUI(rdt){const D=DPR;ui.setTransform(1,0,0,1,0,0);ui.clearRect(0,0,uic.width,uic.height);ui.setTransform(D,0,0,D,0,0);
+  const [LX,LY]=toScreen(L.x,L.y);
+  heading(LX,LY);
+  {const f=gest==='swipe'?flickNow():null;let pv=null;if(f){pv={tx:L.tx,ty:L.ty};addThrust(pv,f.ux,f.uy,f.s)}
+    if(P.show!=='arrow')flame(LX,LY);speedRing(LX,LY,Math.hypot(L.vx,L.vy));if(P.show!=='flame')thrustArrow(LX,LY,L.tx,L.ty,false);if(pv)thrustArrow(LX,LY,pv.tx,pv.ty,true)}
+  if(gest==='swipe'){const f=flickNow();ui.strokeStyle='rgba(233,230,245,.3)';ui.lineWidth=1.5;ui.beginPath();ui.arc(swipe.x0,swipe.y0,12,0,7);ui.stroke();
+    if(f){const Lg=Math.min(f.l,FULL);ui.strokeStyle='#ffd89a';ui.lineCap='round';ui.globalAlpha=.85;ui.lineWidth=1.5+3*f.s;ui.beginPath();ui.moveTo(swipe.x0+f.ux*12,swipe.y0+f.uy*12);ui.lineTo(swipe.x0+f.ux*Lg,swipe.y0+f.uy*Lg);ui.stroke();
+      ui.globalAlpha=.9;const Lr=18+60*f.s;ui.beginPath();ui.moveTo(LX+f.ux*14,LY+f.uy*14);ui.lineTo(LX+f.ux*Lr,LY+f.uy*Lr);ui.stroke();ui.globalAlpha=1;ui.lineCap='butt'}}
+  for(let k=bursts.length-1;k>=0;k--){const b=bursts[k];b.t+=rdt;if(b.t>.6){bursts.splice(k,1);continue}const f=b.t/.6,[X,Y]=toScreen(b.x,b.y);ui.strokeStyle=`rgba(255,216,154,${(.7*(1-f)).toFixed(3)})`;ui.lineWidth=1.5;ui.beginPath();ui.arc(X,Y,b.r*(.4+f),0,7);ui.stroke()}}
+
+/* the speed ring (UI-003): blue to the safe speed, amber past it, a white tick at the safe speed */
+const RR=24,RW=3,A0=-Math.PI/2,ang=v=>A0+TAU*clamp(v/P.top,0,1);
+function arc(x,y,a,b,col,w){if(Math.abs(b-a)<.01)return;ui.strokeStyle=col;ui.lineWidth=w;ui.beginPath();ui.arc(x,y,RR,Math.min(a,b),Math.max(a,b));ui.stroke()}
+function speedRing(x,y,sp){ui.lineCap='round';
+  arc(x,y,A0,A0+TAU-.001,'rgba(5,6,15,.55)',RW+4);arc(x,y,A0,A0+TAU-.001,'rgba(255,255,255,.12)',RW);
+  if(sp>.5){const sa=Math.min(sp,SAFE);arc(x,y,A0,ang(sa),'rgba(191,230,255,.7)',RW);if(sp>SAFE)arc(x,y,ang(SAFE),ang(sp),'rgba(255,176,112,.95)',RW)}
+  const ts=ang(SAFE);ui.strokeStyle='rgba(233,230,245,.8)';ui.lineWidth=1.5;ui.beginPath();ui.moveTo(x+Math.cos(ts)*(RR-6),y+Math.sin(ts)*(RR-6));ui.lineTo(x+Math.cos(ts)*(RR+6),y+Math.sin(ts)*(RR+6));ui.stroke();
+  ui.lineCap='butt'}
+/* the thrust arrow: from just outside the ring, along the thrust, longer with more; a notch for each full swipe of thrust; dashed for the swipe in progress */
+const AL=56;
+function thrustArrow(x,y,tx,ty,ghost){const m=Math.hypot(tx,ty);if(m<.5)return;const ux=tx/m,uy=ty/m,nx=-uy,ny=ux,r0=RR+7,len=8+AL*Math.min(1,m/P.maxT),r1=r0+len;
+  ui.save();ui.lineCap='round';ui.strokeStyle=ghost?'rgba(255,216,154,.7)':'#ffd89a';ui.fillStyle=ui.strokeStyle;ui.lineWidth=ghost?1.5:2.5;
+  if(ghost)ui.setLineDash([4,4]);else{ui.shadowColor='rgba(255,216,154,.7)';ui.shadowBlur=8}
+  ui.beginPath();ui.moveTo(x+ux*r0,y+uy*r0);ui.lineTo(x+ux*r1,y+uy*r1);ui.stroke();ui.setLineDash([]);
+  ui.beginPath();ui.moveTo(x+ux*(r1+7),y+uy*(r1+7));ui.lineTo(x+ux*r1+nx*5,y+uy*r1+ny*5);ui.lineTo(x+ux*r1-nx*5,y+uy*r1-ny*5);ui.closePath();ghost?ui.stroke():ui.fill();
+  if(!ghost){ui.shadowBlur=0;ui.lineWidth=1.5;ui.strokeStyle='rgba(5,6,15,.8)';for(let k=P.step;k<m-.5;k+=P.step){const r=r0+8+AL*Math.min(1,k/P.maxT);ui.beginPath();ui.moveTo(x+ux*r+nx*4,y+uy*r+ny*4);ui.lineTo(x+ux*r-nx*4,y+uy*r-ny*4);ui.stroke()}}
+  ui.restore()}
+/* the engine's flame: out of the back of your spark, against the thrust, longer and brighter with more; it flickers */
+function flame(x,y){const m=Math.hypot(L.tx,L.ty);if(m<.5)return;const k=Math.min(1,m/P.maxT),ux=-L.tx/m,uy=-L.ty/m,nx=-uy,ny=ux;
+  const fl=reduce?1:.85+.15*Math.sin(t*31)+.08*Math.sin(t*53),len=(10+40*Math.sqrt(k))*fl,w=3+4*Math.sqrt(k),b=RR+5;
+  const g=ui.createLinearGradient(x+ux*b,y+uy*b,x+ux*(b+len),y+uy*(b+len));g.addColorStop(0,`rgba(255,240,210,${.55+.35*k})`);g.addColorStop(.35,`rgba(255,176,112,${.45+.3*k})`);g.addColorStop(1,'rgba(255,120,60,0)');
+  ui.save();ui.globalCompositeOperation='lighter';ui.fillStyle=g;ui.beginPath();ui.moveTo(x+ux*b+nx*w,y+uy*b+ny*w);ui.quadraticCurveTo(x+ux*(b+len*.45)+nx*w*1.1,y+uy*(b+len*.45)+ny*w*1.1,x+ux*(b+len),y+uy*(b+len));
+  ui.quadraticCurveTo(x+ux*(b+len*.45)-nx*w*1.1,y+uy*(b+len*.45)-ny*w*1.1,x+ux*b-nx*w,y+uy*b-ny*w);ui.closePath();ui.fill();ui.restore()}
+/* the heading line: where you'll be over the next 3 s with the thrust as it is now, a dot every 0.1 s, fading */
+const HV={vx:0,vy:0};
+function heading(LX,LY){if(Math.hypot(L.vx,L.vy)<4&&Math.hypot(L.tx,L.ty)<.5)return;HV.vx=L.vx;HV.vy=L.vy;let x=0,y=0;const h=1/30;
+  for(let k=1;k<=90;k++){fly(HV,L,h);x+=HV.vx*h;y+=HV.vy*h;if(k%3)continue;const d=Math.hypot(x,y)*Z;if(d<RR+10)continue;
+    ui.fillStyle=`rgba(233,230,245,${(.55*(1-k/100)).toFixed(3)})`;ui.beginPath();ui.arc(LX+x*Z,LY+y*Z,1.8,0,TAU);ui.fill()}}
+
+/* ================= camera and loop ================= */
+function camera(rdt){const fit=clamp(Math.min(W/(4.4*ex+60),(H-190)/(4.4*ey+60)),.3,1.7);
+  Zs=Zs?Zs+(fit-Zs)*Math.min(1,rdt*.6):fit;Z=Zs*userZ;
+  /* Lead keeps your leader near mid-screen (CTL-14): the camera moves with it, leaning a little towards the flock */
+  camX+=L.vx*rdt;camY+=L.vy*rdt;const tx=L.x+.2*(cx-L.x),ty=L.y+.2*(cy-L.y),k=Math.min(1,rdt*3);camX+=(tx-camX)*k;camY+=(ty-camY)*k}
+let acc=0,last=performance.now(),fpsT=0,fpsN=0,fps=60,chipText='',shownMs=0;
+function frame(now){const rdt=Math.min(.05,(now-last)/1000);last=now;
+  acc+=rdt;let steps=0;while(acc>=DT&&steps<4){step();acc-=DT;steps++}if(steps===4)acc=0;
+  camera(rdt);draw();drawUI(rdt);
+  fpsN++;fpsT+=rdt;if(fpsT>=.5){fps=fpsN/fpsT;fpsN=0;fpsT=0;shownMs=simSteps?simMs/simSteps:0;simMs=0;simSteps=0}
+  const lsp=Math.hypot(L.vx,L.vy);
+  const tm=Math.hypot(L.tx,L.ty),tx=`<b>Lead</b> · ${Math.round(lsp)} px/s${lsp>=P.top-.5?' (top)':''} · ${tm<.5?'coasting':'thrust '+Math.round(tm)+' px/s²'}<span class="perf${shownMs>2?' over':''}">${N} sparks · ${shownMs.toFixed(2)} ms · ${Math.round(fps)} fps</span>`;
+  if(tx!==chipText){chip.innerHTML=tx;chipText=tx}
+  requestAnimationFrame(frame)}
+
+
+/* ================= options ================= */
+const chip=document.getElementById('chip'),hint=document.getElementById('hint'),sheet=document.getElementById('sheet'),optB=document.getElementById('opts'),redB=document.getElementById('reduce');
+const sl=['step','maxT','top'];let hintT=0;
+const fmt=(k,v)=>String(Math.round(v));
+function say(s){hint.textContent=s;hint.style.opacity=1;clearTimeout(hintT);hintT=setTimeout(()=>hint.style.opacity=0,5000)}
+function syncUI(){for(const k of sl){document.getElementById('s-'+k).value=P[k];document.getElementById('o-'+k).textContent=fmt(k,P[k])}
+  for(const b of document.querySelectorAll('[data-show]'))b.setAttribute('aria-pressed',b.dataset.show===P.show);
+  for(const b of document.querySelectorAll('[data-back]'))b.setAttribute('aria-pressed',b.dataset.back===P.back);
+  for(const b of document.querySelectorAll('[data-n]'))b.setAttribute('aria-pressed',+b.dataset.n===P.n);
+  redB.setAttribute('aria-pressed',reduce)}
+for(const k of sl)document.getElementById('s-'+k).addEventListener('input',e=>{P[k]=+e.target.value;document.getElementById('o-'+k).textContent=fmt(k,P[k])});
+for(const b of document.querySelectorAll('[data-show]'))b.onclick=()=>{P.show=b.dataset.show;syncUI()};
+for(const b of document.querySelectorAll('[data-back]'))b.onclick=()=>{P.back=b.dataset.back;syncUI();say(P.back==='add'?'A swipe back takes some thrust off':'A swipe back cuts your thrust; swipe again to slow')};
+for(const b of document.querySelectorAll('[data-n]'))b.onclick=()=>{P.n=+b.dataset.n;syncUI();reset()};
+redB.onclick=()=>{reduce=!reduce;syncUI()};
+document.getElementById('coast').onclick=()=>{L.tx=L.ty=0;say('Engine off: coasting (a mockup helper, not a game control)')};
+document.getElementById('reset').onclick=()=>{const n=P.n;P=Object.assign({},DEF,{n});syncUI();reset()};
+function closeSheet(){sheet.classList.remove('on');optB.setAttribute('aria-expanded','false')}
+optB.onclick=()=>{const on=!sheet.classList.contains('on');sheet.classList.toggle('on',on);optB.setAttribute('aria-expanded',on)};
+addEventListener('resize',resize);
+/* for automated checks: run the sim ahead, change settings, read the state */
+window.__mock={swipe:(ux,uy,s=1)=>{const m=Math.hypot(ux,uy);addThrust(L,ux/m,uy/m,s)},run:s=>{const n=Math.round(s/DT);for(let k=0;k<n;k++)step();for(let k=0;k<90;k++)camera(1/30);draw();drawUI(0)},set:o=>{Object.assign(P,o);syncUI();rates()},reset:()=>reset(),
+  state:()=>{let ahead=0;for(let i=0;i<N;i++)if((px[i]-L.x)*hx+(py[i]-L.y)*hy>0)ahead++;return {L,N,t,cx,cy,ex,ey,wN:ahead}}};
+window.claude?.hot?.snapshot?.(()=>({v:5,P}));
+function start(data){if(data&&data.v===5&&data.P)P=Object.assign({},DEF,data.P);resize();syncUI();reset();say('Swipe to add thrust · swipe back to take it off');requestAnimationFrame(t0=>{last=t0;frame(t0)})}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>

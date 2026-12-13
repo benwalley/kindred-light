@@ -6,10 +6,12 @@ import { orbitHold, type Vec } from '../../src/sim/motion';
 import { gameSystems } from '../../src/sim/pipeline';
 import { createRockList } from '../../src/sim/rocks';
 import { createState, type SimState } from '../../src/sim/state';
+import { kick } from '../support/space';
 
 /**
- * CTL-20 (DEC-0061): in Lead the leader never rests on a planet. Flown at the warm start
- * planet, it ends in orbit `lead.orbitAltitude` above it; a push frees it.
+ * CTL-20 (DEC-0061): in Lead the leader never rests on a planet. Kicked at the warm start
+ * planet at `strength` × 200 px/s with no thrust on (DEC-0065), it ends in orbit
+ * `lead.orbitAltitude` above it; enough thrust away frees it.
  */
 function toStartPlanet(tuning: Tuning, strength: number) {
   const f = tuning.field;
@@ -17,8 +19,8 @@ function toStartPlanet(tuning: Tuning, strength: number) {
   const sim = createSim({ tuning, state, checks: false, systems: gameSystems() });
   const contacts = sim.createEventReader([EventType.Contact]);
   const angle = Math.atan2(f.startPlanetY, f.startPlanetX);
-  sim.step([{ t: 'thrust', tick: 0, angle, strength }]);
-  sim.step([{ t: 'thrust', tick: 1, angle, strength }]);
+  kick(sim, tuning, angle, 200 * strength);
+  sim.step();
   let hardest = 0;
   const run = (seconds: number) => {
     for (let s = 0; s < seconds * 60; s++) {
@@ -70,7 +72,7 @@ describe('PH1.11 CTL-20, DEC-0061: the leader orbits a planet instead of resting
     expect(speed(run.state)).toBeGreaterThan(30);
   });
 
-  it('a push away frees it', () => {
+  it('a full push away frees it, and the thrust stays on (DEC-0065)', () => {
     const tuning = createTuning();
     const run = toStartPlanet(tuning, 0.5);
     run.run(20);
@@ -80,7 +82,7 @@ describe('PH1.11 CTL-20, DEC-0061: the leader orbits a planet instead of resting
       (run.state.posY[i] ?? 0) - f.startPlanetY,
       (run.state.posX[i] ?? 0) - f.startPlanetX,
     );
-    run.sim.step([{ t: 'thrust', tick: run.sim.queries.getTick(), angle: out, strength: 0.6 }]);
+    run.sim.step([{ t: 'thrust', tick: run.sim.queries.getTick(), angle: out, strength: 1 }]);
     run.run(15);
     expect(altitude(run.state, tuning)).toBeGreaterThan(300);
   });

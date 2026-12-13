@@ -80,21 +80,29 @@ export const tuningSpec = {
     }),
   },
   lead: {
-    thrust: num(100, {
-      min: 20,
-      max: 400,
+    thrust: num(25, {
+      min: 5,
+      max: 200,
       step: 5,
-      unit: 'px/s',
-      ref: 'CTL-14, DEC-0038, DEC-0058',
-      note: 'Push from a full-length swipe',
+      unit: 'px/s²',
+      ref: 'CTL-14, DEC-0065',
+      note: 'Thrust a full-length swipe adds; it stays on until swipes change it',
+    }),
+    maxThrust: num(125, {
+      min: 10,
+      max: 600,
+      step: 5,
+      unit: 'px/s²',
+      ref: 'CTL-14, DEC-0065',
+      note: "The most thrust the leader's engine holds (upgradable later)",
     }),
     acceleration: num(60, {
       min: 10,
       max: 1000,
       step: 5,
       unit: 'px/s²',
-      ref: 'CTL-14, DEC-0046',
-      note: "The leader's engine: how fast a push's speed is added, a heavy rocket (upgradable later)",
+      ref: 'CTL-15, DEC-0046',
+      note: "The leader's engine in Send: it slows and stops no harder than this, a heavy rocket",
     }),
     topSpeed: num(420, {
       min: 75,

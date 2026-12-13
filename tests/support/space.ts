@@ -1,5 +1,6 @@
 import type { Tuning } from '../../src/config/tuning';
 import { setTuningValue } from '../../src/config/tuning-paths';
+import { createLeaderSummary, type Command, type Sim } from '../../src/sim';
 
 /**
  * Empty space (PH1.10): no planets at all, for tests of flying, sending and following that
@@ -12,12 +13,40 @@ export function emptySpace(tuning: Tuning): Tuning {
   return tuning;
 }
 
+/** What one full push gave the leader at once before thrust stayed on (DEC-0058), px/s. */
+export const KICK = 100;
+
 /**
- * An engine that spends any push in one step (DEC-0046), for tests that need the leader at a
- * given speed at once, or that check the push sums themselves. Past the panel's range on
- * purpose: the heavy rocket has its own tests. Returns the same tuning.
+ * Adds `speed` px/s along `angle` to the leader's velocity at once, held to `lead.topSpeed` and
+ * `flock.maxSpeed`, as a push did before the engine's thrust stayed on (DEC-0065): for tests
+ * that need the leader at a given speed, which a push no longer gives. It writes the live state
+ * between steps, which only tests may do; the leader then coasts if it has no thrust on.
  */
-export function instantEngine(tuning: Tuning): Tuning {
-  (tuning.lead as { acceleration: number }).acceleration = Infinity;
-  return tuning;
+export function kick(sim: Sim, tuning: Tuning, angle: number, speed: number): void {
+  const { lead, flock } = tuning;
+  const i = sim.queries.getLeader(createLeaderSummary()).index;
+  const { velX, velY } = sim.queries.getSparkArrays();
+  let vx = (velX[i] ?? 0) + Math.cos(angle) * speed;
+  let vy = (velY[i] ?? 0) + Math.sin(angle) * speed;
+  const most = Math.min(lead.topSpeed, flock.maxSpeed);
+  const size = Math.sqrt(vx * vx + vy * vy);
+  if (size > most) {
+    vx *= most / size;
+    vy *= most / size;
+  }
+  velX[i] = vx;
+  velY[i] = vy;
+}
+
+/**
+ * For a test's `run` helper: gives each push in `commands` to the leader as a kick of
+ * `KICK` × its strength (`kick`), and returns the other commands to step with.
+ */
+export function kicker(sim: Sim, tuning: Tuning): (commands: Command[]) => Command[] {
+  return (commands) => {
+    for (const c of commands) {
+      if (c.t === 'thrust') kick(sim, tuning, c.angle, KICK * Math.min(1, Math.max(0, c.strength)));
+    }
+    return commands.filter((c) => c.t !== 'thrust');
+  };
 }

@@ -3,7 +3,7 @@ title: Starting numbers (tuning reference)
 status: living
 owner: Lead developer
 last_updated: 2026-12-13
-decisions: [DEC-0016, DEC-0017, DEC-0022, DEC-0025, DEC-0032, DEC-0033, DEC-0035, DEC-0038, DEC-0039, DEC-0040, DEC-0042, DEC-0043, DEC-0044, DEC-0046, DEC-0047, DEC-0054, DEC-0055, DEC-0056, DEC-0057, DEC-0058, DEC-0061]
+decisions: [DEC-0016, DEC-0017, DEC-0022, DEC-0025, DEC-0032, DEC-0033, DEC-0035, DEC-0038, DEC-0039, DEC-0040, DEC-0042, DEC-0043, DEC-0044, DEC-0046, DEC-0047, DEC-0054, DEC-0055, DEC-0056, DEC-0057, DEC-0058, DEC-0061, DEC-0065]
 ---
 
 # Starting numbers
@@ -19,8 +19,9 @@ Units: px are CSS pixels at the reference zoom; s is simulation seconds.
 | Key | Meaning | Start | Current | Source |
 |---|---|---|---|---|
 | `lead.topSpeed` | The leader's top speed in Lead | about 420 px/s | 420 | DEC-0038, UI-003 rev 2 |
-| `lead.thrust` | Push from a full-length swipe (CTL-14) | about 140 px/s | 100 | DEC-0038, UI-003 rev 2; DEC-0058 |
-| `lead.acceleration` | The leader's engine: how fast a push's speed is added, and the hardest it slows in Send (CTL-14, CTL-13); upgradable later (OQ-26) | a heavy rocket | 60 px/s² (a full push in about 2.3 s, top speed from rest in 7 s) | DEC-0046 |
+| `lead.thrust` | Thrust a full-length swipe adds; it stays on (CTL-14) | a little: five full swipes for the most | 25 px/s² (was a push of 100 px/s) | DEC-0065, UI-005 |
+| `lead.maxThrust` | The most thrust the leader's engine holds (CTL-14); upgradable later (OQ-26) | five full swipes | 125 px/s² (top speed from rest in about 3.4 s) | DEC-0065, UI-005 |
+| `lead.acceleration` | The leader's engine in Send: the hardest it slows and stops (CTL-13, CTL-15) | a heavy rocket | 60 px/s² (top speed to a stop in 7 s) | DEC-0046, DEC-0065 |
 | `input.swipeDeadZone`, `input.swipeFullLength`, `input.swipeFullSnap`, `input.swipeMinStrength` | The swipe-length curve, now for thrust (CTL-02, CTL-14) | 16 px, 150 px, 0.9, 0.08 | 16, 150, 0.9, 0.08 | Fall prototype, DEC-0038 |
 | `lead.drag` | Friction while coasting: none, there is no friction in space | 0 (UI-003: 0.12) | 0 | DEC-0040 |
 | `lead.orbitReach`, `lead.orbitAltitude`, `lead.orbitResponse`, `lead.orbitThrust`, `lead.orbitCatch` | A slow leader near a planet is held in orbit instead of resting on it (CTL-20): caught within the reach of the surface when slower than catch × the orbit's speed, it orbits at the altitude, its velocity turning at the response, with at most the thrust | 48 px, 24 px, 2 per s, 120 px/s², 1.3 | 48, 24, 2, 120, 1.3 (about 45 px/s round the start planet) | DEC-0061 |

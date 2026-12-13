@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { emptySpace, instantEngine } from '../support/space';
+import { emptySpace, kicker } from '../support/space';
 import { createTuning } from '../../src/config/tuning';
 import { setTuningValue } from '../../src/config/tuning-paths';
 import { createTapSorter } from '../../src/input/taps';
@@ -17,15 +17,17 @@ const HZ = 120;
 
 /**
  * In empty space: planets have their own tests (PH1.10). The engine spends pushes at once, so
- * a push sets a speed straight away (DEC-0046).
+ * a push sets a speed straight away, with no thrust on (DEC-0065).
  */
 function newSim() {
-  const tuning = instantEngine(emptySpace(createTuning()));
+  const tuning = emptySpace(createTuning());
   const sim = createSim({ tuning, checks: true });
   const tick = () => sim.queries.getTick();
-  /** Steps `n` times; `first` commands go to the first step. */
+  const kicks = kicker(sim, tuning);
+  /** Steps `n` times; `first` commands go to the first step, its pushes as kicks (DEC-0065). */
   const run = (n: number, first: Command[] = []) => {
-    for (let i = 0; i < n; i++) sim.step(i === 0 ? first.map((c) => ({ ...c, tick: tick() })) : []);
+    const rest = kicks(first);
+    for (let i = 0; i < n; i++) sim.step(i === 0 ? rest.map((c) => ({ ...c, tick: tick() })) : []);
   };
   const leader = () => sim.queries.getLeader(createLeaderSummary());
   const order = () => sim.queries.getOrder(createOrderSummary());
@@ -101,11 +103,9 @@ describe('PH1.9 CTL-15, FLK-81: sending the group', () => {
 describe('PH1.9 CTL-13, DEC-0043: switching mode', () => {
   it('DEC-0046: to Send, the leader stops no faster than its engine speeds it up', () => {
     const { tuning, run, leader, order, push, mode } = newSim();
-    // Enough full pushes for the top speed (lead.thrust each, DEC-0058).
+    // Enough kicks for the top speed.
     run(1, [push(0), push(0), push(0), push(0), push(0)]);
     expect(leader().speed).toBeCloseTo(tuning.lead.topSpeed, 3);
-    // The real engine from here on (newSim's spends pushes at once).
-    setTuningValue(tuning, 'lead.acceleration', 60);
     run(1, [mode('send')]);
     expect(order().kind).toBe('hold');
     const hardest = tuning.lead.acceleration / HZ;
@@ -127,7 +127,6 @@ describe('PH1.9 CTL-13, DEC-0043: switching mode', () => {
   it('DEC-0046: sent while too fast, it slows at its engine too, not faster', () => {
     const { tuning, run, leader, push, send } = newSim();
     run(1, [push(0), push(0), push(0), push(0)]);
-    setTuningValue(tuning, 'lead.acceleration', 60);
     run(1, [send(-500, 0)]);
     const hardest = tuning.lead.acceleration / HZ;
     let last = leader().speed;
@@ -152,9 +151,10 @@ describe('PH1.9 CTL-13, DEC-0043: switching mode', () => {
   });
 
   it('a push puts the group back in Lead, so it never steers two ways at once', () => {
-    const { run, order, send, push } = newSim();
+    const { sim, run, order, send, push } = newSim();
     run(HZ, [send(500, 0)]);
-    run(1, [push(Math.PI / 2, 0.5)]);
+    // A real push, not a kick.
+    sim.step([{ ...push(Math.PI / 2, 0.5), tick: sim.queries.getTick() }]);
     expect(order().kind).toBe('lead');
   });
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { emptySpace, instantEngine } from '../support/space';
+import { emptySpace, kicker } from '../support/space';
 import { at } from '../support/arrays';
 import { createTuning } from '../../src/config/tuning';
 import { setTuningValue } from '../../src/config/tuning-paths';
@@ -15,19 +15,22 @@ const DOWN = Math.PI / 2;
 
 /**
  * 100 sparks in empty space, as a new world starts. `instant`: the engine spends pushes at
- * once, so the leader reaches a speed straight away (DEC-0046).
+ * once, so the leader reaches a speed straight away, with no thrust on (DEC-0065).
  */
 function newSim(options: { instant?: boolean; systems?: SimSystem[] } = {}) {
   const tuning = emptySpace(createTuning());
   // The blend look (DEC-0047); the default is now `orbits` (DEC-0056).
   setTuningValue(tuning, 'flock.model', 1);
-  if (options.instant ?? true) instantEngine(tuning);
   const state = createState({ sparks: 100, seed: 1, startRadius: 60, startX: -30 });
   const sim = createSim({ tuning, state, checks: true, systems: options.systems ?? gameSystems() });
+  const toKicks = kicker(sim, tuning);
+  const kicks = (first: Command[]) => ((options.instant ?? true) ? toKicks(first) : first);
+  /** Steps `n` times; `first` commands go to the first step, its pushes as kicks (DEC-0065). */
   const run = (n: number, first: Command[] = []) => {
+    const rest = kicks(first);
     for (let i = 0; i < n; i++) {
       const tick = sim.queries.getTick();
-      sim.step(i === 0 ? first.map((c) => ({ ...c, tick })) : []);
+      sim.step(i === 0 ? rest.map((c) => ({ ...c, tick })) : []);
     }
   };
   const push = (angle: number, strength = 1): Command => ({
@@ -63,9 +66,9 @@ describe('PH1.11 FLK-60: the stream factor', () => {
   });
 
   it('never grows below stream.minSpeed of top speed', () => {
-    const { state, run, push, tuning } = newSim();
+    const { state, run, push } = newSim();
     // About 100 px/s: under 30% of 420.
-    run(1, [push(RIGHT, 100 / tuning.lead.thrust)]);
+    run(1, [push(RIGHT, 1)]);
     run(8 * HZ);
     expect(Math.max(...followers(state, (i) => at(state.streamFactor, i)))).toBe(0);
   });
@@ -81,7 +84,7 @@ describe('PH1.11 FLK-60: the stream factor', () => {
     expect(front()).toBeLessThan(0.5);
   });
 
-  it('holds through a slow wide turn of the heavy rocket (DEC-0046)', () => {
+  it('holds through a slow wide turn of the heavy rocket (DEC-0046, DEC-0065)', () => {
     const { state, run, push } = newSim({ instant: false });
     run(1, [push(RIGHT), push(RIGHT), push(RIGHT)]);
     run(10 * HZ);
@@ -257,7 +260,7 @@ describe('PH1.11 FLK-01: the flocking model is a choice on the tuning panel', ()
 describe('DEC-0046 with the flock: braking to a stop in Send', () => {
   it('the held leader stops, and its followers keep up while it brakes, then mill round it', () => {
     const { state, run, push, leader } = newSim({ instant: false });
-    // Enough full pushes for the top speed (lead.thrust each, DEC-0058).
+    // Thrust that reaches the top speed within the 10 s (DEC-0065).
     run(1, [push(RIGHT), push(RIGHT), push(RIGHT), push(RIGHT), push(RIGHT)]);
     run(10 * HZ);
     expect(leader().speed).toBeGreaterThan(400);

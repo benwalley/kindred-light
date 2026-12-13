@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { emptySpace, instantEngine } from '../support/space';
+import { emptySpace, kicker } from '../support/space';
 import { at } from '../support/arrays';
 import { createTuning } from '../../src/config/tuning';
 import { setTuningValue } from '../../src/config/tuning-paths';
@@ -12,17 +12,20 @@ const RIGHT = 0;
 
 /**
  * The `orbits` look (PH1.11, DEC-0054 to DEC-0056, mockup UI-004 rev 8): `sparks` sparks in
- * empty space. `instant`: the engine spends pushes at once (DEC-0046).
+ * empty space. Pushes are kicks: the leader is at their speed at once (DEC-0065).
  */
 function newSim(sparks = 400, seed = 1) {
-  const tuning = instantEngine(emptySpace(createTuning()));
+  const tuning = emptySpace(createTuning());
   expect(tuning.flock.model).toBe(2);
   const state = createState({ sparks, seed, startRadius: 60, startX: -30 });
   const sim = createSim({ tuning, state, checks: true });
+  const kicks = kicker(sim, tuning);
+  /** Steps `n` times; `first` commands go to the first step, its pushes as kicks (DEC-0065). */
   const run = (n: number, first: Command[] = []) => {
+    const rest = kicks(first);
     for (let i = 0; i < n; i++) {
       const tick = sim.queries.getTick();
-      sim.step(i === 0 ? first.map((c) => ({ ...c, tick })) : []);
+      sim.step(i === 0 ? rest.map((c) => ({ ...c, tick })) : []);
     }
   };
   const push = (angle: number, strength = 1): Command => ({
@@ -49,7 +52,7 @@ function alongAcross(state: SimState, lx: number, ly: number, hx: number, hy: nu
   return { along, across };
 }
 
-/** Pushes right `pushes` times (`lead.thrust` each), then flies straight for `seconds`. */
+/** Kicks right `pushes` times (`KICK` each), then flies straight for `seconds`. */
 function flyRight(pushes: number, seconds = 8, sparks = 400) {
   const s = newSim(sparks);
   s.run(

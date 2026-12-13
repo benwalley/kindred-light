@@ -11,7 +11,7 @@ import type { SimState } from './state';
  * It copies the leader's position and velocity and steps the copy forward with the same
  * functions, the same step length and the same number rounding the systems use, in the same
  * order: Avoidance (in Send), Steering by the group's order with no new push (in Lead the engine
- * goes on spending the burn left, DEC-0046), rock pull (Forces),
+ * keeps the thrust it has on, DEC-0065), rock pull (Forces),
  * then Integrate, which moves it and keeps it out of planets. It never touches the live state.
  * The path is exactly where the leader will be after each step (tested). Since PH1.10 it ends
  * where the leader would first touch a planet, with how fast it would be going into the
@@ -82,7 +82,7 @@ export function createHeadingPredictor(
       posY[0] = state.posY[i] ?? 0;
       velX[0] = state.velX[i] ?? 0;
       velY[0] = state.velY[i] ?? 0;
-      // The burn still to spend, as Steering will spend it: only in Lead (DEC-0046).
+      // The thrust on, as Steering will use it: only in Lead (DEC-0065).
       burn.x = state.order.kind === 'lead' ? state.burn.x : 0;
       burn.y = state.order.kind === 'lead' ? state.burn.y : 0;
 

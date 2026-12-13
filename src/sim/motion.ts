@@ -20,14 +20,16 @@ export interface Vec {
 
 /** What the leader's flying needs from `tuning.lead` (CTL-14). */
 export interface LeadSettings {
-  /** Push from a full-length swipe, px/s. */
+  /** Thrust a full-length swipe adds, px/s² (DEC-0065). */
   readonly thrust: number;
+  /** The most thrust the leader's engine holds, px/s² (DEC-0065). */
+  readonly maxThrust: number;
   /** The leader's top speed, px/s. */
   readonly topSpeed: number;
+  /** How hard its engine slows and stops it in Send, px/s²: a heavy rocket (DEC-0046). */
+  readonly acceleration: number;
   /** Friction while coasting, per second: 0, there is none in space (DEC-0040). */
   readonly drag: number;
-  /** How fast a push's speed is added, px/s²: a heavy rocket (DEC-0046). */
-  readonly acceleration: number;
   /** A planet's orbit catches the leader within this far of its surface, px (CTL-20). */
   readonly orbitReach: number;
   /** The orbit it holds, this far above the surface, px (CTL-20). */
@@ -41,88 +43,55 @@ export interface LeadSettings {
 }
 
 /**
- * Pushes not yet spent (DEC-0046): the speed, px/s, still to add along this vector. A swipe
- * adds `lead.thrust` × strength to it at once; the leader's engine spends it at
- * `lead.acceleration`. No longer than twice the top speed: enough to go from top speed one way
- * to top speed the other.
+ * Adds this step's pushes (`pushX`, `pushY`: each push's strength along its direction) to the
+ * thrust the leader's engine has on, `burn`, px/s² (DEC-0065): `lead.thrust` × strength, along
+ * the swipe. The thrust stays on until swipes change it, held to `lead.maxThrust`. A swipe that
+ * leaves less thrust than it found, and under a third of a full swipe's, cuts it to zero, so
+ * two equal and opposite swipes leave the leader coasting.
  */
-export function addBurn(
+export function addThrust(
   burn: Vec,
   pushX: number,
   pushY: number,
-  lead: Pick<LeadSettings, 'thrust' | 'topSpeed'>,
+  lead: Pick<LeadSettings, 'thrust' | 'maxThrust'>,
 ): void {
+  if (pushX === 0 && pushY === 0) return;
+  const before = len(burn.x, burn.y);
   burn.x += pushX * lead.thrust;
   burn.y += pushY * lead.thrust;
-  const size = len(burn.x, burn.y);
-  const most = 2 * lead.topSpeed;
-  if (size > most) {
-    burn.x *= most / size;
-    burn.y *= most / size;
+  let size = len(burn.x, burn.y);
+  if (size > lead.maxThrust) {
+    const scale = lead.maxThrust > 0 ? lead.maxThrust / size : 0;
+    burn.x *= scale;
+    burn.y *= scale;
+    size = lead.maxThrust;
   }
-}
-
-const headedBurn: Vec = { x: 0, y: 0 };
-
-/**
- * The speed the leader is headed for in Lead (DEC-0058): its speed once the engine has spent
- * the burn left, plus a push of (`pushX`, `pushY`) × `lead.thrust` if one is given, held to the
- * top speed. The speed ring's gold dot and the chip's `→` show it; a swipe in progress shows
- * where it would take you.
- */
-export function headedSpeed(
-  velX: number,
-  velY: number,
-  burnX: number,
-  burnY: number,
-  lead: Pick<LeadSettings, 'thrust' | 'topSpeed'>,
-  pushX = 0,
-  pushY = 0,
-): number {
-  headedBurn.x = burnX;
-  headedBurn.y = burnY;
-  if (pushX !== 0 || pushY !== 0) addBurn(headedBurn, pushX, pushY, lead);
-  return Math.min(lead.topSpeed, len(velX + headedBurn.x, velY + headedBurn.y));
+  if (size < before && size < lead.thrust / 3) {
+    burn.x = 0;
+    burn.y = 0;
+  }
 }
 
 /**
  * The leader's steering in Lead for one step (CTL-14), as an acceleration written into `out`.
  *
- * The engine spends up to `lead.acceleration` × `dt` of the burn (`addBurn`) along it, taking
- * that off `burn`: a heavy rocket, so a push's speed comes over time, not at once (DEC-0046).
- * The leader coasts, slowed only by `lead.drag` (0: there is no friction in space, DEC-0040),
- * and is held to `lead.topSpeed`. The acceleration is whatever takes the velocity there in one
- * step of `dt`, so Integrate, which owns velocity, makes the change (MOD-02). Ported from
- * UI-003 rev 2, with the engine added.
+ * Its engine pushes it by the thrust it has on, `burn`, px/s², every step, and the thrust stays
+ * on (DEC-0065): it speeds up along it until `lead.topSpeed`, which holds its speed, and swipes
+ * against it slow it. The leader coasts, slowed only by `lead.drag` (0: there is no friction in
+ * space, DEC-0040). The acceleration is whatever takes the velocity there in one step of `dt`,
+ * so Integrate, which owns velocity, makes the change (MOD-02). Ported from mockup UI-005.
  */
 export function leadSteer(
   vx: number,
   vy: number,
-  burn: Vec,
+  burn: Readonly<Vec>,
   lead: LeadSettings,
   dt: number,
   out: Vec,
 ): Vec {
-  let addX = 0;
-  let addY = 0;
-  const left = len(burn.x, burn.y);
-  if (left > 0) {
-    const spend = lead.acceleration * dt;
-    if (spend >= left) {
-      addX = burn.x;
-      addY = burn.y;
-      burn.x = 0;
-      burn.y = 0;
-    } else {
-      addX = (burn.x / left) * spend;
-      addY = (burn.y / left) * spend;
-      burn.x -= addX;
-      burn.y -= addY;
-    }
-  }
   const keep = Math.max(0, 1 - lead.drag * dt);
-  let nx = (vx + addX) * keep;
-  let ny = (vy + addY) * keep;
+  let nx = (vx + burn.x * dt) * keep;
+  let ny = (vy + burn.y * dt) * keep;
   const speed = len(nx, ny);
   if (speed > lead.topSpeed && speed > 0) {
     const scale = lead.topSpeed / speed;
@@ -229,8 +198,8 @@ export function sendSteer(
 const aim: Order = { kind: 'goto', x: 0, y: 0 };
 
 /**
- * The leader's steering for one step by its group's order: by its burn in Lead (`leadSteer`,
- * which spends from `burn`), else by where it was sent (`sendSteer`), turning no harder than `agility`,
+ * The leader's steering for one step by its group's order: by the thrust it has on in Lead
+ * (`leadSteer`, `burn`), else by where it was sent (`sendSteer`), turning no harder than `agility`,
  * what avoidance left of `avoid.agility` (FLK-82). Sent, it aims past any planet in the way
  * (`routeAround`, by `send.passMargin`), so it never stalls behind one (DEC-0044). The
  * Steering system and the heading line both call this, so the line always shows where the
@@ -241,7 +210,7 @@ export function steerLeader(
   y: number,
   vx: number,
   vy: number,
-  burn: Vec,
+  burn: Readonly<Vec>,
   order: Readonly<Order>,
   rocks: Readonly<RockList>,
   settings: LeaderSettings,
@@ -275,7 +244,7 @@ export function steerLeader(
 }
 
 /**
- * The leader never rests on a planet in Lead (CTL-20): with its engine's pushes spent, within
+ * The leader never rests on a planet in Lead (CTL-20): with its engine off (no thrust on), within
  * `lead.orbitReach` of a planet's surface and slower than `lead.orbitCatch` × the speed of a
  * circular orbit `lead.orbitAltitude` above it, its engine takes it into that orbit (or keeps it
  * there), adding to `out`. It

@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { createTuning, type Tuning } from '../../src/config/tuning';
-import { instantEngine } from '../support/space';
+import { kick } from '../support/space';
 import { setTuningValue } from '../../src/config/tuning-paths';
 import type { AvoidanceModel } from '../../src/sim/avoidance/model';
 import { AVOIDANCE_MODELS, createAvoidance } from '../../src/sim/avoidance/system';
@@ -253,8 +253,8 @@ contractSuite('AvoidanceModel', implementations, (make) => {
 
   it('FLK-83: in Lead at the safe speed the followers never hit hard; rushing, they do', () => {
     const hits = (speed: number) => {
-      // The engine spends pushes at once, so the flock flies at `speed` (DEC-0046).
-      const tuning = instantEngine(createTuning());
+      // Kicked, so the flock flies at `speed`, with no thrust on (DEC-0065).
+      const tuning = createTuning();
       let hard = 0;
       for (let seed = 1; seed <= 8; seed++) {
         const state = createState({ sparks: 100, seed, startRadius: 60, startX: -30 });
@@ -266,10 +266,8 @@ contractSuite('AvoidanceModel', implementations, (make) => {
         });
         const contacts = sim.createEventReader([EventType.Contact]);
         const angle = seed * 1.7;
-        for (let left = speed; left > 0; left -= tuning.lead.thrust) {
-          const strength = Math.min(1, left / tuning.lead.thrust);
-          sim.step([{ t: 'thrust', tick: sim.queries.getTick(), angle, strength }]);
-        }
+        kick(sim, tuning, angle, speed);
+        sim.step();
         for (let i = 0; i < 10 * HZ; i++) {
           sim.step();
           contacts.open();

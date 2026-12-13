@@ -83,7 +83,7 @@ export interface SimState {
   rocks: RockList;
   /** This step's pushes, as Input apply read them (rebuilt every step). */
   thrust: Thrust;
-  /** Pushes the leader's engine has yet to spend, px/s (Steering; DEC-0046). */
+  /** The thrust the leader's engine has on, px/s² (Steering; DEC-0065). */
   burn: Burn;
   /** What the leader's group is doing: Lead, or where Send sent it (Input apply). */
   order: Order;
@@ -112,8 +112,8 @@ export interface Thrust {
 }
 
 /**
- * The speed, px/s, the leader's engine has still to add, along this vector (DEC-0046): pushes
- * add to it at once, the engine spends it at `lead.acceleration`. 0 outside Lead.
+ * The thrust the leader's engine has on, px/s², along this vector (DEC-0065): swipes add to it
+ * and it stays on, speeding the leader up along it to its top speed. 0 outside Lead.
  */
 export interface Burn {
   x: number;
@@ -210,7 +210,7 @@ export const STATE_FIELDS = {
   grid: { saved: false, note: 'Which sparks are near which this step' },
   rocks: { saved: false, note: 'The planets near the flock this step (from the seed)' },
   thrust: { saved: false, note: "This step's pushes (CTL-14)" },
-  burn: { saved: true, note: "Pushes the leader's engine has yet to spend (DEC-0046)" },
+  burn: { saved: true, note: "The thrust the leader's engine has on (DEC-0065)" },
   order: { saved: true, note: "The group's order: Lead, hold or go to a point (DEC-0043)" },
 } as const satisfies Record<string, FieldInfo>;
 

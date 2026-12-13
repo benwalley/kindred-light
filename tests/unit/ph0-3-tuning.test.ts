@@ -34,6 +34,7 @@ describe('STD-02: tuning file', () => {
       'time.slowFactor',
       'time.slowEase',
       'lead.thrust',
+      'lead.maxThrust',
       'lead.acceleration',
       'lead.topSpeed',
       'lead.drag',
@@ -211,8 +212,10 @@ describe('STD-02: tuning file', () => {
     expect(tuning.sim.maxStepsPerFrame).toBe(6);
     // PH1.7 (DEC-0038, UI-003 rev 2, the Fall prototype's swipe).
     expect(tuning.lead.topSpeed).toBe(420);
-    expect(tuning.lead.thrust).toBe(100); // DEC-0058, was 140
-    // DEC-0046: time never slows, and the leader is a heavy rocket.
+    // DEC-0065: a swipe adds thrust that stays on (UI-005).
+    expect(tuning.lead.thrust).toBe(25);
+    expect(tuning.lead.maxThrust).toBe(125);
+    // DEC-0046: time never slows, and the leader is a heavy rocket (Send's engine).
     expect(tuning.time.slowFactor).toBe(1);
     expect(tuning.lead.acceleration).toBe(60);
     expect(tuning.lead.drag).toBe(0); // DEC-0040

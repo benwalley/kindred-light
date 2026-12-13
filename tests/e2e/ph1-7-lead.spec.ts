@@ -60,41 +60,43 @@ async function pinch(
   );
 }
 
-test('PH1.7 CTL-14, DEC-0046: a swipe never slows time and pushes the leader on lift, over time', async ({
+test('PH1.7 CTL-14, DEC-0046, DEC-0065: a swipe never slows time and adds thrust that stays on', async ({
   page,
 }) => {
   const errors = collectErrors(page);
   await open(page);
+  const velX = async () => (await leader(page))?.velX ?? 0;
+  const swipe = async (toX: number) => {
+    await page.mouse.move(195, 420);
+    await page.mouse.down();
+    await page.mouse.move((195 + toX) / 2, 420, { steps: 5 });
+    await page.mouse.move(toX, 420, { steps: 5 });
+    return page;
+  };
 
-  await page.mouse.move(195, 420);
-  await page.mouse.down();
-  await page.mouse.move(260, 420, { steps: 5 });
-  await page.mouse.move(400, 420, { steps: 5 });
+  await swipe(400);
   // Finger down: time runs on (DEC-0046); nothing has moved yet.
   await page.waitForTimeout(300);
   expect(await timeScale(page)).toBe(1);
   expect((await leader(page))?.speed).toBe(0);
   await page.mouse.up();
 
-  // Lifted: a full push to the right (205 px is past full at 150 px): the engine builds it up
-  // at 60 px/s², reaching 100 px/s (lead.thrust, DEC-0058) after about 1.7 s.
-  await expect.poll(async () => (await leader(page))?.velX ?? 0).toBeGreaterThan(5);
-  expect((await leader(page))?.velX).toBeLessThan(90);
-  await expect
-    .poll(async () => (await leader(page))?.velX ?? 0, { timeout: 8000 })
-    .toBeGreaterThan(99);
-  const after = await leader(page);
-  expect(after?.velX).toBeLessThanOrEqual(100.01);
-  expect(Math.abs(after?.velY ?? 1)).toBeLessThan(1);
+  // Lifted: a full push to the right (205 px is past full at 150 px) puts 25 px/s² of thrust
+  // on (lead.thrust), and it stays on: the leader keeps speeding up.
+  await expect.poll(velX).toBeGreaterThan(5);
+  const early = await velX();
+  await page.waitForTimeout(1000);
+  expect(await velX()).toBeGreaterThan(early + 10);
+  expect(Math.abs((await leader(page))?.velY ?? 1)).toBeLessThan(1);
 
-  // A second push along the travel adds up.
-  await page.mouse.move(195, 420);
-  await page.mouse.down();
-  await page.mouse.move(400, 420, { steps: 8 });
+  // An equal swipe the other way takes it off: the leader coasts at its speed (DEC-0040).
+  await swipe(-10);
   await page.mouse.up();
-  await expect
-    .poll(async () => (await leader(page))?.velX ?? 0, { timeout: 8000 })
-    .toBeGreaterThan(170);
+  await page.waitForTimeout(200);
+  const coasting = await velX();
+  expect(coasting).toBeGreaterThan(20);
+  await page.waitForTimeout(800);
+  expect(await velX()).toBeCloseTo(coasting, 3);
   expect(errors).toEqual([]);
 });
 
