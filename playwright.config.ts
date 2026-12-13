@@ -24,7 +24,10 @@ export default defineConfig({
       use: {
         ...devices['Desktop Chrome'],
         viewport: { width: 390, height: 844 },
-        deviceScaleFactor: 3,
+        // 1, not a phone's 3 (the game draws at up to 2): CI draws WebGL in software, and at 2×
+        // its frames ran so long that a double tap split and the loop fell behind (DEC-0063).
+        // These tests check controls and the loop, not sharpness; `npm run screenshot` keeps 3.
+        deviceScaleFactor: 1,
         isMobile: true,
         hasTouch: true,
       },

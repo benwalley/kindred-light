@@ -57,6 +57,7 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Fixed
 
+- CI's smoke tests run at a pixel ratio of 1, so CI's software WebGL keeps up and previews deploy again (DEC-0063).
 - A double tap still switches mode when a slow frame comes between the two taps: taps are timed by when the finger lifted (CTL-13, DEC-0062).
 - CI no longer fails when a long sim test runs past 5 s on a slow runner: tests get 30 s (DEC-0060).
 - CI's smoke tests fail no more since the flock grew to a thousand sparks, so previews deploy again: the loop and Send tests use `?debug&sparks=100` (DEC-0059).
