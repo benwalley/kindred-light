@@ -74,7 +74,7 @@ export function startPlay(
     },
     end(reading, tap) {
       loop.slowTime = false;
-      if (tap) tapped(gesture.x, gesture.y);
+      if (tap) tapped(gesture.liftTime, gesture.x, gesture.y);
       else if (scene.mode === 'lead' && !reading.isTap) {
         queue.push({ t: 'thrust', angle: reading.angle, strength: reading.strength });
       }
@@ -97,9 +97,12 @@ export function startPlay(
     reducedMotion: () => motionQuery.matches,
   });
 
-  /** A tap: the second of a double tap switches mode at once (CTL-13). */
-  const tapped = (x: number, y: number): void => {
-    if (!taps.tap(performance.now(), x, y)) return;
+  /**
+   * A tap, lifted at page time `time`: the second of a double tap switches mode at once
+   * (CTL-13).
+   */
+  const tapped = (time: number, x: number, y: number): void => {
+    if (!taps.tap(time, x, y)) return;
     const next: PlayMode = scene.mode === 'lead' ? 'send' : 'lead';
     queue.push({ t: 'mode', mode: next });
     scene.setMode(next, x, y);

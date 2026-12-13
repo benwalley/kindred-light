@@ -7,7 +7,8 @@
  * (SIM-05).
  */
 
-import { routeAround, type RockList } from './rocks';
+import type { Tuning } from '../config/tuning';
+import { pullAt, routeAround, type RockList } from './rocks';
 import type { Order } from './state';
 import { len } from './vec';
 
@@ -27,6 +28,16 @@ export interface LeadSettings {
   readonly drag: number;
   /** How fast a push's speed is added, px/s²: a heavy rocket (DEC-0046). */
   readonly acceleration: number;
+  /** A planet's orbit catches the leader within this far of its surface, px (CTL-20). */
+  readonly orbitReach: number;
+  /** The orbit it holds, this far above the surface, px (CTL-20). */
+  readonly orbitAltitude: number;
+  /** How fast its velocity turns to the orbit's, per s (CTL-20). */
+  readonly orbitResponse: number;
+  /** The most its engine spends holding the orbit, px/s² (CTL-20). */
+  readonly orbitThrust: number;
+  /** It is caught below the orbit's speed × this (CTL-20). */
+  readonly orbitCatch: number;
 }
 
 /**
@@ -140,6 +151,7 @@ export interface SendSettings {
 /** Everything the leader's steering reads, in any order. */
 export interface LeaderSettings {
   readonly lead: LeadSettings;
+  readonly rock: Tuning['rock'];
   readonly send: SendSettings;
   readonly avoid: { readonly agility: number };
 }
@@ -237,7 +249,13 @@ export function steerLeader(
   dt: number,
   out: Vec,
 ): Vec {
-  if (order.kind === 'lead') return leadSteer(vx, vy, burn, settings.lead, dt, out);
+  if (order.kind === 'lead') {
+    leadSteer(vx, vy, burn, settings.lead, dt, out);
+    if (burn.x === 0 && burn.y === 0 && rocks.count > 0) {
+      orbitHold(x, y, vx, vy, rocks, settings.lead, settings.rock, out);
+    }
+    return out;
+  }
   if (order.kind === 'hold' || rocks.count === 0) {
     return sendSteer(
       x,
@@ -254,6 +272,69 @@ export function steerLeader(
   }
   routeAround(x, y, order.x, order.y, rocks, settings.send.passMargin, aim);
   return sendSteer(x, y, vx, vy, aim, settings.send, agility, settings.lead.acceleration, dt, out);
+}
+
+/**
+ * The leader never rests on a planet in Lead (CTL-20): with its engine's pushes spent, within
+ * `lead.orbitReach` of a planet's surface and slower than `lead.orbitCatch` × the speed of a
+ * circular orbit `lead.orbitAltitude` above it, its engine takes it into that orbit (or keeps it
+ * there), adding to `out`. It
+ * keeps the way round it was going (anticlockwise if it was falling straight in) and turns
+ * its velocity to the orbit's at `lead.orbitResponse`, spending at most `lead.orbitThrust`.
+ * The planet's pull does the rest. A push frees it; a faster leader passes or hits as before
+ * (FLK-83), and a hit slows it until the orbit catches it.
+ */
+export function orbitHold(
+  x: number,
+  y: number,
+  vx: number,
+  vy: number,
+  rocks: Readonly<RockList>,
+  lead: LeadSettings,
+  rock: Tuning['rock'],
+  out: Vec,
+): Vec {
+  if (!(lead.orbitThrust > 0) || !(lead.orbitResponse > 0)) return out;
+  let best = -1;
+  let nearest = lead.orbitReach;
+  for (let k = 0; k < rocks.count; k++) {
+    const r = rocks.r[k] ?? 0;
+    const reach = r + lead.orbitReach;
+    const dx = x - (rocks.x[k] ?? 0);
+    const dy = y - (rocks.y[k] ?? 0);
+    if (dx > reach || dx < -reach || dy > reach || dy < -reach) continue;
+    const above = len(dx, dy) - r;
+    if (above <= nearest) {
+      nearest = above;
+      best = k;
+    }
+  }
+  if (best < 0) return out;
+  const r = rocks.r[best] ?? 0;
+  const dx = x - (rocks.x[best] ?? 0);
+  const dy = y - (rocks.y[best] ?? 0);
+  const d = len(dx, dy);
+  if (d === 0) return out;
+  const orbit = r + lead.orbitAltitude;
+  const speed = Math.sqrt(pullAt(r, orbit, rock) * orbit);
+  if (!(speed > 0) || len(vx, vy) >= speed * lead.orbitCatch) return out;
+  // Outward (nx, ny); along the orbit (tx, ty), the way it is already going round.
+  const nx = dx / d;
+  const ny = dy / d;
+  const way = nx * vy - ny * vx < 0 ? -1 : 1;
+  const tx = -ny * way;
+  const ty = nx * way;
+  const climb = Math.max(-speed, Math.min(speed, (orbit - d) * lead.orbitResponse));
+  let ax = (tx * speed + nx * climb - vx) * lead.orbitResponse;
+  let ay = (ty * speed + ny * climb - vy) * lead.orbitResponse;
+  const a = len(ax, ay);
+  if (a > lead.orbitThrust) {
+    ax *= lead.orbitThrust / a;
+    ay *= lead.orbitThrust / a;
+  }
+  out.x += ax;
+  out.y += ay;
+  return out;
 }
 
 /**

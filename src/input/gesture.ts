@@ -41,6 +41,11 @@ export interface Gesture {
   /** Where the finger is now, screen CSS px. */
   readonly x: number;
   readonly y: number;
+  /**
+   * When the finger last lifted, page time ms (the event's own time, so a slow frame before it
+   * is handled can't stretch the gap between two taps, CTL-13).
+   */
+  readonly liftTime: number;
   /** The swipe so far, as lifting now would read it. */
   readonly reading: Readonly<SwipeReading>;
   /** The finger has left the dead zone during this touch: it is a drag, not a tap. */
@@ -72,6 +77,7 @@ export function attachGesture(
   let startY = 0;
   let x = 0;
   let y = 0;
+  let liftTime = 0;
   let dragging = false;
   /** Fingers of a pinch: id → screen position. At most two are followed. */
   const fingers = new Map<number, { x: number; y: number }>();
@@ -166,6 +172,7 @@ export function attachGesture(
     if (mode !== 'touch' || event.pointerId !== pointerId) return;
     x = event.clientX;
     y = event.clientY;
+    liftTime = event.timeStamp;
     readSwipe(x - startX, y - startY, tuning.input, reading);
     if (!reading.isTap) dragging = true;
     if (target.hasPointerCapture(event.pointerId)) target.releasePointerCapture(event.pointerId);
@@ -229,6 +236,9 @@ export function attachGesture(
     },
     get y() {
       return y;
+    },
+    get liftTime() {
+      return liftTime;
     },
     reading,
     get dragging() {

@@ -221,14 +221,25 @@ export function rockPull(
       if (dx > range || dx < -range || dy > range || dy < -range) continue;
       const d = len(dx, dy);
       if (d <= r || d >= range) continue;
-      const surface = strength * (r / rock.pullRadius) ** rock.pullSizeExponent;
-      const a = surface * (r / d) * (r / d) * (1 - (d - r) / (fadeRadii * r));
+      const a = pullAt(r, d, rock);
       ax += (dx / d) * a;
       ay += (dy / d) * a;
     }
   }
   out.x = ax;
   out.y = ay;
+}
+
+/**
+ * How hard one planet of radius `r` pulls at `d` from its centre, px/s² (WLD-40): 0 inside it
+ * and from `rock.pullRange` radii out.
+ */
+export function pullAt(r: number, d: number, rock: Tuning['rock']): number {
+  const strength = rock.pull * rock.pullScale;
+  const fadeRadii = rock.pullRange - 1;
+  if (!(strength > 0) || !(fadeRadii > 0) || d <= r || d >= r * rock.pullRange) return 0;
+  const surface = strength * (r / rock.pullRadius) ** rock.pullSizeExponent;
+  return surface * (r / d) * (r / d) * (1 - (d - r) / (fadeRadii * r));
 }
 
 /**

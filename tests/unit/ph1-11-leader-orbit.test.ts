@@ -1,0 +1,116 @@
+import { describe, expect, it } from 'vitest';
+import { createTuning, type Tuning } from '../../src/config/tuning';
+import { setTuningValue } from '../../src/config/tuning-paths';
+import { createSim, EventType } from '../../src/sim';
+import { orbitHold, type Vec } from '../../src/sim/motion';
+import { gameSystems } from '../../src/sim/pipeline';
+import { createRockList } from '../../src/sim/rocks';
+import { createState, type SimState } from '../../src/sim/state';
+
+/**
+ * CTL-20 (DEC-0061): in Lead the leader never rests on a planet. Flown at the warm start
+ * planet, it ends in orbit `lead.orbitAltitude` above it; a push frees it.
+ */
+function toStartPlanet(tuning: Tuning, strength: number) {
+  const f = tuning.field;
+  const state = createState({ sparks: 100, seed: 3, startRadius: 60 });
+  const sim = createSim({ tuning, state, checks: false, systems: gameSystems() });
+  const contacts = sim.createEventReader([EventType.Contact]);
+  const angle = Math.atan2(f.startPlanetY, f.startPlanetX);
+  sim.step([{ t: 'thrust', tick: 0, angle, strength }]);
+  sim.step([{ t: 'thrust', tick: 1, angle, strength }]);
+  let hardest = 0;
+  const run = (seconds: number) => {
+    for (let s = 0; s < seconds * 60; s++) {
+      sim.step();
+      contacts.open();
+      while (contacts.next()) {
+        if (contacts.sparkId === state.leader) hardest = Math.max(hardest, contacts.value);
+      }
+    }
+  };
+  return { sim, state, run, hardest: () => hardest };
+}
+
+function altitude(state: SimState, tuning: Tuning): number {
+  const f = tuning.field;
+  const i = state.leader;
+  const dx = (state.posX[i] ?? 0) - f.startPlanetX;
+  const dy = (state.posY[i] ?? 0) - f.startPlanetY;
+  return Math.hypot(dx, dy) - f.startPlanetRadius;
+}
+
+function speed(state: SimState): number {
+  const i = state.leader;
+  return Math.hypot(state.velX[i] ?? 0, state.velY[i] ?? 0);
+}
+
+describe('PH1.11 CTL-20, DEC-0061: the leader orbits a planet instead of resting on it', () => {
+  it('drifting into a planet, it ends in orbit about lead.orbitAltitude above it, and stays', () => {
+    const tuning = createTuning();
+    for (const strength of [0.15, 0.5]) {
+      const run = toStartPlanet(tuning, strength);
+      run.run(20);
+      for (let s = 0; s < 10; s++) {
+        run.run(1);
+        const name = `strength ${strength}, ${20 + s} s`;
+        expect(altitude(run.state, tuning), name).toBeGreaterThan(tuning.lead.orbitAltitude - 8);
+        expect(altitude(run.state, tuning), name).toBeLessThan(tuning.lead.orbitAltitude + 8);
+        expect(speed(run.state), name).toBeGreaterThan(30);
+      }
+    }
+  });
+
+  it('flown in fast it still hits (FLK-83), then orbits instead of resting on the surface', () => {
+    const tuning = createTuning();
+    const run = toStartPlanet(tuning, 1);
+    run.run(20);
+    expect(run.hardest()).toBeGreaterThan(tuning.impact.soft);
+    expect(altitude(run.state, tuning)).toBeGreaterThan(tuning.lead.orbitAltitude - 8);
+    expect(speed(run.state)).toBeGreaterThan(30);
+  });
+
+  it('a push away frees it', () => {
+    const tuning = createTuning();
+    const run = toStartPlanet(tuning, 0.5);
+    run.run(20);
+    const f = tuning.field;
+    const i = run.state.leader;
+    const out = Math.atan2(
+      (run.state.posY[i] ?? 0) - f.startPlanetY,
+      (run.state.posX[i] ?? 0) - f.startPlanetX,
+    );
+    run.sim.step([{ t: 'thrust', tick: run.sim.queries.getTick(), angle: out, strength: 0.6 }]);
+    run.run(15);
+    expect(altitude(run.state, tuning)).toBeGreaterThan(300);
+  });
+
+  it('with lead.orbitThrust at 0 it comes to rest on the surface, as before', () => {
+    const tuning = createTuning();
+    setTuningValue(tuning, 'lead.orbitThrust', 0);
+    const run = toStartPlanet(tuning, 0.5);
+    run.run(20);
+    expect(altitude(run.state, tuning)).toBeLessThan(tuning.rock.contactMargin + 0.5);
+    expect(speed(run.state)).toBeLessThan(1);
+  });
+
+  it('leaves a leader faster than lead.orbitCatch × the orbit speed, or out of reach, alone', () => {
+    const tuning = createTuning();
+    const rocks = createRockList();
+    rocks.x[0] = 0;
+    rocks.y[0] = 0;
+    rocks.r[0] = 60;
+    rocks.count = 1;
+    const out: Vec = { x: 0, y: 0 };
+    // 20 px above the surface, slow: caught.
+    orbitHold(80, 0, 0, 0, rocks, tuning.lead, tuning.rock, out);
+    expect(Math.hypot(out.x, out.y)).toBeGreaterThan(0);
+    // Fast: passes.
+    out.x = out.y = 0;
+    orbitHold(80, 0, 0, 200, rocks, tuning.lead, tuning.rock, out);
+    expect(out).toEqual({ x: 0, y: 0 });
+    // Beyond lead.orbitReach: passes.
+    orbitHold(60 + tuning.lead.orbitReach + 1, 0, 0, 0, rocks, tuning.lead, tuning.rock, out);
+    expect(out).toEqual({ x: 0, y: 0 });
+  });
+});

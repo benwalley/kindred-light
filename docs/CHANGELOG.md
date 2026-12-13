@@ -15,6 +15,8 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Added
 
+- **Your leader orbits a planet instead of getting stuck on it** (PH1.11, CTL-20, DEC-0061). Drift slowly into a planet and your leader swings into an orbit just above it, and the flock circles with it; swipe away to leave. Fly in fast and it still hits, then lifts off into orbit. Debug builds: five `lead.orbit*` numbers on the tuning panel.
+
 - **The flock orbits you, and flies as a plume** (PH1.11, DEC-0054 to DEC-0056), as approved in UI-004 rev 8. A thousand sparks by default (up to 4,000 on the tuning panel). At rest small groups circle you on slow, tilted orbits, crossing over each other, nearer sparks bigger and brighter. Flying, they keep orbiting in a plume with its point just behind you and a ragged back that bends along your path; its tail grows with speed but stays short, and no spark passes you while you fly steadily. Groups slide up towards the point and back, slow turbulence moves patches together, and denser patches glow brighter. In Send the selection glow no longer blows out with many sparks.
 - Debug builds: **Flocking model** 2 `orbits` (the default; 0 crowd and 1 blend stay), and every orbit and drift number. `npm run bench` also times 4,000 sparks.
 
@@ -55,6 +57,7 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Fixed
 
+- A double tap still switches mode when a slow frame comes between the two taps: taps are timed by when the finger lifted (CTL-13, DEC-0062).
 - CI no longer fails when a long sim test runs past 5 s on a slow runner: tests get 30 s (DEC-0060).
 - CI's smoke tests fail no more since the flock grew to a thousand sparks, so previews deploy again: the loop and Send tests use `?debug&sparks=100` (DEC-0059).
 - Switching to Send at speed: the leader now slows all the way to a stop (it could stay stuck at about 81 px/s), and its followers keep up with it while it slows instead of falling more than 1,000 px behind (DEC-0046, DEC-0047).

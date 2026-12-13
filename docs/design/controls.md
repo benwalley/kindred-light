@@ -3,7 +3,7 @@ title: Controls and gestures
 status: approved
 owner: Project owner
 last_updated: 2026-12-13
-decisions: [DEC-0018, DEC-0020, DEC-0035, DEC-0036, DEC-0038, DEC-0039, DEC-0040, DEC-0043, DEC-0044, DEC-0046, DEC-0058]
+decisions: [DEC-0018, DEC-0020, DEC-0035, DEC-0036, DEC-0038, DEC-0039, DEC-0040, DEC-0043, DEC-0044, DEC-0046, DEC-0058, DEC-0061, DEC-0062]
 ---
 
 # Controls and gestures
@@ -61,13 +61,14 @@ Switching to Send brings the selected group to a stop where it is, braking from 
 | CTL-10 | Removed: the grab's reach grew while the finger held still (DEC-0035). |
 | CTL-11 | A hold that starts on a rock and then drags is give/attack (or leave/recall on your own and empty rocks); a long press that doesn't drag opens a card (DEC-0018, DEC-0035). |
 | CTL-12 | On a populated rock, give and attack are chosen while orbiting it (DEC-0020); CTL-07's resting rule applies to empty rocks and your own outposts. |
-| CTL-13 | **Double tap switches mode.** In Send, a single tap waits out the double-tap window (about 250 ms) before it sends, so switching never sends anyone. Switching to Send, the leader slows to a stop no faster than its engine can speed it up (`lead.acceleration`, DEC-0046). |
+| CTL-13 | **Double tap switches mode.** In Send, a single tap waits out the double-tap window (about 250 ms) before it sends, so switching never sends anyone. Taps are timed by when the finger lifted, so a slow frame can't split a double tap (DEC-0062). Switching to Send, the leader slows to a stop no faster than its engine can speed it up (`lead.acceleration`, DEC-0046). |
 | CTL-14 | **Thrust:** a swipe's push points along the swipe and its strength comes from the swipe's length: nothing below the dead zone (a tap), then linear up to full at about 150 px, snapping to full above 90% and never below 8% (DEC-0038). It adds to the speed the leader's engine has still to give, which the engine adds to its velocity at `lead.acceleration`, up to the leader's top speed: a heavy rocket (DEC-0046). Upgrades may raise the acceleration later ([OQ-26](../open-questions.md)). Between pushes the leader keeps its speed and direction: there is no friction in space (DEC-0040). |
 | CTL-15 | **Send is always safe:** a sent group travels at the safe speed, never faster, so it always avoids what is in the way. Upgrades can raise the safe speed ([OQ-26](../open-questions.md)). |
 | CTL-16 | **One selected group:** at first the whole flock is one group. Several groups can exist; exactly one is selected. The selected group follows the leader in Lead and is sent in Send. How the leader of a group sent elsewhere is chosen is in [DEC-0036](../decisions/DEC-0036-leader-is-a-spark.md). |
 | CTL-17 | **Zoom is smooth and harmless:** pinch moves smoothly between close-up and the whole map. Zooming never pauses play or changes the simulation. |
 | CTL-18 | **No mode confusion:** the current mode is always visible (corner marks in Send, the mode chip, and a brief Lead/Send label with a ripple when switching; UI-003), and switching is never accidental. |
 | CTL-19 | **Time never slows** (DEC-0046): flying is steering in real time, like a car. Was: while a finger is down in Lead, time eased to about 30% (DEC-0038); `time.slowFactor` stays on the tuning panel, at 1. |
+| CTL-20 | **The leader never rests on a planet** (DEC-0061): in Lead, once its pushes are spent, a leader drifting slowly near a planet (within `lead.orbitReach` of its surface, slower than `lead.orbitCatch` × the orbit's speed) is taken by its engine into a circular orbit `lead.orbitAltitude` above it, the way round it was going, and the flock orbits with it. A push frees it. Flown in fast, it still hits (FLK-83), then lifts into orbit. |
 
 ## Reference feel
 
