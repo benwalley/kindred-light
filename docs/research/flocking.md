@@ -3,7 +3,7 @@ title: "Research: bird flocking physics"
 status: review
 owner: Lead developer
 last_updated: 2026-12-13
-decisions: [DEC-0013, DEC-0016, DEC-0048, DEC-0049, DEC-0050, DEC-0051, DEC-0052, DEC-0053]
+decisions: [DEC-0013, DEC-0016, DEC-0048, DEC-0049, DEC-0050, DEC-0051, DEC-0052, DEC-0053, DEC-0054]
 ---
 
 # Research: bird flocking physics
@@ -101,4 +101,6 @@ The owner turned down revs 3 to 5 and asked to start over (2026-12-13): natural,
 | School | Fish schools: swarm, mill and parallel groups from the same rules ([Couzin et al. 2002](https://www.cs.princeton.edu/courses/archive/fall24/cos597C/bib/couzinKJRF.pdf)) | Each spark swims with its neighbours' heading (read from the coarse grid), moves out of crowds, and steers to where you were a moment ago, with a limited turn rate and a minimum speed | It never stops, so at rest the school circles you in a mill; flying, it is one body that bends round turns |
 
 All four keep DEC-0048: no pairwise neighbour search (the school reads the coarse grid, the rest need no neighbours), sparks may cross, and the cost grows with N. Measured in the headless check browser (software rendering, so slower than a phone's GPU path but the same JavaScript): about 0.06 to 0.3 ms a step at 1,000 sparks, at 60 steps a second.
+
+The owner chose **Orbits** (DEC-0054), asking for a wedge with its point just behind the leader that no spark passes in steady flight, a tail that grows with speed but stays short, slower patterns, Swarm's turbulence, and a vague touch of School's clumping. Rev 7 places each orbiting group's centre a set distance back along the recorded path (as the `follow` stream did, but by distance, so the length is capped), sizes its orbit by the wedge's width there, squashes orbits along the path, and holds targets and sparks behind a line just behind the leader. School's alignment comes in as a small blend towards the grid cell's mean velocity, which makes neighbours move together without a neighbour search.
 

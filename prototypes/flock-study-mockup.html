@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Flock study: four ways to follow</title>
-<meta name="claude:search" content="An interactive study of flocking for a space game: a thousand glowing sparks follow a gold leader that flies itself, and you switch between four ways of following: a swarm like gnats, tilted orbits like a comet, eddies in a wake like smoke, and a school of fish. Night-sky particle toy, swarm, flock of lights.">
+<title>Orbits: flock mockup</title>
+<meta name="claude:search" content="An interactive mockup of a space flock: a thousand glowing sparks circle a gold leader on slow, tilted orbits in small groups, and when it flies they gather into a soft wedge just behind it whose tail grows with speed. The leader flies itself, or you swipe to fly. Night-sky particle toy, swarm, flock of lights.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600&display=swap">
 <style>
 /* VOICE  a hushed night toy; the flock is the whole page
-   IDEA   one flock, four ways of following, flown for you so you can just watch and compare
+   IDEA   small groups on slow tilted orbits round you; flying, a soft wedge just behind you
    PICTURE the live flock on a WebGL canvas; your gold spark; the model's one-line nature under the title
    COLOUR fixed night palette as UI-004: deep indigo ground, white-gold sparks, gold for you
    TYPE   Figtree for the few labels
@@ -61,88 +61,79 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border:0;border-radiu
 <canvas id="ui" aria-label="A flock of lights following a gold leader that flies itself. Swipe to fly it yourself. Pinch or scroll to zoom."></canvas>
 <div class="nogl" id="nogl">This mockup needs WebGL 2.</div>
 <div class="top">
-  <div><div class="ttl" id="ttl">Swarm</div><div class="sub" id="sub"></div></div>
-  <div class="chip" id="chip"><b>Auto</b></div>
+  <div><div class="ttl">Orbits</div><div class="sub">Mockup UI-004 rev 7 · small groups circle you on slow, tilted orbits; flying, they gather into a soft wedge just behind you</div></div>
+  <div class="chip" id="chip"><b>Autopilot</b></div>
 </div>
 <div class="hint" id="hint"></div>
 <div class="sheet" id="sheet" role="dialog" aria-label="Flock options">
   <div class="opt"><span>Sparks</span><div class="seg" role="group" aria-label="Number of sparks">
     <button data-n="500">500</button><button data-n="1000">1k</button><button data-n="2000">2k</button><button data-n="4000">4k</button></div></div>
   <div class="row"><label for="s-size">Size</label><input id="s-size" type="range" min="0.5" max="2" step="0.05"><output id="o-size"></output></div>
-  <div class="row"><label for="s-lag">Trail</label><input id="s-lag" type="range" min="0" max="2.5" step="0.05"><output id="o-lag"></output></div>
-  <div class="row"><label for="s-life">Life</label><input id="s-life" type="range" min="0" max="2.5" step="0.05"><output id="o-life"></output></div>
-  <div class="row"><label for="s-swirl">Swirl</label><input id="s-swirl" type="range" min="0" max="2.5" step="0.05"><output id="o-swirl"></output></div>
+  <div class="row"><label for="s-width">Flare</label><input id="s-width" type="range" min="0.3" max="2" step="0.05"><output id="o-width"></output></div>
+  <div class="row"><label for="s-tail">Tail</label><input id="s-tail" type="range" min="0.3" max="2" step="0.05"><output id="o-tail"></output></div>
+  <div class="row"><label for="s-pace">Pace</label><input id="s-pace" type="range" min="0.2" max="2.5" step="0.05"><output id="o-pace"></output></div>
+  <div class="row"><label for="s-turb">Drift</label><input id="s-turb" type="range" min="0" max="2.5" step="0.05"><output id="o-turb"></output></div>
+  <div class="row"><label for="s-clump">Clumps</label><input id="s-clump" type="range" min="0" max="2.5" step="0.05"><output id="o-clump"></output></div>
   <div class="row"><label for="s-mass">Mass</label><input id="s-mass" type="range" min="0.4" max="2.5" step="0.05"><output id="o-mass"></output></div>
   <div class="row"><label for="s-glow">Glow</label><input id="s-glow" type="range" min="0.3" max="2" step="0.05"><output id="o-glow"></output></div>
-  <p class="note">The same six sliders work on every model. <b>Trail</b>: how far the flock stretches behind you while you move. <b>Life</b>: how much each spark moves on its own. <b>Swirl</b>: how much it turns round. <b>Mass</b>: how slowly sparks change direction.</p>
+  <p class="note"><b>Flare</b>: how wide the wedge opens behind you. <b>Tail</b>: how long it grows with speed. <b>Pace</b>: how fast the orbits and patterns move. <b>Drift</b>: the slow turbulence that moves patches together. <b>Clumps</b>: how much sparks bunch and swim with their neighbours. <b>Mass</b>: how slowly sparks change direction.</p>
   <div class="foot"><button class="act tog" id="auto" aria-pressed="true">Autopilot</button><button class="act tog" id="reduce" aria-pressed="false">Reduced motion</button><button class="act" id="reset">Reset</button></div>
 </div>
 <div class="dock">
-  <div class="seg" role="group" aria-label="Way of following" id="models">
-    <button data-m="swarm">Swarm</button><button data-m="orbits">Orbits</button><button data-m="wake">Wake</button><button data-m="school">School</button>
+  <div class="seg" role="group" aria-label="Number of sparks" id="counts">
+    <button data-n="500">500</button><button data-n="1000">1k</button><button data-n="2000">2k</button><button data-n="4000">4k</button>
   </div>
+  <button class="act tog" id="auto2" aria-pressed="true">Auto</button>
   <button class="act" id="opts" aria-expanded="false">Options</button>
 </div>
 <script>
 {
-/* ================= the four ways of following ================= */
-const MODELS={
-  swarm:{name:'Swarm',sub:'Gnats round someone walking: each spark wanders on its own inside a loose cloud that turns a little and drifts behind you as you go.'},
-  orbits:{name:'Orbits',sub:'Each spark circles you on its own tilted orbit, inner ones faster, so the cloud slowly turns and smears into faint arms. Moving, it trails like a comet.'},
-  wake:{name:'Wake',sub:'You stir space as you move: eddies peel off behind you, left then right, and the sparks ride them like smoke behind a hand.'},
-  school:{name:'School',sub:'A school of fish: each spark swims with its neighbours and keeps some room, follows you as one body, and circles you when you stop.'}};
-
 /* ================= settings ================= */
-const DEF={n:1000,size:1,lag:1,life:1,swirl:1,mass:1,glow:1};
-let P=Object.assign({},DEF),model='swarm',auto=true,reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const DEF={n:1000,size:1,width:1,tail:1,pace:1,turb:1,clump:1,mass:1,glow:1};
+let P=Object.assign({},DEF),auto=true,reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 /* the game's approved Lead controls (UI-003 rev 2, DEC-0040, DEC-0046) */
 const DT=1/60,TOP=420,PUSH=140,FULL=150,DEAD=16,ACC=60;
-const CAP=4000,HN=480,G=48,TAU=Math.PI*2;
+const CAP=4000,G=48,TAU=Math.PI*2,STEP=2,TRN=1600;
 
 /* ================= state ================= */
 const F32=n=>new Float32Array(n),F64=n=>new Float64Array(n);
 const px=F32(CAP),py=F32(CAP),pz=F32(CAP),vx=F32(CAP),vy=F32(CAP),vz=F32(CAP),dens=F32(CAP),cell=new Int32Array(CAP);
-/* each spark's own nature, set once */
-const tau=F32(CAP),kk=F32(CAP),r0=F32(CAP),rf=F32(CAP),ft=F32(CAP),ofx=F32(CAP),ofy=F32(CAP),ofz=F32(CAP),sgn=F32(CAP),ic=F32(CAP),is=F32(CAP),tw=F32(CAP);
-/* slow turning phasors (cos, sin) and their per-step rotations: two wander oscillators, an orbit angle, an orbit's node */
-const o1c=F64(CAP),o1s=F64(CAP),o1rc=F64(CAP),o1rs=F64(CAP),o2c=F64(CAP),o2s=F64(CAP),o2rc=F64(CAP),o2rs=F64(CAP);
-const thc=F64(CAP),ths=F64(CAP),thrc=F64(CAP),thrs=F64(CAP),om=F32(CAP),nc=F64(CAP),ns=F64(CAP),nrc=F64(CAP),nrs=F64(CAP);
-/* your path in time, for "where you were a moment ago" */
-const hx=F64(HN),hy=F64(HN),hvx=F64(HN),hvy=F64(HN);let hH=0;
-const Hs={x:0,y:0,vx:0,vy:0};
-/* a coarse grid round the flock: counts and summed velocities */
+/* each spark's own nature, set once: its group's place down the wedge (u), orbit size, tilt, spin */
+const uu=F32(CAP),rf=F32(CAP),r0=F32(CAP),sgn=F32(CAP),ic=F32(CAP),is=F32(CAP),tw=F32(CAP);
+/* slowly turning phasors (cos, sin) and their per-step rotations: a wander, an orbit angle, an orbit's node */
+const o1c=F64(CAP),o1s=F64(CAP),o1rc=F64(CAP),o1rs=F64(CAP),thc=F64(CAP),ths=F64(CAP),thrc=F64(CAP),thrs=F64(CAP),om=F32(CAP),nc=F64(CAP),ns=F64(CAP),nrc=F64(CAP),nrs=F64(CAP);
+/* your path, recorded every 2 px you travel, so the wedge bends along it */
+const trX=F64(TRN),trY=F64(TRN);let trH=0;
+/* a coarse grid round the flock: counts and summed velocities (glow crowding, and clumps that swim together) */
 const gC=F32(G*G),gX=F32(G*G),gY=F32(G*G),tmp=F32(G*G);let gs=10,gx0=0,gy0=0;
-/* the wake's eddies */
-const VM=48,wE=new Float64Array(48),wX=F64(VM),wY=F64(VM),wG=F64(VM),wA=F64(VM),wL=F64(VM),wT=new Uint8Array(VM);let wN=0,shedD=0,shedS=1,restT=0;
 const L={x:0,y:0,vx:0,vy:0,bx:0,by:0},AP={t:0,h:-0.4,s:0};
-let N=0,t=0,tick=0,seed=1,cx=0,cy=0,cvx=0,cvy=0,ex=60,ey=60;
+let N=0,t=0,tick=0,seed=1,cx=0,cy=0,cvx=0,cvy=0,ex=60,ey=60,mv=0,ss=0,hx=Math.cos(-.4),hy=Math.sin(-.4),tp=0;
 const rnd=()=>{seed=(seed+0x6D2B79F5)|0;let q=Math.imul(seed^(seed>>>15),1|seed);q=(q+Math.imul(q^(q>>>7),61|q))^q;return((q^(q>>>14))>>>0)/4294967296};
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const Rad=()=>P.size*(26+1.5*Math.sqrt(N));
 
 /* ================= scene ================= */
-function reset(){seed=20261213;N=P.n;t=0;tick=0;AP.t=0;AP.h=-0.4;AP.s=0;wN=0;shedD=0;restT=0;
+function reset(){seed=20261213;N=P.n;t=0;tick=0;tp=0;AP.t=0;AP.h=-0.4;AP.s=0;mv=0;ss=0;hx=Math.cos(-.4);hy=Math.sin(-.4);
   Object.assign(L,{x:0,y:0,vx:0,vy:0,bx:0,by:0});
-  for(let k=0;k<HN;k++){hx[k]=0;hy[k]=0;hvx[k]=0;hvy[k]=0}hH=0;
-  const R=Rad(),NF=Math.max(12,Math.round(Math.sqrt(N)*1.2)),fam=[];
-  /* orbit families: sparks that share a tilted orbit and travel along it as an arc */
-  for(let f=0;f<NF;f++)fam.push({r:.2+.8*Math.pow(rnd(),.7),inc:(rnd()*2-1)*1.15,node:rnd()*TAU,th:rnd()*TAU,arc:1.2+2.2*rnd(),sg:rnd()<.85?1:-1,tau:.06+.94*Math.pow(rnd(),1.35)});
-  for(let i=0;i<N;i++){
-    tau[i]=.06+.94*Math.pow(rnd(),1.35);kk[i]=.6+.8*rnd();r0[i]=.14+.86*Math.pow(rnd(),.6);
-    const a=rnd()*TAU,rr=Math.sqrt(rnd());ofx[i]=Math.cos(a)*rr*.72;ofy[i]=Math.sin(a)*rr*.72;ofz[i]=(rnd()*2-1)*.5;
-    const F=fam[i%NF];rf[i]=F.r;r0[i]=F.r*(1+.045*(rnd()+rnd()-1));ft[i]=clamp(F.tau+(rnd()-.5)*.06,0,1);sgn[i]=F.sg;const inc=F.inc+(rnd()-.5)*.1;ic[i]=Math.cos(inc);is[i]=Math.sin(inc);tw[i]=rnd()*TAU;
-    let b=rnd()*TAU;o1c[i]=Math.cos(b);o1s[i]=Math.sin(b);b=rnd()*TAU;o2c[i]=Math.cos(b);o2s[i]=Math.sin(b);
-    let w=(rnd()<.5?-1:1)*(.55+1.0*rnd())*DT;o1rc[i]=Math.cos(w);o1rs[i]=Math.sin(w);
-    w=(rnd()<.5?-1:1)*(1.3+1.4*rnd())*DT;o2rc[i]=Math.cos(w);o2rs[i]=Math.sin(w);
-    b=F.th+F.arc*(rnd()-.5);thc[i]=Math.cos(b);ths[i]=Math.sin(b);b=F.node+(rnd()-.5)*.12;nc[i]=Math.cos(b);ns[i]=Math.sin(b);
-    const ang=rnd()*TAU,d=R*Math.sqrt(rnd());px[i]=Math.cos(ang)*d;py[i]=Math.sin(ang)*d;pz[i]=(rnd()*2-1)*R*.5;
-    vx[i]=(rnd()-.5)*30;vy[i]=(rnd()-.5)*30;vz[i]=0}
+  for(let k=0;k<TRN;k++){trX[k]=-hx*(TRN-1-k)*STEP;trY[k]=-hy*(TRN-1-k)*STEP}trH=TRN-1;
+  const R=Rad(),NF=Math.max(14,Math.round(Math.sqrt(N)*1.6)),fam=[];
+  /* groups: sparks that share a tilted orbit and travel round it as a loose arc; more groups towards the wide back of the wedge */
+  for(let f=0;f<NF;f++)fam.push({u:Math.pow(rnd(),.8),r:.2+.8*Math.pow(rnd(),.7),inc:(rnd()*2-1)*1.15,node:rnd()*TAU,th:rnd()*TAU,arc:1.6+2.6*rnd(),sg:rnd()<.85?1:-1});
+  for(let i=0;i<N;i++){const F=fam[i%NF];
+    uu[i]=clamp(F.u+(rnd()-.5)*.14,0,1);rf[i]=F.r;r0[i]=F.r*(1+.09*(rnd()+rnd()-1));sgn[i]=F.sg;const inc=F.inc+(rnd()-.5)*.16;ic[i]=Math.cos(inc);is[i]=Math.sin(inc);tw[i]=rnd()*TAU;
+    let b=rnd()*TAU;o1c[i]=Math.cos(b);o1s[i]=Math.sin(b);const w=(rnd()<.5?-1:1)*(.3+.5*rnd())*DT;o1rc[i]=Math.cos(w);o1rs[i]=Math.sin(w);
+    b=F.th+F.arc*(rnd()-.5);thc[i]=Math.cos(b);ths[i]=Math.sin(b);b=F.node+(rnd()-.5)*.2;nc[i]=Math.cos(b);ns[i]=Math.sin(b);
+    const ang=rnd()*TAU,d=R*Math.sqrt(rnd());px[i]=Math.cos(ang)*d;py[i]=Math.sin(ang)*d;pz[i]=(rnd()*2-1)*R*.5;vx[i]=vy[i]=vz[i]=0}
   rates();cx=cy=cvx=cvy=0;ex=ey=R;camX=camY=0;userZ=1;Zs=0}
-/* orbit speeds follow Swirl, node drift follows Life */
-function rates(){for(let i=0;i<N;i++){const w=sgn[i]*.42*P.swirl*Math.pow(rf[i],-.5);om[i]=w;thrc[i]=Math.cos(w*DT);thrs[i]=Math.sin(w*DT);
-  const n=(.025+.05*rf[i])*P.life*DT;nrc[i]=Math.cos(n);nrs[i]=Math.sin(n)}}
-function hist(lag){let f=lag/DT;if(f>HN-2)f=HN-2;const i0=f|0,fr=f-i0,a=(hH-i0+HN)%HN,b=(a-1+HN)%HN;
-  Hs.x=hx[a]+(hx[b]-hx[a])*fr;Hs.y=hy[a]+(hy[b]-hy[a])*fr;Hs.vx=hvx[a]+(hvx[b]-hvx[a])*fr;Hs.vy=hvy[a]+(hvy[b]-hvy[a])*fr}
+/* orbit speeds and node drift follow Pace: inner orbits turn faster */
+function rates(){for(let i=0;i<N;i++){const w=sgn[i]*.2*P.pace*Math.pow(rf[i],-.5);om[i]=w;thrc[i]=Math.cos(w*DT);thrs[i]=Math.sin(w*DT);
+  const n=(.012+.03*rf[i])*P.pace*DT;nrc[i]=Math.cos(n);nrs[i]=Math.sin(n)}}
+/* a point d px back along your path, and the path's direction there */
+const Tp={x:0,y:0,tx:1,ty:0};
+function trail(d){let f=d/STEP;if(f>TRN-4)f=TRN-4;const i0=f|0,fr=f-i0,a=(trH-i0+TRN)%TRN,b=(a-1+TRN)%TRN;
+  Tp.x=trX[a]+(trX[b]-trX[a])*fr;Tp.y=trY[a]+(trY[b]-trY[a])*fr;
+  const c=(a+2)%TRN,e=(a-3+TRN)%TRN;let tx=trX[c]-trX[e],ty=trY[c]-trY[e];const m=Math.sqrt(tx*tx+ty*ty);if(m>.01){Tp.tx=tx/m;Tp.ty=ty/m}else{Tp.tx=hx;Tp.ty=hy}
+  if(i0<2){Tp.tx=hx;Tp.ty=hy}}
 
 /* ================= you: the autopilot, or Lead's burn ================= */
 function lead(){
@@ -151,31 +142,48 @@ function lead(){
     AP.s+=clamp(ts-AP.s,-ACC*DT,ACC*DT);AP.h+=tr*DT*Math.min(1,AP.s/60);L.vx=Math.cos(AP.h)*AP.s;L.vy=Math.sin(AP.h)*AP.s}
   else{const m=Math.hypot(L.bx,L.by);if(m>0){const s=Math.min(m,ACC*DT);L.vx+=L.bx/m*s;L.vy+=L.by/m*s;L.bx-=L.bx/m*s;L.by-=L.by/m*s}
     const sp=Math.hypot(L.vx,L.vy);if(sp>TOP){L.vx*=TOP/sp;L.vy*=TOP/sp}}
-  L.x+=L.vx*DT;L.y+=L.vy*DT;hH=(hH+1)%HN;hx[hH]=L.x;hy[hH]=L.y;hvx[hH]=L.vx;hvy[hH]=L.vy}
+  L.x+=L.vx*DT;L.y+=L.vy*DT;
+  const sp=Math.hypot(L.vx,L.vy);if(sp>3){hx=L.vx/sp;hy=L.vy/sp}
+  /* heavy: the wedge forms and relaxes over a second or two; its length follows your speed, eased */
+  mv+=(clamp((sp-10)/90,0,1)-mv)*Math.min(1,DT*1.1);ss+=(sp-ss)*Math.min(1,DT*.9);
+  let lx=trX[trH],ly=trY[trH],dx=L.x-lx,dy=L.y-ly,d=Math.sqrt(dx*dx+dy*dy);while(d>=STEP){lx+=dx/d*STEP;ly+=dy/d*STEP;trH=(trH+1)%TRN;trX[trH]=lx;trY[trH]=ly;dx=L.x-lx;dy=L.y-ly;d=Math.sqrt(dx*dx+dy*dy)}}
 
 /* ================= simulation ================= */
 let simMs=0,simSteps=0;
-/* gentle turbulence in the flock's own frame: the curl of three slow plane waves, so it swirls without bunching */
-const WV=[[2.2,.3,.07,1.0],[1.5,-.45,-.05,.75],[3.1,.2,.04,.6]],wk=F64(9);
-function waves(R){for(let j=0;j<3;j++){const [l,w,turn,amp]=WV[j],k=TAU/(l*R),a=j*2.1+t*turn;wk[j*3]=Math.cos(a)*k;wk[j*3+1]=Math.sin(a)*k;wk[j*3+2]=t*w+j*1.7;WV[j][4]=amp}}
-let cuX=0,cuY=0;
-function curl(rx,ry){let u=0,v=0;for(let j=0;j<3;j++){const kx=wk[j*3],ky=wk[j*3+1],c=Math.cos(kx*rx+ky*ry+wk[j*3+2])*WV[j][4];u+=c*ky;v-=c*kx}
-  const kn=TAU/(2.2*Rad());cuX=u/kn;cuY=v/kn}
+/* slow turbulence in your frame (Swarm's, rev 6): the curl of three plane waves, so patches drift together without bunching */
+const WV=[[2.4,.3,.05,1.0],[1.6,-.45,-.04,.75],[3.3,.2,.03,.6]],wk=F64(9);let cuX=0,cuY=0,kn=1;
+function waves(R){for(let j=0;j<3;j++){const [l,w,turn]=WV[j],k=TAU/(l*R),a=j*2.1+tp*turn;wk[j*3]=Math.cos(a)*k;wk[j*3+1]=Math.sin(a)*k;wk[j*3+2]=tp*w+j*1.7}kn=TAU/(2.4*R)}
+function curl(rx,ry){let u=0,v=0;for(let j=0;j<3;j++){const kx=wk[j*3],ky=wk[j*3+1],c=Math.cos(kx*rx+ky*ry+wk[j*3+2])*WV[j][3];u+=c*ky;v-=c*kx}cuX=u/kn;cuY=v/kn}
 
-function step(){const t0=performance.now();t+=DT;tick++;
+function step(){const t0=performance.now();t+=DT;tick++;tp+=DT*.5*P.pace;
   lead();
-  const R=Rad(),mass=P.mass,resp=Math.min(1,2.6/mass*DT),life=P.life,sw=P.swirl,lagMax=1.0*P.lag;
-  waves(R);
-  /* wander phasors turn every step; keep them unit length */
-  for(let i=0;i<N;i++){let c=o1c[i],s=o1s[i];o1c[i]=c*o1rc[i]-s*o1rs[i];o1s[i]=c*o1rs[i]+s*o1rc[i];c=o2c[i];s=o2s[i];o2c[i]=c*o2rc[i]-s*o2rs[i];o2s[i]=c*o2rs[i]+s*o2rc[i]}
-  if((tick&255)===0)for(let i=0;i<N;i++){let m=Math.hypot(o1c[i],o1s[i]);o1c[i]/=m;o1s[i]/=m;m=Math.hypot(o2c[i],o2s[i]);o2c[i]/=m;o2s[i]/=m;m=Math.hypot(thc[i],ths[i]);thc[i]/=m;ths[i]/=m;m=Math.hypot(nc[i],ns[i]);nc[i]/=m;ns[i]/=m}
-  /* the grid: counts and velocities, blurred (glow crowding for all; neighbours for the school) */
-  binGrid();
-  if(model==='swarm')swarm(R,resp,life,sw,lagMax);
-  else if(model==='orbits')orbits(R,resp,life,sw,lagMax);
-  else if(model==='wake')wake(R,resp,life,sw,lagMax);
-  else school(R,life,sw,lagMax,mass);
-  /* centre, spread and drift of the flock, for the camera and the glints */
+  const R=Rad(),resp=Math.min(1,2.4/P.mass*DT),pull=1.5;
+  waves(R);binGrid();
+  /* the wedge: its point just behind you, opening slightly as it goes back; longer the faster you fly, up to a cap */
+  const gap=(3+.02*ss)*mv,Lt=R*P.tail*3.6*(1-Math.exp(-ss/230))*mv,w0=.07*R,w1=.72*R*P.width,sq=1-.45*mv,front=6+.025*ss;
+  const Cu=.32*R*P.turb,Wn=.05*R*P.turb,al=clamp(.22*P.clump,0,.6),lsp=Math.hypot(L.vx,L.vy);
+  if((tick&255)===0)for(let i=0;i<N;i++){let m=Math.hypot(o1c[i],o1s[i]);o1c[i]/=m;o1s[i]/=m;m=Math.hypot(thc[i],ths[i]);thc[i]/=m;ths[i]/=m;m=Math.hypot(nc[i],ns[i]);nc[i]/=m;ns[i]/=m}
+  for(let i=0;i<N;i++){
+    let c=o1c[i],s=o1s[i];o1c[i]=c*o1rc[i]-s*o1rs[i];o1s[i]=c*o1rs[i]+s*o1rc[i];
+    c=thc[i];s=ths[i];thc[i]=c*thrc[i]-s*thrs[i];ths[i]=c*thrs[i]+s*thrc[i];c=nc[i];s=ns[i];nc[i]=c*nrc[i]-s*nrs[i];ns[i]=c*nrs[i]+s*nrc[i];
+    const u=uu[i];trail(gap+u*Lt);
+    /* its orbit round its group's centre: full size round you at rest, the wedge's width when flying, squashed along the path */
+    const r=r0[i]*R*((1-mv)*1.05+mv*(w0+(w1-w0)*u)/R)*(1+.06*P.turb*o1c[i]),ct=thc[i],st=ths[i],cp=nc[i],sp=ns[i],ci=ic[i],si=is[i],w=om[i]*r;
+    let ox=r*(cp*ct-sp*st*ci),oy=r*(sp*ct+cp*st*ci);const oz=r*st*si;
+    let dvx=w*(-cp*st-sp*ct*ci),dvy=w*(-sp*st+cp*ct*ci);const dvz=w*ct*si;
+    const tx=Tp.tx,ty=Tp.ty,a=(ox*tx+oy*ty)*(sq-1),ad=(dvx*tx+dvy*ty)*(sq-1);ox+=a*tx;oy+=a*ty;dvx+=ad*tx;dvy+=ad*ty;
+    let gx=Tp.x+ox,gy=Tp.y+oy;
+    /* never ahead of you once you are flying steadily */
+    const ah=(gx-L.x)*hx+(gy-L.y)*hy+front;if(ah>0){gx-=hx*ah*mv;gy-=hy*ah*mv}
+    /* drift: turbulence in your frame (rotated with your heading), plus a little wander of its own */
+    const rx=px[i]-L.x,ry=py[i]-L.y;curl(rx*hx+ry*hy,-rx*hy+ry*hx);const ux=cuX*hx-cuY*hy,uy=cuX*hy+cuY*hx;
+    const calm=1-mv*.75*(1-u),cu=Cu*calm,wn=Wn*calm;
+    let qx=lsp*tx*mv+L.vx*(1-mv)+dvx+pull*(gx-px[i])+cu*ux+wn*o1c[i],qy=lsp*ty*mv+L.vy*(1-mv)+dvy+pull*(gy-py[i])+cu*uy+wn*o1s[i];
+    /* clumps: swim a little with the sparks round you, as a school does */
+    const cc=cell[i],n=gC[cc];if(n>.5){qx+=(gX[cc]/n-qx)*al;qy+=(gY[cc]/n-qy)*al}
+    const pa=(px[i]-L.x)*hx+(py[i]-L.y)*hy+front*.6;if(pa>0){qx-=hx*pa*2*mv;qy-=hy*pa*2*mv}
+    vx[i]+=(qx-vx[i])*resp;vy[i]+=(qy-vy[i])*resp;vz[i]+=(dvz+pull*(oz-pz[i])-vz[i])*resp;
+    px[i]+=vx[i]*DT;py[i]+=vy[i]*DT;pz[i]+=vz[i]*DT}
   let sx=0,sy=0,svx=0,svy=0;for(let i=0;i<N;i++){sx+=px[i];sy+=py[i];svx+=vx[i];svy+=vy[i]}
   cx=sx/N;cy=sy/N;const k=Math.min(1,DT*3);cvx+=(svx/N-cvx)*k;cvy+=(svy/N-cvy)*k;
   if((tick&3)===0){let qx=0,qy=0;for(let i=0;i<N;i+=2){const dx=px[i]-cx,dy=py[i]-cy;qx+=dx*dx;qy+=dy*dy}const n=Math.ceil(N/2);ex+=(Math.sqrt(qx/n)-ex)*.05;ey+=(Math.sqrt(qy/n)-ey)*.05}
@@ -191,67 +199,6 @@ function binGrid(){let mnx=1e9,mxx=-1e9,mny=1e9,mxy=-1e9;
 function blur(a){for(let y=0;y<G;y++){const r=y*G;tmp[r]=a[r];tmp[r+G-1]=a[r+G-1];for(let x=1;x<G-1;x++)tmp[r+x]=(a[r+x-1]+2*a[r+x]+a[r+x+1])*.25}
   for(let x=0;x<G;x++){a[x]=tmp[x];a[(G-1)*G+x]=tmp[(G-1)*G+x]}
   for(let y=1;y<G-1;y++){const r=y*G;for(let x=0;x<G;x++)a[r+x]=(tmp[r+x-G]+2*tmp[r+x]+tmp[r+x+G])*.25}}
-
-/* ---- Swarm: a loose spring to where you were a moment ago, its own wander, shared turbulence, a slow tilted turn ---- */
-function swarm(R,resp,life,sw,lagMax){
-  const W=.34*R*life,Cu=.75*R*life,Om=.75*sw,tl=.5,az=t*.07,Ax=Math.sin(tl)*Math.cos(az),Ay=Math.sin(tl)*Math.sin(az),Az=Math.cos(tl),iR2=1/(R*R);
-  for(let i=0;i<N;i++){hist(tau[i]*lagMax);
-    const dx=Hs.x-px[i],dy=Hs.y-py[i],dz=-pz[i],d2=(dx*dx+dy*dy+dz*dz)*iR2,k=1.1*kk[i]*(1+.5*d2);
-    const rx=-dx,ry=-dy,rz=-dz,f=Om/(1+d2);
-    curl(px[i]-cx,py[i]-cy);
-    const tx=Hs.vx+k*dx+W*(o1c[i]+.6*o2s[i])+Cu*cuX+f*(Ay*rz-Az*ry),
-          ty=Hs.vy+k*dy+W*(o1s[i]-.6*o2c[i])+Cu*cuY+f*(Az*rx-Ax*rz),
-          tz=k*dz+W*.8*(o1s[i]*.7+o2c[i]*.7)+f*(Ax*ry-Ay*rx);
-    vx[i]+=(tx-vx[i])*resp;vy[i]+=(ty-vy[i])*resp;vz[i]+=(tz-vz[i])*resp;
-    px[i]+=vx[i]*DT;py[i]+=vy[i]*DT;pz[i]+=vz[i]*DT}}
-
-/* ---- Orbits: each spark chases a point on its own tilted orbit round where you were a moment ago ---- */
-function orbits(R,resp,life,sw,lagMax){
-  const W=.12*R*life,Cu=.1*R*life,br=.12*life,pull=2.4;
-  for(let i=0;i<N;i++){hist(ft[i]*.8*lagMax);
-    let c=thc[i],s=ths[i];thc[i]=c*thrc[i]-s*thrs[i];ths[i]=c*thrs[i]+s*thrc[i];c=nc[i];s=ns[i];nc[i]=c*nrc[i]-s*nrs[i];ns[i]=c*nrs[i]+s*nrc[i];
-    const r=R*1.05*r0[i]*(1+br*o1c[i]),ct=thc[i],st=ths[i],cp=nc[i],sp=ns[i],ci=ic[i],si=is[i],w=om[i]*r;
-    const ox=r*(cp*ct-sp*st*ci),oy=r*(sp*ct+cp*st*ci),oz=r*st*si;
-    const dvx=w*(-cp*st-sp*ct*ci),dvy=w*(-sp*st+cp*ct*ci),dvz=w*ct*si;
-    curl(px[i]-cx,py[i]-cy);
-    const tx=Hs.vx+dvx+pull*(Hs.x+ox-px[i])+W*o2c[i]+Cu*cuX,ty=Hs.vy+dvy+pull*(Hs.y+oy-py[i])+W*o2s[i]+Cu*cuY,tz=dvz+pull*(oz-pz[i]);
-    vx[i]+=(tx-vx[i])*resp;vy[i]+=(ty-vy[i])*resp;vz[i]+=(tz-vz[i])*resp;
-    px[i]+=vx[i]*DT;py[i]+=vy[i]*DT;pz[i]+=vz[i]*DT}}
-
-/* ---- Wake: eddies shed behind you, left then right, drifting back along your path; at rest a few slow ones stir round you ---- */
-function addEddy(x,y,g,lf,type){if(wN>=VM)return;wX[wN]=x;wY[wN]=y;wG[wN]=g;wA[wN]=0;wL[wN]=lf;wT[wN]=type;wN++}
-function wake(R,resp,life,sw,lagMax){
-  const a=.3*R,a2=a*a,sp=Math.hypot(L.vx,L.vy);
-  if(sp>30){shedD+=sp*DT;if(shedD>.85*R){shedD=0;shedS=-shedS;const ux=L.vx/sp,uy=L.vy/sp;
-    addEddy(L.x-ux*.3*R-uy*shedS*.5*R,L.y-uy*.3*R+ux*shedS*.5*R,-shedS*4*Math.PI*a*.5*sp*sw,4.5,0)}}
-  restT-=DT;if(sp<40&&restT<=0){restT=(2.2+1.5*rnd())/Math.max(.3,life);const an=rnd()*TAU,d=R*(.25+.6*rnd());
-    addEddy(L.x+Math.cos(an)*d,L.y+Math.sin(an)*d,(rnd()<.5?-1:1)*4*Math.PI*a*(45+30*rnd())*sw,7,1)}
-  for(let j=wN-1;j>=0;j--){wA[j]+=DT;if(wA[j]>wL[j]){wN--;wX[j]=wX[wN];wY[j]=wY[wN];wG[j]=wG[wN];wA[j]=wA[wN];wL[j]=wL[wN];wT[j]=wT[wN];continue}
-    hist(Math.min(wA[j]*.5,7));wX[j]+=Hs.vx*.68*DT;wY[j]+=Hs.vy*.68*DT}
-  const env=wE;for(let j=0;j<wN;j++)env[j]=(wT[j]?Math.sin(Math.PI*wA[j]/wL[j]):Math.min(1,wA[j]/.4)*Math.exp(-wA[j]/1.9))*wG[j]/TAU;
-  const W=.1*R*life,Cu=.1*R*life,pull=.6;
-  for(let i=0;i<N;i++){hist(tau[i]*lagMax);
-    const x=px[i],y=py[i];let u=0,v=0;
-    for(let j=0;j<wN;j++){const rx=x-wX[j],ry=y-wY[j],r2=rx*rx+ry*ry;if(r2>36*a2)continue;const f=env[j]/(r2+a2);u-=ry*f;v+=rx*f}
-    curl(x-cx,y-cy);
-    const tx=Hs.vx+pull*(Hs.x+ofx[i]*R-x)+u+W*o1c[i]+Cu*cuX,ty=Hs.vy+pull*(Hs.y+ofy[i]*R-y)+v+W*o1s[i]+Cu*cuY,tz=pull*(ofz[i]*R-pz[i])+W*o2s[i]*.6;
-    vx[i]+=(tx-vx[i])*resp;vy[i]+=(ty-vy[i])*resp;vz[i]+=(tz-vz[i])*resp;
-    px[i]+=vx[i]*DT;py[i]+=vy[i]*DT;pz[i]+=vz[i]*DT}}
-
-/* ---- School: swim with your neighbours' heading, move out of crowds, follow you as a body, never stop; turns are limited, so they arc ---- */
-function school(R,life,sw,lagMax,mass){
-  const norm=N*gs*gs/(Math.PI*R*R*.8),inv2=1/(2*norm),spread=1.1*R,vmin=26+18*life,turn=2.3/mass*DT,acc=Math.min(1,2/mass*DT),W=.2*R*life,Cu=.16*R*life,Om=.55*sw,cap=1.4*R;
-  for(let i=0;i<N;i++){hist(tau[i]*.75*lagMax);
-    const c=cell[i],n=gC[c]>1e-3?gC[c]:1e-3,mvx=gX[c]/n,mvy=gY[c]/n,gx=(gC[c+1]-gC[c-1])*inv2,gy=(gC[c+G]-gC[c-G])*inv2;
-    const dx=Hs.x-px[i],dy=Hs.y-py[i];let fx=.8*dx,fy=.8*dy;const fm=Math.hypot(fx,fy);if(fm>cap){fx*=cap/fm;fy*=cap/fm}
-    curl(px[i]-cx,py[i]-cy);
-    let tx=.4*mvx+.6*(Hs.vx+fx)+Om*dy-spread*gx+W*o1c[i]+Cu*cuX,ty=.4*mvy+.6*(Hs.vy+fy)-Om*dx-spread*gy+W*o1s[i]+Cu*cuY;
-    let ts=Math.hypot(tx,ty);if(ts<vmin){if(ts>1e-3){tx*=vmin/ts;ty*=vmin/ts}else{tx=vx[i];ty=vy[i]}ts=vmin}
-    let s=Math.hypot(vx[i],vy[i]);let h=s>.5?Math.atan2(vy[i],vx[i]):tw[i];let dh=Math.atan2(ty,tx)-h;dh-=TAU*Math.round(dh/TAU);
-    h+=clamp(dh,-turn,turn);s+=(ts-s)*acc;vx[i]=Math.cos(h)*s;vy[i]=Math.sin(h)*s;
-    vz[i]=(R*.5*o1s[i]-pz[i])*1.5;
-    px[i]+=vx[i]*DT;py[i]+=vy[i]*DT;pz[i]+=vz[i]*DT}}
-
 /* ================= WebGL drawing (as UI-004) ================= */
 const glc=document.getElementById('gl'),uic=document.getElementById('ui'),ui=uic.getContext('2d');
 const gl=glc.getContext('webgl2',{antialias:false,alpha:false,powerPreference:'high-performance',preserveDrawingBuffer:true});
@@ -318,7 +265,6 @@ function up(e){if(!ptrs.has(e.pointerId))return;ptrs.delete(e.pointerId);
   gest='none';swipe=null}
 uic.addEventListener('pointerup',up);uic.addEventListener('pointercancel',e=>{ptrs.delete(e.pointerId);if(!ptrs.size){gest='none';swipe=null}});
 uic.addEventListener('wheel',e=>{e.preventDefault();userZ=clamp(userZ*Math.exp(-e.deltaY*.0015),.4,3)},{passive:false});
-addEventListener('keydown',e=>{const k={'1':'swarm','2':'orbits','3':'wake','4':'school'}[e.key];if(k)setModel(k)});
 
 function drawUI(rdt){const D=DPR;ui.setTransform(1,0,0,1,0,0);ui.clearRect(0,0,uic.width,uic.height);ui.setTransform(D,0,0,D,0,0);
   const [LX,LY]=toScreen(L.x,L.y);
@@ -342,29 +288,27 @@ function frame(now){const rdt=Math.min(.05,(now-last)/1000);last=now;
   if(tx!==chipText){chip.innerHTML=tx;chipText=tx}
   requestAnimationFrame(frame)}
 
+
 /* ================= options ================= */
-const chip=document.getElementById('chip'),hint=document.getElementById('hint'),sheet=document.getElementById('sheet'),optB=document.getElementById('opts'),redB=document.getElementById('reduce'),autoB=document.getElementById('auto');
-const sl=['size','lag','life','swirl','mass','glow'];let hintT=0;
+const chip=document.getElementById('chip'),hint=document.getElementById('hint'),sheet=document.getElementById('sheet'),optB=document.getElementById('opts'),redB=document.getElementById('reduce'),autoB=document.getElementById('auto'),autoB2=document.getElementById('auto2');
+const sl=['size','width','tail','pace','turb','clump','mass','glow'];let hintT=0;
 function say(s){hint.textContent=s;hint.style.opacity=1;clearTimeout(hintT);hintT=setTimeout(()=>hint.style.opacity=0,5000)}
 function syncUI(){for(const k of sl){document.getElementById('s-'+k).value=P[k];document.getElementById('o-'+k).textContent=(+P[k]).toFixed(2)}
   for(const b of document.querySelectorAll('[data-n]'))b.setAttribute('aria-pressed',+b.dataset.n===P.n);
-  for(const b of document.querySelectorAll('[data-m]'))b.setAttribute('aria-pressed',b.dataset.m===model);
-  document.getElementById('ttl').textContent=MODELS[model].name;document.getElementById('sub').textContent=MODELS[model].sub;
-  redB.setAttribute('aria-pressed',reduce);autoB.setAttribute('aria-pressed',auto)}
-function setModel(m){model=m;wN=0;syncUI()}
-function setAuto(on){auto=on;if(on){AP.s=Math.hypot(L.vx,L.vy);AP.h=AP.s>1?Math.atan2(L.vy,L.vx):AP.h;L.bx=L.by=0}syncUI();say(on?'Flying itself · swipe to take over':'You are flying · Options › Autopilot to hand back')}
-for(const k of sl)document.getElementById('s-'+k).addEventListener('input',e=>{P[k]=+e.target.value;document.getElementById('o-'+k).textContent=P[k].toFixed(2);if(k==='swirl'||k==='life')rates()});
+  redB.setAttribute('aria-pressed',reduce);autoB.setAttribute('aria-pressed',auto);autoB2.setAttribute('aria-pressed',auto)}
+function setAuto(on){auto=on;if(on){AP.s=Math.hypot(L.vx,L.vy);AP.h=AP.s>1?Math.atan2(L.vy,L.vx):AP.h;L.bx=L.by=0}syncUI();say(on?'Flying itself · swipe to take over':'You are flying · tap Auto to hand back')}
+for(const k of sl)document.getElementById('s-'+k).addEventListener('input',e=>{P[k]=+e.target.value;document.getElementById('o-'+k).textContent=P[k].toFixed(2);if(k==='pace')rates()});
 for(const b of document.querySelectorAll('[data-n]'))b.onclick=()=>{P.n=+b.dataset.n;syncUI();reset()};
-for(const b of document.querySelectorAll('[data-m]'))b.onclick=()=>setModel(b.dataset.m);
-redB.onclick=()=>{reduce=!reduce;syncUI()};autoB.onclick=()=>setAuto(!auto);
+redB.onclick=()=>{reduce=!reduce;syncUI()};autoB.onclick=autoB2.onclick=()=>setAuto(!auto);
 document.getElementById('reset').onclick=()=>{const n=P.n;P=Object.assign({},DEF,{n});auto=true;syncUI();reset()};
 function closeSheet(){sheet.classList.remove('on');optB.setAttribute('aria-expanded','false')}
 optB.onclick=()=>{const on=!sheet.classList.contains('on');sheet.classList.toggle('on',on);optB.setAttribute('aria-expanded',on)};
 addEventListener('resize',resize);
-/* for automated checks: pick a model, run the sim ahead, read the state */
-window.__mock={model:setModel,run:s=>{const n=Math.round(s/DT);for(let k=0;k<n;k++)step();for(let k=0;k<90;k++)camera(1/30);draw();drawUI(0)},set:o=>{Object.assign(P,o);syncUI();rates()},reset:()=>reset(),state:()=>({L,N,t,ap:AP.t%46,cx,cy,ex,ey,wN})};
-window.claude?.hot?.snapshot?.(()=>({v:2,P,model,auto}));
-function start(data){if(data&&data.v===2&&data.P){P=Object.assign({},DEF,data.P);model=data.model||model;auto=data.auto!==false}resize();syncUI();reset();say('Flying itself · swipe to take over · try each model below');requestAnimationFrame(t0=>{last=t0;frame(t0)})}
+/* for automated checks: run the sim ahead, change settings, read the state */
+window.__mock={model:()=>{},run:s=>{const n=Math.round(s/DT);for(let k=0;k<n;k++)step();for(let k=0;k<90;k++)camera(1/30);draw();drawUI(0)},set:o=>{Object.assign(P,o);syncUI();rates()},reset:()=>reset(),
+  state:()=>{let ahead=0;for(let i=0;i<N;i++)if((px[i]-L.x)*hx+(py[i]-L.y)*hy>0)ahead++;return {L,N,t,ap:AP.t%46,cx,cy,ex,ey,wN:ahead}}};
+window.claude?.hot?.snapshot?.(()=>({v:3,P,auto}));
+function start(data){if(data&&data.v===3&&data.P){P=Object.assign({},DEF,data.P);auto=data.auto!==false}resize();syncUI();reset();say('Flying itself · swipe to take over');requestAnimationFrame(t0=>{last=t0;frame(t0)})}
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
 </script>
