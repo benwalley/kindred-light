@@ -3,7 +3,7 @@ title: Simulation
 status: approved
 owner: Lead developer
 last_updated: 2026-12-13
-decisions: [DEC-0003, DEC-0013, DEC-0014, DEC-0016, DEC-0017, DEC-0019, DEC-0020, DEC-0026, DEC-0033, DEC-0035, DEC-0039, DEC-0040, DEC-0042, DEC-0043, DEC-0044, DEC-0045, DEC-0046, DEC-0047, DEC-0054, DEC-0055, DEC-0056, DEC-0057, DEC-0065]
+decisions: [DEC-0003, DEC-0013, DEC-0014, DEC-0016, DEC-0017, DEC-0019, DEC-0020, DEC-0026, DEC-0033, DEC-0035, DEC-0039, DEC-0040, DEC-0042, DEC-0043, DEC-0044, DEC-0045, DEC-0046, DEC-0047, DEC-0054, DEC-0055, DEC-0056, DEC-0057, DEC-0065, DEC-0066]
 ---
 
 # Simulation
@@ -202,7 +202,7 @@ type Command =
   | { t: "leave" | "recall"; tick: number; rockId: number; count: number };
 ```
 
-`angle` is in radians in screen convention (0 is right, π/2 is down) and `strength` is 0 to 1 (CTL-14); Steering adds each push to the leader's burn as `strength × lead.thrust` of thrust along `angle`, which stays on (DEC-0065). A push with no strength or no direction is ignored, and a push puts the group back in Lead. `send` sends the group to world point `x`, `y` (CTL-15); a point that is not a number is ignored. `mode` is the player switching (CTL-13): to Send the group holds where it is, to Lead it coasts on (DEC-0043). Commands wait in a queue in the app and apply at the very next step (CTL-05). `select` and `split` arrive with PH1.12.
+`angle` is in radians in screen convention (0 is right, π/2 is down) and `strength` is 0 to 1 (CTL-14); Steering adds each push to the leader's burn as `strength × lead.thrust` of thrust along `angle`, which stays on (DEC-0065). A push with no strength or no direction is ignored, and a push puts the group back in Lead. `send` sends the group to world point `x`, `y` (CTL-15); a point that is not a number is ignored. `mode` is the player switching (CTL-13): to Send the group holds where it is, to Lead it coasts on (DEC-0043). Commands wait in a queue in the app and apply at the very next step (CTL-05). `select` and choosing how many go arrive with PH1.12; drawing a loop to `split` is gone (DEC-0066), and the command's shape is set once mockup UI-006 is approved.
 
 Commands are logged in debug builds so any session can be replayed exactly ([EP-037](../roadmap/backlog.md)).
 

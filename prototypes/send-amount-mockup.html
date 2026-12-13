@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>How many to send: Send mockup</title>
+<meta name="claude:search" content="An interactive mockup of choosing how many glowing sparks to send across space from a flock of a thousand lights. Four ways to choose are compared: a slider bar at the screen edge, a small card over the flock, holding where they should go and dragging out, and holding to pour sparks out until you lift. Sparks can be one kind or three coloured kinds. Night-sky strategy toy, flock of lights.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600&display=swap">
+<style>
+/* VOICE  a hushed night toy; the flock is the whole page
+   IDEA   in Send you choose how many go: four ways side by side behind one switch
+   PICTURE the live flock (UI-004's orbits at rest) on a WebGL canvas; your gold spark; groups you send
+   COLOUR fixed night palette as UI-004/UI-005: deep indigo ground, white-gold sparks, gold for you, cool for Send
+   TYPE   Figtree for the few labels
+   LAYOUT full-screen canvases; title top-left, chip top-right, one dock bottom-centre; options sheet slides up */
+:root{color-scheme:dark;--bg:#05060f;--ink:#e9e6f5;--dim:#8f8ca8;--glass:rgba(20,22,44,.8);--edge:rgba(255,255,255,.12);--gold:#ffd89a;--cool:#bfe6ff;--warm:#ffb070}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.4 Figtree,system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#ui{touch-action:none}
+.top{position:fixed;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:max(14px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-inset-left));pointer-events:none}
+.ttl{font-weight:600;font-size:17px;opacity:.9}
+.sub{font-size:13px;color:var(--dim);max-width:30em;margin-top:2px}
+.chip{font-size:13px;padding:6px 10px;border-radius:12px;background:var(--glass);border:1px solid var(--edge);color:var(--dim);text-align:right;max-width:min(52vw,280px)}
+.chip b{color:var(--cool);font-weight:600}
+.dock{position:fixed;left:50%;transform:translateX(-50%);bottom:max(14px,env(safe-area-inset-bottom));display:flex;gap:6px;align-items:center;padding:6px;border-radius:16px;background:var(--glass);border:1px solid var(--edge);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);max-width:calc(100% - 12px)}
+.seg{display:flex;background:rgba(255,255,255,.06);border-radius:11px;padding:3px}
+button{font:inherit;color:var(--ink);background:transparent;border:0;min-height:44px;padding:0 12px;border-radius:9px;cursor:pointer;white-space:nowrap}
+button:focus-visible,input:focus-visible{outline:2px solid var(--cool);outline-offset:2px}
+.seg button[aria-pressed=true],.tog[aria-pressed=true]{background:rgba(191,230,255,.16);color:var(--cool);font-weight:600}
+.act{background:rgba(255,255,255,.06)}
+.act:active,.seg button:active{transform:scale(.97)}
+.hint{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(max(14px,env(safe-area-inset-bottom)) + 70px);font-size:13px;color:var(--ink);background:rgba(5,6,15,.6);padding:6px 12px;border-radius:999px;white-space:nowrap;max-width:calc(100% - 24px);overflow:hidden;text-overflow:ellipsis;transition:opacity .8s;pointer-events:none}
+.sheet{position:fixed;left:50%;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 66px);transform:translate(-50%,12px);width:min(440px,calc(100% - 24px));max-height:calc(100% - max(14px,env(safe-area-inset-bottom)) - 150px);overflow-y:auto;background:var(--glass);border:1px solid var(--edge);border-radius:16px;padding:12px 16px 10px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:5}
+.sheet.on{opacity:1;pointer-events:auto;transform:translate(-50%,0)}
+.opt{display:grid;gap:4px;padding:6px 0}
+.opt>span{font-size:14px}
+.opt .seg button{flex:1 1 0;padding:0 8px}
+.note{font-size:13px;color:var(--dim);margin:8px 0 4px;line-height:1.45}
+.note b{color:var(--ink);font-weight:600}
+.note .warn{color:var(--warm)}
+.foot{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.nogl{position:fixed;inset:0;display:none;place-items:center;padding:24px;text-align:center;color:var(--dim)}
+/* Bar: a slim light bar at the right edge, shown only in Send */
+.bars{position:fixed;right:max(8px,env(safe-area-inset-right));top:50%;transform:translateY(-46%);display:none;gap:2px}
+.bars.on{display:flex}
+.bar{position:relative;width:44px;height:min(44vh,300px);touch-action:none;cursor:ns-resize}
+.bar i{position:absolute;left:50%;top:0;bottom:0;width:6px;margin-left:-3px;border-radius:3px;background:rgba(255,255,255,.13)}
+.bar s{position:absolute;left:50%;bottom:0;width:6px;margin-left:-3px;border-radius:3px;background:var(--c);box-shadow:0 0 10px var(--c);text-decoration:none}
+.bar u{position:absolute;left:50%;width:18px;height:18px;margin:0 0 -9px -9px;border-radius:50%;background:var(--c);box-shadow:0 0 14px var(--c)}
+.bar span{position:absolute;left:0;right:0;top:-26px;text-align:center;font-size:14px;font-weight:600;color:var(--c);font-variant-numeric:tabular-nums;text-shadow:0 0 6px #05060f}
+/* Card: a small glass card over the selected group */
+.card{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(max(14px,env(safe-area-inset-bottom)) + 66px);width:min(340px,calc(100% - 24px));background:var(--glass);border:1px solid var(--edge);border-radius:16px;padding:10px 14px 8px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);display:none;z-index:4}
+.card.on{display:block}
+.card .ch{display:flex;align-items:baseline;gap:8px}
+.card strong{font-size:26px;font-weight:600;color:var(--cool);font-variant-numeric:tabular-nums}
+.card .ch span{color:var(--dim);font-size:14px}
+.crow{display:grid;grid-template-columns:auto minmax(0,1fr) 2.6em;align-items:center;gap:8px;min-height:40px}
+.crow i{width:10px;height:10px;border-radius:50%;box-shadow:0 0 8px currentColor}
+.crow output{font-size:13px;color:var(--dim);text-align:right;font-variant-numeric:tabular-nums}
+.chips{display:flex;gap:2px;margin-top:2px}
+.chips button{flex:1 1 0;padding:0 4px;background:rgba(255,255,255,.06);min-height:40px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:28px;background:transparent}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:4px;background:rgba(255,255,255,.16)}
+input[type=range]::-moz-range-track{height:4px;border-radius:4px;background:rgba(255,255,255,.16)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-9px;border-radius:50%;background:var(--c,var(--cool));box-shadow:0 0 12px var(--c,var(--cool))}
+input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radius:50%;background:var(--c,var(--cool))}
+@media(max-width:420px){.dock button{padding:0 9px}.dock{gap:4px;padding:5px}}
+@media(prefers-reduced-motion:reduce){.sheet,.hint{transition:none}}
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<canvas id="ui" aria-label="Your flock of lights in Send. Tap space to send sparks there; the chosen way sets how many go. Drag to look around; pinch or scroll to zoom."></canvas>
+<div class="nogl" id="nogl">This mockup needs WebGL 2.</div>
+<div class="top">
+  <div><div class="ttl">How many to send</div><div class="sub">Mockup UI-006 · Send: choose how many go · four ways to try</div></div>
+  <div class="chip" id="chip"><b>Send</b></div>
+</div>
+<div class="bars" id="bars"></div>
+<div class="card" id="card" role="dialog" aria-label="How many to send"></div>
+<div class="hint" id="hint"></div>
+<div class="sheet" id="sheet" role="dialog" aria-label="Options">
+  <div class="opt"><span>Way to choose how many</span><div class="seg" role="group" aria-label="Way to choose">
+    <button data-opt="bar">Bar</button><button data-opt="card">Card</button><button data-opt="drag">Drag</button><button data-opt="pour">Pour</button></div></div>
+  <div class="opt"><span>Kinds of spark</span><div class="seg" role="group" aria-label="Kinds of spark">
+    <button data-types="0">One kind</button><button data-types="1">Three kinds</button></div></div>
+  <p class="note"><b>Bar</b>: a slim bar at the right edge, only in Send. Slide it to choose a share of the selected group; tap space and that many go. The share stays set, so you can send the same again. Three kinds: one bar per kind.</p>
+  <p class="note"><b>Card</b>: tap your flock (or any group) and a small card opens over it: the count, a slider and None, ¼, ½, ¾, All. Tap space and that many go. Three kinds: a slider per kind.</p>
+  <p class="note"><b>Drag</b> (recommended): hold where they should go, then drag out. The farther you drag, the more go, on the same scale as a swipe in Lead (all at about 150 px); a light line from the flock thickens and the count shows by your finger. Lift to send. A plain tap still sends everyone; a quick drag still moves the camera. Three kinds: drag up for a mix, left for mint, right for rose, down for gold.</p>
+  <p class="note"><b>Pour</b>: hold where they should go and sparks pour out towards it, slowly at first and faster the longer you hold; lift to stop. Move your finger to move where they go. A plain tap sends everyone. Three kinds: it pours a mix; picking a kind would need something more.</p>
+  <p class="note"><span class="warn">Bar and Card put a control on screen in play.</span> Pillar P1 says depth never comes from more buttons or menus, and STD-D01 says not to add them to play, so choosing either changes that rule. Drag and Pour use touches only.</p>
+  <p class="note">All four: the sparks nearest where you send them go first (Bar and Card choose a spread through the flock, shown glowing while you choose). Tap a group to select it; tap your gold spark to call the selected group back; a group that arrives at another merges with it. Drawing a loop to split a group is gone. The kinds' colours are working colours until species join.</p>
+  <div class="foot"><button class="act tog" id="reduce" aria-pressed="false">Reduced motion</button><button class="act" id="reset">Reset</button></div>
+</div>
+<div class="dock">
+  <div class="seg" role="group" aria-label="Way to choose">
+    <button data-opt="bar">Bar</button><button data-opt="card">Card</button><button data-opt="drag">Drag</button><button data-opt="pour">Pour</button>
+  </div>
+  <button class="act tog" id="kinds" aria-pressed="false">Kinds</button>
+  <button class="act" id="opts" aria-expanded="false">More</button>
+</div>
+<script>
+{
+/* ================= settings ================= */
+const DEF={opt:'drag',types:false};
+let P=Object.assign({},DEF),reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+/* the game's safe speed (75 px/s), dead zone and full swipe length (UI-003 rev 2) */
+const DT=1/60,SAFE=75,VMAX=SAFE*1.15,DEAD=16,FULL=150,HOLD=.3,TAU=Math.PI*2,N=1000;
+const KC=['#ffe2b0','#9ff2cf','#ffa8cc'],KN=['gold','mint','rose'],KP=[.6,.25,.15];
+
+/* ================= state ================= */
+const F32=n=>new Float32Array(n),F64=n=>new Float64Array(n);
+const px=F32(N),py=F32(N),pz=F32(N),vx=F32(N),vy=F32(N),vz=F32(N),rf=F32(N),r0=F32(N),ic=F32(N),is=F32(N),om=F32(N),tw=F32(N),rank=F32(N);
+const o1c=F64(N),o1s=F64(N),o1rc=F64(N),o1rs=F64(N),thc=F64(N),ths=F64(N),thrc=F64(N),thrs=F64(N),nc=F64(N),ns=F64(N),nrc=F64(N),nrs=F64(N);
+const kind=new Uint8Array(N),grp=new Int32Array(N),pick=new Uint8Array(N);
+let groups=[],byId=[],gid=0,sel=0,t=0,seed=1,showPick=0;
+let fracAll=.5,fracK=[.5,.5,.5];
+const rnd=()=>{seed=(seed+0x6D2B79F5)|0;let q=Math.imul(seed^(seed>>>15),1|seed);q=(q+Math.imul(q^(q>>>7),61|q))^q;return((q^(q>>>14))>>>0)/4294967296};
+const clamp=(v,a,b)=>v<a?a:v>b?b:v;
+const gR=n=>20+1.4*Math.sqrt(Math.max(n,1));
+
+function newGroup(o){const G=Object.assign({id:gid++,x:0,y:0,vx:0,vy:0,tx:0,ty:0,n:0,cnt:[0,0,0],R:20,home:false,pour:false,arr:false},o);groups.push(G);byId[G.id]=G;return G}
+function reset(){seed=20261213;t=0;groups=[];byId=[];gid=0;sel=0;showPick=0;fracAll=.5;fracK=[.5,.5,.5];marks.length=0;
+  const H=newGroup({home:true});const R=gR(N),NF=50,fam=[];
+  for(let f=0;f<NF;f++)fam.push({r:.2+.8*Math.pow(rnd(),.7),inc:(rnd()*2-1)*1.15,node:rnd()*TAU,th:rnd()*TAU,arc:1.6+2.6*rnd(),sg:rnd()<.85?1:-1});
+  for(let i=0;i<N;i++){const F=fam[i%NF],u=rnd();kind[i]=u<KP[0]?0:u<KP[0]+KP[1]?1:2;grp[i]=H.id;rank[i]=rnd();
+    rf[i]=F.r;r0[i]=F.r*(1+.09*(rnd()+rnd()-1));const inc=F.inc+(rnd()-.5)*.16;ic[i]=Math.cos(inc);is[i]=Math.sin(inc);tw[i]=rnd()*TAU;
+    let b=rnd()*TAU;o1c[i]=Math.cos(b);o1s[i]=Math.sin(b);const w=(rnd()<.5?-1:1)*(.3+.5*rnd())*DT;o1rc[i]=Math.cos(w);o1rs[i]=Math.sin(w);
+    b=F.th+F.arc*(rnd()-.5);thc[i]=Math.cos(b);ths[i]=Math.sin(b);b=F.node+(rnd()-.5)*.2;nc[i]=Math.cos(b);ns[i]=Math.sin(b);
+    const sg=F.sg*.2*Math.pow(rf[i],-.5);om[i]=sg;thrc[i]=Math.cos(sg*DT);thrs[i]=Math.sin(sg*DT);const nn=(.012+.03*rf[i])*DT;nrc[i]=Math.cos(nn);nrs[i]=Math.sin(nn);
+    const ang=rnd()*TAU,d=R*Math.sqrt(rnd());px[i]=Math.cos(ang)*d;py[i]=Math.sin(ang)*d;pz[i]=(rnd()*2-1)*R*.5;vx[i]=vy[i]=vz[i]=0}
+  count();for(let k=0;k<240;k++)step();
+  Z=clamp(Math.min(W,innerHeight-170)/(5*gR(N)),.55,1.5);camX=0;camY=.12*innerHeight/Z;
+  syncAll()}
+function count(){for(const G of groups){G.n=0;G.cnt[0]=G.cnt[1]=G.cnt[2]=0}
+  for(let i=0;i<N;i++){const G=byId[grp[i]];G.n++;G.cnt[kind[i]]++}
+  for(const G of groups)G.R=gR(G.n)}
+
+/* ================= simulation: each group's sparks circle it on slow tilted orbits (UI-004 at rest) ================= */
+function step(){t+=DT;count();
+  for(const G of groups){if(G.home)continue;const dx=G.tx-G.x,dy=G.ty-G.y,d=Math.hypot(dx,dy),s=Math.min(SAFE,d*1.6);
+    if(d>.5){G.vx=dx/d*s;G.vy=dy/d*s}else{G.vx=G.vy=0}G.x+=G.vx*DT;G.y+=G.vy*DT;
+    if(d<3&&!G.arr&&!G.pour){G.arr=true;merge(G)}}
+  for(let k=groups.length-1;k>=0;k--){const G=groups[k];if(!G.home&&!G.pour&&G.n===0){groups.splice(k,1);if(sel===G.id)sel=0}}
+  const resp=Math.min(1,2.4*DT),pull=1.5;
+  if(((t/DT)|0)%256===0)for(let i=0;i<N;i++){let m=Math.hypot(o1c[i],o1s[i]);o1c[i]/=m;o1s[i]/=m;m=Math.hypot(thc[i],ths[i]);thc[i]/=m;ths[i]/=m;m=Math.hypot(nc[i],ns[i]);nc[i]/=m;ns[i]/=m}
+  for(let i=0;i<N;i++){const G=byId[grp[i]];
+    let c=o1c[i],s=o1s[i];o1c[i]=c*o1rc[i]-s*o1rs[i];o1s[i]=c*o1rs[i]+s*o1rc[i];
+    c=thc[i];s=ths[i];thc[i]=c*thrc[i]-s*thrs[i];ths[i]=c*thrs[i]+s*thrc[i];c=nc[i];s=ns[i];nc[i]=c*nrc[i]-s*nrs[i];ns[i]=c*nrs[i]+s*nrc[i];
+    const r=r0[i]*G.R*1.05*(1+.06*o1c[i]),ct=thc[i],st=ths[i],cp=nc[i],sp=ns[i],ci=ic[i],si=is[i],w=om[i]*r;
+    const ox=r*(cp*ct-sp*st*ci),oy=r*(sp*ct+cp*st*ci),oz=r*st*si;
+    const dvx=w*(-cp*st-sp*ct*ci),dvy=w*(-sp*st+cp*ct*ci),dvz=w*ct*si,wn=.1*G.R;
+    const qx=G.vx+dvx+pull*(G.x+ox-px[i])+wn*o1c[i],qy=G.vy+dvy+pull*(G.y+oy-py[i])+wn*o1s[i];
+    vx[i]+=(qx-vx[i])*resp;vy[i]+=(qy-vy[i])*resp;vz[i]+=(dvz+pull*(oz-pz[i])-vz[i])*resp;
+    /* a sent spark never flies much faster than the safe speed (CTL-15) */
+    const v=Math.hypot(vx[i],vy[i]);if(v>VMAX){vx[i]*=VMAX/v;vy[i]*=VMAX/v}
+    px[i]+=vx[i]*DT;py[i]+=vy[i]*DT;pz[i]+=vz[i]*DT}}
+/* a group that arrives at another (or at you) joins it (FLK-86) */
+function merge(G){for(const H of groups){if(H===G||!(H.home||H.arr))continue;if(Math.hypot(H.x-G.x,H.y-G.y)<Math.max(60,H.R)){
+  for(let i=0;i<N;i++)if(grp[i]===G.id)grp[i]=H.id;G.n=0;if(sel===G.id)sel=H.id;say(H.home?'Back with you':'The groups merged');return}}}
+
+/* ================= choosing who goes ================= */
+function members(G){const a=[];for(let i=0;i<N;i++)if(grp[i]===G.id)a.push(i);return a}
+/* Bar and Card: a spread through the group, so the flock thins evenly while you choose */
+function chosenCounts(G){return P.types?[0,1,2].map(k=>Math.round(fracK[k]*G.cnt[k])):[Math.round(fracAll*G.n)]}
+function pickSpread(G){pick.fill(0);const a=members(G).sort((p,q)=>rank[p]-rank[q]),c=chosenCounts(G),out=[];
+  if(P.types){const left=c.slice();for(const i of a)if(left[kind[i]]>0){left[kind[i]]--;out.push(i)}}else out.push(...a.slice(0,c[0]));
+  for(const i of out)pick[i]=1;return out}
+/* Drag and Pour: the ones nearest where they go */
+function pickNear(G,x,y,n,k){pick.fill(0);const a=members(G).filter(i=>k<0||kind[i]===k);a.sort((p,q)=>((px[p]-x)**2+(py[p]-y)**2)-((px[q]-x)**2+(py[q]-y)**2));const out=a.slice(0,n);for(const i of out)pick[i]=1;return out}
+function send(S,list,X,Y){if(!list.length){say('None chosen, so nobody went');return}
+  marks.push({x:X,y:Y,t:0});
+  if(list.length===S.n&&!S.home){S.tx=X;S.ty=Y;S.arr=false;return}
+  let sx=0,sy=0;for(const i of list){sx+=px[i];sy+=py[i]}
+  const G=newGroup({x:sx/list.length,y:sy/list.length,tx:X,ty:Y});for(const i of list)grp[i]=G.id;count();
+  say(`${list.length} on their way`)}
+
+/* ================= WebGL drawing (as UI-004) ================= */
+const glc=document.getElementById('gl'),uic=document.getElementById('ui'),ui=uic.getContext('2d');
+const gl=glc.getContext('webgl2',{antialias:false,alpha:false,powerPreference:'high-performance',preserveDrawingBuffer:true});
+let W=0,H=0,DPR=1,Z=1,camX=0,camY=0;
+function sh(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s));return s}
+function prog(vs,fs){const p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,vs));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,fs));gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));return p}
+const HDR='#version 300 es\nprecision highp float;\n';
+const bgP=gl&&prog(HDR+`void main(){vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);gl_Position=vec4(p,0,1);}`,
+HDR+`uniform vec2 res;uniform vec2 cam;uniform float dpr;out vec4 o;
+float h(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
+void main(){vec2 sp=vec2(gl_FragCoord.x,res.y*dpr-gl_FragCoord.y)/dpr;float v=sp.y/res.y;
+vec3 col=mix(vec3(.043,.051,.141),vec3(.016,.02,.047),v);
+vec2 q=sp/max(res.x,res.y);
+col+=vec3(.235,.157,.47)*.07*smoothstep(.6,0.,length(q-vec2(.2,.25)*res/max(res.x,res.y)));
+col+=vec3(.078,.27,.43)*.07*smoothstep(.55,0.,length(q-vec2(.85,.6)*res/max(res.x,res.y)));
+vec2 w=cam*.35+sp;for(int l=0;l<2;l++){float s=l==0?37.:61.;vec2 c=floor(w/s),f=w/s-c;float r=h(c+float(l)*17.);
+ vec2 at=vec2(h(c+3.1),h(c+7.7));float d=length(f-at)*s;float b=step(.62,r)*smoothstep(1.4,.2,d)*(.25+.55*h(c+11.3));col+=b*vec3(.86,.88,1.)*.55;w=cam*.6+sp;}
+o=vec4(col,1);}`);
+const spP=gl&&prog(HDR+`layout(location=0) in vec2 corner;layout(location=1) in vec4 a;layout(location=2) in vec4 b;
+uniform vec2 res;uniform vec2 cam;uniform float zoom;out vec2 uv;out float al;out float wh;out float kd;
+void main(){float L=length(a.zw);vec2 d=L>0.?a.zw/L:vec2(1,0);vec2 n=vec2(-d.y,d.x);float hw=b.x;
+vec2 w=a.xy+d*corner.x*max(L,hw)+n*corner.y*hw;vec2 p=(w-cam)*zoom;gl_Position=vec4(p.x/(res.x*.5),-p.y/(res.y*.5),0,1);uv=corner;al=b.y;wh=b.z;kd=b.w;}`,
+HDR+`in vec2 uv;in float al;in float wh;in float kd;out vec4 o;
+void main(){float r2=dot(uv,uv);if(r2>1.)discard;float g=exp(-r2*4.5)*.55+exp(-r2*26.)*.9;
+vec3 base=kd<.5?vec3(1.,.8,.5):kd<1.5?vec3(.5,1.,.78):kd<2.5?vec3(1.,.55,.76):vec3(1.,.8,.42);
+vec3 c=mix(base,vec3(1.,.97,.92),wh);o=vec4(c*g*al,1.);}`);
+let vao,ibuf,inst=new Float32Array((N+8)*8),U={};
+if(gl){
+  vao=gl.createVertexArray();gl.bindVertexArray(vao);
+  const qb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,qb);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
+  ibuf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,ibuf);gl.bufferData(gl.ARRAY_BUFFER,inst.byteLength,gl.DYNAMIC_DRAW);
+  gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,4,gl.FLOAT,false,32,0);gl.vertexAttribDivisor(1,1);
+  gl.enableVertexAttribArray(2);gl.vertexAttribPointer(2,4,gl.FLOAT,false,32,16);gl.vertexAttribDivisor(2,1);
+  for(const [k,p] of [['bg',bgP],['sp',spP]])U[k]={res:gl.getUniformLocation(p,'res'),cam:gl.getUniformLocation(p,'cam'),zoom:gl.getUniformLocation(p,'zoom'),dpr:gl.getUniformLocation(p,'dpr')};
+}else document.getElementById('nogl').style.display='grid';
+function resize(){DPR=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;glc.width=uic.width=Math.round(W*DPR);glc.height=uic.height=Math.round(H*DPR)}
+function draw(){if(!gl)return;gl.viewport(0,0,glc.width,glc.height);gl.disable(gl.BLEND);
+  gl.useProgram(bgP);gl.uniform2f(U.bg.res,W,H);gl.uniform2f(U.bg.cam,camX,camY);gl.uniform1f(U.bg.dpr,DPR);gl.drawArrays(gl.TRIANGLES,0,3);
+  gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,ibuf);gl.enable(gl.BLEND);
+  const base=Math.max(2.4,4.4*Math.pow(1000/N,.2))*1.25*Math.max(1,.7/Z),halfX=W/2/Z+20,halfY=H/2/Z+20,hi=showPick>0,S=byId[sel];let m=0;
+  for(let i=0;i<N;i++){const x=px[i],y=py[i];if(x<camX-halfX||x>camX+halfX||y<camY-halfY||y>camY+halfY)continue;
+    const G=byId[grp[i]],iR=1/G.R,near01=clamp(.5+.5*pz[i]*iR,0,1);let hw=base*(.6+.6*near01);
+    const sp=Math.hypot(vx[i],vy[i]),len=hw*(1+Math.min(1.6,sp/130)),k=sp>1?len/sp:0;
+    const twk=reduce?1:.88+.12*Math.sin(tw[i]+t*(1.3+(i&7)*.21));
+    let lum=(.45+.7*near01)*twk*(G.n>400?.75:1),wh=Math.min(1,.1+.45*near01*near01);
+    /* while you choose: the ones that would go brighten and swell; the rest of the group dims */
+    if(P.types)wh*=.35;
+    if(hi&&G===S){if(pick[i]){lum*=1.3;hw*=1.2;wh=Math.min(1,wh+(P.types?.12:.25))}else lum*=.45}
+    const j=m*8;inst[j]=x;inst[j+1]=y;inst[j+2]=vx[i]*k;inst[j+3]=vy[i]*k;inst[j+4]=hw;inst[j+5]=lum;inst[j+6]=wh;inst[j+7]=P.types?kind[i]:0;m++}
+  {const j=m*8,ls=Math.max(1,.8/Z);inst[j]=0;inst[j+1]=0;inst[j+2]=0;inst[j+3]=0;inst[j+4]=18*ls;inst[j+5]=.95;inst[j+6]=.5;inst[j+7]=3;m++}
+  gl.bufferSubData(gl.ARRAY_BUFFER,0,inst,0,m*8);gl.useProgram(spP);gl.uniform2f(U.sp.res,W,H);gl.uniform2f(U.sp.cam,camX,camY);gl.uniform1f(U.sp.zoom,Z);gl.blendFunc(gl.ONE,gl.ONE);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,m)}
+
+/* ================= input: Send (UI-003 rev 2) plus the chosen way ================= */
+const ptrs=new Map(),marks=[],ripples=[];let gest='none',pinch=null,press=null,holdT=0,drag=null,pour=null;
+const toScreen=(x,y)=>[(x-camX)*Z+W/2,(y-camY)*Z+H/2],toWorld=(x,y)=>[(x-W/2)/Z+camX,(y-H/2)/Z+camY];
+function hitGroup(sx,sy){const [x,y]=toWorld(sx,sy);let best=null;for(const G of groups){const d=Math.hypot(G.x-x,G.y-y);if(d<G.R*.95+14/Z&&(!best||G.R<best.R))best=G}return best}
+function onLeader(sx,sy){const [X,Y]=toScreen(0,0);return Math.hypot(sx-X,sy-Y)<26}
+uic.addEventListener('pointerdown',e=>{uic.setPointerCapture(e.pointerId);closeSheet();ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(ptrs.size===2){clearTimeout(holdT);endPour();drag=null;const [a,b]=[...ptrs.values()];pinch={d0:Math.hypot(a.x-b.x,a.y-b.y)||1,z0:Z};gest='pinch';return}
+  if(ptrs.size>2)return;gest='pending';press={x0:e.clientX,y0:e.clientY,x:e.clientX,y:e.clientY,px:e.clientX,py:e.clientY};
+  if((P.opt==='drag'||P.opt==='pour')&&!hitGroup(e.clientX,e.clientY)){clearTimeout(holdT);holdT=setTimeout(beginHold,HOLD*1000)}});
+uic.addEventListener('pointermove',e=>{const p=ptrs.get(e.pointerId);if(!p)return;p.x=e.clientX;p.y=e.clientY;
+  if(gest==='pinch'&&ptrs.size>=2){const [a,b]=[...ptrs.values()];Z=clamp(pinch.z0*Math.hypot(a.x-b.x,a.y-b.y)/pinch.d0,.3,3);return}
+  if(!press)return;press.x=e.clientX;press.y=e.clientY;
+  if(gest==='pending'&&Math.hypot(press.x-press.x0,press.y-press.y0)>DEAD){clearTimeout(holdT);gest='pan'}
+  if(gest==='pan'){camX-=(press.x-press.px)/Z;camY-=(press.y-press.py)/Z}
+  if(gest==='pour'&&pour&&Math.hypot(press.x-press.x0,press.y-press.y0)>DEAD){const [x,y]=toWorld(press.x,press.y);pour.G.x=pour.G.tx=x;pour.G.y=pour.G.ty=y}
+  press.px=press.x;press.py=press.y});
+function beginHold(){if(gest!=='pending'||!press)return;const [x,y]=toWorld(press.x0,press.y0),S=byId[sel];
+  if(P.opt==='drag'){gest='hold';drag={x,y,S,n:0,k:-1,list:[]};ripples.push({x,y,t:0,c:'191,230,255'})}
+  else{gest='pour';const G=newGroup({x,y,tx:x,ty:y,pour:true});pour={G,S,t:0,done:0,max:S.n};ripples.push({x,y,t:0,c:'191,230,255'})}}
+function dragAmount(){const dx=press.x-press.x0,dy=press.y-press.y0,l=Math.hypot(dx,dy);let s=l<DEAD?0:Math.min(1,(l-DEAD)/(FULL-DEAD));if(s>.9)s=1;
+  let k=-1;if(P.types&&l>=DEAD){const a=Math.atan2(dy,dx);k=Math.abs(a+Math.PI/2)<Math.PI/4?-1:Math.abs(a)<=Math.PI/4?2:Math.abs(a-Math.PI/2)<Math.PI/4?0:1}
+  const S=drag.S,avail=k<0?S.n:S.cnt[k];drag.k=k;drag.s=s;drag.n=Math.round(s*avail);drag.list=pickNear(S,drag.x,drag.y,drag.n,k)}
+function endPour(){if(!pour)return;pour.G.pour=false;pour.G.arr=false;if(pour.done)say(`${pour.done} poured out`);pour=null}
+function up(e){if(!ptrs.has(e.pointerId))return;ptrs.delete(e.pointerId);clearTimeout(holdT);
+  if(gest==='pinch'){if(!ptrs.size)gest='none';return}
+  if(gest==='pending')tap(press.x0,press.y0);
+  else if(gest==='hold'&&drag){dragAmount();send(drag.S,drag.list,drag.x,drag.y);showPick=0;drag=null}
+  else if(gest==='pour')endPour();
+  gest='none';press=null}
+uic.addEventListener('pointerup',up);uic.addEventListener('pointercancel',e=>{ptrs.delete(e.pointerId);clearTimeout(holdT);if(!ptrs.size){endPour();drag=null;gest='none';press=null}});
+uic.addEventListener('wheel',e=>{e.preventDefault();Z=clamp(Z*Math.exp(-e.deltaY*.0015),.3,3)},{passive:false});
+function tap(sx,sy){const [x,y]=toWorld(sx,sy),S=byId[sel];
+  /* your gold spark: call the selected group back (UI-003) */
+  if(onLeader(sx,sy)&&sel!==0){ripples.push({x:0,y:0,t:0,c:'255,216,154'});send(S,P.opt==='bar'||P.opt==='card'?pickSpread(S):members(S),0,0);closeCard();return}
+  const G=hitGroup(sx,sy);
+  if(G){if(P.opt==='card'&&G.id===sel&&card.classList.contains('on')){closeCard();return}
+    sel=G.id;ripples.push({x:G.x,y:G.y,t:0,c:'191,230,255',r:G.R});if(P.opt==='card')openCard();else{say(G.home?`Your flock: you + ${G.n}`:`A group of ${G.n} selected`);if(P.opt==='bar')showPick=1.5}syncBars();return}
+  ripples.push({x,y,t:0,c:'191,230,255'});
+  if(P.opt==='bar'||P.opt==='card'){send(S,pickSpread(S),x,y);closeCard()}else send(S,members(S),x,y)}
+
+/* ================= Bar ================= */
+const bars=document.getElementById('bars');
+function buildBars(){bars.innerHTML=(P.types?[0,1,2]:[-1]).map(k=>`<div class="bar" data-k="${k}" style="--c:${k<0?'#bfe6ff':KC[k]}" role="slider" aria-label="How many ${k<0?'':KN[k]+' '}to send" tabindex="0"><i></i><s></s><u></u><span></span></div>`).join('');
+  for(const b of bars.querySelectorAll('.bar')){const k=+b.dataset.k;
+    const set=e=>{const r=b.getBoundingClientRect(),f=Math.round(clamp(1-(e.clientY-r.top)/r.height,0,1)*20)/20;if(k<0)fracAll=f;else fracK[k]=f;showPick=1.5;syncBars()};
+    b.addEventListener('pointerdown',e=>{b.setPointerCapture(e.pointerId);closeSheet();set(e)});b.addEventListener('pointermove',e=>{if(b.hasPointerCapture(e.pointerId))set(e)});
+    b.addEventListener('keydown',e=>{const d=e.key==='ArrowUp'?.05:e.key==='ArrowDown'?-.05:0;if(!d)return;if(k<0)fracAll=clamp(fracAll+d,0,1);else fracK[k]=clamp(fracK[k]+d,0,1);showPick=1.5;syncBars()})}
+  syncBars()}
+let barKey='';
+function syncBars(){bars.classList.toggle('on',P.opt==='bar');if(P.opt!=='bar')return;const S=byId[sel];if(!S)return;const c=chosenCounts(S);
+  const key=c.join()+fracAll+fracK.join()+P.types;if(key===barKey)return;barKey=key;
+  for(const b of bars.querySelectorAll('.bar')){const k=+b.dataset.k,f=k<0?fracAll:fracK[k];b.querySelector('s').style.height=f*100+'%';b.querySelector('u').style.bottom=f*100+'%';
+    const n=k<0?c[0]:c[k];b.querySelector('span').textContent=n;b.setAttribute('aria-valuenow',n)}}
+
+/* ================= Card ================= */
+const card=document.getElementById('card');
+function openCard(){const S=byId[sel];card.innerHTML=`<div class="ch"><strong id="cn"></strong><span id="cof"></span></div>`+
+  (P.types?[0,1,2]:[-1]).map(k=>`<div class="crow" style="--c:${k<0?'#bfe6ff':KC[k]}">${k<0?'<span></span>':`<i style="background:${KC[k]};color:${KC[k]}" aria-hidden="true"></i>`}<input type="range" min="0" max="100" step="5" data-k="${k}" aria-label="Share ${k<0?'':'of '+KN[k]+' '}to send"><output></output></div>`).join('')+
+  `<div class="chips">${[[0,'None'],[.25,'¼'],[.5,'½'],[.75,'¾'],[1,'All']].map(([v,l])=>`<button data-v="${v}">${l}</button>`).join('')}</div>`;
+  for(const r of card.querySelectorAll('input'))r.oninput=()=>{const k=+r.dataset.k,f=r.value/100;if(k<0)fracAll=f;else fracK[k]=f;syncCard()};
+  for(const b of card.querySelectorAll('[data-v]'))b.onclick=()=>{const v=+b.dataset.v;fracAll=v;fracK=[v,v,v];syncCard()};
+  card.classList.add('on');syncCard();placeCard()}
+function closeCard(){card.classList.remove('on')}
+function syncCard(){if(!card.classList.contains('on'))return;const S=byId[sel];if(!S){closeCard();return}const c=chosenCounts(S);
+  card.querySelector('#cn').textContent=c.reduce((a,b)=>a+b,0);card.querySelector('#cof').textContent=`of ${S.n} · tap space to send`;
+  for(const r of card.querySelectorAll('input')){const k=+r.dataset.k;r.value=Math.round((k<0?fracAll:fracK[k])*100);r.nextElementSibling.textContent=k<0?'':c[k]}}
+/* the card sits just above the dock, so it never covers the flock it is choosing from */
+function placeCard(){}
+
+/* ================= UI drawing ================= */
+function drawUI(rdt){const D=DPR;ui.setTransform(1,0,0,1,0,0);ui.clearRect(0,0,uic.width,uic.height);ui.setTransform(D,0,0,D,0,0);
+  /* Send's corner marks (UI-003) */
+  ui.strokeStyle='rgba(191,230,255,.45)';ui.lineWidth=2;const c=18,o=10;for(const [x,y,sx,sy] of [[o,o,1,1],[W-o,o,-1,1],[o,H-o,1,-1],[W-o,H-o,-1,-1]]){ui.beginPath();ui.moveTo(x,y+sy*c);ui.lineTo(x,y);ui.lineTo(x+sx*c,y);ui.stroke()}
+  const S=byId[sel],pulse=reduce?1:.75+.25*Math.sin(t*4);
+  /* the selected group: a faint cool ring */
+  if(S){const [X,Y]=toScreen(S.x,S.y);ui.strokeStyle='rgba(191,230,255,.32)';ui.lineWidth=1.5;ui.setLineDash([3,6]);ui.beginPath();ui.arc(X,Y,S.R*Z*1.12+8,0,TAU);ui.stroke();ui.setLineDash([])}
+  /* groups on their way: a dashed gold line to a pulsing gold ring (UI-003) */
+  for(const G of groups){if(G.home||G.arr||G.pour)continue;const [X,Y]=toScreen(G.x,G.y),[TX,TY]=toScreen(G.tx,G.ty);
+    ui.strokeStyle='rgba(255,216,154,.55)';ui.lineWidth=1.5;ui.setLineDash([5,7]);ui.beginPath();ui.moveTo(X,Y);ui.lineTo(TX,TY);ui.stroke();ui.setLineDash([]);
+    ui.strokeStyle=`rgba(255,216,154,${(.8*pulse).toFixed(3)})`;ui.beginPath();ui.arc(TX,TY,10+3*pulse,0,TAU);ui.stroke()}
+  for(const G of groups)if(!G.home&&G.n>0&&!G.pour){const [X,Y]=toScreen(G.x,G.y);label(G.n,X,Y-G.R*Z-12,'rgba(233,230,245,.7)',13)}
+  /* Drag: the hold ring where they go, a line from the group that thickens with the count, the count by your finger */
+  if(drag&&press){dragAmount();const [X,Y]=toScreen(drag.x,drag.y),[SX,SY]=toScreen(drag.S.x,drag.S.y),col=drag.k<0?'191,230,255':hex(KC[drag.k]);
+    if(drag.n>0){ui.strokeStyle=`rgba(${col},.5)`;ui.lineCap='round';ui.lineWidth=1.5+7*drag.s;ui.beginPath();ui.moveTo(SX,SY);ui.lineTo(X,Y);ui.stroke();ui.lineCap='butt'}
+    ui.strokeStyle=`rgba(${col},.9)`;ui.lineWidth=2;ui.beginPath();ui.arc(X,Y,12+10*drag.s,0,TAU);ui.stroke();
+    ui.strokeStyle='rgba(233,230,245,.35)';ui.lineWidth=1.5;ui.beginPath();ui.moveTo(X,Y);ui.lineTo(press.x,press.y);ui.stroke();
+    if(P.types)spokes(X,Y,drag.k,Math.hypot(press.x-press.x0,press.y-press.y0)>=DEAD);
+    const all=drag.n>0&&drag.n===(drag.k<0?drag.S.n:drag.S.cnt[drag.k]);
+    label(drag.n?(all?'all ':'')+drag.n+(drag.k<0?'':' '+KN[drag.k]):'drag out',press.x,press.y-46,drag.k<0?'#e9e6f5':KC[drag.k],18);showPick=.2}
+  /* Pour: they pour out while you hold */
+  if(pour){pour.t+=rdt;const tgt=Math.min(pour.max,1+Math.floor(pour.max*Math.pow(pour.t/3.4,2.2)));
+    while(pour.done<tgt&&pour.S.n>0){const l=pickNear(pour.S,pour.G.x,pour.G.y,1,-1);if(!l.length)break;grp[l[0]]=pour.G.id;pour.S.n--;pour.done++}
+    pick.fill(0);const [X,Y]=toScreen(pour.G.x,pour.G.y);ui.strokeStyle=`rgba(191,230,255,${(.9*pulse).toFixed(3)})`;ui.lineWidth=2;ui.beginPath();ui.arc(X,Y,14+4*pulse,0,TAU);ui.stroke();
+    label(pour.done+(pour.done>=pour.max?' (all)':''),press?press.x:X,(press?press.y:Y)-46,'#e9e6f5',18)}
+  for(let k=marks.length-1;k>=0;k--){const m=marks[k];m.t+=rdt;if(m.t>.7){marks.splice(k,1);continue}const [X,Y]=toScreen(m.x,m.y),f=m.t/.7;ui.strokeStyle=`rgba(255,216,154,${(.8*(1-f)).toFixed(3)})`;ui.lineWidth=1.5;ui.beginPath();ui.arc(X,Y,8+26*f,0,TAU);ui.stroke()}
+  for(let k=ripples.length-1;k>=0;k--){const m=ripples[k];m.t+=rdt;if(m.t>.5){ripples.splice(k,1);continue}const [X,Y]=toScreen(m.x,m.y),f=m.t/.5,r0=m.r?m.r*Z:6;ui.strokeStyle=`rgba(${m.c},${(.7*(1-f)).toFixed(3)})`;ui.lineWidth=1.5;ui.beginPath();ui.arc(X,Y,r0+18*f,0,TAU);ui.stroke()}}
+function spokes(X,Y,k,on){const L=[[-Math.PI/2,-1,'mix'],[0,2,KN[2]],[Math.PI/2,0,KN[0]],[Math.PI,1,KN[1]]];
+  for(const [a,kk,name] of L){const c=kk<0?'#e9e6f5':KC[kk],act=on&&kk===k,x1=X+Math.cos(a)*34,y1=Y+Math.sin(a)*34,x2=X+Math.cos(a)*(act?70:54),y2=Y+Math.sin(a)*(act?70:54);
+    ui.globalAlpha=act?1:.45;ui.strokeStyle=c;ui.lineWidth=act?3:2;ui.lineCap='round';ui.beginPath();ui.moveTo(x1,y1);ui.lineTo(x2,y2);ui.stroke();ui.lineCap='butt';
+    label(name,X+Math.cos(a)*88,Y+Math.sin(a)*88+5,c,13);ui.globalAlpha=1}}
+function label(s,x,y,col,size){ui.font=`600 ${size}px Figtree,system-ui,sans-serif`;ui.textAlign='center';ui.lineWidth=4;ui.strokeStyle='rgba(5,6,15,.75)';ui.strokeText(s,x,y);ui.fillStyle=col;ui.fillText(s,x,y)}
+const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)).join(',');
+
+/* ================= loop ================= */
+let acc=0,last=performance.now(),chipText='',hintT=0;
+function frame(now){const rdt=Math.min(.05,(now-last)/1000);last=now;
+  acc+=rdt;let steps=0;while(acc>=DT&&steps<4){step();acc-=DT;steps++}if(steps===4)acc=0;
+  if(!drag){if(card.classList.contains('on'))showPick=.2;if(showPick>0){showPick-=rdt;if(P.opt==='bar'||P.opt==='card')pickSpread(byId[sel]||groups[0])}}
+  draw();drawUI(rdt);placeCard();syncBars();syncCard();
+  const S=byId[sel],out=groups.filter(G=>!G.home).length,tx=`<b>Send</b> · ${S?S.home?'you + '+S.n:'a group of '+S.n:''}${out?` · ${out} group${out>1?'s':''} out`:''}`;
+  if(tx!==chipText){chip.innerHTML=tx;chipText=tx}
+  requestAnimationFrame(frame)}
+
+/* ================= options ================= */
+const chip=document.getElementById('chip'),hint=document.getElementById('hint'),sheet=document.getElementById('sheet'),optB=document.getElementById('opts'),redB=document.getElementById('reduce'),kindB=document.getElementById('kinds');
+const HINT={bar:'Slide the bar to choose how many · tap space to send them',card:'Tap your flock to choose how many · then tap space',drag:'Hold where they should go, then drag out · a tap sends everyone',pour:'Hold where they should go: they pour out until you lift'};
+function say(s){hint.textContent=s;hint.style.opacity=1;clearTimeout(hintT);hintT=setTimeout(()=>hint.style.opacity=0,5000)}
+function syncAll(){for(const b of document.querySelectorAll('[data-opt]'))b.setAttribute('aria-pressed',b.dataset.opt===P.opt);
+  for(const b of document.querySelectorAll('[data-types]'))b.setAttribute('aria-pressed',+b.dataset.types===+P.types);
+  kindB.setAttribute('aria-pressed',P.types);redB.setAttribute('aria-pressed',reduce);barKey='';buildBars();closeCard()}
+for(const b of document.querySelectorAll('[data-opt]'))b.onclick=()=>{P.opt=b.dataset.opt;syncAll();say(HINT[P.opt])};
+const setTypes=v=>{P.types=v;syncAll();say(v?'Three kinds of spark: '+(P.opt==='drag'?'drag up for a mix, or towards a kind':P.opt==='pour'?'Pour sends a mix':'choose each kind'):'One kind of spark')};
+for(const b of document.querySelectorAll('[data-types]'))b.onclick=()=>setTypes(!!+b.dataset.types);
+kindB.onclick=()=>setTypes(!P.types);
+redB.onclick=()=>{reduce=!reduce;syncAll()};
+document.getElementById('reset').onclick=()=>{reset();closeSheet()};
+function closeSheet(){sheet.classList.remove('on');optB.setAttribute('aria-expanded','false')}
+optB.onclick=()=>{const on=!sheet.classList.contains('on');sheet.classList.toggle('on',on);optB.setAttribute('aria-expanded',on)};
+addEventListener('resize',()=>{resize();placeCard()});
+/* for automated checks */
+window.__mock={set:o=>{Object.assign(P,o);syncAll()},run:s=>{const n=Math.round(s/DT);for(let k=0;k<n;k++)step();draw();drawUI(0)},tap:(x,y)=>tap(x,y),screen:toScreen,
+  state:()=>({sel,groups:groups.map(G=>({id:G.id,n:G.n,cnt:G.cnt.slice(),x:Math.round(G.x),y:Math.round(G.y),home:G.home,arr:G.arr})),fracAll,fracK})};
+window.claude?.hot?.snapshot?.(()=>({v:1,P}));
+function start(data){if(data&&data.v===1&&data.P)P=Object.assign({},DEF,data.P);resize();reset();say(HINT[P.opt]);requestAnimationFrame(t0=>{last=t0;frame(t0)})}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>

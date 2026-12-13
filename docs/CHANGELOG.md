@@ -88,6 +88,8 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Docs
 
+- **In Send you choose how many go** (DEC-0066), replacing drawing a loop to split a group: PH1.12, controls.md. Mockup **UI-006** for approval (`prototypes/send-amount-mockup.html`): Bar, Card, Drag or Pour, with one or three kinds of spark.
+- PH1.11 done: the owner confirmed the orbiting flock and thrust that stays on, on the phone; UI-005 approved.
 - **Swipes set the engine's thrust, which stays on** (DEC-0065, with a full record; mockup UI-005): controls.md (CTL-14), tuning-reference.md, ui-mockups.md, simulation.md, rendering.md, open-questions.md (OQ-26), AGENTS.md.
 - **Planets make sparks, and the Gloom is a rival swarm** (DEC-0064, with a full record), inspired by Auralux: planets you hold make sparks up to a limit and level up when fed; friendly settlements share theirs; the Gloom expands with its own swarm of dark motes; swarms cancel out by each spark's worth (light, species, age, upgrades); you grow from a few sparks to thousands; Lead and Send don't change. vision.md (where the idea came from, NO-05 clarified), outposts.md (OUT-02, OUT-10, OUT-14, OUT-15), gloom.md (GLM-30 to GLM-34), flock-and-light.md (LGT-30 to LGT-32), species-and-trust.md (SOC-23, SOC-24), world.md (WLD-33), progression.md (PRG-01, PRG-02, PRG-08), glossary.md, PH5 and PH7 marked for re-planning. OQ-23, OQ-24 and OQ-26 partly answered; OQ-32 to OQ-34 added.
 - `?debug&sparks=N` for tests (DEC-0059, testing-strategy.md).

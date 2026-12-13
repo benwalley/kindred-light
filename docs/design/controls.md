@@ -3,7 +3,7 @@ title: Controls and gestures
 status: approved
 owner: Project owner
 last_updated: 2026-12-13
-decisions: [DEC-0018, DEC-0020, DEC-0035, DEC-0036, DEC-0038, DEC-0039, DEC-0040, DEC-0043, DEC-0044, DEC-0046, DEC-0058, DEC-0061, DEC-0062, DEC-0065]
+decisions: [DEC-0018, DEC-0020, DEC-0035, DEC-0036, DEC-0038, DEC-0039, DEC-0040, DEC-0043, DEC-0044, DEC-0046, DEC-0058, DEC-0061, DEC-0062, DEC-0065, DEC-0066]
 ---
 
 # Controls and gestures
@@ -29,7 +29,7 @@ The selected group follows the leader and avoids planets on its own. Above the s
 | Tap empty space | Send the selected group there, at the safe speed. A marker shows the destination. When it arrives it mills there. It goes round planets in its way (PH1.10, DEC-0044). |
 | Tap a planet | For now, send the group beside it: the destination moves 80 px clear of its surface (DEC-0044). Meeting a settlement from orbit comes with PH6.2 (SOC-50). |
 | Tap a group | Select it. |
-| Draw a loop around sparks | Split them off as a new group and select it. |
+| Choose how many | Choose how many of the selected group to send, and later how many of each kind; the rest stay (DEC-0066). How you choose is being decided with mockup UI-006. Was: draw a loop around sparks to split them off. |
 | Drag | Move the camera. |
 | Double tap | Switch to Lead. The group coasts on as it was going until you push. |
 | Pinch | Zoom in or out. Zoomed all the way out is the map. |
