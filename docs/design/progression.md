@@ -2,8 +2,8 @@
 title: Progression, veterans and stakes
 status: approved
 owner: Project owner
-last_updated: 2026-12-09
-decisions: [DEC-0020, DEC-0022, DEC-0035]
+last_updated: 2026-12-13
+decisions: [DEC-0020, DEC-0022, DEC-0035, DEC-0064]
 ---
 
 # Progression and stakes
@@ -14,13 +14,14 @@ The game gets more fun over time because everything you build multiplies: more s
 
 | ID | Rule |
 |---|---|
-| PRG-01 | **Veterans:** a spark that survives long enough, or does something notable, becomes a veteran. It gets a generated name, a faint personal color in its trail, and a tiny bonus (a little tougher and brighter). That bonus makes a loss sting in play as well as in feeling. |
-| PRG-02 | **A short history:** each veteran remembers up to three moments, written automatically ("helped free the Frostdrift hearth", "survived the long fall at the Wells"). You read them at home or in the Journal, never during play. |
+| PRG-01 | **Veterans:** a spark that survives long enough, or does something notable, becomes a veteran. It gets a generated name, a faint personal color in its trail, and extra power (tougher, brighter, and worth more in fights against the Gloom, LGT-31) that grows with age and deeds (DEC-0064). That power makes a loss sting in play as well as in feeling. |
+| PRG-02 | **A short history:** every spark has a short story (DEC-0064); each veteran remembers up to three moments, written automatically ("helped free the Frostdrift hearth", "survived the long fall at the Wells"). You read them at home or in the Journal, never during play. |
 | PRG-03 | **A knowable core:** at most 12 veterans at a time, so you can actually know them. Everyone else is the crowd. |
 | PRG-04 | **The memory sky:** when a veteran goes out, it becomes a named star in the sky above your home. Your home sky slowly fills with your history. |
 | PRG-05 | **Rescue as redemption:** sparks captured by the Gloom can be freed later, so some losses become reasons to go back. |
 | PRG-06 | **Losses must feel fair:** danger is visible before it hits, impacts are predictable, and the slow-motion preview shows where you will land. A loss should always feel like your choice. |
 | PRG-07 | Every spark has a generated name from the start (shown in the Journal); veterans are the ones whose names appear in play. |
+| PRG-08 | **A few, then thousands:** you start with a few sparks and grow to hundreds or thousands as you travel: from settlements that join you, planets that make sparks, freed planets and friendly settlements that share (DEC-0064). |
 
 > **Open:** what happens when a 13th spark qualifies as a veteran. Default proposal: it waits as a "rising" spark until a slot frees; the player can also retire a veteran to keeper duty. Decide in PH7.
 
@@ -31,7 +32,7 @@ The game gets more fun over time because everything you build multiplies: more s
 | Movement | Seconds | Fly, send, brake, dodge | Your skill and nerve |
 | Trip | 1 to 5 minutes | Reach a rock, read it, choose to free, give, rest, settle or attack | Light, trust, flock size |
 | Region | 15 to 60 minutes | Push past the light's edge, learn the ring's new rule, fill and light its beacon | The lit map, new species |
-| Web | Hours | Build trust across kin, deal with rivals, push back the Gloom | Your reputation, allies, routes |
+| Web | Hours | Build trust across kin, deal with rivals, hold and feed planets, push back the Gloom's swarm | Your reputation, allies, routes, the planets you hold |
 | Home and memory | Weeks | Settle species at home, grow veterans, fill the memory sky | Home, history, your story |
 
 ## Pulling you back without pressure

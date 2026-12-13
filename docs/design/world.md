@@ -3,7 +3,7 @@ title: The world
 status: approved
 owner: Project owner
 last_updated: 2026-12-13
-decisions: [DEC-0011, DEC-0017, DEC-0019, DEC-0020, DEC-0022, DEC-0035, DEC-0037, DEC-0044, DEC-0061]
+decisions: [DEC-0011, DEC-0017, DEC-0019, DEC-0020, DEC-0022, DEC-0035, DEC-0037, DEC-0044, DEC-0061, DEC-0064]
 ---
 
 # The world
@@ -44,8 +44,8 @@ Names are working names ([OQ-01](../open-questions.md)). Distances are starting 
 | **Gloom rocks** | Settlements the Gloom has latched onto. They show how much shadow covers them. See [gloom.md](gloom.md). |
 | **Beacons** | Dead lights. Feed one enough light and it lights its whole region for good: the Gloom can't grow there, your flock heals there, and hidden things appear. |
 | **Loose light** | Drifting motes that the flock collects by passing through them. |
-| **Home** | Your first rock. It grows as species settle there. |
-| **Outposts** | Rocks where you left part of your flock. See [outposts.md](outposts.md). |
+| **Home** | Your first rock. It grows as species settle there, and makes sparks like any planet you hold (DEC-0064). |
+| **Outposts** | Rocks where you left part of your flock. They make sparks up to a limit and level up when fed (DEC-0064). See [outposts.md](outposts.md). |
 
 ### Rock types
 
@@ -95,6 +95,7 @@ Every rock draws sparks in a little, so a flock can land on it, be caught in orb
 | WLD-30 | The world only changes while you play, and only near you (an active radius of chunks around the flock). |
 | WLD-31 | Nothing decays while you are away (NO-06). Closing the app freezes the world exactly. |
 | WLD-32 | Exception: sparks on their own (strays, FLK-70) keep travelling and choosing while you play, even beyond the active radius, on a cheap low-rate path ([simulation.md](../technical/simulation.md#strays)). They stop when the app closes. |
+| WLD-33 | Exception: planets you hold and friendly settlements make sparks while you play, even beyond the active radius, up to each planet's limit, on a cheap low-rate path (OUT-02, SOC-24, DEC-0064). They stop when the app closes (NO-06). Whether the Gloom also acts far from you is [OQ-32](../open-questions.md). |
 
 ## Future extensions
 

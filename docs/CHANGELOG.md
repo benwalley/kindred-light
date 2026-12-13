@@ -87,6 +87,7 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Docs
 
+- **Planets make sparks, and the Gloom is a rival swarm** (DEC-0064, with a full record), inspired by Auralux: planets you hold make sparks up to a limit and level up when fed; friendly settlements share theirs; the Gloom expands with its own swarm of dark motes; swarms cancel out by each spark's worth (light, species, age, upgrades); you grow from a few sparks to thousands; Lead and Send don't change. vision.md (where the idea came from, NO-05 clarified), outposts.md (OUT-02, OUT-10, OUT-14, OUT-15), gloom.md (GLM-30 to GLM-34), flock-and-light.md (LGT-30 to LGT-32), species-and-trust.md (SOC-23, SOC-24), world.md (WLD-33), progression.md (PRG-01, PRG-02, PRG-08), glossary.md, PH5 and PH7 marked for re-planning. OQ-23, OQ-24 and OQ-26 partly answered; OQ-32 to OQ-34 added.
 - `?debug&sparks=N` for tests (DEC-0059, testing-strategy.md).
 - Mockup UI-004 rev 9 approved without its tails (DEC-0058); controls.md, rendering.md, tuning-reference.md and PH1.11 updated. Rev 9 for approval: the speed ring shows where your swipes take you, smaller pushes, bigger sparks, and short tinted tails on the sparks (`prototypes/flock-study-mockup.html`).
 - Sparks avoid planets by a larger margin (DEC-0057): FLK-82 (flock-and-light.md), simulation.md, tuning-reference.md, the avoidance contract's new checks (testing-strategy.md).

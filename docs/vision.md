@@ -2,17 +2,19 @@
 title: Vision and design pillars
 status: approved
 owner: Project owner
-last_updated: 2026-12-09
-decisions: [DEC-0001, DEC-0005, DEC-0007, DEC-0009, DEC-0016, DEC-0034, DEC-0035, DEC-0036, DEC-0037, DEC-0038]
+last_updated: 2026-12-13
+decisions: [DEC-0001, DEC-0005, DEC-0007, DEC-0009, DEC-0016, DEC-0034, DEC-0035, DEC-0036, DEC-0037, DEC-0038, DEC-0064]
 ---
 
 # Vision and design pillars
 
 ## The pitch
 
-Kindred Light is a single-player mobile web game. You are one tiny light leading a flock of others through an endless universe. You fly them yourself with swipes, or send them across space with a tap. You meet the species who live out there and make friends and enemies, fight what hunts you, free settlements from the Gloom (a species that eats light), and the ones who trust you join you (DEC-0034). There is one continuous world and no levels: you can play for two minutes or for months, and everything you do stays done.
+Kindred Light is a single-player mobile web game. You are one tiny light leading a flock of others through an endless universe. You fly them yourself with swipes, or send them across space with a tap. You meet the species who live out there and make friends and enemies, fight what hunts you, free settlements from the Gloom (a species that eats light), and the ones who trust you join you (DEC-0034). The planets you hold make new sparks, and you push back the Gloom's own dark swarm planet by planet (DEC-0064). There is one continuous world and no levels: you can play for two minutes or for months, and everything you do stays done.
 
 **One line:** lead a swarm of living lights across the dark, and carve a home out of it by being kind.
+
+**Where the idea came from:** Auralux, a minimalist strategy game where planets make glowing units, you feed units into planets to upgrade them, and swarms wipe each other out where they meet (DEC-0064). Kindred Light takes those mechanics into one long-running world that you play for months instead of in quick matches, and adds flying, the people you meet and the sparks you come to know. It keeps its own look, names and sound.
 
 ## Who it is for
 
@@ -71,7 +73,7 @@ These trade lasting fun for short-term pressure. They are out of scope permanent
 | NO-02 | Daily login streaks or rewards for showing up on a schedule. |
 | NO-03 | Loot boxes or any paid randomness. |
 | NO-04 | Limited-time events that punish missing them (fear of missing out). |
-| NO-05 | Rewards that come from time spent rather than from skill, choice or discovery. |
+| NO-05 | Rewards that come from time spent rather than from skill, choice or discovery. Planets that fill up to a limit while the game is open are allowed, because the limit comes from your choices (which planets you hold, free and feed); production with no limit is not (DEC-0064). |
 | NO-06 | Anything that runs, decays or expires while the app is closed. |
 | NO-07 | Paywalls on progress. |
 | NO-08 | Analytics or tracking without the owner's explicit approval ([DEC-0008](DECISIONS.md)). |

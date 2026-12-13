@@ -2,8 +2,8 @@
 title: Glossary
 status: living
 owner: Project owner
-last_updated: 2026-12-11
-decisions: [DEC-0035, DEC-0036, DEC-0037, DEC-0038, DEC-0043]
+last_updated: 2026-12-13
+decisions: [DEC-0035, DEC-0036, DEC-0037, DEC-0038, DEC-0043, DEC-0064]
 ---
 
 # Glossary
@@ -59,7 +59,8 @@ Names marked *(working)* are not final ([OQ-01](open-questions.md)). When a name
 | **Rock** | Any floating body: stone, ice, spring, cracked, well. |
 | **Settlement** | A rock with a hearth and a species living on it. |
 | **Hearth** | A settlement's light. You give to it from orbit. |
-| **Gloom** | Spreading darkness; drains sparks, latches onto weak settlements. |
+| **Gloom** | The rival that expands: holds planets that make dark motes and sends them to take planets and attack yours (DEC-0064). Drains sparks. |
+| **Dark mote** *(working)* | One unit of the Gloom's swarm. Sparks and dark motes wipe each other out where they meet, not one for one (DEC-0064). |
 | **Gloom rock** | A rock the Gloom has latched onto; freed by pushing back its shadow with light, from orbit if people live there. |
 | **Shadow** | How strong the Gloom is on a rock. |
 | **Species** | A people of sparks with one movement trait and one trust unlock. Glimmers, Clingers, Puffs, Stones, Menders, Beacons-folk *(working)*. |
@@ -71,7 +72,8 @@ Names marked *(working)* are not final ([OQ-01](open-questions.md)). When a name
 | **Amends** | Giving generously to a species you have hurt, to slowly recover trust. |
 | **Home** | Your first rock and the world's origin; grows as species settle; holds the memory sky. |
 | **Flock capacity** | How many sparks your home can support. |
-| **Outpost** | A rock where you left part of your flock to light, heal and hold that place. |
+| **Outpost** | A rock where you left part of your flock to light, heal and hold that place. Makes sparks up to its limit (DEC-0064). |
+| **Planet level** | How far a planet you hold has been upgraded by feeding it sparks; raises its limit and how fast it makes sparks (DEC-0064). |
 | **Light line** | A safe corridor with a gentle current between two nearby outposts. |
 | **Keeper** | A veteran left in charge of an outpost. |
 | **Veteran** | A long-lived or notable spark with a name, trail color, small bonus and short history. Max 12. |

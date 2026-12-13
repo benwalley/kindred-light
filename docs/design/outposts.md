@@ -2,23 +2,27 @@
 title: Outposts
 status: approved
 owner: Project owner
-last_updated: 2026-12-06
-decisions: [DEC-0019, DEC-0020, DEC-0021]
+last_updated: 2026-12-13
+decisions: [DEC-0019, DEC-0020, DEC-0021, DEC-0064]
 ---
 
 # Outposts: settling the world
 
 You don't just carry the flock through the world, you settle it. Leave part of your flock on an empty rock and it becomes an outpost that lights, heals and holds that place for you. Every spark you leave makes the world stronger and your traveling flock smaller, so where to settle is a real choice.
 
+> **Changed:** outposts, home and settlements that joined you are now **planets you hold**, and they make new sparks up to a limit, like the planets in Auralux. You level them up by feeding them sparks, and the Gloom's swarm attacks them ([DEC-0064](../decisions/DEC-0064-planets-make-sparks.md)). Settling by a hold and drag (OUT-01) predates Send and Lead (DEC-0035); how you send sparks into a planet is [OQ-34](../open-questions.md).
+
 ## How it works
 
 | ID | Rule |
 |---|---|
 | OUT-01 | **Settling:** hold on an empty rock the flock rests on and drag toward the rock. The drag length sets how many sparks stay. Drag toward the flock on your own outpost to call sparks back. |
-| OUT-02 | **Growing:** outposts slowly add new sparks while you play in their region, and faster when they hold more light. |
+| OUT-02 | **Making sparks:** an outpost makes new sparks while the game is open, wherever you are, up to its limit: how many it can hold (DEC-0064). It makes them faster at a higher level and when it holds more light. New sparks wait in orbit around it until you take them ([OQ-34](../open-questions.md)). Was: it grew only while you played in its region. |
 | OUT-03 | **What an outpost does:** lights a small area for good, heals your flock when you rest there, and counts as a lit place to return to. |
 | OUT-04 | **Light lines:** two outposts close enough together form a faint line of light between them. Lines are safe corridors with a gentle current, so your settled network becomes your fast way around. |
 | OUT-05 | **The right home for each species:** outposts thrive when the species fits the rock: Clingers on cliffs, Puffs on floating islands, Stones near cracked walls. A mismatched outpost survives but barely grows. |
+| OUT-14 | **Feeding:** send your own sparks into a planet you hold (an outpost or home) to level it up. Each level raises its limit and how fast it makes sparks (DEC-0064). The fed sparks become part of the planet. |
+| OUT-15 | **The limit:** a full planet makes nothing until sparks leave it, so leaving the game open past that earns nothing (NO-05). The limit grows with its level. |
 | OUT-06 | **Keepers:** you can leave a veteran in charge of an outpost. It grows faster and remembers what happened there. |
 
 ## Strays who settle
@@ -33,10 +37,10 @@ You don't just carry the flock through the world, you settle it. Leave part of y
 
 | ID | Rule |
 |---|---|
-| OUT-10 | The Gloom presses on weak or isolated outposts, and a small outpost far from light can be taken over. |
+| OUT-10 | The Gloom's swarm attacks your outposts (DEC-0064, [GLM-31](gloom.md#the-glooms-swarm)): a weak or isolated outpost can be taken. Whether it attacks outposts far from you is [OQ-32](../open-questions.md). |
 | OUT-11 | You always get a warning first (it flickers on the map), then can return to defend it or call its sparks home. |
 | OUT-12 | Neighbors notice: settlements near your outposts slowly warm to you if you have been kind, and grow wary if you have been attacking. |
-| OUT-13 | Outposts never grow, decay or fall while the app is closed (NO-06). Pressure only builds while you play nearby. |
+| OUT-13 | Outposts never grow, decay or fall while the app is closed (NO-06). Pressure only builds while you play nearby (unless OQ-32 decides otherwise). |
 
 ## Why it matters
 

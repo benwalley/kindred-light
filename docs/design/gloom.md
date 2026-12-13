@@ -2,13 +2,15 @@
 title: The Gloom
 status: approved
 owner: Project owner
-last_updated: 2026-12-09
-decisions: [DEC-0019, DEC-0020, DEC-0034]
+last_updated: 2026-12-13
+decisions: [DEC-0019, DEC-0020, DEC-0034, DEC-0064]
 ---
 
 # The Gloom
 
 > **Open:** the owner wants the Gloom to become **its own species that sucks in light** (DEC-0034). How they move, hunt, capture and whether they can be won over is [OQ-24](../open-questions.md), decided before PH5. Until then the rules below are the earlier plan.
+>
+> **Partly decided:** the Gloom is the game's rival that expands, with **its own swarm**, as in Auralux ([DEC-0064](../decisions/DEC-0064-planets-make-sparks.md)). See [the Gloom's swarm](#the-glooms-swarm). Still open: whether it can be befriended and whether it captures sparks (OQ-24), and where it acts ([OQ-32](../open-questions.md)).
 
 The Gloom is darkness that spreads. It is the world's pressure, not a villain with a face: it is always light pushing back dark.
 
@@ -22,6 +24,18 @@ The Gloom is darkness that spreads. It is the world's pressure, not a villain wi
 | GLM-04 | Attacking a settlement strengthens the Gloom nearby ([species-and-trust.md](species-and-trust.md)). |
 | GLM-05 | The Gloom only changes while you play, and only near you (WLD-30, NO-06). |
 | GLM-06 | The Gloom presses on weak or isolated outposts and can take over a small outpost far from light, after a visible warning ([outposts.md](outposts.md#stakes)). |
+
+## The Gloom's swarm
+
+DEC-0064. These rules sit over the earlier behavior above; PH5 is re-planned with them.
+
+| ID | Rule |
+|---|---|
+| GLM-30 | **Gloom planets make dark motes** *(working name)*: each planet the Gloom holds makes them up to a limit, as your planets make sparks (OUT-02). |
+| GLM-31 | **It expands:** the Gloom sends dark motes to take empty planets and weak settlements, and to attack your planets and your flock. |
+| GLM-32 | **Swarms cancel out:** where sparks and dark motes meet they wipe each other out, but not one for one ([LGT-30](flock-and-light.md#fighting-the-glooms-swarm)). |
+| GLM-33 | **Freeing a Gloom planet** means sending enough light to wipe out the motes it holds and push back its shadow (amends GLM-10). The freeing moment (GLM-12) stays the signature moment. |
+| GLM-34 | **The only rival empire:** species never expand against you. You win them by kindness; attacking one stays a choice with its costs (SOC-54). |
 
 ## Freeing a rock
 

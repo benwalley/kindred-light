@@ -2,8 +2,8 @@
 title: Species, trust and the social web
 status: approved
 owner: Project owner
-last_updated: 2026-12-09
-decisions: [DEC-0007, DEC-0019, DEC-0020, DEC-0021, DEC-0034]
+last_updated: 2026-12-13
+decisions: [DEC-0007, DEC-0019, DEC-0020, DEC-0021, DEC-0034, DEC-0064]
 ---
 
 # Species, trust and the social web
@@ -59,6 +59,8 @@ Each settlement has a trust value from −100 to +100, and each species has a **
 |---|---|
 | SOC-20 | When a settlement's trust passes 60, the whole settlement joins you willingly: as many as your flock capacity allows join now, and the rest wait (SOC-22). The rock becomes your outpost, already lit, and you can land on it (DEC-0020). |
 | SOC-21 | Freed settlements often send one or two right away as thanks. |
+| SOC-23 | A settlement that joined you is a planet you hold: it makes sparks for you like an outpost (OUT-02, DEC-0064). |
+| SOC-24 | **Friendly settlements share:** a settlement that trusts you but hasn't joined shares some of the sparks it makes, more the more it trusts you. They wait in orbit around it until you take them ([OQ-34](../open-questions.md), DEC-0064). |
 | SOC-22 | If the flock is at capacity, would-be joiners wait at their settlement and show as unfinished business on the map. |
 
 ## Strays at settlements
@@ -95,7 +97,7 @@ You can't just land on someone else's home (DEC-0020). Approaching a settlement 
 
 ## Why kindness wins over time
 
-Attacking gives more sparks per minute in the short run. Kindness wins over hours because trusted species give steady gifts, heal you, join you, open routes, and keep the Gloom weak around you. Attacking darkens the world and strengthens the Gloom right where you play.
+Attacking gives more sparks per minute in the short run. Kindness wins over hours because trusted species give steady gifts, share the sparks they make (SOC-24), heal you, join you, open routes, and keep the Gloom weak around you. Attacking darkens the world and strengthens the Gloom right where you play.
 
 | ID | Rule |
 |---|---|

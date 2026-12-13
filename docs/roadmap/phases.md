@@ -3,7 +3,7 @@ title: Development phases
 status: approved
 owner: Project owner
 last_updated: 2026-12-13
-decisions: [DEC-0006, DEC-0012, DEC-0013, DEC-0014, DEC-0015, DEC-0016, DEC-0017, DEC-0018, DEC-0019, DEC-0020, DEC-0021, DEC-0022, DEC-0023, DEC-0024, DEC-0025, DEC-0026, DEC-0027, DEC-0028, DEC-0029, DEC-0030, DEC-0031, DEC-0032, DEC-0033, DEC-0034, DEC-0035, DEC-0036, DEC-0037, DEC-0038, DEC-0039, DEC-0040, DEC-0041, DEC-0042, DEC-0043, DEC-0044, DEC-0047, DEC-0054, DEC-0055, DEC-0056, DEC-0058, DEC-0061]
+decisions: [DEC-0006, DEC-0012, DEC-0013, DEC-0014, DEC-0015, DEC-0016, DEC-0017, DEC-0018, DEC-0019, DEC-0020, DEC-0021, DEC-0022, DEC-0023, DEC-0024, DEC-0025, DEC-0026, DEC-0027, DEC-0028, DEC-0029, DEC-0030, DEC-0031, DEC-0032, DEC-0033, DEC-0034, DEC-0035, DEC-0036, DEC-0037, DEC-0038, DEC-0039, DEC-0040, DEC-0041, DEC-0042, DEC-0043, DEC-0044, DEC-0047, DEC-0054, DEC-0055, DEC-0056, DEC-0058, DEC-0061, DEC-0064]
 ---
 
 # Development phases
@@ -139,6 +139,8 @@ Status values: Not started, In progress, At gate, Done.
 
 **Goal:** pressure and the signature moment. **End of M3: base functionality complete.**
 
+> **To re-plan before PH5 starts:** the Gloom is now a rival swarm with planets that make dark motes, and fights cancel out by each spark's worth (DEC-0064, GLM-30 to GLM-34, LGT-30 to LGT-32). The steps below are the earlier plan. OQ-24, OQ-32, OQ-33 and OQ-34 are decided first.
+
 | Step | Work |
 |---|---|
 | PH5.1 | Add Gloom clouds that grow where light is low and drift between nearby rocks (GLM-01 to GLM-05). |
@@ -173,6 +175,8 @@ Status values: Not started, In progress, At gate, Done.
 ## PH7: Veterans, outposts and home
 
 **Goal:** your own story.
+
+> **To re-plan before PH7 starts:** planets you hold make sparks up to a limit and level up when fed (DEC-0064, OUT-02, OUT-14, OUT-15, SOC-23, SOC-24), every spark has a short story, and veterans have real extra power (PRG-01, PRG-02). The steps below are the earlier plan.
 
 | Step | Work |
 |---|---|

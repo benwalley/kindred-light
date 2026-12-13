@@ -3,7 +3,7 @@ title: Flock, impacts, light and healing
 status: approved
 owner: Project owner
 last_updated: 2026-12-13
-decisions: [DEC-0013, DEC-0016, DEC-0017, DEC-0019, DEC-0020, DEC-0021, DEC-0032, DEC-0035, DEC-0036, DEC-0038, DEC-0043, DEC-0044, DEC-0047, DEC-0048, DEC-0054, DEC-0055, DEC-0056, DEC-0057]
+decisions: [DEC-0013, DEC-0016, DEC-0017, DEC-0019, DEC-0020, DEC-0021, DEC-0032, DEC-0035, DEC-0036, DEC-0038, DEC-0043, DEC-0044, DEC-0047, DEC-0048, DEC-0054, DEC-0055, DEC-0056, DEC-0057, DEC-0064]
 ---
 
 # Flock, impacts, light and healing
@@ -121,6 +121,16 @@ Every spark has light from 0 to 100. Each spark may come to hold its own maximum
 | LGT-05 | Judging how fast you can fly through what is ahead, slowing down in time (swiping against your travel) and taking wide turns at speed are the core flying skills (DEC-0035). |
 | LGT-06 | Every light loss is visible as it happens (flash, dimming, a sound in PH8). No silent damage. |
 | LGT-07 | Danger is telegraphed: a group above the safe speed shows it (FLK-84), more strongly the closer it is to hitting something. (Style decided in UI-003 and PH2.2.) |
+
+## Fighting the Gloom's swarm
+
+DEC-0064, as in Auralux but not one for one. The numbers are [OQ-33](../open-questions.md).
+
+| ID | Rule |
+|---|---|
+| LGT-30 | Where your sparks meet the Gloom's dark motes ([GLM-32](gloom.md#the-glooms-swarm)) they wipe each other out. |
+| LGT-31 | **Not one for one:** a spark's worth in the trade comes from its **light**, its **species** (for example Beacons-folk count double), its **age and veteran status** (PRG-01) and its **upgrades** ([OQ-26](../open-questions.md)). |
+| LGT-32 | Every loss in a fight is visible as it happens (LGT-06), and which side is stronger is readable before you commit (PRG-06). |
 
 ## Scattering and gathering
 
