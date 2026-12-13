@@ -3,7 +3,7 @@ title: Simulation
 status: approved
 owner: Lead developer
 last_updated: 2026-12-13
-decisions: [DEC-0003, DEC-0013, DEC-0014, DEC-0016, DEC-0017, DEC-0019, DEC-0020, DEC-0026, DEC-0033, DEC-0035, DEC-0039, DEC-0040, DEC-0042, DEC-0043, DEC-0044, DEC-0045, DEC-0046, DEC-0047, DEC-0054, DEC-0055, DEC-0056]
+decisions: [DEC-0003, DEC-0013, DEC-0014, DEC-0016, DEC-0017, DEC-0019, DEC-0020, DEC-0026, DEC-0033, DEC-0035, DEC-0039, DEC-0040, DEC-0042, DEC-0043, DEC-0044, DEC-0045, DEC-0046, DEC-0047, DEC-0054, DEC-0055, DEC-0056, DEC-0057]
 ---
 
 # Simulation
@@ -84,7 +84,7 @@ Until world generation (PH4.2) the planets are a test field made from the world 
 
 **Rock pull** (WLD-40, Forces): `rock.pull` (0.45) × `rock.pullScale` (180 px/s²) × (r / `rock.pullRadius` (60 px))^`rock.pullSizeExponent` (1) × (r / d)², fading linearly from the surface to nothing at `rock.pullRange` (4) radii; none inside the planet.
 
-**Avoidance** (FLK-82, the `lookAhead` model, from UI-003): a spark slower than `avoid.minSpeed` doesn't look. Otherwise it looks `avoid.lookTime` (1.1 s) of its speed ahead plus `avoid.lookMin` (18 px), up to `avoid.lookAhead` (110 px). Of the planets in that corridor (its path widened to each planet's radius plus `avoid.clearance`, 9 px), it turns from the one whose surface is nearest along its path: to the side the planet is not on, more sideways the more squarely it is ahead, braking by `avoid.brake` (0.35) of the turn, growing with urgency by `avoid.urgency` up to the full agility. Below the safe speed it never fails (FLK-83): every send across seeded fields arrives and the leader never touches a planet; a big planet's pull can draw a spark crossing its face onto the surface at a crawl while it turns away, a brush, never a hit ([testing-strategy.md](testing-strategy.md#contract-tests)).
+**Avoidance** (FLK-82, the `lookAhead` model, from UI-003): a spark slower than `avoid.minSpeed` doesn't look. Otherwise it looks `avoid.lookTime` (1.1 s) of its speed ahead plus `avoid.lookMin` (18 px), up to `avoid.lookAhead` (110 px). Of the planets in that corridor (its path widened to each planet's radius plus `avoid.clearance`, 24 px since DEC-0057, it was 9 px; between two planets closer than 2.5 × that, 0.4 of the gap, so sparks thread it down the middle), it turns from the one whose surface is nearest along its path: to the side the planet is not on, more sideways the more squarely it is ahead, braking by `avoid.brake` (0.35) of the turn, growing with urgency by `avoid.urgency` up to the full agility. Below the safe speed it never fails (FLK-83): every send across seeded fields arrives and the leader never touches a planet; a big planet's pull can draw a spark crossing its face onto the surface at a crawl while it turns away, a brush, never a hit ([testing-strategy.md](testing-strategy.md#contract-tests)).
 
 ## Movement and flocking models
 

@@ -170,12 +170,12 @@ export const tuningSpec = {
       ref: 'CTL-15, FLK-81, UI-003',
       note: "In Send a follower's wanted speed is held under the safe speed × this",
     }),
-    passMargin: num(24, {
+    passMargin: num(40, {
       min: 0,
       max: 200,
       step: 2,
       unit: 'px',
-      ref: 'CTL-15, FLK-83, DEC-0044',
+      ref: 'CTL-15, FLK-83, DEC-0044, DEC-0057',
       note: 'A sent leader aims to pass a planet in its way this far from the surface',
     }),
     planetClearance: num(80, {
@@ -260,12 +260,12 @@ export const tuningSpec = {
       ref: 'FLK-80, UI-003',
       note: 'Added to the wanted speed limit, so followers can catch up',
     }),
-    planetGap: num(24, {
+    planetGap: num(36, {
       min: 0,
       max: 120,
       step: 2,
       unit: 'px',
-      ref: 'FLK-82, FLK-83, DEC-0044',
+      ref: 'FLK-82, FLK-83, DEC-0044, DEC-0057',
       note: "A spark's place on or near a planet moves this far clear of its surface",
     }),
   },
@@ -302,12 +302,12 @@ export const tuningSpec = {
       ref: 'FLK-82, UI-003',
       note: 'Added to how far it looks, so even a slow spark sees what is just ahead',
     }),
-    clearance: num(9, {
+    clearance: num(24, {
       min: 0,
-      max: 60,
+      max: 80,
       step: 1,
       unit: 'px',
-      ref: 'FLK-82, UI-003',
+      ref: 'FLK-82, UI-003, DEC-0057',
       note: 'It steers to pass at least this far clear of a planet',
     }),
     brake: num(0.35, {
@@ -1053,12 +1053,12 @@ export const tuningSpec = {
       ref: 'DEC-0056',
       note: "Distance between points of the leader's recorded path",
     }),
-    planetGap: num(10, {
+    planetGap: num(24, {
       min: 0,
-      max: 60,
+      max: 80,
       step: 1,
       unit: 'px',
-      ref: 'FLK-82, DEC-0044',
+      ref: 'FLK-82, DEC-0044, DEC-0057',
       note: 'An orbit point on or near a planet moves this far clear of it',
     }),
   },

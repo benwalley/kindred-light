@@ -3,7 +3,7 @@ title: Starting numbers (tuning reference)
 status: living
 owner: Lead developer
 last_updated: 2026-12-13
-decisions: [DEC-0016, DEC-0017, DEC-0022, DEC-0025, DEC-0032, DEC-0033, DEC-0035, DEC-0038, DEC-0039, DEC-0040, DEC-0042, DEC-0043, DEC-0044, DEC-0046, DEC-0047, DEC-0054, DEC-0055, DEC-0056]
+decisions: [DEC-0016, DEC-0017, DEC-0022, DEC-0025, DEC-0032, DEC-0033, DEC-0035, DEC-0038, DEC-0039, DEC-0040, DEC-0042, DEC-0043, DEC-0044, DEC-0046, DEC-0047, DEC-0054, DEC-0055, DEC-0056, DEC-0057]
 ---
 
 # Starting numbers
@@ -80,7 +80,7 @@ Built in PH1.10 (DEC-0044) from the approved mockup UI-003 rev 2 (`prototypes/se
 | Key | Meaning | Start | Current |
 |---|---|---|---|
 | `avoid.lookAhead`, `avoid.lookTime`, `avoid.lookMin` | A spark looks `lookTime` of its speed ahead plus `lookMin`, up to `lookAhead` (FLK-82) | 110 px, 1.1 s, 18 px | 110 px, 1.1 s, 18 px |
-| `avoid.clearance` | It steers to pass a planet at least this far from its surface | 9 px | 9 px |
+| `avoid.clearance` | It steers to pass a planet at least this far from its surface; it passes almost exactly this far out (DEC-0057) | 9 px | 24 px |
 | `avoid.brake` | Share of the turn away that is braking, against the sideways part | 0.35 | 0.35 |
 | `avoid.urgency` | How fast the turn grows to full agility as the planet nears | 1.6 | 1.6 |
 | `avoid.minSpeed` | Slower than this a spark is milling and doesn't look | 6 px/s | 6 px/s |
@@ -92,9 +92,9 @@ Built in PH1.10 (DEC-0044) from the approved mockup UI-003 rev 2 (`prototypes/se
 | `field.minRadius`, `field.radiusRange`, `field.gap` | Planet size: min plus up to range (small ones commoner); planets in a tile keep this gap | 20 px, 84 px, 40 px | 20 px, 84 px, 40 px |
 | `field.clearStart` | No tile planet within this (plus its radius) of the start | 300 px | 300 px |
 | `field.startPlanetX`, `field.startPlanetY`, `field.startPlanetRadius`, `field.startPlanetGap` | The warm planet near the start (where home goes in PH4.4); 0 radius leaves it out | -150, 150, 52 px, 60 px | -150, 150, 52 px, 60 px |
-| `send.passMargin` *new* | A sent leader aims to pass a planet in its way this far from its surface | 24 px | 24 px |
+| `send.passMargin` *new* | A sent leader aims to pass a planet in its way this far from its surface; keep it above `avoid.clearance` or sends can stall (DEC-0057) | 24 px | 40 px |
 | `send.planetClearance` *new* | A tap on or near a planet sends the group this far clear of its surface | 80 px | 80 px |
-| `follow.planetGap` *new* | A follower's place on or near a planet moves this far clear of it | 24 px | 24 px |
+| `follow.planetGap` *new* | A follower's place on or near a planet moves this far clear of it (DEC-0057) | 24 px | 36 px |
 
 ## Flock
 
@@ -173,7 +173,7 @@ Starting values from the approved mockup [UI-004 rev 8](ui-mockups.md#registry).
 | `orbit.flare`, `orbit.plumeFront`, `orbit.plumeBack`, `orbit.stretch` | How wide the plume opens; orbit size at the point and added to the back, × radius; stretch along the path | 1, 0.1, 0.5, 0.25 |
 | `orbit.slide`, `orbit.slideRate` | Groups slide up to the point and back by this share of the length, at least this fast | 0.24, 0.12 rad/s |
 | `orbit.swayFront`, `orbit.swayBack`, `orbit.swayRate` | Side-to-side wander at the point and added to the back, × radius | 0.06, 0.6, 0.1 rad/s |
-| `orbit.pathStep`, `orbit.planetGap` | Spacing of the recorded path; orbit points move this far clear of planets | 2 px, 10 px |
+| `orbit.pathStep`, `orbit.planetGap` | Spacing of the recorded path; orbit points move this far clear of planets (DEC-0057) | 2 px, 24 px |
 | `drift.turbulence`, `drift.scale`, `drift.pace` | Slow turbulence: strength × radius per s, longest wave × radius, pace on the plume clock | 0.32, 2.4, 0.5 |
 | `drift.calm` | Turbulence falls by this at the plume's point | 0.4 |
 | `drift.clump`, `drift.response` | Share of the way to the patch's mean velocity; how fast drift changes a spark | 0.22, 2.4 per s |

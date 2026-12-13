@@ -41,9 +41,16 @@ function onePlanet(x: number, y: number, r: number): RockList {
  * fastest it ever went into the surface (0: it never touched).
  */
 function pass(model: AvoidanceModel, tuning: Tuning, r: number, offset: number, speed: number) {
-  const rocks = onePlanet(300, offset, r);
+  return fly(model, tuning, onePlanet(300, offset, r), speed).worst;
+}
+
+/**
+ * As `pass`, through any `rocks`, starting `startY` off the line. Returns the fastest touch,
+ * the closest it came to any surface, its slowest speed and where it ended.
+ */
+function fly(model: AvoidanceModel, tuning: Tuning, rocks: RockList, speed: number, startY = 0) {
   const posX = new Float32Array([0]);
-  const posY = new Float32Array([0]);
+  const posY = new Float32Array([startY]);
   const velX = new Float32Array([speed]);
   const velY = new Float32Array([0]);
   const avoid: Vec = { x: 0, y: 0 };
@@ -51,6 +58,8 @@ function pass(model: AvoidanceModel, tuning: Tuning, r: number, offset: number, 
   const touch = { rock: -1, speed: 0 };
   const dt = 1 / HZ;
   let worst = 0;
+  let closest = Infinity;
+  let slowest = Infinity;
   for (let k = 0; k < 12 * HZ; k++) {
     const x = at(posX, 0);
     const y = at(posY, 0);
@@ -69,8 +78,28 @@ function pass(model: AvoidanceModel, tuning: Tuning, r: number, offset: number, 
     moveSpark(posX, posY, velX, velY, 0, sx + avoid.x + pull.x, sy + avoid.y + pull.y, 1e9, dt);
     touchRocks(posX, posY, velX, velY, 0, rocks, tuning.rock, touch);
     if (touch.rock >= 0) worst = Math.max(worst, touch.speed);
+    for (let j = 0; j < rocks.count; j++) {
+      const d = Math.hypot(at(posX, 0) - at(rocks.x, j), at(posY, 0) - at(rocks.y, j));
+      closest = Math.min(closest, d - at(rocks.r, j));
+    }
+    slowest = Math.min(slowest, Math.hypot(at(velX, 0), at(velY, 0)));
   }
-  return worst;
+  return { worst, closest, slowest, endX: at(posX, 0) };
+}
+
+/** Two planets of radius `r` either side of the line at x = 300, `gap` px apart. */
+function twoPlanets(r: number, gap: number): RockList {
+  const rocks = createRockList();
+  for (const [k, side] of [
+    [0, -1],
+    [1, 1],
+  ] as const) {
+    rocks.x[k] = 300;
+    rocks.y[k] = side * (r + gap / 2);
+    rocks.r[k] = r;
+  }
+  rocks.count = 2;
+  return rocks;
 }
 
 /** The planet sizes the field makes, smallest to largest. */
@@ -139,6 +168,38 @@ contractSuite('AvoidanceModel', implementations, (make) => {
           expect(pass(make(), still, r, share * r, speed), name).toBe(0);
           expect(pass(make(), tuning, r, share * r, speed), name).toBeLessThan(CRAWL);
         }
+      }
+    }
+  });
+
+  it('FLK-82, DEC-0057: passes a lone planet about avoid.clearance from its surface', () => {
+    const tuning = createTuning();
+    setTuningValue(tuning, 'rock.pull', 0);
+    const { clearance } = tuning.avoid;
+    for (const r of radii(tuning)) {
+      for (const share of [-0.5, -0.1, 0.1, 0.5]) {
+        const { closest } = fly(
+          make(),
+          tuning,
+          onePlanet(300, share * r, r),
+          tuning.send.safeSpeed,
+        );
+        expect(closest, `r ${r} offset ${share}`).toBeGreaterThan(clearance * 0.9);
+      }
+    }
+  });
+
+  it('FLK-83, DEC-0057: threads a gap too narrow for the clearance down the middle, without stalling', () => {
+    const tuning = createTuning();
+    const safe = tuning.send.safeSpeed;
+    // The field keeps planets at least field.gap apart; that and a little more.
+    for (const gap of [tuning.field.gap, tuning.avoid.clearance * 2]) {
+      for (const startY of [-gap / 4, 0, gap / 4]) {
+        const run = fly(make(), tuning, twoPlanets(60, gap), safe, startY);
+        const name = `gap ${gap} from ${startY}`;
+        expect(run.worst, name).toBe(0);
+        expect(run.slowest, name).toBeGreaterThan(safe * 0.5);
+        expect(run.endX, name).toBeGreaterThan(600);
       }
     }
   });
