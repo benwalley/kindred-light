@@ -46,6 +46,7 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Changed
 
+- **Tap to stop speeding up** (CTL-14, DEC-0069). In Lead a tap turns your engine off: the thrust drops to zero and you coast on at the speed you had. Swipe to put thrust on again. Until now a tap in Lead did nothing.
 - **Swipes set your thrust, and it stays on** (CTL-14, DEC-0065), as shown in mockup UI-005. Each swipe adds a little thrust in its direction (25 px/s² for a full swipe), and you keep speeding up that way until top speed. Swipe again to speed up faster, across to turn, back to take thrust off and, past zero, to slow down; two equal and opposite swipes leave you coasting. The speed ring shows only your speed: the gold "where you're headed" mark, the chip's `→` and the dashed new-heading line while swiping are gone. The heading line curves with your thrust. Debug builds: `lead.thrust` is now thrust (px/s²) and `lead.maxThrust` is new; `lead.acceleration` now only sets how hard the leader slows in Send.
 - **The speed ring shows where you're headed** (CTL-14, DEC-0058), as approved in UI-004 rev 9: a gold arc and dot at the speed your pushes will take you to once the engine has spent them; slowing, the part you will lose dims; while you swipe, a hollow gold dot shows where this swipe would take you. The chip reads `Lead · 160 → 246 px/s`. Sparks are a little bigger (1.25×).
 - **Lead in real time, with a heavy rocket** (DEC-0046). Time no longer slows while your finger is down. A push's speed now comes over time: the leader's engine adds it at about 60 px/s², so a full push takes about 2.3 s and top speed from rest about 7 s. Pushes still add up, and the heading line and the push arrow's dashed line show where the speed still to come will take you. Switching to Send, the leader slows to a stop no faster than it can speed up, about 7 s from top speed (was 0.7 s), and a send while going fast slows it the same way.
@@ -91,6 +92,8 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Docs
 
+- **A tap in Lead turns the engine off** (DEC-0069): a new `cut` command; controls.md (CTL-14), simulation.md, architecture.md.
+- The owner confirmed that groups merge only where one stops, not as they pass (DEC-0068).
 - **How groups are built** (DEC-0068): a Groups system, `send` with a group and count, `join`, sent leaders that wait for their sparks, merging only where a group stops: simulation.md, modularity.md, controls.md, flock-and-light.md (FLK-86), tuning-reference.md (Groups), testing-strategy.md, phases PH1.12 built.
 - **Send may have small cards** (DEC-0067, with a full record): the owner chose the Card from UI-006 (rev 2 approved): tap a group to choose how many go; without the card a tap sends everyone. P1 (vision.md) and STD-D01 (development-standards.md) now allow small cards in Send, Lead stays gestures only; controls.md (CTL-01, the Send table), PH1.12, OQ-34.
 - **In Send you choose how many go** (DEC-0066), replacing drawing a loop to split a group: PH1.12, controls.md. Mockup **UI-006** for approval (`prototypes/send-amount-mockup.html`): Bar, Card, Drag or Pour, with one or three kinds of spark.
