@@ -13,6 +13,8 @@
  *
  * - `thrust`: a push in Lead. `angle` is in radians, screen convention (0 = right, π/2 =
  *   down); `strength` is 0 to 1 (CTL-14). A push also puts the group back in Lead.
+ * - `cut`: a tap in Lead turns the leader's engine off (DEC-0069): the thrust it has on drops
+ *   to zero and it coasts on. Pushes given after it in the same tick still count.
  * - `send`: go to world point `x`, `y` at the safe speed and mill there (CTL-15, FLK-81).
  *   `group` names the group (0, yours, when left out). With no `count` the whole group goes:
  *   yours with you in it (Input apply), a sent group as it is (Groups). With a `count`, that
@@ -43,6 +45,7 @@ export type Command =
       readonly count?: number;
     }
   | { readonly t: 'join'; readonly tick: number; readonly group: number; readonly count?: number }
+  | { readonly t: 'cut'; readonly tick: number }
   | { readonly t: 'mode'; readonly tick: number; readonly mode: PlayMode }
   | { readonly t: 'give'; readonly tick: number; readonly rockId: number; readonly amount: number }
   | { readonly t: 'attack'; readonly tick: number; readonly rockId: number }

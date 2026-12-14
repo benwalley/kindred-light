@@ -100,6 +100,29 @@ test('PH1.7 CTL-14, DEC-0046, DEC-0065: a swipe never slows time and adds thrust
   expect(errors).toEqual([]);
 });
 
+test('DEC-0069: a tap in Lead turns the engine off, and the leader coasts on', async ({ page }) => {
+  const errors = collectErrors(page);
+  await open(page);
+  const velX = async () => (await leader(page))?.velX ?? 0;
+  await page.mouse.move(195, 420);
+  await page.mouse.down();
+  await page.mouse.move(300, 420, { steps: 5 });
+  await page.mouse.move(400, 420, { steps: 5 });
+  await page.mouse.up();
+  // The thrust is on: the leader keeps speeding up.
+  await expect.poll(velX).toBeGreaterThan(5);
+
+  // A tap cuts it: with no friction in space the leader coasts at the speed it had (DEC-0040).
+  await page.mouse.click(195, 420);
+  await page.waitForTimeout(200);
+  const coasting = await velX();
+  expect(coasting).toBeGreaterThan(5);
+  await page.waitForTimeout(800);
+  expect(await velX()).toBeCloseTo(coasting, 3);
+  expect(await page.evaluate(() => window.klDebug?.mode())).toBe('lead');
+  expect(errors).toEqual([]);
+});
+
 test('PH1.7 CTL-02: a tap does not push', async ({ page }) => {
   const errors = collectErrors(page);
   await open(page);

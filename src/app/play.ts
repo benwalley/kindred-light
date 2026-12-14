@@ -17,8 +17,10 @@ import type { Loop } from './loop';
  *   stop in Send and coasts on in Lead, and the screen shows the switch (CTL-18).
  * - **Lead:** finger down eases time to `time.slowFactor`, about 30% (CTL-19). Lift past the
  *   dead zone: a `thrust` command with the swipe's angle and strength (CTL-14), applied at
- *   the very next step (CTL-05). A single tap does nothing. Pinch zooms; the camera stays on
- *   the leader (CTL-17).
+ *   the very next step (CTL-05). A tap turns the engine off at once (`cut`, DEC-0069), so the
+ *   leader stops speeding up and coasts; it needn't wait out the double-tap window, as a
+ *   switch to Send drops the thrust anyway. Pinch zooms; the camera stays on the leader
+ *   (CTL-17).
  * - **Send:** time never slows. A drag moves the camera and a pinch zooms about the fingers. A
  *   single tap waits out the double-tap window, then (PH1.12, DEC-0067, UI-006 rev 2):
  *   - on the edge arrow, glides the camera back to your leader;
@@ -125,10 +127,11 @@ export function startPlay(
   });
 
   /**
-   * A tap, lifted at page time `time`: the second of a double tap switches mode at once
-   * (CTL-13).
+   * A tap, lifted at page time `time`: in Lead it cuts the engine (DEC-0069); the second of a
+   * double tap switches mode at once (CTL-13).
    */
   const tapped = (time: number, x: number, y: number): void => {
+    if (scene.mode === 'lead') queue.push({ t: 'cut' });
     if (!taps.tap(time, x, y)) return;
     const next: PlayMode = scene.mode === 'lead' ? 'send' : 'lead';
     queue.push({ t: 'mode', mode: next });

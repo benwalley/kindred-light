@@ -84,8 +84,13 @@ export function createSteering(model?: SteeringModel): SimSystem {
       const vx = state.velX[leader] ?? 0;
       const vy = state.velY[leader] ?? 0;
       const { order, thrust, burn } = state;
-      // Pushes change the thrust on, which only Lead's engine uses (DEC-0065).
+      // Pushes change the thrust on, which only Lead's engine uses (DEC-0065); a cut turns
+      // it off first (DEC-0069).
       if (order.kind === 'lead') {
+        if (thrust.cut) {
+          burn.x = 0;
+          burn.y = 0;
+        }
         addThrust(burn, thrust.x, thrust.y, tuning.lead);
       } else {
         burn.x = 0;

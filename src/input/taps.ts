@@ -8,7 +8,7 @@ import type { Tuning } from '../config/tuning';
  *   **double tap**: `tap()` says so at once, and the first tap is dropped.
  * - Otherwise the tap waits. Once the window has passed with no second tap, `due()` hands it
  *   over as a **single tap**. In Send that sends; waiting first means a double tap to switch
- *   never sends anyone. In Lead a single tap does nothing, so play just drops it.
+ *   never sends anyone. In Lead play doesn't wait: every tap cuts the engine (DEC-0069).
  */
 export interface TapPoint {
   /** Screen CSS px. */

@@ -30,7 +30,7 @@ test('PH1.9 CTL-13, CTL-15, CTL-18: double tap to Send, tap to send, double tap 
   const chip = page.locator('.kl-chip');
   await expect(chip).toContainText('Lead');
 
-  // A single tap in Lead does nothing.
+  // A single tap in Lead stays in Lead (it only cuts the engine, DEC-0069).
   await page.mouse.click(300, 600);
   await page.waitForTimeout(400);
   expect(await mode(page)).toBe('lead');

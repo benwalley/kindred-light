@@ -265,6 +265,49 @@ describe('PH1.7 CTL-14, DEC-0065: a swipe adds thrust that stays on', () => {
     expect(play()).toEqual(play());
   });
 
+  it('DEC-0069: a cut (a tap in Lead) turns the engine off; the leader coasts on', () => {
+    const { sim, run, leader } = newSim();
+    run(1, (tick) => [thrust(tick, 0.4, 1)]);
+    run(HZ);
+    run(1, (tick) => [{ t: 'cut', tick }]);
+    const before = leader();
+    expect(before).toMatchObject({ burnX: 0, burnY: 0 });
+    expect(before.speed).toBeGreaterThan(PUSH);
+    run(HZ * 5);
+    const after = leader();
+    expect(after.velX).toBe(before.velX);
+    expect(after.velY).toBe(before.velY);
+    expect(sim.halted).toBeUndefined();
+  });
+
+  it('DEC-0069: in the same step, a cut drops pushes before it but keeps those after', () => {
+    const before = newSim();
+    before.run(1, (tick) => [thrust(tick, RIGHT, 1)]);
+    before.run(1, (tick) => [thrust(tick, DOWN, 1), { t: 'cut', tick }]);
+    expect(before.leader()).toMatchObject({ burnX: 0, burnY: 0 });
+
+    const after = newSim();
+    after.run(1, (tick) => [thrust(tick, RIGHT, 1)]);
+    after.run(1, (tick) => [{ t: 'cut', tick }, thrust(tick, DOWN, 0.5)]);
+    expect(after.leader().burnX).toBeCloseTo(0, 9);
+    expect(after.leader().burnY).toBeCloseTo(PUSH / 2, 9);
+  });
+
+  it('DEC-0069: a cut with no thrust on, or in Send, changes nothing', () => {
+    const idle = newSim();
+    const still = newSim();
+    idle.run(1, (tick) => [{ t: 'cut', tick }]);
+    still.run(1);
+    expect(idle.leader()).toEqual(still.leader());
+
+    const send = newSim();
+    send.run(1, (tick) => [thrust(tick, RIGHT, 1)]);
+    send.run(1, (tick) => [{ t: 'mode', tick, mode: 'send' }]);
+    send.run(1, (tick) => [{ t: 'cut', tick }]);
+    expect(send.leader().burnX).toBe(0);
+    expect(send.sim.halted).toBeUndefined();
+  });
+
   it('switching to Send drops the thrust; Lead starts with none', () => {
     const { sim, run, leader } = newSim();
     run(1, (tick) => [thrust(tick, RIGHT, 1)]);

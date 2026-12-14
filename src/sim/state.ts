@@ -165,6 +165,11 @@ export interface Thrust {
   /** Sum of each push's strength (0 to 1) along its direction; 0 when there was none. */
   x: number;
   y: number;
+  /**
+   * A `cut` came this step (DEC-0069): the engine's thrust drops to zero before `x`, `y` (the
+   * pushes given after the cut) are added to it.
+   */
+  cut: boolean;
 }
 
 /**
@@ -349,7 +354,7 @@ export function createState(options: StateOptions = {}): SimState {
     depth: new Float32Array(capacity),
     grid: new SpatialGrid(capacity),
     rocks: createRockList(),
-    thrust: { x: 0, y: 0 },
+    thrust: { x: 0, y: 0, cut: false },
     burn: { x: 0, y: 0 },
     order: { kind: 'lead', x: 0, y: 0 },
     group: new Uint8Array(capacity),

@@ -10,6 +10,8 @@ import { inputApplyContract } from './contract';
  * - `thrust` adds its strength (clamped to 0..1) along its angle to the step's pushes, which
  *   Steering turns into speed, and puts the group back in Lead. The `Thrust` event names the
  *   leader that was pushed and carries the strength, for the push ring (and sound, later).
+ * - `cut` turns the leader's engine off (a tap in Lead, DEC-0069): Steering drops its thrust to
+ *   zero. It also drops this step's pushes given before it, so only later ones count.
  * - `send` with no group or count sends your whole group, you in it, to its point (CTL-15,
  *   FLK-81). A point on or near a planet becomes one `send.planetClearance` clear of its
  *   surface, so the group mills beside it (DEC-0044). A send that names another group or a
@@ -29,6 +31,7 @@ export function createInputApply(): SimSystem {
       const { thrust, order } = state;
       thrust.x = 0;
       thrust.y = 0;
+      thrust.cut = false;
       const { commands } = ctx;
       for (let i = 0; i < commands.length; i++) {
         const command = commands[i];
@@ -40,6 +43,10 @@ export function createInputApply(): SimSystem {
           thrust.y += Math.sin(command.angle) * strength;
           order.kind = 'lead';
           ctx.emit(EventType.Thrust, state.leader, undefined, strength);
+        } else if (command.t === 'cut') {
+          thrust.x = 0;
+          thrust.y = 0;
+          thrust.cut = true;
         } else if (command.t === 'send') {
           if ((command.group ?? 0) !== 0 || command.count !== undefined) continue;
           if (!Number.isFinite(command.x) || !Number.isFinite(command.y)) continue;
