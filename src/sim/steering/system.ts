@@ -7,6 +7,7 @@ import { followModel } from './follow';
 import type { LeaderMotion, SteeringModel } from './model';
 import { orbitModel } from './orbit';
 import { advancePlume } from '../plume';
+import { NO_ROCKS } from '../rocks';
 import { len } from '../vec';
 
 /** Steering models by id (MOD-03). */
@@ -98,7 +99,8 @@ export function createSteering(model?: SteeringModel): SimSystem {
       }
       const agility = tuning.avoid.agility;
       const budget = steeringBudget(agility, avoidX[leader] ?? 0, avoidY[leader] ?? 0);
-      steerLeader(x, y, vx, vy, burn, order, state.rocks, tuning, budget, dt, steer);
+      // Your leader is group 0's (PH1.12).
+      steerLeader(x, y, vx, vy, burn, order, state.rocks[0] ?? NO_ROCKS, tuning, budget, dt, steer);
       steerX[leader] = steer.x;
       steerY[leader] = steer.y;
 
@@ -178,7 +180,7 @@ export function createSteering(model?: SteeringModel): SimSystem {
           gvy,
           noBurn,
           sentOrder,
-          state.rocks,
+          state.rocks[g] ?? NO_ROCKS,
           sentSettings,
           room,
           dt,

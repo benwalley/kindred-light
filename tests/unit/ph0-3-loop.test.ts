@@ -169,7 +169,10 @@ describe('PH0.3: game loop', () => {
     skip(500 - 1000 / 60); // the next frame arrives 500 ms later
     runFrames(1);
     expect(ticks.length).toBe(tuning.sim.maxStepsPerFrame);
-    expect(frames.at(-1)?.droppedMs).toBeCloseTo((60 - 6) * (1000 / 120), 6);
+    expect(frames.at(-1)?.droppedMs).toBeCloseTo(
+      (60 - tuning.sim.maxStepsPerFrame) * (1000 / 120),
+      6,
+    );
   });
 
   it('TEC-10 / NO-06: a hidden page runs nothing, and time away is not caught up', () => {

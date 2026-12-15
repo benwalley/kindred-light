@@ -1,5 +1,5 @@
 import { EventType } from '../events';
-import { timeToContact } from '../rocks';
+import { NO_ROCKS, timeToContact } from '../rocks';
 import type { SimState } from '../state';
 import type { SimSystem, StepContext } from '../system';
 import { blendModel, wrap } from './blend';
@@ -81,10 +81,11 @@ export function createFlocking(model?: FlockingModel): SimSystem {
       }
       chosen.step(state, flockX, flockY, ctx);
 
-      const { posX, posY, velX, velY, rocks } = state;
+      const { posX, posY, velX, velY, rocks: rocksOf, group } = state;
       const fadeTime = ctx.tuning.flock.surfaceFadeTime;
       const margin = ctx.tuning.rock.contactMargin;
       for (let i = 0; i < n; i++) {
+        const rocks = rocksOf[group[i] ?? 0] ?? NO_ROCKS;
         fade[i] =
           rocks.count === 0
             ? 1

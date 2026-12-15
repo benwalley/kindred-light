@@ -1,7 +1,14 @@
 import { flockRadius, pathPoint, plumeShape, type PathPoint, type PlumeShape } from '../plume';
 import { PATH_LENGTH } from '../state';
 import { hashName, RngStream } from '../rng';
-import { clearOfRocks, flowRound, flowsRound, routeAround, spreadOffRocks } from '../rocks';
+import {
+  clearOfRocks,
+  flowRound,
+  flowsRound,
+  NO_ROCKS,
+  routeAround,
+  spreadOffRocks,
+} from '../rocks';
 import { len } from '../vec';
 import type { SteeringModel } from './model';
 
@@ -215,9 +222,10 @@ export function createOrbitModel(): SteeringModel {
         }
         ob.tiltFor = o.tilt;
       }
-      const { plume, path, posX, posY, velX, velY, rocks, depth, group } = view;
-      // Only this group's sparks, never its leader (PH1.12, DEC-0068).
+      const { plume, path, posX, posY, velX, velY, depth, group } = view;
+      // Only this group's sparks, never its leader (PH1.12, DEC-0068), and its planets (DEC-0076).
       const gid = leader.group;
+      const rocks = view.rocks[gid] ?? NO_ROCKS;
       const skip = leader.index;
       const clock = plume.clock;
       // This step's slide, sway, spin angle and node of every group (the clock runs at `orbit.pace`).

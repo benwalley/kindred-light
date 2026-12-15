@@ -221,7 +221,8 @@ describe('STD-02: tuning file', () => {
   it('starts from the documented values (tuning-reference.md)', () => {
     const tuning = createTuning();
     expect(tuning.sim.hz).toBe(120);
-    expect(tuning.sim.maxStepsPerFrame).toBe(6);
+    // DEC-0076: 4 keeps real time down to 30 fps, so a slow frame can't snowball.
+    expect(tuning.sim.maxStepsPerFrame).toBe(4);
     // PH1.7 (DEC-0038, UI-003 rev 2, the Fall prototype's swipe).
     expect(tuning.lead.topSpeed).toBe(420);
     // DEC-0065: a swipe adds thrust that stays on (UI-005).
@@ -281,8 +282,8 @@ describe('PH0.3: tuning by path', () => {
   it('lists only values that differ from tuning.ts', () => {
     const tuning = createTuning();
     expect(changedTuningValues(tuning)).toEqual({});
-    setTuningValue(tuning, 'sim.maxStepsPerFrame', 4);
-    expect(changedTuningValues(tuning)).toEqual({ 'sim.maxStepsPerFrame': 4 });
+    setTuningValue(tuning, 'sim.maxStepsPerFrame', 3);
+    expect(changedTuningValues(tuning)).toEqual({ 'sim.maxStepsPerFrame': 3 });
   });
 
   it('applies a saved map, skipping anything it does not recognise', () => {

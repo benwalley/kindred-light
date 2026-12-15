@@ -36,6 +36,9 @@ export const START_PLANET_LOOK = 3;
 /** The start planet's ID; tile planets' IDs come from their tile. */
 export const START_PLANET_ID = 0xfffffffe;
 
+/** A list with no planets, for a group slot with none (read-only: never write to it). */
+export const NO_ROCKS: Readonly<RockList> = createRockList(0);
+
 export function createRockList(capacity = 16): RockList {
   return {
     x: new Float64Array(capacity),

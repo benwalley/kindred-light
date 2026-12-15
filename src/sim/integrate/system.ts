@@ -1,6 +1,6 @@
 import { EventType } from '../events';
 import { moveSpark } from '../motion';
-import { touchRocks, type Touch } from '../rocks';
+import { NO_ROCKS, touchRocks, type Touch } from '../rocks';
 import type { SimState } from '../state';
 import type { SimSystem } from '../system';
 import { integrateContract } from './contract';
@@ -16,13 +16,14 @@ export function createIntegrate(): SimSystem {
     contract: integrateContract,
     step(state: SimState, ctx) {
       const { posX, posY, velX, velY, steerX, steerY, avoidX, avoidY } = state;
-      const { forceX, forceY, flockX, flockY, rocks } = state;
+      const { forceX, forceY, flockX, flockY, rocks: rocksOf, group } = state;
       const maxSpeed = ctx.tuning.flock.maxSpeed;
       const rock = ctx.tuning.rock;
       for (let i = 0; i < state.sparkCount; i++) {
         const ax = (steerX[i] ?? 0) + (avoidX[i] ?? 0) + (forceX[i] ?? 0) + (flockX[i] ?? 0);
         const ay = (steerY[i] ?? 0) + (avoidY[i] ?? 0) + (forceY[i] ?? 0) + (flockY[i] ?? 0);
         moveSpark(posX, posY, velX, velY, i, ax, ay, maxSpeed, ctx.dt);
+        const rocks = rocksOf[group[i] ?? 0] ?? NO_ROCKS;
         if (rocks.count === 0) continue;
         touchRocks(posX, posY, velX, velY, i, rocks, rock, touch);
         if (touch.rock >= 0) {

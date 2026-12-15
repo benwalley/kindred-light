@@ -71,6 +71,8 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Fixed
 
+- **The game no longer slows to a crawl the longer you play** (DEC-0076). As your groups spread apart, every spark was checking the planets in the whole space between them, several times a step, so the frame rate fell towards 1 fps. Each group now looks only at the planets near itself, so the cost stays the same however far apart your groups are. Catch-up is also capped lower, so one slow moment can't snowball.
+
 - CI's double-tap smoke test stamps each tap with its own time, as a phone does, so slow CI frames can't split it (DEC-0063).
 - CI's smoke tests run at a pixel ratio of 1, so CI's software WebGL keeps up and previews deploy again (DEC-0063).
 - A double tap still switches mode when a slow frame comes between the two taps: taps are timed by when the finger lifted (CTL-13, DEC-0062).
@@ -80,12 +82,16 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Performance
 
+- Planets per group (DEC-0076): with a group 8,000 px away diagonally, a sim step took 5.5 ms over 290 planets; now 0.37 ms over 6, the same as with the groups side by side (1,000 sparks, desktop). A new test guards it. Measured alongside: the Sharp look (DEC-0075) costs no more than the old look; at 1,000 sparks a frame is about 1 ms of main-thread work on a desktop and the GPU is nearly idle.
+
 - The murmuration about doubles a sim step: 0.20 ms at 300 sparks and 0.77 ms at 1,000 on a desktop (was 0.09 and 0.37), most of it each spark finding its 7 nearest neighbours, within the 4 ms phone budget (PH1.11, DEC-0045, DEC-0047). Each heading's cos and sin is worked out once a step, not once per neighbour, about 10% off. The benchmark job goes red on this commit, as an expected cost.
 - Lengths in the sim use `Math.sqrt` instead of `Math.hypot`, which was about 11× slower and differs between engines; a lint rule keeps it out (DEC-0045). A step at 1,000 sparks goes from 0.44 to 0.40 ms on a desktop.
 - Planets about double a sim step's cost: 0.10 ms at 300 sparks and 0.40 ms at 1,000 on a desktop (was 0.06 and 0.22), within the 4 ms phone budget (PH1.10). The benchmark job went red on that commit, as an expected cost (DEC-0045).
 - The play screen fills no full-screen layer each frame: the star field is small sprites and the slow-motion dim fades the stars instead of covering the screen. The first PH1.1 build drew both full screen and ran under 10 fps on CI's software renderer (PH1.1, PERF-02).
 
 ### Tuning
+
+- `sim.maxStepsPerFrame` 6 → 4 (DEC-0076): real time is kept down to 30 fps; below that the game slows briefly instead of running ever more steps.
 
 - `send.holdSend` (0.15 s), `send.holdChoose` (1.2 s), `send.stopTapGap` (0.35 s) and `group.splitGap` (50 px), all on the tuning panel (DEC-0072, DEC-0073). `group.cardStart` is gone with the how-many card; `group.gatherReach` now applies only to a group called back or merging.
 
@@ -108,6 +114,8 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 - The groups table gains each group's **name**, **colour** and the group it is **joining** (`into`), and a count for numbered names (DEC-0072, DEC-0073). Nothing is saved to disk yet (saves come with PH4.5), so there is nothing to migrate.
 
 ### Docs
+
+- **Planets gathered per group** (DEC-0076): simulation.md, modularity.md, performance-budget.md, tuning-reference.md, architecture.md.
 
 - **How a spark looks** (UI-009, DEC-0075): approved rev 4, Sharp with Opacity 60% and Edge 60%; rendering.md, flock-and-light.md. The sparks were too blurred and blend together; five looks on the real flock (Now, Sharp, Stars, Discs, Aura). The owner liked Sharp best and Aura some: rev 2 keeps those two with sliders mixing five colours (Gold, Rose, Violet, Mint, Sky), rev 3 adds Ringed, a dot inside a ring in a darker or lighter shade of its colour, and rev 4 adds Opacity, Edge and Solid to make sparks more sharply defined. ui-mockups.md.
 

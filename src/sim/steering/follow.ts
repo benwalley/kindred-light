@@ -1,4 +1,11 @@
-import { clearOfRocks, flowRound, flowsRound, routeAround, spreadOffRocks } from '../rocks';
+import {
+  clearOfRocks,
+  flowRound,
+  flowsRound,
+  NO_ROCKS,
+  routeAround,
+  spreadOffRocks,
+} from '../rocks';
 import type { SteeringModel } from './model';
 import { len } from '../vec';
 
@@ -54,7 +61,9 @@ export const followModel: SteeringModel = {
     const matchX = leader.vx * f.matchLeader;
     const matchY = leader.vy * f.matchLeader;
     const maxWanted = leader.maxSpeed;
-    const { posX, posY, velX, velY, placeAngle, placeShare, rocks } = view;
+    const { posX, posY, velX, velY, placeAngle, placeShare } = view;
+    // This group's planets only (DEC-0076).
+    const rocks = view.rocks[gid] ?? NO_ROCKS;
     const { lateral, streamFactor, trail } = view;
     const clearance = f.planetGap;
     // The stream along the leader's trail (FLK-61, FLK-62; UI-003 rev 2).

@@ -1,6 +1,6 @@
 import type { Tuning } from '../../config/tuning';
 import type { Vec } from '../motion';
-import { flowsRound } from '../rocks';
+import { flowsRound, NO_ROCKS } from '../rocks';
 import type { SimState } from '../state';
 import type { SimSystem } from '../system';
 import { avoidanceContract } from './contract';
@@ -33,12 +33,13 @@ export function createAvoidance(chosen?: AvoidanceModel): SimSystem {
   return {
     contract: avoidanceContract,
     step(state: SimState, ctx) {
-      const { posX, posY, velX, velY, avoidX, avoidY, rocks, leader } = state;
+      const { posX, posY, velX, velY, avoidX, avoidY, rocks: rocksOf, group, leader } = state;
       const n = state.sparkCount;
       const avoid = ctx.tuning.avoid;
       const flying = state.order.kind === 'lead';
       const model = chosen ?? avoidanceFor(avoid);
       for (let i = 0; i < n; i++) {
+        const rocks = rocksOf[group[i] ?? 0] ?? NO_ROCKS;
         if (rocks.count === 0 || (i === leader && flying)) {
           avoidX[i] = 0;
           avoidY[i] = 0;

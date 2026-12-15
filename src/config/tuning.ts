@@ -52,13 +52,13 @@ export const tuningSpec = {
       note: 'Fixed simulation rate; every step is 1/hz seconds',
       live: false,
     }),
-    maxStepsPerFrame: num(6, {
+    maxStepsPerFrame: num(4, {
       min: 1,
       max: 16,
       step: 1,
       unit: 'steps',
-      ref: 'TEC-11, DEC-0025',
-      note: 'Catch-up steps per frame; sim time beyond this is dropped, not queued',
+      ref: 'TEC-11, DEC-0025, DEC-0076',
+      note: 'Catch-up steps per frame (4 keeps real time down to 30 fps); sim time beyond this is dropped, not queued',
     }),
   },
   time: {

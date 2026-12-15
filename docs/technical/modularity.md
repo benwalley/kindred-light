@@ -3,7 +3,7 @@ title: Systems, contracts and safe change
 status: approved
 owner: Lead developer
 last_updated: 2026-12-15
-decisions: [DEC-0003, DEC-0011, DEC-0014, DEC-0016, DEC-0019, DEC-0020, DEC-0026, DEC-0033, DEC-0035, DEC-0039, DEC-0042, DEC-0043, DEC-0044, DEC-0046, DEC-0047, DEC-0054, DEC-0055, DEC-0056, DEC-0068, DEC-0071]
+decisions: [DEC-0003, DEC-0011, DEC-0014, DEC-0016, DEC-0019, DEC-0020, DEC-0026, DEC-0033, DEC-0035, DEC-0039, DEC-0042, DEC-0043, DEC-0044, DEC-0046, DEC-0047, DEC-0054, DEC-0055, DEC-0056, DEC-0068, DEC-0071, DEC-0076]
 ---
 
 # Systems, contracts and safe change
@@ -68,7 +68,7 @@ Update this table whenever a system is added or its contract changes. **Built so
 |---|---|---|---|---|---|
 | Input apply | commands, `leader`, `seed` | `thrust` (the step's pushes), `order` | `thrust`, `send` (your whole group), `mode` | `Thrust` | Gesture mapper (outside sim) |
 | Groups (PH1.12) | commands, `leader`, `seed`, positions, `lateral`, `order` | `group`, `groups` | `send` (with a group or count), `join` | — (later `GroupSplit`, `GroupJoined`) | — |
-| Field | `seed`, positions | `rocks` (the planets near the flock; rebuilt every step) | — | — | Chunks of a generated world (PH4) |
+| Field | `seed`, positions, `group` | `rocks` (the planets near each group, one list per group; rebuilt every step, DEC-0076) | — | — | Chunks of a generated world (PH4) |
 | Spatial hash | positions | `grid` (rebuilt every step) | — | — | — |
 | Avoidance | positions, velocities, `rocks`, `leader`, `order` | `avoidX/Y` | — | — | Avoidance model (`flow`, the default, or `lookAhead`, by `avoid.model`, DEC-0071) |
 | Steering | `leader`, `seed`, positions, velocities, places, `lateral`, `streamFactor`, `thrust`, `order`, `avoidX/Y`, `rocks`, `group`, `groups` | `steerX/Y`, `burn`, `trail`, `path`, `plume`, `depth` | — | — | Steering model (`follow`, or `orbit` for the `orbits` look: `tuning.flock.model`, DEC-0056) |

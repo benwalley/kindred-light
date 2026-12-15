@@ -3,7 +3,7 @@ title: Starting numbers (tuning reference)
 status: living
 owner: Lead developer
 last_updated: 2026-12-15
-decisions: [DEC-0016, DEC-0017, DEC-0022, DEC-0025, DEC-0032, DEC-0033, DEC-0035, DEC-0038, DEC-0039, DEC-0040, DEC-0042, DEC-0043, DEC-0044, DEC-0046, DEC-0047, DEC-0054, DEC-0055, DEC-0056, DEC-0057, DEC-0058, DEC-0061, DEC-0065, DEC-0068, DEC-0071, DEC-0072, DEC-0073]
+decisions: [DEC-0016, DEC-0017, DEC-0022, DEC-0025, DEC-0032, DEC-0033, DEC-0035, DEC-0038, DEC-0039, DEC-0040, DEC-0042, DEC-0043, DEC-0044, DEC-0046, DEC-0047, DEC-0054, DEC-0055, DEC-0056, DEC-0057, DEC-0058, DEC-0061, DEC-0065, DEC-0068, DEC-0071, DEC-0072, DEC-0073, DEC-0076]
 ---
 
 # Starting numbers
@@ -155,7 +155,7 @@ Starting values below come from the approved flock mockup [UI-001 rev 3 and rev 
 | `settlement.resettleTime` | Play time near an empty rock before new residents arrive (SOC-57) | TBD in PH6 | — |
 | `stray.*` | Stray travel rate outside the active radius and choice weights per species (FLK-70 to FLK-74) | TBD in PH5–PH7 | — |
 | `sim.hz` | Fixed simulation rate | 120 | 120 (fixed) |
-| `sim.maxStepsPerFrame` | Cap on catch-up steps (TEC-11) | 6 (keeps real time down to 20 fps; DEC-0025) | 6 |
+| `sim.maxStepsPerFrame` | Cap on catch-up steps (TEC-11) | 4 (keeps real time down to 30 fps, so a slow frame can't snowball; DEC-0025, DEC-0076) | 4 |
 | `flock.count` | Sparks in the PH1 test | 100 | 100 (PH1.8) |
 | `flock.maxActiveLaunch` | Active simulated sparks at launch | 300 | — |
 | `flock.maxActiveStretch` | Stretch goal | 1,000 | — |

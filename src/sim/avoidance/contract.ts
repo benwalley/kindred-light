@@ -9,7 +9,7 @@ import type { SystemContract } from '../system';
 export const avoidanceContract: SystemContract = {
   name: 'avoidance',
   summary: 'Turns sparks away from planets ahead, within their agility',
-  reads: ['sparkCount', 'leader', 'posX', 'posY', 'velX', 'velY', 'rocks', 'order'],
+  reads: ['sparkCount', 'leader', 'posX', 'posY', 'velX', 'velY', 'rocks', 'group', 'order'],
   writes: ['avoidX', 'avoidY'],
   commands: [],
   consumes: [],
