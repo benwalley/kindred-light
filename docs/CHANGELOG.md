@@ -107,7 +107,7 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Docs
 
-- **How a spark looks** (UI-009): the sparks are too blurred and blend together; five looks on the real flock (Now, Sharp, Stars, Discs, Aura) for the owner to choose from. ui-mockups.md.
+- **How a spark looks** (UI-009): the sparks are too blurred and blend together; five looks on the real flock (Now, Sharp, Stars, Discs, Aura). The owner liked Sharp best and Aura some: rev 2 keeps those two with sliders mixing five colours (Gold, Rose, Violet, Mint, Sky), and rev 3 adds Ringed, a dot inside a ring in a darker or lighter shade of its colour. ui-mockups.md.
 
 - **Group markers in Lead too** (DEC-0074): controls.md.
 

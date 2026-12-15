@@ -2,6 +2,7 @@
  * Mockup UI-009: how a spark looks. Runs the game's real simulation (src/sim, the Orbits flock)
  * and draws it with PixiJS as the game does. Rev 1 had five looks; rev 2 keeps Now (the game
  * today, drawn as play-scene.ts draws it), Sharp and Aura (Stars and Discs are in git history),
+ * plus Ringed (rev 3: a dot inside a ring in a darker or lighter shade of its colour),
  * and adds a mix of five colours, each with a slider for its share. An autopilot flies a
  * loop (rest, cruise, fast, a U-turn, slow curves, stop); "Hold: Now" shows the game's look
  * while held. Built into one page by build.mjs.
@@ -27,8 +28,8 @@ import {
   starTile,
 } from '../../src/render/textures';
 
-type LookId = 'now' | 'sharp' | 'aura';
-const LOOK_IDS: LookId[] = ['now', 'sharp', 'aura'];
+type LookId = 'now' | 'sharp' | 'aura' | 'ringed';
+const LOOK_IDS: LookId[] = ['now', 'sharp', 'aura', 'ringed'];
 const $ = (id: string) => document.getElementById(id) as HTMLElement;
 const SEED = 20261215;
 
@@ -42,6 +43,9 @@ const DEF = {
   streak: 1,
   twinkle: 1,
   auto: true,
+  // Ringed (rev 3): the ring's outer size as a multiple of the dot's, and its shade, -1 darker to 1 lighter.
+  ringSize: 1.9,
+  shade: -0.5,
   // How much of each colour (rev 2): weights 0 to 100, shares of the flock.
   c0: 100,
   c1: 0,
@@ -90,6 +94,8 @@ interface Look {
   readonly twinkle: number;
   readonly glint: boolean;
   readonly blend: 'add' | 'normal';
+  /** A ring round the dot in a darker or lighter shade of its colour (rev 3). */
+  readonly ring?: boolean;
 }
 const LOOKS: Record<Exclude<LookId, 'now'>, Look> = {
   sharp: {
@@ -123,6 +129,23 @@ const LOOKS: Record<Exclude<LookId, 'now'>, Look> = {
     twinkle: 0,
     glint: false,
     blend: 'add',
+  },
+  ringed: {
+    name: 'Ringed',
+    note: 'A small dot in the spark’s colour inside a slightly larger circle in a darker or lighter shade of the same colour, like a bead or a tiny planet with an atmosphere. Ring size and shade are in More.',
+    core: 0.22,
+    minCore: 0.8,
+    disc: false,
+    coreAlpha: 1.7,
+    nearBig: 0.3,
+    nearFade: 0,
+    halo: 0,
+    haloAlpha: 0,
+    streak: 0.3,
+    twinkle: 0,
+    glint: false,
+    blend: 'add',
+    ring: true,
   },
 };
 const NOW_NOTE =
@@ -245,6 +268,37 @@ const softTex = (): Texture =>
     g.fillStyle = gr;
     g.fillRect(0, 0, c * 2, c * 2);
   });
+/**
+ * A ring: clear inside `hole` (share of its radius, where the dot sits), then solid to a soft
+ * outer edge. Rebuilt when the ring size changes, so it always meets the dot.
+ */
+const ringTex = (hole: number): Texture =>
+  canvasTexture(128, (g, c) => {
+    const h = Math.max(0.05, Math.min(0.9, hole * 0.92));
+    const gr = g.createRadialGradient(c, c, 0, c, c, c);
+    gr.addColorStop(0, 'rgba(255,255,255,0)');
+    gr.addColorStop(h, 'rgba(255,255,255,0)');
+    gr.addColorStop(Math.min(0.97, h + 0.06), 'rgba(255,255,255,1)');
+    gr.addColorStop(0.86, 'rgba(255,255,255,1)');
+    gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gr;
+    g.fillRect(0, 0, c * 2, c * 2);
+  });
+let ringFor = 0;
+function ringTexture(): Texture {
+  if (ringFor !== P.ringSize || !T['ring']) {
+    T['ring']?.destroy(true);
+    T['ring'] = ringTex(1 / P.ringSize);
+    ringFor = P.ringSize;
+  }
+  return T['ring']!;
+}
+/** The ring's colour: the dot's, darker (shade < 0) or lighter (shade > 0). */
+function shadeOf(rgb: readonly number[], shade: number): number {
+  if (shade >= 0) return mix(rgb, [255, 255, 255], 0.75 * shade);
+  return mix(rgb, [0, 0, 0], 0.75 * -shade);
+}
+
 /** A four-point glint: two thin rays crossing. */
 const glintTex = (): Texture =>
   canvasTexture(64, (g, c) => {
@@ -641,7 +695,16 @@ function draw(alpha: number, seconds: number, clock: number): void {
     core.width = r * 2 * st;
     core.height = r * 2;
     core.alpha = Math.min(1, light * look.coreAlpha * P.bright * tw * fade * (1 + 0.4 * white));
-    if (look.halo > 0 && look.haloAlpha * P.glow > 0.001) {
+    if (look.ring) {
+      halo.visible = true;
+      halo.texture = ringTexture();
+      halo.tint = shadeOf([(tint >> 16) & 255, (tint >> 8) & 255, tint & 255], P.shade);
+      halo.position.set(x, y);
+      halo.rotation = heading;
+      halo.width = r * P.ringSize * 2 * st;
+      halo.height = r * P.ringSize * 2;
+      halo.alpha = core.alpha;
+    } else if (look.halo > 0 && look.haloAlpha * P.glow > 0.001) {
       halo.visible = true;
       halo.texture = T['soft']!;
       halo.tint = tint;
@@ -709,9 +772,10 @@ function frame(now: number): void {
   requestAnimationFrame(frame);
 }
 
-const SLIDERS = ['size', 'glow', 'bright', 'streak', 'twinkle', 'sparks', 'zoom'] as const;
+const SLIDERS = ['size', 'glow', 'bright', 'streak', 'twinkle', 'ringSize', 'shade', 'sparks', 'zoom'] as const;
 function fmt(k: (typeof SLIDERS)[number], v: number): string {
   if (k === 'sparks') return String(v);
+  if (k === 'shade') return v < -0.02 ? `dark ${Math.round(-v * 100)}%` : v > 0.02 ? `light ${Math.round(v * 100)}%` : 'same';
   return `${v.toFixed(2)}×`;
 }
 function syncUI(): void {
