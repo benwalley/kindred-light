@@ -46,6 +46,12 @@ const DEF = {
   // Ringed (rev 3): the ring's outer size as a multiple of the dot's, and its shade, -1 darker to 1 lighter.
   ringSize: 1.9,
   shade: -0.5,
+  // Rev 4: opacity (0 = auto, from depth and crowding as before; else this % for every spark),
+  // how soft a spark's edge is (share of its radius that fades), and solid (sparks cover each
+  // other instead of their light adding up).
+  opacity: 0,
+  edge: 0.4,
+  solid: false,
   // How much of each colour (rev 2): weights 0 to 100, shares of the flock.
   c0: 100,
   c1: 0,
@@ -235,13 +241,14 @@ function canvasTexture(size: number, paint: (g: CanvasRenderingContext2D, c: num
   if (g) paint(g, size / 2);
   return Texture.from(canvas);
 }
-/** A solid white dot with a soft rim (the last 30% fades), drawn at any size. */
-const dotTex = (): Texture =>
-  canvasTexture(64, (g, c) => {
+/** A solid white dot whose outer `edge` (share of its radius) fades, drawn at any size. */
+const dotTex = (edge: number): Texture =>
+  canvasTexture(128, (g, c) => {
+    const e = Math.max(0.03, Math.min(0.9, edge));
     const gr = g.createRadialGradient(c, c, 0, c, c, c);
     gr.addColorStop(0, 'rgba(255,255,255,1)');
-    gr.addColorStop(0.6, 'rgba(255,255,255,1)');
-    gr.addColorStop(0.82, 'rgba(255,255,255,0.45)');
+    gr.addColorStop(1 - e, 'rgba(255,255,255,1)');
+    gr.addColorStop(1 - e * 0.45, 'rgba(255,255,255,0.45)');
     gr.addColorStop(1, 'rgba(255,255,255,0)');
     g.fillStyle = gr;
     g.fillRect(0, 0, c * 2, c * 2);
@@ -272,26 +279,37 @@ const softTex = (): Texture =>
  * A ring: clear inside `hole` (share of its radius, where the dot sits), then solid to a soft
  * outer edge. Rebuilt when the ring size changes, so it always meets the dot.
  */
-const ringTex = (hole: number): Texture =>
+const ringTex = (hole: number, edge: number): Texture =>
   canvasTexture(128, (g, c) => {
     const h = Math.max(0.05, Math.min(0.9, hole * 0.92));
+    const outer = Math.max(h + 0.08, 1 - 0.35 * Math.max(0.03, edge));
     const gr = g.createRadialGradient(c, c, 0, c, c, c);
     gr.addColorStop(0, 'rgba(255,255,255,0)');
     gr.addColorStop(h, 'rgba(255,255,255,0)');
     gr.addColorStop(Math.min(0.97, h + 0.06), 'rgba(255,255,255,1)');
-    gr.addColorStop(0.86, 'rgba(255,255,255,1)');
+    gr.addColorStop(Math.min(0.99, outer), 'rgba(255,255,255,1)');
     gr.addColorStop(1, 'rgba(255,255,255,0)');
     g.fillStyle = gr;
     g.fillRect(0, 0, c * 2, c * 2);
   });
-let ringFor = 0;
+let ringFor = '';
 function ringTexture(): Texture {
-  if (ringFor !== P.ringSize || !T['ring']) {
+  const key = `${P.ringSize}/${P.edge}`;
+  if (ringFor !== key || !T['ring']) {
     T['ring']?.destroy(true);
-    T['ring'] = ringTex(1 / P.ringSize);
-    ringFor = P.ringSize;
+    T['ring'] = ringTex(1 / P.ringSize, P.edge);
+    ringFor = key;
   }
   return T['ring']!;
+}
+let dotFor = -1;
+function dotTexture2(): Texture {
+  if (dotFor !== P.edge || !T['dot']) {
+    T['dot']?.destroy(true);
+    T['dot'] = dotTex(P.edge);
+    dotFor = P.edge;
+  }
+  return T['dot']!;
 }
 /** The ring's colour: the dot's, darker (shade < 0) or lighter (shade > 0). */
 function shadeOf(rgb: readonly number[], shade: number): number {
@@ -614,8 +632,9 @@ function draw(alpha: number, seconds: number, clock: number): void {
 
   const id: LookId = showNow ? 'now' : P.look;
   const look = id === 'now' ? undefined : LOOKS[id];
-  coreLayer.blendMode = look?.blend ?? 'add';
-  const coreTex = look ? (look.disc ? T['disc']! : T['dot']!) : T['nowGold']!;
+  coreLayer.blendMode = look && P.solid ? 'normal' : (look?.blend ?? 'add');
+  haloLayer.blendMode = look?.ring && P.solid ? 'normal' : 'add';
+  const coreTex = look ? (look.disc ? T['disc']! : dotTexture2()) : T['nowGold']!;
 
   for (let i = 0; i < n; i++) {
     const core = cores[i]!;
@@ -694,7 +713,10 @@ function draw(alpha: number, seconds: number, clock: number): void {
     core.rotation = heading;
     core.width = r * 2 * st;
     core.height = r * 2;
-    core.alpha = Math.min(1, light * look.coreAlpha * P.bright * tw * fade * (1 + 0.4 * white));
+    core.alpha =
+      P.opacity > 0
+        ? Math.min(1, (P.opacity / 100) * tw * fade)
+        : Math.min(1, light * look.coreAlpha * P.bright * tw * fade * (1 + 0.4 * white));
     if (look.ring) {
       halo.visible = true;
       halo.texture = ringTexture();
@@ -772,9 +794,11 @@ function frame(now: number): void {
   requestAnimationFrame(frame);
 }
 
-const SLIDERS = ['size', 'glow', 'bright', 'streak', 'twinkle', 'ringSize', 'shade', 'sparks', 'zoom'] as const;
+const SLIDERS = ['size', 'glow', 'bright', 'streak', 'twinkle', 'ringSize', 'shade', 'opacity', 'edge', 'sparks', 'zoom'] as const;
 function fmt(k: (typeof SLIDERS)[number], v: number): string {
   if (k === 'sparks') return String(v);
+  if (k === 'opacity') return v <= 0 ? 'auto' : `${v}%`;
+  if (k === 'edge') return v <= 0.06 ? 'crisp' : `${Math.round(v * 100)}%`;
   if (k === 'shade') return v < -0.02 ? `dark ${Math.round(-v * 100)}%` : v > 0.02 ? `light ${Math.round(v * 100)}%` : 'same';
   return `${v.toFixed(2)}×`;
 }
@@ -786,6 +810,7 @@ function syncUI(): void {
     $('o-' + k).textContent = fmt(k, P[k]);
   }
   $('auto').setAttribute('aria-pressed', String(P.auto));
+  $('solid').setAttribute('aria-pressed', String(P.solid));
   $('auto').textContent = P.auto ? 'Autopilot' : 'You steer';
   const look = P.look === 'now' ? undefined : LOOKS[P.look];
   $('note').textContent = look ? look.note : NOW_NOTE;
@@ -840,7 +865,6 @@ async function main(): Promise<void> {
     star: dotTexture(),
     halo: haloTexture([150, 140, 220]),
     startGlow: glowTexture(LEADER_GOLD),
-    dot: dotTex(),
     disc: discTex(),
     soft: softTex(),
     glint: glintTex(),
@@ -903,6 +927,11 @@ async function main(): Promise<void> {
     pilot.tx = L.x;
     pilot.ty = L.y;
     if (!P.auto) say('Tap where your spark should go');
+    syncUI();
+  });
+  $('solid').addEventListener('click', () => {
+    P.solid = !P.solid;
+    save();
     syncUI();
   });
   $('reduce').addEventListener('click', () => {

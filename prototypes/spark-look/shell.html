@@ -62,6 +62,11 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radiu
 <div class="hint" id="hint"></div>
 <div class="sheet" id="sheet" role="dialog" aria-label="Options">
   <p class="note" id="note"></p>
+  <div class="grp">Definition (the new looks)</div>
+  <div class="row"><label for="s-opacity">Opacity</label><input id="s-opacity" type="range" min="0" max="100" step="5"><output id="o-opacity"></output></div>
+  <div class="row"><label for="s-edge">Edge</label><input id="s-edge" type="range" min="0.03" max="0.8" step="0.01"><output id="o-edge"></output></div>
+  <div class="foot"><button class="act tog" id="solid" aria-pressed="false">Solid: cover, don’t add up</button></div>
+  <p class="note">Opacity at the far left is auto: brightness from depth and crowding, as before (Brightness then applies). Edge: how much of a spark’s rim fades, from crisp to soft.</p>
   <div class="grp">Colours: each one's share of the flock (Now stays gold)</div>
   <div class="row"><label for="s-c0"><i class="sw" style="background:#ffd89a"></i>Gold</label><input id="s-c0" type="range" min="0" max="100" step="1"><output id="o-c0"></output></div>
   <div class="row"><label for="s-c1"><i class="sw" style="background:#ff8caf"></i>Rose</label><input id="s-c1" type="range" min="0" max="100" step="1"><output id="o-c1"></output></div>
