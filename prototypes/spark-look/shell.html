@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Spark look</title>
-<meta name="claude:search" content="An interactive mockup comparing five ways to draw a flock of a thousand tiny gold sparks following a bright leader through a starry night sky: soft glows as today, sharp focused dots, twinkling pinpoint stars, flat lantern discs, and crisp points over a soft aura. An autopilot flies rest, cruise, fast, a U-turn and slow curves. Night-sky flocking toy.">
+<meta name="claude:search" content="An interactive mockup comparing ways to draw a flock of a thousand tiny sparks following a bright leader through a starry night sky: soft glows as today, sharp focused dots, and crisp points over a soft aura, with sliders mixing gold, rose, violet, mint and sky-blue sparks. An autopilot flies rest, cruise, fast, a U-turn and slow curves. Night-sky flocking toy.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600&display=swap">
 <style>
 /* VOICE  a hushed night toy; the flock is the whole page
-   IDEA   how a single spark is drawn: five looks on the game's real flock
+   IDEA   how a single spark is drawn: Sharp and Aura on the game's real flock, in a mix of five colours
    PICTURE the game's real sim in PixiJS: stars, planets, the flock, your gold spark
    COLOUR fixed night palette as UI-004 to UI-008
    TYPE   Figtree for the few labels */
@@ -25,7 +25,7 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 Figtree,system-ui,sans-
 .chip{font-size:13px;padding:6px 10px;border-radius:12px;background:var(--glass);border:1px solid var(--edge);color:var(--dim);text-align:right;max-width:min(56vw,260px);font-variant-numeric:tabular-nums}
 .chip b{color:var(--ink);font-weight:600}
 .dock{position:fixed;left:50%;transform:translateX(-50%);bottom:max(14px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:6px;padding:6px;border-radius:16px;background:var(--glass);border:1px solid var(--edge);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);width:min(440px,calc(100% - 16px))}
-.seg{display:grid;grid-template-columns:repeat(5,1fr);background:rgba(255,255,255,.06);border-radius:11px;padding:3px}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);background:rgba(255,255,255,.06);border-radius:11px;padding:3px}
 .acts{display:flex;gap:6px}
 .acts button{flex:1}
 button{font:inherit;color:var(--ink);background:transparent;border:0;min-height:44px;padding:0 10px;border-radius:9px;cursor:pointer;white-space:nowrap;touch-action:manipulation}
@@ -40,6 +40,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--cool);outline-o
 .sheet.on{opacity:1;pointer-events:auto;transform:translate(-50%,0)}
 .row{display:grid;grid-template-columns:6.5em minmax(0,1fr) 3.6em;align-items:center;gap:8px;min-height:40px;font-size:14px}
 .row output{font-size:13px;color:var(--dim);text-align:right;font-variant-numeric:tabular-nums}
+.sw{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:7px;vertical-align:-1px;box-shadow:0 0 8px currentColor}
 .grp{font-size:12px;color:var(--dim);margin:10px 0 0}
 .note{font-size:13px;color:var(--dim);margin:4px 0 6px;line-height:1.45}
 .foot{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
@@ -61,6 +62,13 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radiu
 <div class="hint" id="hint"></div>
 <div class="sheet" id="sheet" role="dialog" aria-label="Options">
   <p class="note" id="note"></p>
+  <div class="grp">Colours: each one's share of the flock (Now stays gold)</div>
+  <div class="row"><label for="s-c0"><i class="sw" style="background:#ffd89a"></i>Gold</label><input id="s-c0" type="range" min="0" max="100" step="1"><output id="o-c0"></output></div>
+  <div class="row"><label for="s-c1"><i class="sw" style="background:#ff8caf"></i>Rose</label><input id="s-c1" type="range" min="0" max="100" step="1"><output id="o-c1"></output></div>
+  <div class="row"><label for="s-c2"><i class="sw" style="background:#be96ff"></i>Violet</label><input id="s-c2" type="range" min="0" max="100" step="1"><output id="o-c2"></output></div>
+  <div class="row"><label for="s-c3"><i class="sw" style="background:#8cf0c8"></i>Mint</label><input id="s-c3" type="range" min="0" max="100" step="1"><output id="o-c3"></output></div>
+  <div class="row"><label for="s-c4"><i class="sw" style="background:#8cc8ff"></i>Sky</label><input id="s-c4" type="range" min="0" max="100" step="1"><output id="o-c4"></output></div>
+  <div class="foot"><button class="act" id="allGold">All gold</button><button class="act" id="evenMix">Even mix</button></div>
   <div class="grp">The new looks (Now stays as the game is)</div>
   <div class="row"><label for="s-size">Size</label><input id="s-size" type="range" min="0.5" max="2" step="0.05"><output id="o-size"></output></div>
   <div class="row"><label for="s-glow">Glow</label><input id="s-glow" type="range" min="0" max="3" step="0.05"><output id="o-glow"></output></div>
@@ -78,7 +86,7 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radiu
 </div>
 <div class="dock">
   <div class="seg" role="group" aria-label="Spark look">
-    <button data-look="now">Now</button><button data-look="sharp">Sharp</button><button data-look="stars">Stars</button><button data-look="discs">Discs</button><button data-look="aura">Aura</button>
+    <button data-look="now">Now</button><button data-look="sharp">Sharp</button><button data-look="aura">Aura</button>
   </div>
   <div class="acts">
     <button class="act" id="peek">Hold: Now</button>

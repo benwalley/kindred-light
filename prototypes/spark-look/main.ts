@@ -1,7 +1,8 @@
 /**
  * Mockup UI-009: how a spark looks. Runs the game's real simulation (src/sim, the Orbits flock)
- * and draws it with PixiJS as the game does, in five looks behind one switch: Now (the game
- * today, drawn as play-scene.ts draws it), Sharp, Stars, Discs and Aura. An autopilot flies a
+ * and draws it with PixiJS as the game does. Rev 1 had five looks; rev 2 keeps Now (the game
+ * today, drawn as play-scene.ts draws it), Sharp and Aura (Stars and Discs are in git history),
+ * and adds a mix of five colours, each with a slider for its share. An autopilot flies a
  * loop (rest, cruise, fast, a U-turn, slow curves, stop); "Hold: Now" shows the game's look
  * while held. Built into one page by build.mjs.
  */
@@ -26,8 +27,8 @@ import {
   starTile,
 } from '../../src/render/textures';
 
-type LookId = 'now' | 'sharp' | 'stars' | 'discs' | 'aura';
-const LOOK_IDS: LookId[] = ['now', 'sharp', 'stars', 'discs', 'aura'];
+type LookId = 'now' | 'sharp' | 'aura';
+const LOOK_IDS: LookId[] = ['now', 'sharp', 'aura'];
 const $ = (id: string) => document.getElementById(id) as HTMLElement;
 const SEED = 20261215;
 
@@ -41,6 +42,12 @@ const DEF = {
   streak: 1,
   twinkle: 1,
   auto: true,
+  // How much of each colour (rev 2): weights 0 to 100, shares of the flock.
+  c0: 100,
+  c1: 0,
+  c2: 0,
+  c3: 0,
+  c4: 0,
 };
 let P = { ...DEF };
 try {
@@ -101,38 +108,6 @@ const LOOKS: Record<Exclude<LookId, 'now'>, Look> = {
     glint: false,
     blend: 'add',
   },
-  stars: {
-    name: 'Stars',
-    note: 'Pinpoints of light, like stars: tiny bright cores with barely any glow, each twinkling at its own pace. The nearest ones catch a little four-point glint. No stretch.',
-    core: 0.22,
-    minCore: 0.75,
-    disc: false,
-    coreAlpha: 2.7,
-    nearBig: 0.5,
-    nearFade: 0,
-    halo: 0.75,
-    haloAlpha: 0.16,
-    streak: 0,
-    twinkle: 0.45,
-    glint: true,
-    blend: 'add',
-  },
-  discs: {
-    name: 'Discs',
-    note: 'Little flat lanterns with a crisp edge, drawn over each other instead of adding up, so a dense patch never melts into one blob: you see sparks in front of sparks. Nearer ones are bigger and a little see-through, like lights out of focus.',
-    core: 0.36,
-    minCore: 0.9,
-    disc: true,
-    coreAlpha: 1.5,
-    nearBig: 0.7,
-    nearFade: 0.35,
-    halo: 0,
-    haloAlpha: 0,
-    streak: 0.3,
-    twinkle: 0,
-    glint: false,
-    blend: 'normal',
-  },
   aura: {
     name: 'Aura',
     note: 'Sharp points over one soft cloud of light: the glow is taken off each spark and spread wide and faint, so together they make a warm haze round the flock while each spark stays crisp.',
@@ -152,6 +127,34 @@ const LOOKS: Record<Exclude<LookId, 'now'>, Look> = {
 };
 const NOW_NOTE =
   'The game today: each spark is a soft round glow (most of it halo, a tiny bright centre), stretched along its path when it moves fast, added together, so a crowd melts into haze. Past the safe speed each spark also gets a soft amber glow. The sliders do not change Now.';
+
+/* ============ colours (rev 2) ============ */
+/** Five colours a spark can be; the sliders set each one's share of the flock. */
+const COLOURS = [
+  { key: 'c0', name: 'Gold', rgb: [255, 216, 154] },
+  { key: 'c1', name: 'Rose', rgb: [255, 140, 175] },
+  { key: 'c2', name: 'Violet', rgb: [190, 150, 255] },
+  { key: 'c3', name: 'Mint', rgb: [140, 240, 200] },
+  { key: 'c4', name: 'Sky', rgb: [140, 200, 255] },
+] as const;
+type ColourKey = (typeof COLOURS)[number]['key'];
+/** Each spark's colour (index into COLOURS), from its own fixed draw, so moving a slider recolours only some. */
+let colourOf = new Uint8Array(0);
+let colourDraw = new Float32Array(0);
+function assignColours(): void {
+  const w = COLOURS.map((c) => Math.max(0, P[c.key]));
+  const total = w.reduce((a, b) => a + b, 0);
+  for (let i = 0; i < colourOf.length; i++) {
+    if (total <= 0) {
+      colourOf[i] = 0;
+      continue;
+    }
+    let u = (colourDraw[i] ?? 0) * total;
+    let k = 0;
+    while (k < w.length - 1 && u >= (w[k] ?? 0)) u -= w[k++] ?? 0;
+    colourOf[i] = k;
+  }
+}
 
 /* ============ the game's numbers (play-scene.ts) ============ */
 const SPARK_HALF = 6.5;
@@ -278,12 +281,16 @@ function build(): void {
   crowd = new Float32Array(n);
   phase = new Float32Array(n);
   rate = new Float32Array(n);
+  colourOf = new Uint8Array(n);
+  colourDraw = new Float32Array(n);
   let s = 12345;
   const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
   for (let i = 0; i < n; i++) {
     phase[i] = rnd() * Math.PI * 2;
     rate[i] = 2 + rnd() * 6;
+    colourDraw[i] = rnd();
   }
+  assignColours();
   capture();
   pilot.reset();
   makeSprites(n);
@@ -622,8 +629,8 @@ function draw(alpha: number, seconds: number, clock: number): void {
     const depthSize = 1 + look.nearBig * (near - 0.5) * 2;
     const r = Math.max(look.minCore, size * look.core * P.size * depthSize);
     const st = 1 + (streak - 1) * look.streak * P.streak;
-    // Gold to warm white with density and nearness; warmer past the safe speed (FLK-84).
-    const base = mix(SPARK_GOLD, ORBIT_WHITE, white);
+    // Its colour to warm white with density and nearness; warmer past the safe speed (FLK-84).
+    const base = mix(COLOURS[colourOf[i] ?? 0]?.rgb ?? SPARK_GOLD, ORBIT_WHITE, white);
     const baseRgb = [(base >> 16) & 255, (base >> 8) & 255, base & 255];
     const tint = rushOver > 0 ? mix(baseRgb, RUSH_AMBER, rushOver * 0.6) : base;
     const fade = 1 - look.nearFade * Math.max(0, near - 0.5) * 2;
@@ -720,6 +727,20 @@ function syncUI(): void {
   $('note').textContent = look ? look.note : NOW_NOTE;
   $('sub').textContent = `Mockup UI-009 · ${showNow ? 'Now (held)' : look ? look.name : 'Now'}`;
   $('peek').hidden = P.look === 'now';
+  syncColours();
+}
+function syncColours(): void {
+  const total = COLOURS.reduce((a, c) => a + Math.max(0, P[c.key]), 0);
+  for (const c of COLOURS) {
+    ($('s-' + c.key) as HTMLInputElement).value = String(P[c.key]);
+    $('o-' + c.key).textContent = total > 0 ? `${Math.round((100 * P[c.key]) / total)}%` : '0%';
+  }
+}
+function setColours(w: readonly number[]): void {
+  COLOURS.forEach((c, k) => (P[c.key as ColourKey] = w[k] ?? 0));
+  assignColours();
+  save();
+  syncColours();
 }
 let hintT = 0;
 function say(s: string): void {
@@ -788,6 +809,17 @@ async function main(): Promise<void> {
     });
     if (k === 'sparks') el.addEventListener('change', () => build());
   }
+  for (const c of COLOURS) {
+    const el = $('s-' + c.key) as HTMLInputElement;
+    el.addEventListener('input', () => {
+      P[c.key] = Number(el.value);
+      assignColours();
+      save();
+      syncColours();
+    });
+  }
+  $('allGold').addEventListener('click', () => setColours([100, 0, 0, 0, 0]));
+  $('evenMix').addEventListener('click', () => setColours([100, 100, 100, 100, 100]));
   const peek = $('peek');
   const peekOn = (on: boolean) => {
     showNow = on;
