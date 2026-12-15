@@ -2,7 +2,7 @@
 title: Changelog
 status: living
 owner: Lead developer
-last_updated: 2026-12-13
+last_updated: 2026-12-15
 ---
 
 # Changelog
@@ -92,6 +92,7 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Docs
 
+- **Groups you manage** (DEC-0070, PH1.12): Split and Info on a tap, a marker on each group, editable names, several groups at once to send or Merge; mockup UI-007 for approval. ui-mockups.md, phases.md.
 - **A tap in Lead turns the engine off** (DEC-0069): a new `cut` command; controls.md (CTL-14), simulation.md, architecture.md.
 - The owner confirmed that groups merge only where one stops, not as they pass (DEC-0068).
 - **How groups are built** (DEC-0068): a Groups system, `send` with a group and count, `join`, sent leaders that wait for their sparks, merging only where a group stops: simulation.md, modularity.md, controls.md, flock-and-light.md (FLK-86), tuning-reference.md (Groups), testing-strategy.md, phases PH1.12 built.
