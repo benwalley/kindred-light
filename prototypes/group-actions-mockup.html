@@ -107,7 +107,7 @@ input[type=range]::-moz-range-thumb{width:24px;height:24px;border:0;border-radiu
 <canvas id="ui" aria-label="Your flock of lights in Send, in three groups, each with a coloured marker. Tap groups to select them; tap space to deselect. Hold on space to send the selected groups there, or hold longer to choose who goes. Double tap a moving group to stop it. Drag to look around; pinch or scroll to zoom."></canvas>
 <div class="nogl" id="nogl">This mockup needs WebGL 2.</div>
 <div class="top">
-  <div><div class="ttl">Groups</div><div class="sub">Mockup UI-007 rev 4 · select, hold to send, Split, Merge</div></div>
+  <div><div class="ttl">Groups</div><div class="sub">Mockup UI-007 rev 5 · select, hold to send, Split, Merge</div></div>
   <div class="chip" id="chip"><b>Send</b></div>
 </div>
 <div class="fabs"><button class="fab small" id="finfo" aria-label="Info about the selected group" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><circle cx="12" cy="7.6" r=".6" fill="currentColor"/></svg></button><button class="fab" id="fab"></button></div>
@@ -133,10 +133,10 @@ input[type=range]::-moz-range-thumb{width:24px;height:24px;border:0;border-radiu
 </div>
 <div class="hint" id="hint"></div>
 <div class="sheet" id="sheet" role="dialog" aria-label="Options">
-  <div class="sl"><label for="t1">Hold to send</label><input type="range" id="t1" min="0.3" max="1.5" step="0.1"><output id="t1o"></output></div>
+  <div class="sl"><label for="t1">Hold to send</label><input type="range" id="t1" min="0.15" max="1.5" step="0.05"><output id="t1o"></output></div>
   <div class="sl"><label for="t2">Hold longer to choose who goes</label><input type="range" id="t2" min="1.2" max="5" step="0.1"><output id="t2o"></output></div>
   <p class="note"><b>Select:</b> tap a group or its marker to select it; tap others to add them; tap a selected one to take it off. A tap on space deselects everything. With nothing selected, nothing is sent. Names show only in a group's info. A group off screen shows as a tiny arrow in its colour at the edge.</p>
-  <p class="note"><b>Send:</b> hold on space. As soon as it's clearly not a tap (0.3 s), a toast at the top says <b>Send Vega</b> (or the groups you have selected), with lines from them to your finger; nothing is drawn under your finger. Let go and they go there, together, overlapping if need be: the markers keep them apart. Keep holding (3.6 s, the line in the toast fills) and a popup opens to <b>choose who goes</b> there, with the selected groups already ticked. Hold on your gold spark to call them back to you instead.</p>
+  <p class="note"><b>Send:</b> hold on space. As soon as it's clearly not a tap (0.15 s), a toast at the top says <b>Send Vega</b> (or the groups you have selected), with lines from them to your finger; nothing is drawn under your finger. Let go and they go there, together, overlapping if need be: the markers keep them apart. Keep holding (3.6 s, the line in the toast fills) and a popup opens to <b>choose who goes</b> there, with the selected groups already ticked. Hold on your gold spark to call them back to you instead.</p>
   <p class="note"><b>Stop:</b> double tap a moving group to stop it where it is; its send is cancelled. A double tap anywhere else still switches between Lead and Send (CTL-13).</p>
   <p class="note"><b>Split and Merge:</b> one floating button at the bottom right: <b>Split</b> with one group selected (a slider, ¼, ½, ¾; the new group moves a little aside, to a clear place), <b>Merge</b> with several (they fly to the biggest, or to you, and become one named "Merged Vega and Lyra"). With one group selected a small round <b>Info</b> button sits beside Split: its name (tap to rename), how many, what it's doing and its colour. Groups never merge on their own, except one called back to you.</p>
   <div class="foot"><button class="act tog" id="reduce" aria-pressed="false">Reduced motion</button><button class="act" id="reset">Reset</button></div>
@@ -145,10 +145,10 @@ input[type=range]::-moz-range-thumb{width:24px;height:24px;border:0;border-radiu
 <script>
 {
 /* ================= settings ================= */
-const DEF={t1:.3,t2:3.6};
+const DEF={t1:.15,t2:3.6};
 let P=Object.assign({},DEF),reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 /* the game's safe speed (75 px/s); a press longer than TAP is a hold; two taps within DBL on one group are a double tap */
-const DT=1/60,SAFE=75,VMAX=SAFE*1.15,DEAD=16,TAP=.3,DBL=.35,TAU=Math.PI*2,N=1000;
+const DT=1/60,SAFE=75,VMAX=SAFE*1.15,DEAD=16,TAP=.15,DBL=.35,TAU=Math.PI*2,N=1000;
 /* working colours: yours is gold; the rest stay clear of the kinds' gold, mint and rose */
 const COLS=['#ffd89a','#8fd3ff','#c3a6ff','#ff9f8f','#c8ee7e','#6fe0d6','#ffbde6','#f2ee9a'];
 const CN=['gold','sky','violet','coral','lime','teal','pink','lemon'];
@@ -483,7 +483,7 @@ const chip=document.getElementById('chip'),hint=document.getElementById('hint'),
 const t1=document.getElementById('t1'),t2=document.getElementById('t2');
 function say(s){hint.textContent=s;hint.style.opacity=1;clearTimeout(hintT);hintT=setTimeout(()=>hint.style.opacity=0,5000)}
 function syncAll(){redB.setAttribute('aria-pressed',reduce);
-  for(const [el,k] of [[t1,'t1'],[t2,'t2']]){el.value=P[k];document.getElementById(k+'o').textContent=P[k].toFixed(1)+' s';
+  for(const [el,k] of [[t1,'t1'],[t2,'t2']]){el.value=P[k];document.getElementById(k+'o').textContent=(+P[k].toFixed(2))+' s';
     el.style.setProperty('--a','#bfe6ff');el.style.setProperty('--b','rgba(255,255,255,.16)');el.style.setProperty('--p',((P[k]-el.min)/(el.max-el.min)*100)+'%')}}
 t1.oninput=()=>{P.t1=+t1.value;if(P.t2<P.t1+.4)P.t2=Math.min(5,P.t1+.4);syncAll()};
 t2.oninput=()=>{P.t2=Math.max(+t2.value,P.t1+.4);syncAll()};
@@ -498,8 +498,8 @@ window.__mock={run:s=>{const n=Math.round(s/DT);for(let k=0;k<n;k++)step();draw(
   hold:(x,y,s)=>{press={x0:x,y0:y,x,y,px:x,py:y,t0:performance.now()-s*1000};gest='hold';holdTick()},release:()=>{if(gest==='hold')releaseHold();gest='none';press=null},
   fab:()=>fab.click(),split:f=>{splitS.f=f;syncSplit()},
   state:()=>({sel:[...sel],infoId,split:!!splitS,chooser:!!chooser,groups:groups.map(G=>({id:G.id,name:G.name,n:G.n,x:Math.round(G.x),y:Math.round(G.y),arr:G.arr,into:G.into}))})};
-window.claude?.hot?.snapshot?.(()=>({v:3,P}));
-function start(data){if(data&&data.v===3&&data.P)P=Object.assign({},DEF,data.P);resize();reset();syncAll();say(START);requestAnimationFrame(t0=>{last=t0;frame(t0)})}
+window.claude?.hot?.snapshot?.(()=>({v:4,P}));
+function start(data){if(data&&data.v===4&&data.P)P=Object.assign({},DEF,data.P);resize();reset();syncAll();say(START);requestAnimationFrame(t0=>{last=t0;frame(t0)})}
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
 </script>

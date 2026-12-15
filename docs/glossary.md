@@ -2,8 +2,8 @@
 title: Glossary
 status: living
 owner: Project owner
-last_updated: 2026-12-13
-decisions: [DEC-0035, DEC-0036, DEC-0037, DEC-0038, DEC-0043, DEC-0064]
+last_updated: 2026-12-15
+decisions: [DEC-0035, DEC-0036, DEC-0037, DEC-0038, DEC-0043, DEC-0064, DEC-0072]
 ---
 
 # Glossary
@@ -18,7 +18,7 @@ Names marked *(working)* are not final ([OQ-01](open-questions.md)). When a name
 | **Collected light** | The shared pool from loose light motes and gifts; spent to heal, give, or feed beacons. |
 | **Loose light / motes** | Drifting light the flock collects by passing through. |
 | **Lead** | The mode where you fly your leader yourself: it stays mid-screen and each swipe pushes it (DEC-0035). |
-| **Send** | The mode where you move the camera freely and tap a point to send the selected group there at the safe speed (DEC-0035). |
+| **Send** | The mode where you move the camera freely, tap groups to select them and hold on a point to send them there at the safe speed (DEC-0035, DEC-0072). |
 | **Leader** | The spark a group follows. At first it is you; later trusted followers can lead groups you send (DEC-0036, proposed). |
 | **Thrust / push** | What a swipe gives the leader in Lead. The swipe's length sets its strength; pushes add up (DEC-0038). |
 | **Safe speed** | The speed below which sparks always avoid what is in the way. Send never goes faster. Upgrades can raise it. |
