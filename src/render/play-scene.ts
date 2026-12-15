@@ -180,7 +180,7 @@ export interface PlayScene {
   markerAt(x: number, y: number): number;
   /**
    * Group `group`'s marker and the group itself on screen this frame, written into `out`;
-   * false if it has none (off screen, or not in Send).
+   * false if it has none (off screen).
    */
   markerOf(group: number, out: MarkerPlace): boolean;
   /** Whether screen point `x`, `y` is on your leader (a hold there calls groups back). */
@@ -572,7 +572,7 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
   const isSelected = new Uint8Array(MAX_GROUPS);
 
   /**
-   * Each group's marker in Send (DEC-0072, UI-007): a circle in its colour with its count, on a
+   * Each group's marker, in Lead and Send (DEC-0072, DEC-0074, UI-007): a circle in its colour with its count, on a
    * line from the group; biggest groups first, each at the first angle that keeps it clear of
    * the markers already placed, so overlapping groups fan out. A group off screen is a tiny
    * arrow in its colour at the edge, pointing to it (yours has the gold edge arrow instead).
@@ -583,6 +583,7 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
     h: number,
     zoom: number,
     glow: number,
+    lead: boolean,
     sx: (x: number) => number,
     sy: (y: number) => number,
   ): number => {
@@ -599,7 +600,7 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
       const Y = sy(groupList.cy[k] ?? 0);
       const r = groupReach(groupList, k) * zoom;
       const colour = groupColour(groupList.colour[k] ?? 0);
-      const on = isSelected[g] === 1;
+      const on = !lead && isSelected[g] === 1;
       if (X < 0 || X > w || Y < top - 20 || Y > bot + 20) {
         if (g === 0) continue;
         const ax = clampTo(X, 14, w - 14);
@@ -1178,11 +1179,8 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
         drawSpeedRing(marks, lsx, lsy, leader.speed / top, safe / top);
       }
       marker.shown.fill(0);
-      let labels = 0;
+      const glow = reduced ? 1 : 0.75 + 0.25 * Math.sin(queries.getSimSeconds() * DEST_PULSE_RATE);
       if (!lead) {
-        const glow = reduced
-          ? 1
-          : 0.75 + 0.25 * Math.sin(queries.getSimSeconds() * DEST_PULSE_RATE);
         // Selected groups: a dashed cool ring round each (UI-007).
         for (let k = 0; k < groupList.count; k++) {
           if (isSelected[groupList.id[k] ?? 0] !== 1) continue;
@@ -1212,9 +1210,9 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
               .stroke({ width: 2, color: GOLD, alpha: 0.9 * glow });
           }
         }
-        labels = drawMarkers(w, h, zoom, glow, sx, sy);
       }
-      hud.hideLabelsFrom(labels);
+      // Markers in both modes (DEC-0074); selection shows only in Send.
+      hud.hideLabelsFrom(drawMarkers(w, h, zoom, glow, lead, sx, sy));
       if (lead && li >= 0 && aim.active && !aim.reading.isTap) {
         drawPush(marks, lsx, lsy, aim.reading);
       }

@@ -49,6 +49,8 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Changed
 
+- **Group markers show in Lead too** (DEC-0074): you can see where your groups are while you fly, and off-screen groups point from the edge. Selection still shows only in Send.
+
 - **Sparks flow round planets like water round a rock, without slowing** (FLK-82, DEC-0071), as approved in UI-008. Near a planet a spark's heading bends along it and it keeps its speed; it never brakes. A flock circling a planet with you swirls round it instead of piling up on its rim (in a test, 23 touches in 8 s instead of 2,422), and flying close past one at any speed no spark touches it or is left behind. Rushing head-on at top speed still crashes (FLK-83). A new avoidance model, `flow`, is the default; the old one stays as `avoid.model` 0. Steering spreads flock places that fall on a planet round it and bends where sparks want to go the same way.
 
 - **Tap to stop speeding up** (CTL-14, DEC-0069). In Lead a tap turns your engine off: the thrust drops to zero and you coast on at the speed you had. Swipe to put thrust on again. Until now a tap in Lead did nothing.
@@ -104,6 +106,8 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 - The groups table gains each group's **name**, **colour** and the group it is **joining** (`into`), and a count for numbered names (DEC-0072, DEC-0073). Nothing is saved to disk yet (saves come with PH4.5), so there is nothing to migrate.
 
 ### Docs
+
+- **Group markers in Lead too** (DEC-0074): controls.md.
 
 - **Groups you manage are built** (DEC-0073, PH1.12): commands, the Groups system and the view as built, in simulation.md, controls.md (As built), tuning-reference.md, phases.md and the DEC-0072 record.
 

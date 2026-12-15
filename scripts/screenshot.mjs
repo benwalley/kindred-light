@@ -145,6 +145,17 @@ try {
         await shot('portrait-send-info.png');
         await page.getByRole('button', { name: 'Close info' }).click();
       }
+      // Markers show in Lead too (DEC-0074); then back to Send for the shots below.
+      const dbl = async () => {
+        await page.mouse.click(40, 800);
+        await page.waitForTimeout(60);
+        await page.mouse.click(40, 800);
+      };
+      await dbl();
+      await page.waitForTimeout(1200);
+      await shot('portrait-lead-markers.png');
+      await dbl();
+      await page.waitForTimeout(800);
     }
   }
   await page.mouse.move(100, 700);
