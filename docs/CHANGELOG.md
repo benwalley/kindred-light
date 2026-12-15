@@ -92,6 +92,7 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Docs
 
+- **Sparks flow round planets without slowing** (DEC-0071, FLK-82): like water round a rock, instead of bunching against a planet's rim when the flock circles or passes it; measured in the real sim and shown in mockup UI-008 for approval. ui-mockups.md.
 - **Groups you manage** (DEC-0070, PH1.12): Split and Info on a tap, a marker on each group, editable names, several groups at once to send or Merge; mockup UI-007 for approval. ui-mockups.md, phases.md.
 - **A tap in Lead turns the engine off** (DEC-0069): a new `cut` command; controls.md (CTL-14), simulation.md, architecture.md.
 - The owner confirmed that groups merge only where one stops, not as they pass (DEC-0068).
