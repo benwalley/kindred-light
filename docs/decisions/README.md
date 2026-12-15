@@ -33,3 +33,4 @@ Full records for decisions big enough to need context, options and consequences.
 | [DEC-0064 Planets make sparks, and the Gloom is a rival swarm](DEC-0064-planets-make-sparks.md) | Accepted |
 | [DEC-0065 Swipes set the engine's thrust, which stays on](DEC-0065-swipes-set-thrust.md) | Accepted |
 | [DEC-0067 Send may have small cards; how many to send is chosen on one](DEC-0067-cards-in-send.md) | Accepted |
+| [DEC-0071 Sparks flow round planets without slowing](DEC-0071-flow-round-planets.md) | Accepted |

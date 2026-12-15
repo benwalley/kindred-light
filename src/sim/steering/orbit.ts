@@ -1,7 +1,7 @@
 import { flockRadius, pathPoint, plumeShape, type PathPoint, type PlumeShape } from '../plume';
 import { PATH_LENGTH } from '../state';
 import { hashName, RngStream } from '../rng';
-import { clearOfRocks, routeAround } from '../rocks';
+import { clearOfRocks, flowRound, flowsRound, routeAround, spreadOffRocks } from '../rocks';
 import { len } from '../vec';
 import type { SteeringModel } from './model';
 
@@ -93,7 +93,10 @@ interface Orbits {
  *   `plume.front` behind the leader, and a spark past it is pushed back (DEC-0054).
  * - Each spark's depth along its tilted orbit is written to `depth`, for size and brightness.
  * - Orbit points on planets move clear, and a spark with a planet in the way heads round it,
- *   as in `follow` (DEC-0044).
+ *   as in `follow` (DEC-0044). Flowing (`avoid.model` 1, DEC-0071), points within
+ *   `orbit.planetGap` + `avoid.spread` of a planet are spread over that band instead of moved
+ *   onto one circle, and where the spark wants to go bends round planets as its avoidance does,
+ *   so the flock flows round a planet instead of piling up on it.
  *
  * Steering calls it once for each group (PH1.12): a sent group's sparks circle their own leader
  * with the plume unformed, as yours do at rest.
@@ -107,6 +110,7 @@ export function createOrbitModel(): SteeringModel {
   const point: PathPoint = { x: 0, y: 0, tx: 1, ty: 0 };
   const clear = { x: 0, y: 0 };
   const way = { x: 0, y: 0 };
+  const bent = { x: 0, y: 0 };
   let orbits: Orbits | undefined;
   // The path sampled once a step, every `orbit.pathStep` px back from the leader, with its direction.
   const sampleX = new Float32Array(PATH_LENGTH);
@@ -254,6 +258,7 @@ export function createOrbitModel(): SteeringModel {
       const front = shape.front;
       const maxWanted = leader.maxSpeed;
       const clearance = o.planetGap;
+      const flowing = flowsRound(tuning.avoid);
       const swayScale = form * radius * flare;
       const iR = radius > 0 ? 1 / radius : 0;
       const step = Math.max(0.5, o.pathStep);
@@ -335,7 +340,8 @@ export function createOrbitModel(): SteeringModel {
           gy -= hy * back;
         }
         if (rocks.count > 0) {
-          clearOfRocks(gx, gy, rocks, clearance, clear);
+          if (flowing) spreadOffRocks(gx, gy, rocks, clearance, tuning.avoid.spread, clear);
+          else clearOfRocks(gx, gy, rocks, clearance, clear);
           gx = clear.x;
           gy = clear.y;
         }
@@ -353,6 +359,15 @@ export function createOrbitModel(): SteeringModel {
         if (past > 0) {
           wantX -= hx * past * o.pushBack * form;
           wantY -= hy * past * o.pushBack * form;
+        }
+        // Flowing, where it wants to go bends round planets as its avoidance does (DEC-0071).
+        if (
+          flowing &&
+          rocks.count > 0 &&
+          flowRound(x, y, wantX, wantY, rocks, tuning.avoid, bent)
+        ) {
+          wantX = bent.x;
+          wantY = bent.y;
         }
         const wanted = len(wantX, wantY);
         if (wanted > maxWanted) {

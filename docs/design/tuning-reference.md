@@ -2,8 +2,8 @@
 title: Starting numbers (tuning reference)
 status: living
 owner: Lead developer
-last_updated: 2026-12-13
-decisions: [DEC-0016, DEC-0017, DEC-0022, DEC-0025, DEC-0032, DEC-0033, DEC-0035, DEC-0038, DEC-0039, DEC-0040, DEC-0042, DEC-0043, DEC-0044, DEC-0046, DEC-0047, DEC-0054, DEC-0055, DEC-0056, DEC-0057, DEC-0058, DEC-0061, DEC-0065, DEC-0068]
+last_updated: 2026-12-15
+decisions: [DEC-0016, DEC-0017, DEC-0022, DEC-0025, DEC-0032, DEC-0033, DEC-0035, DEC-0038, DEC-0039, DEC-0040, DEC-0042, DEC-0043, DEC-0044, DEC-0046, DEC-0047, DEC-0054, DEC-0055, DEC-0056, DEC-0057, DEC-0058, DEC-0061, DEC-0065, DEC-0068, DEC-0071]
 ---
 
 # Starting numbers
@@ -81,10 +81,14 @@ Built in PH1.10 (DEC-0044) from the approved mockup UI-003 rev 2 (`prototypes/se
 
 | Key | Meaning | Start | Current |
 |---|---|---|---|
-| `avoid.lookAhead`, `avoid.lookTime`, `avoid.lookMin` | A spark looks `lookTime` of its speed ahead plus `lookMin`, up to `lookAhead` (FLK-82) | 110 px, 1.1 s, 18 px | 110 px, 1.1 s, 18 px |
+| `avoid.model` *new* | How sparks get round planets: 0 `lookAhead` (look ahead, turn away, brake; UI-003), 1 `flow` (bend along, speed kept; UI-008) (FLK-82, DEC-0071) | — | 1 |
+| `avoid.flowBand`, `avoid.flowTime` *new* | Flow: a spark starts bending round a planet `flowBand` plus `flowTime` of its speed beyond the clearance; low hugs the planet, high parts wide (DEC-0071, chosen in UI-008) | about 35 px | 35 px, 0.35 s |
+| `avoid.flowResponse` *new* | Flow: how fast a spark turns its velocity to the bent one, per second, up to its agility | — | 6 |
+| `avoid.spread` *new* | Flow: flock places on a planet spread over this band beyond the planet gap, instead of stacked on the rim (DEC-0071) | — | 40 px |
+| `avoid.lookAhead`, `avoid.lookTime`, `avoid.lookMin` | Look ahead (model 0): a spark looks `lookTime` of its speed ahead plus `lookMin`, up to `lookAhead` (FLK-82) | 110 px, 1.1 s, 18 px | 110 px, 1.1 s, 18 px |
 | `avoid.clearance` | It steers to pass a planet at least this far from its surface; it passes almost exactly this far out (DEC-0057) | 9 px | 24 px |
-| `avoid.brake` | Share of the turn away that is braking, against the sideways part | 0.35 | 0.35 |
-| `avoid.urgency` | How fast the turn grows to full agility as the planet nears | 1.6 | 1.6 |
+| `avoid.brake` | Look ahead (model 0): share of the turn away that is braking, against the sideways part; flow never brakes | 0.35 | 0.35 |
+| `avoid.urgency` | Look ahead (model 0): how fast the turn grows to full agility as the planet nears | 1.6 | 1.6 |
 | `avoid.minSpeed` | Slower than this a spark is milling and doesn't look | 6 px/s | 6 px/s |
 | `rock.pull`, `rock.pullScale`, `rock.pullRadius`, `rock.pullSizeExponent`, `rock.pullRange` | Pull = pull × pullScale × (r / pullRadius)^exponent × (r / d)², fading linearly from the surface to 0 at pullRange radii (WLD-40). UI-003 uses exponent 1, UI-001 rev 4 had 0.5 | 0.45, 180 px/s², 60 px, 1, 4 radii | 0.45, 180 px/s², 60 px, 1, 4 radii |
 | `rock.contactMargin` | A spark touches a planet this far outside its surface (its own size) | 2 px | 2 px |

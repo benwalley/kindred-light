@@ -46,6 +46,8 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Changed
 
+- **Sparks flow round planets like water round a rock, without slowing** (FLK-82, DEC-0071), as approved in UI-008. Near a planet a spark's heading bends along it and it keeps its speed; it never brakes. A flock circling a planet with you swirls round it instead of piling up on its rim (in a test, 23 touches in 8 s instead of 2,422), and flying close past one at any speed no spark touches it or is left behind. Rushing head-on at top speed still crashes (FLK-83). A new avoidance model, `flow`, is the default; the old one stays as `avoid.model` 0. Steering spreads flock places that fall on a planet round it and bends where sparks want to go the same way.
+
 - **Tap to stop speeding up** (CTL-14, DEC-0069). In Lead a tap turns your engine off: the thrust drops to zero and you coast on at the speed you had. Swipe to put thrust on again. Until now a tap in Lead did nothing.
 - **Swipes set your thrust, and it stays on** (CTL-14, DEC-0065), as shown in mockup UI-005. Each swipe adds a little thrust in its direction (25 px/s² for a full swipe), and you keep speeding up that way until top speed. Swipe again to speed up faster, across to turn, back to take thrust off and, past zero, to slow down; two equal and opposite swipes leave you coasting. The speed ring shows only your speed: the gold "where you're headed" mark, the chip's `→` and the dashed new-heading line while swiping are gone. The heading line curves with your thrust. Debug builds: `lead.thrust` is now thrust (px/s²) and `lead.maxThrust` is new; `lead.acceleration` now only sets how hard the leader slows in Send.
 - **The speed ring shows where you're headed** (CTL-14, DEC-0058), as approved in UI-004 rev 9: a gold arc and dot at the speed your pushes will take you to once the engine has spent them; slowing, the part you will lose dims; while you swipe, a hollow gold dot shows where this swipe would take you. The chip reads `Lead · 160 → 246 px/s`. Sparks are a little bigger (1.25×).
@@ -77,6 +79,8 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 - The play screen fills no full-screen layer each frame: the star field is small sprites and the slow-motion dim fades the stars instead of covering the screen. The first PH1.1 build drew both full screen and ran under 10 fps on CI's software renderer (PH1.1, PERF-02).
 
 ### Tuning
+
+- `avoid.model` (1 flow, 0 look ahead), `avoid.flowBand` (35 px), `avoid.flowTime` (0.35 s), `avoid.flowResponse` (6 per s) and `avoid.spread` (40 px), all on the tuning panel (DEC-0071). `avoid.brake`, `avoid.urgency` and the look-ahead keys now apply to model 0 only.
 
 - A full swipe pushes 100 px/s (`lead.thrust`, was 140; DEC-0058), so about five full pushes reach the top speed.
 - Sparks give planets a wider berth (FLK-82, DEC-0057): `avoid.clearance` 24 px (was 9), `orbit.planetGap` 24 px (was 10), `follow.planetGap` 36 px (was 24), `send.passMargin` 40 px (was 24). Between two planets too close for that, sparks go down the middle of the gap.

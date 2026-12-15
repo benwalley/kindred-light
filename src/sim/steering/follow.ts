@@ -1,10 +1,11 @@
-import { clearOfRocks, routeAround } from '../rocks';
+import { clearOfRocks, flowRound, flowsRound, routeAround, spreadOffRocks } from '../rocks';
 import type { SteeringModel } from './model';
 import { len } from '../vec';
 
 /** A place moved clear of a planet, and the way to it round one (reused: steps never overlap). */
 const clear = { x: 0, y: 0 };
 const way = { x: 0, y: 0 };
+const bent = { x: 0, y: 0 };
 
 /**
  * The `follow` model (FLK-80), ported from the approved mockup UI-003 rev 2: each spark steers
@@ -22,7 +23,9 @@ const way = { x: 0, y: 0 };
  *
  * - A place on or near a planet is moved `follow.planetGap` clear of its surface, and a spark
  *   with a planet between it and its place heads round it (`routeAround`), so the swarm flows
- *   round planets instead of pressing into them (PH1.10, DEC-0044).
+ *   round planets instead of pressing into them (PH1.10, DEC-0044). Flowing (`avoid.model` 1,
+ *   DEC-0071), places within `follow.planetGap` + `avoid.spread` are spread over that band
+ *   instead (`spreadOffRocks`), and the wanted velocity bends round planets (`flowRound`).
  *
  * - **The stream (PH1.11, FLK-61, FLK-62; DEC-0047):** as a spark's stream factor grows, its
  *   place slides onto the leader's trail, `stream.lead` + its rank × `stream.spacing` seconds
@@ -34,7 +37,9 @@ export const followModel: SteeringModel = {
   id: 'follow',
   step(view, leader, steerX, steerY, ctx) {
     const f = ctx.tuning.follow;
-    const agility = ctx.tuning.avoid.agility;
+    const avoid = ctx.tuning.avoid;
+    const agility = avoid.agility;
+    const flowing = flowsRound(avoid);
     const n = view.sparkCount;
     const li = view.leader;
     // Only this group's sparks, never its leader (PH1.12, DEC-0068).
@@ -79,7 +84,8 @@ export const followModel: SteeringModel = {
         placeY += (streamY - placeY) * s;
       }
       if (rocks.count > 0) {
-        clearOfRocks(placeX, placeY, rocks, clearance, clear);
+        if (flowing) spreadOffRocks(placeX, placeY, rocks, clearance, avoid.spread, clear);
+        else clearOfRocks(placeX, placeY, rocks, clearance, clear);
         placeX = clear.x;
         placeY = clear.y;
       }
@@ -94,6 +100,11 @@ export const followModel: SteeringModel = {
       }
       let wantX = (placeX - x) * f.gain + matchX;
       let wantY = (placeY - y) * f.gain + matchY;
+      // Flowing, where it wants to go bends round planets as its avoidance does (DEC-0071).
+      if (flowing && rocks.count > 0 && flowRound(x, y, wantX, wantY, rocks, avoid, bent) > 0) {
+        wantX = bent.x;
+        wantY = bent.y;
+      }
       const wanted = len(wantX, wantY);
       if (wanted > maxWanted) {
         wantX *= maxWanted / wanted;

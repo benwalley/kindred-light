@@ -2,8 +2,8 @@
 title: Systems, contracts and safe change
 status: approved
 owner: Lead developer
-last_updated: 2026-12-13
-decisions: [DEC-0003, DEC-0011, DEC-0014, DEC-0016, DEC-0019, DEC-0020, DEC-0026, DEC-0033, DEC-0035, DEC-0039, DEC-0042, DEC-0043, DEC-0044, DEC-0046, DEC-0047, DEC-0054, DEC-0055, DEC-0056, DEC-0068]
+last_updated: 2026-12-15
+decisions: [DEC-0003, DEC-0011, DEC-0014, DEC-0016, DEC-0019, DEC-0020, DEC-0026, DEC-0033, DEC-0035, DEC-0039, DEC-0042, DEC-0043, DEC-0044, DEC-0046, DEC-0047, DEC-0054, DEC-0055, DEC-0056, DEC-0068, DEC-0071]
 ---
 
 # Systems, contracts and safe change
@@ -70,7 +70,7 @@ Update this table whenever a system is added or its contract changes. **Built so
 | Groups (PH1.12) | commands, `leader`, `seed`, positions, `lateral`, `order` | `group`, `groups` | `send` (with a group or count), `join` | — (later `GroupSplit`, `GroupJoined`) | — |
 | Field | `seed`, positions | `rocks` (the planets near the flock; rebuilt every step) | — | — | Chunks of a generated world (PH4) |
 | Spatial hash | positions | `grid` (rebuilt every step) | — | — | — |
-| Avoidance | positions, velocities, `rocks`, `leader`, `order` | `avoidX/Y` | — | — | Avoidance model (`lookAhead`; a tuning key with the second model) |
+| Avoidance | positions, velocities, `rocks`, `leader`, `order` | `avoidX/Y` | — | — | Avoidance model (`flow`, the default, or `lookAhead`, by `avoid.model`, DEC-0071) |
 | Steering | `leader`, `seed`, positions, velocities, places, `lateral`, `streamFactor`, `thrust`, `order`, `avoidX/Y`, `rocks`, `group`, `groups` | `steerX/Y`, `burn`, `trail`, `path`, `plume`, `depth` | — | — | Steering model (`follow`, or `orbit` for the `orbits` look: `tuning.flock.model`, DEC-0056) |
 | Forces | positions, `rocks` (later world rules, species) | `forceX/Y` (rock pull) | — | — | Ring rule modules |
 | Flocking | `seed`, positions, velocities, places, `lateral`, `grid`, `rocks`, `thrust`, `order`, `plume`, `group`, `groups` (later state, species) | `flockX/Y`, `heading`, `turnRate`, `streamFactor`, `smoothVelX/Y`, `bendRate`, `density`, `shape` | `Contact` | (later `AgitationWave`) | Flocking model (`tuning.flock.model`: `crowd`, `blend` or `drift`, PH1.11, DEC-0056) |

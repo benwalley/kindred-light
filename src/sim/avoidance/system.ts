@@ -1,23 +1,34 @@
+import type { Tuning } from '../../config/tuning';
 import type { Vec } from '../motion';
+import { flowsRound } from '../rocks';
 import type { SimState } from '../state';
 import type { SimSystem } from '../system';
 import { avoidanceContract } from './contract';
+import { flowModel } from './flow';
 import { lookAheadModel } from './look-ahead';
 import type { AvoidanceModel } from './model';
 
-/** Avoidance models by id (MOD-03). A choice on the tuning panel comes with a second model. */
+/** Avoidance models by id (MOD-03). */
 export const AVOIDANCE_MODELS: Readonly<Record<string, AvoidanceModel>> = {
   [lookAheadModel.id]: lookAheadModel,
+  [flowModel.id]: flowModel,
 };
 
-/** The model the game runs: the heading line uses it too, so it shows the same flight. */
-export const AVOIDANCE: AvoidanceModel = lookAheadModel;
+/**
+ * `avoid.model` picks how sparks get round planets (DEC-0071): 0 `lookAhead` (turn away and
+ * brake, UI-003), 1 `flow` (bend along, speed kept, UI-008; the default). The heading line uses
+ * it too, so it shows the same flight.
+ */
+export function avoidanceFor(avoid: Tuning['avoid']): AvoidanceModel {
+  return flowsRound(avoid) ? flowModel : lookAheadModel;
+}
 
 /**
- * Avoidance (PH1.10) with the given model: every spark's turn away from planets this step.
- * The leader turns only in Send; in Lead its entry is 0 (UI-003: you fly it yourself).
+ * Avoidance (PH1.10) with the given model, or, with none, the one `avoid.model` picks each step
+ * (`avoidanceFor`): every spark's turn away from planets this step. The leader turns only in
+ * Send; in Lead its entry is 0 (UI-003: you fly it yourself).
  */
-export function createAvoidance(model: AvoidanceModel): SimSystem {
+export function createAvoidance(chosen?: AvoidanceModel): SimSystem {
   const out: Vec = { x: 0, y: 0 };
   return {
     contract: avoidanceContract,
@@ -26,6 +37,7 @@ export function createAvoidance(model: AvoidanceModel): SimSystem {
       const n = state.sparkCount;
       const avoid = ctx.tuning.avoid;
       const flying = state.order.kind === 'lead';
+      const model = chosen ?? avoidanceFor(avoid);
       for (let i = 0; i < n; i++) {
         if (rocks.count === 0 || (i === leader && flying)) {
           avoidX[i] = 0;
@@ -40,4 +52,4 @@ export function createAvoidance(model: AvoidanceModel): SimSystem {
   };
 }
 
-export const avoidance: SimSystem = createAvoidance(AVOIDANCE);
+export const avoidance: SimSystem = createAvoidance();

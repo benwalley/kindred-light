@@ -1,12 +1,13 @@
-import { RockField } from '../rocks';
+import { avoidReach, RockField } from '../rocks';
 import type { SimState } from '../state';
 import type { SimSystem } from '../system';
 import { fieldContract } from './contract';
 
 /**
  * Field (PH1.10): the planets near the flock this step. A planet is kept when any spark could
- * feel it this step: within its pull (`rock.pullRange` radii), or within a spark's look-ahead
- * plus clearance of its surface, plus one step of travel at the speed limit.
+ * feel it this step: within its pull (`rock.pullRange` radii), or within the farthest a spark
+ * looks or bends (`avoidReach`) plus clearance of its surface, plus one step of travel at the
+ * speed limit.
  */
 export function createField(): SimSystem {
   const field = new RockField();
@@ -31,7 +32,10 @@ export function createField(): SimSystem {
       if (n === 0) return;
       const { avoid, rock, flock } = ctx.tuning;
       const padPx =
-        avoid.lookAhead + avoid.clearance + rock.contactMargin + flock.maxSpeed * ctx.dt;
+        avoidReach(avoid, flock.maxSpeed) +
+        avoid.clearance +
+        rock.contactMargin +
+        flock.maxSpeed * ctx.dt;
       const padRadii = Math.max(0, rock.pullRange - 1);
       field.gather(
         state.seed,

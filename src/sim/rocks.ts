@@ -437,3 +437,178 @@ export function routeAround(
   out.x = x + ax * dist;
   out.y = y + ay * dist;
 }
+
+/**
+ * How close to planet `k`'s surface a spark may pass: `clearance`, or less in a gap between two
+ * planets too narrow for twice that: then `share` of the gap, so sparks thread it down the
+ * middle instead of being held out of it by both (DEC-0057). Shared by both avoidance models.
+ */
+export function roomAround(
+  k: number,
+  rocks: Readonly<RockList>,
+  clearance: number,
+  share: number,
+): number {
+  const xk = rocks.x[k] ?? 0;
+  const yk = rocks.y[k] ?? 0;
+  const rk = rocks.r[k] ?? 0;
+  let room = clearance;
+  for (let j = 0; j < rocks.count; j++) {
+    if (j === k) continue;
+    const dx = (rocks.x[j] ?? 0) - xk;
+    const dy = (rocks.y[j] ?? 0) - yk;
+    const reach = rk + (rocks.r[j] ?? 0) + clearance / share;
+    if (dx > reach || dx < -reach || dy > reach || dy < -reach) continue;
+    const gap = len(dx, dy) - rk - (rocks.r[j] ?? 0);
+    room = Math.min(room, Math.max(0, gap) * share);
+  }
+  return room;
+}
+
+/**
+ * The most any spark looks or bends beyond a planet's clearance, px, at speeds up to
+ * `maxSpeed`: what code gathering planets for avoidance must pad by (Field, the heading line).
+ */
+export function avoidReach(avoid: Tuning['avoid'], maxSpeed: number): number {
+  return Math.max(avoid.lookAhead, avoid.flowBand + avoid.flowTime * maxSpeed);
+}
+
+/**
+ * Whether sparks flow round planets (`avoid.model` 1, the default, DEC-0071): avoidance bends
+ * them along planets, and steering spreads their places round planets (`spreadOffRocks`) and
+ * bends where they want to go (`flowRound`). With 0 they turn away and brake (UI-003).
+ */
+export function flowsRound(avoid: Tuning['avoid']): boolean {
+  return Math.round(avoid.model) !== 0;
+}
+
+/** Between two planets, a spark keeps this share of the gap from each (DEC-0057). */
+export const ROOM_SHARE = 0.4;
+
+/**
+ * Water round a rock (FLK-82, DEC-0071): bends the velocity (`vx`, `vy`) of a spark at (`x`,
+ * `y`) so it no longer goes into any planet near it, keeping its speed, written into `out`.
+ * Within `avoid.flowBand` plus `avoid.flowTime` of its speed beyond a planet's clearance (less
+ * in a narrow gap, `roomAround`), the part of the velocity going into the planet is taken
+ * away, smoothly more the closer it is, all of it at the clearance, and what is left is scaled
+ * back up to the speed it had, so the spark slides along the planet without slowing. Inside
+ * the clearance it also leans outwards, harder the deeper. A spark coming dead on picks a side
+ * by where it is, so a stream divides. Returns how hard the most pressing planet calls for the
+ * turn, above 0 to 1: how close it is times how squarely the spark heads into it, or how deep
+ * inside the clearance it is; or 0, with `out` the velocity unchanged, when no planet bends it.
+ */
+export function flowRound(
+  x: number,
+  y: number,
+  vx: number,
+  vy: number,
+  rocks: Readonly<RockList>,
+  avoid: Tuning['avoid'],
+  out: { x: number; y: number },
+): number {
+  out.x = vx;
+  out.y = vy;
+  const speed = len(vx, vy);
+  if (!(speed > 1e-3)) return 0;
+  const band = avoid.flowBand + avoid.flowTime * speed;
+  let wx = vx;
+  let wy = vy;
+  let near = 0;
+  for (let k = 0; k < rocks.count; k++) {
+    const r = rocks.r[k] ?? 0;
+    const dx = x - (rocks.x[k] ?? 0);
+    const dy = y - (rocks.y[k] ?? 0);
+    const far = r + avoid.clearance + band;
+    if (dx > far || dx < -far || dy > far || dy < -far) continue;
+    const d = len(dx, dy);
+    if (d >= far || d === 0) continue;
+    const nx = dx / d;
+    const ny = dy / d;
+    const inward = wx * nx + wy * ny;
+    const room = roomAround(k, rocks, avoid.clearance, ROOM_SHARE);
+    const R = r + room;
+    if (d >= R + band) continue;
+    // 0 at the edge of the band, 1 at the clearance, smooth in between.
+    const t = d <= R ? 1 : band > 0 ? 1 - (d - R) / band : 1;
+    const w = t * t * (3 - 2 * t);
+    const s = len(wx, wy) || speed;
+    let changed = false;
+    // How hard this planet calls: closeness, times how squarely it is heading in (a tenth of
+    // its speed going in counts as fully), or how deep inside the clearance it is.
+    let call = 0;
+    if (inward < 0 && w > 0) {
+      call = w * Math.min(1, (-10 * inward) / s);
+      // Take away that share of the part into the planet; what is left runs along it.
+      let tx = wx - inward * nx;
+      let ty = wy - inward * ny;
+      const tl = len(tx, ty);
+      if (tl < 0.05 * s) {
+        // Dead on: pick a side by where it is.
+        const side = (Math.floor(x * 0.37 + y * 0.61) & 1) === 0 ? 1 : -1;
+        tx = -ny * side * s;
+        ty = nx * side * s;
+      } else {
+        tx *= s / tl;
+        ty *= s / tl;
+      }
+      wx += (tx - wx) * w;
+      wy += (ty - wy) * w;
+      changed = true;
+    }
+    if (d < R) {
+      // Inside the clearance: lean outwards, harder the deeper.
+      const deep = Math.min(1, (R - d) / Math.max(1, room));
+      call = Math.max(call, deep);
+      wx += nx * s * deep;
+      wy += ny * s * deep;
+      changed = true;
+    }
+    if (changed) {
+      const m = len(wx, wy);
+      if (m > 0) {
+        wx *= s / m;
+        wy *= s / m;
+      }
+      near = Math.max(near, call, 1e-6);
+    }
+  }
+  out.x = wx;
+  out.y = wy;
+  return near;
+}
+
+/**
+ * Moves the point (`x`, `y`), if it lies within `gap` + `spread` of a planet's surface (or
+ * inside it), out into the band from `gap` to `gap` + `spread` beyond the surface, written into
+ * `out` (DEC-0071): points deeper in land nearer the inner edge, so a flock whose places fall on
+ * a planet bulges round it instead of being stacked on one circle at its rim (`clearOfRocks`).
+ * Planets in the field never overlap, so one pass is enough.
+ */
+export function spreadOffRocks(
+  x: number,
+  y: number,
+  rocks: Readonly<RockList>,
+  gap: number,
+  spread: number,
+  out: { x: number; y: number },
+): void {
+  out.x = x;
+  out.y = y;
+  for (let k = 0; k < rocks.count; k++) {
+    const R = (rocks.r[k] ?? 0) + gap;
+    const reach = R + spread;
+    const cx = rocks.x[k] ?? 0;
+    const cy = rocks.y[k] ?? 0;
+    const dx = out.x - cx;
+    const dy = out.y - cy;
+    if (dx >= reach || dx <= -reach || dy >= reach || dy <= -reach) continue;
+    const d = len(dx, dy);
+    if (d >= reach) continue;
+    // From the very centre, any way out will do: go up.
+    const nx = d > 0 ? dx / d : 0;
+    const ny = d > 0 ? dy / d : -1;
+    const to = R + (d / reach) * spread;
+    out.x = cx + nx * to;
+    out.y = cy + ny * to;
+  }
+}

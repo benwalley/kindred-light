@@ -1,7 +1,7 @@
 import type { Tuning } from '../config/tuning';
-import { AVOIDANCE } from './avoidance/system';
+import { avoidanceFor } from './avoidance/system';
 import { moveSpark, steerLeader, steeringBudget, type Vec } from './motion';
-import { createRockList, RockField, rockPull, touchRocks, type Touch } from './rocks';
+import { avoidReach, createRockList, RockField, rockPull, touchRocks, type Touch } from './rocks';
 import type { SimState } from './state';
 
 /**
@@ -98,7 +98,8 @@ export function createHeadingPredictor(
       const x0 = posX[0] ?? 0;
       const y0 = posY[0] ?? 0;
       const { avoid, rock } = tuning;
-      const padPx = avoid.lookAhead + avoid.clearance + rock.contactMargin + maxSpeed * dt;
+      const padPx =
+        avoidReach(avoid, maxSpeed) + avoid.clearance + rock.contactMargin + maxSpeed * dt;
       const padRadii = Math.max(0, rock.pullRange - 1);
       field.gather(
         state.seed,
@@ -120,7 +121,7 @@ export function createHeadingPredictor(
         if (flying || rocks.count === 0) {
           avoidX[0] = avoidY[0] = 0;
         } else {
-          AVOIDANCE.steer(x, y, vx, vy, rocks, avoid, out);
+          avoidanceFor(avoid).steer(x, y, vx, vy, rocks, avoid, out);
           avoidX[0] = out.x;
           avoidY[0] = out.y;
         }
