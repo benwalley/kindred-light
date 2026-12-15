@@ -16,7 +16,7 @@ import {
 const HZ = 120;
 const SPARKS = 400;
 
-/** A sim with `SPARKS` sparks in empty space unless `planets` (PH1.12, DEC-0066 to DEC-0068). */
+/** A sim with `SPARKS` sparks in empty space unless `planets` (PH1.12, DEC-0068, DEC-0072). */
 function newSim(planets = false, seed = 1) {
   const tuning = createTuning();
   if (!planets) emptySpace(tuning);
@@ -73,15 +73,16 @@ function spread(sim: ReturnType<typeof createSim>, id: number, lead: number) {
   return { farthest, fastest, rms: Math.sqrt(squares / Math.max(1, members)) };
 }
 
-const sendSome = (count: number, x: number, y: number, group = 0) =>
-  ({ t: 'send', x, y, group, count }) as const;
+/** Splits `count` sparks off `group` (yours by default) as a new group that goes to `x`, `y`. */
+const split = (count: number, x: number, y: number, group = 0) =>
+  ({ t: 'split', group, count, x, y }) as const;
 
-describe('PH1.12 DEC-0066, DEC-0067: choosing how many to send', () => {
+describe('PH1.12 DEC-0072: Split', () => {
   it('splits that many off your group as a new group; you and the rest stay', () => {
     const { run, sizes, find, leader } = newSim();
     run(2 * HZ);
     const before = leader();
-    run(1, [sendSome(150, 600, 0)]);
+    run(1, [split(150, 600, 0)]);
     expect(sizes()).toEqual([
       [0, SPARKS - 150],
       [1, 150],
@@ -98,7 +99,7 @@ describe('PH1.12 DEC-0066, DEC-0067: choosing how many to send', () => {
   it('the sent group goes at the safe speed, together, and mills on the point (CTL-15, FLK-81)', () => {
     const { tuning, sim, run, find } = newSim();
     run(2 * HZ);
-    run(1, [sendSome(150, 600, -200)]);
+    run(1, [split(150, 600, -200)]);
     const lead = find(1)?.leader ?? -1;
     let fastest = 0;
     let widest = 0;
@@ -127,7 +128,7 @@ describe('PH1.12 DEC-0066, DEC-0067: choosing how many to send', () => {
 
   it('a count larger than your followers sends them all and leaves you alone', () => {
     const { run, sizes } = newSim();
-    run(1, [sendSome(10_000, 500, 0)]);
+    run(1, [split(10_000, 500, 0)]);
     expect(sizes()).toEqual([
       [0, 1],
       [1, SPARKS - 1],
@@ -137,40 +138,45 @@ describe('PH1.12 DEC-0066, DEC-0067: choosing how many to send', () => {
   it('a count of none, or a broken command, does nothing', () => {
     const { run, sizes } = newSim();
     run(1, [
-      sendSome(0, 500, 0),
-      sendSome(-5, 500, 0),
-      { t: 'send', x: Number.NaN, y: 0, group: 0, count: 10 },
-      { t: 'send', x: 100, y: 0, group: 7, count: 10 },
+      split(0, 500, 0),
+      split(-5, 500, 0),
+      split(10, Number.NaN, 0),
+      split(10, 100, 0, 7),
+      { t: 'send', x: 100, y: 0, group: 7 },
       { t: 'join', group: 0 },
       { t: 'join', group: 9 },
+      { t: 'stop', group: 9 },
+      { t: 'merge', groups: [0] },
+      { t: 'merge', groups: [0, 0, 12] },
     ]);
     expect(sizes()).toEqual([[0, SPARKS]]);
   });
 
-  it('the card shows exactly who would go (UI-006)', () => {
-    const { sim, run } = newSim();
+  it('the split card shows exactly who would go, in the colour they will have (UI-007)', () => {
+    const { sim, run, find } = newSim();
     run(HZ);
+    const colour = sim.queries.getNextGroupColour();
     const chosen = new Uint8Array(SPARKS);
-    const m = sim.queries.chooseSent(0, 120, chosen);
+    const m = sim.queries.chooseSplit(0, 120, chosen);
     expect(m).toBe(120);
     // Never you.
     expect(chosen[sim.queries.getLeader(createLeaderSummary()).index]).toBe(0);
-    run(1, [sendSome(120, 500, 0)]);
+    run(1, [split(120, 500, 0)]);
     const { group } = sim.queries.getSparkArrays();
     for (let i = 0; i < SPARKS; i++) expect(group[i] === 1).toBe(chosen[i] === 1);
+    const groups = sim.queries.getGroups(createGroupList());
+    expect(groups.colour[1]).toBe(colour);
+    expect(find(1)?.size).toBe(120);
   });
 });
 
 describe('PH1.12 CTL-16: sent groups', () => {
   it('a sent group sent again goes as it is', () => {
     const { run, sizes, find } = newSim();
-    run(1, [sendSome(100, 400, 0)]);
+    run(1, [split(100, 400, 0)]);
     run(8 * HZ, [{ t: 'send', x: 400, y: 300, group: 1 }]);
-    expect(sizes()).toEqual([
-      [0, SPARKS - 100],
-      [1, 100],
-    ]);
-    run(1, [{ t: 'send', x: 400, y: 600, group: 1, count: 100 }]);
+    expect(find(1)?.moving).toBe(false);
+    run(1, [{ t: 'send', x: 400, y: 600, group: 1 }]);
     expect(sizes()).toEqual([
       [0, SPARKS - 100],
       [1, 100],
@@ -180,10 +186,10 @@ describe('PH1.12 CTL-16: sent groups', () => {
 
   it('part of a sent group splits off; its leader stays with the rest', () => {
     const { run, sizes, find } = newSim();
-    run(1, [sendSome(100, 400, 0)]);
+    run(1, [split(100, 400, 0)]);
     run(6 * HZ);
     const lead = find(1)?.leader;
-    run(1, [sendSome(30, 400, 400, 1)]);
+    run(1, [split(30, 400, 400, 1)]);
     expect(sizes()).toEqual([
       [0, SPARKS - 100],
       [1, 70],
@@ -194,7 +200,7 @@ describe('PH1.12 CTL-16: sent groups', () => {
 
   it('called back, a group comes to you and joins your group', () => {
     const { run, sizes, find } = newSim();
-    run(1, [sendSome(100, 700, 0)]);
+    run(1, [split(100, 700, 0)]);
     run(12 * HZ);
     expect(find(1)?.moving).toBe(false);
     run(1, [{ t: 'join', group: 1 }]);
@@ -202,42 +208,14 @@ describe('PH1.12 CTL-16: sent groups', () => {
     run(14 * HZ);
     expect(sizes()).toEqual([[0, SPARKS]]);
   });
-
-  it('called back with a count, only that many come', () => {
-    const { run, sizes } = newSim();
-    run(1, [sendSome(100, 700, 0)]);
-    run(12 * HZ);
-    run(1, [{ t: 'join', group: 1, count: 40 }]);
-    expect(sizes()).toEqual([
-      [0, SPARKS - 100],
-      [1, 60],
-      [2, 40],
-    ]);
-    run(14 * HZ);
-    expect(sizes()).toEqual([
-      [0, SPARKS - 60],
-      [1, 60],
-    ]);
-  });
 });
 
-describe('PH1.12 FLK-86: gathering', () => {
-  it('a group arriving beside a resting group joins it', () => {
+describe('PH1.12 DEC-0072: groups merge only when called back or by Merge', () => {
+  it('a group arriving beside a resting group stays its own', () => {
     const { run, sizes } = newSim();
-    run(1, [sendSome(100, 700, 0)]);
+    run(1, [split(100, 700, 0)]);
     run(12 * HZ);
-    run(1, [sendSome(80, 700, 40)]);
-    run(14 * HZ);
-    expect(sizes()).toEqual([
-      [0, SPARKS - 180],
-      [1, 180],
-    ]);
-  });
-
-  it('a group arriving far from others stays its own', () => {
-    const { run, sizes } = newSim();
-    run(1, [sendSome(100, 700, 0)]);
-    run(1, [sendSome(80, -700, 0)]);
+    run(1, [split(80, 700, 40)]);
     run(14 * HZ);
     expect(sizes()).toEqual([
       [0, SPARKS - 180],
@@ -246,36 +224,152 @@ describe('PH1.12 FLK-86: gathering', () => {
     ]);
   });
 
-  it('your group, sent beside a resting group, takes it in', () => {
+  it('your group, sent onto a resting group, takes no one in', () => {
     const { run, sizes } = newSim();
-    run(1, [sendSome(100, 500, 0)]);
+    run(1, [split(100, 500, 0)]);
     run(10 * HZ);
     run(1, [{ t: 'mode', mode: 'send' }]);
     run(14 * HZ, [{ t: 'send', x: 500, y: 60 }]);
-    expect(sizes()).toEqual([[0, SPARKS]]);
-  });
-
-  it('passing by takes no one in', () => {
-    const { tuning, sim, run, sizes } = newSim();
-    run(1, [sendSome(100, 300, 0)]);
-    run(8 * HZ);
-    // Fly straight through the resting group in Lead.
-    const { velX } = sim.queries.getSparkArrays();
-    velX[0] = tuning.lead.topSpeed * 0.5;
-    run(4 * HZ);
     expect(sizes()).toEqual([
       [0, SPARKS - 100],
       [1, 100],
     ]);
   });
+
+  it('Merge: the others fly to the biggest and become one, named after them all', () => {
+    const { sim, run, sizes, find } = newSim();
+    run(1, [split(120, 600, 0)]);
+    run(1, [split(60, -500, 300)]);
+    run(1, [split(30, 0, -600)]);
+    run(12 * HZ);
+    const name = (g: number) => sim.queries.getGroupName(g);
+    expect([name(1), name(2), name(3)]).toEqual(['Vega', 'Lyra', 'Altair']);
+    run(1, [{ t: 'merge', groups: [2, 1, 3] }]);
+    expect(name(1)).toBe('Merged Lyra, Vega and Altair');
+    expect(find(2)?.kind).toBe(GroupKind.join);
+    expect(find(2)?.moving).toBe(true);
+    // The biggest stays where it is.
+    const before = find(1);
+    run(20 * HZ);
+    expect(sizes()).toEqual([
+      [0, SPARKS - 210],
+      [1, 210],
+    ]);
+    const after = find(1);
+    expect(
+      Math.hypot((after?.x ?? 0) - (before?.x ?? 0), (after?.y ?? 0) - (before?.y ?? 0)),
+    ).toBeLessThan(40);
+  });
+
+  it('Merge with your group: they come to you, and yours keeps its name', () => {
+    const { sim, run, sizes } = newSim();
+    run(1, [split(150, 600, 0)]);
+    run(10 * HZ);
+    run(1, [{ t: 'merge', groups: [1, 0] }]);
+    expect(sim.queries.getGroupName(0)).toBe('Your flock');
+    run(16 * HZ);
+    expect(sizes()).toEqual([[0, SPARKS]]);
+  });
+
+  it('a group joining one that is called back follows it to you', () => {
+    const { run, sizes } = newSim();
+    run(1, [split(100, 900, 0)]);
+    run(1, [split(50, -900, 0)]);
+    run(1, [{ t: 'merge', groups: [1, 2] }]);
+    run(HZ, [{ t: 'join', group: 1 }]);
+    run(30 * HZ);
+    expect(sizes()).toEqual([[0, SPARKS]]);
+  });
 });
 
-describe('PH1.12 DEC-0068: limits and replay', () => {
+describe('PH1.12 DEC-0072: Stop', () => {
+  it('a sent group, stopped, stays where it is', () => {
+    const { run, find } = newSim();
+    run(1, [split(100, 1200, 0)]);
+    run(5 * HZ);
+    const at = find(1);
+    run(1, [{ t: 'stop', group: 1 }]);
+    expect(find(1)?.kind).toBe(GroupKind.hold);
+    expect(find(1)?.moving).toBe(false);
+    run(6 * HZ);
+    const now = find(1);
+    expect(Math.hypot((now?.x ?? 0) - (at?.x ?? 0), (now?.y ?? 0) - (at?.y ?? 0))).toBeLessThan(80);
+    expect(now?.x ?? 0).toBeLessThan(1000);
+  });
+
+  it('a group called back, stopped, stays its own', () => {
+    const { run, sizes } = newSim();
+    run(1, [split(100, 900, 0)]);
+    run(14 * HZ);
+    run(2 * HZ, [{ t: 'join', group: 1 }]);
+    run(1, [{ t: 'stop', group: 1 }]);
+    run(14 * HZ);
+    expect(sizes()).toEqual([
+      [0, SPARKS - 100],
+      [1, 100],
+    ]);
+  });
+
+  it('your group, stopped on its way, holds where it is (Input apply)', () => {
+    const { sim, run, leader } = newSim();
+    run(1, [{ t: 'mode', mode: 'send' }]);
+    run(3 * HZ, [{ t: 'send', x: 2000, y: 0 }]);
+    run(1, [{ t: 'stop', group: 0 }]);
+    expect(sim.queries.getOrder({ kind: 'lead', x: 0, y: 0, arrived: false }).kind).toBe('hold');
+    run(4 * HZ);
+    expect(leader().speed).toBeLessThan(2);
+    expect(leader().x).toBeLessThan(1000);
+  });
+});
+
+describe('PH1.12 DEC-0072: names and colours', () => {
+  it('new groups take star names and colours not in use; yours is gold', () => {
+    const { sim, run } = newSim();
+    run(1, [split(20, 500, 0), split(20, -500, 0), split(20, 0, 500)]);
+    const list = sim.queries.getGroups(createGroupList());
+    expect(Array.from(list.colour.slice(0, list.count))).toEqual([0, 1, 2, 3]);
+    expect(sim.queries.getGroupName(0)).toBe('Your flock');
+    expect(sim.queries.getGroupName(2)).toBe('Lyra');
+    // A freed name is used again.
+    run(1, [{ t: 'join', group: 1 }]);
+    run(16 * HZ);
+    run(1, [split(20, 0, -500)]);
+    expect(sim.queries.getGroupName(1)).toBe('Vega');
+  });
+
+  it('a group can be renamed and recoloured; yours stays gold', () => {
+    const { sim, run } = newSim();
+    run(1, [split(20, 500, 0)]);
+    run(1, [
+      { t: 'name', group: 1, name: '  Scouts  ' },
+      { t: 'colour', group: 1, colour: 5 },
+      { t: 'name', group: 0, name: 'Home' },
+      { t: 'colour', group: 0, colour: 3 },
+      { t: 'name', group: 1, name: '   ' },
+      { t: 'colour', group: 1, colour: 99 },
+    ]);
+    const list = sim.queries.getGroups(createGroupList());
+    expect(sim.queries.getGroupName(1)).toBe('Scouts');
+    expect(sim.queries.getGroupName(0)).toBe('Home');
+    expect(list.colour[0]).toBe(0);
+    expect(list.colour[1]).toBe(5);
+  });
+
+  it('once the star names run out, groups are numbered', () => {
+    const { sim, run } = newSim();
+    for (let g = 0; g < 14; g++) run(1, [split(5, 2000 + g * 300, 0)]);
+    expect(sim.queries.getGroupName(12)).toBe('Alcor');
+    expect(sim.queries.getGroupName(13)).toBe('Group 2');
+    expect(sim.queries.getGroupName(14)).toBe('Group 3');
+  });
+});
+
+describe('PH1.12 DEC-0068, DEC-0072: limits and replay', () => {
   it('with every slot in use, another split does nothing', () => {
     const { run, sizes } = newSim();
-    for (let g = 1; g < MAX_GROUPS; g++) run(1, [sendSome(5, 2000 + g * 300, 0)]);
+    for (let g = 1; g < MAX_GROUPS; g++) run(1, [split(5, 2000 + g * 300, 0)]);
     expect(sizes().length).toBe(MAX_GROUPS);
-    run(1, [sendSome(5, -900, 0)]);
+    run(1, [split(5, -900, 0)]);
     expect(sizes().length).toBe(MAX_GROUPS);
     expect(sizes()[0]).toEqual([0, SPARKS - 5 * (MAX_GROUPS - 1)]);
   });
@@ -283,15 +377,20 @@ describe('PH1.12 DEC-0068: limits and replay', () => {
   it('the same commands give the same world (SIM-02)', () => {
     const play = () => {
       const { sim, run } = newSim(true, 3);
-      run(1, [sendSome(120, 500, -300)]);
-      run(3 * HZ, [sendSome(40, -400, 200)]);
-      run(HZ, [{ t: 'join', group: 1, count: 30 }]);
+      run(1, [split(120, 500, -300)]);
+      run(3 * HZ, [split(40, -400, 200)]);
+      run(HZ, [{ t: 'merge', groups: [1, 2] }]);
+      run(HZ, [
+        { t: 'stop', group: 1 },
+        { t: 'name', group: 1, name: 'Kin' },
+      ]);
       run(5 * HZ);
       const { posX, posY, group } = sim.queries.getSparkArrays();
       return [
         Array.from(posX.slice(0, SPARKS)),
         Array.from(posY.slice(0, SPARKS)),
         Array.from(group),
+        [0, 1, 2].map((g) => sim.queries.getGroupName(g)),
       ];
     };
     expect(play()).toEqual(play());
@@ -307,8 +406,8 @@ describe('PH1.12 DEC-0068: limits and replay', () => {
         [-600, 800],
         [200, -900],
       ];
-      run(1, [sendSome(150, 900, 300)]);
-      run(1, [sendSome(100, -900, -300)]);
+      run(1, [split(150, 900, 300)]);
+      run(1, [split(100, -900, -300)]);
       for (const [x, y] of legs) {
         run(1, [{ t: 'send', x, y, group: 1 }]);
         for (let t = 0; t < 20 * HZ; t++) {
@@ -319,5 +418,14 @@ describe('PH1.12 DEC-0068: limits and replay', () => {
       }
       expect(hard).toBe(0);
     }
+  });
+});
+
+describe('PH1.12 DEC-0072: the palette', () => {
+  it('render has a colour for every group colour the sim gives', async () => {
+    const { GROUP_COLOURS, GROUP_COLOUR_NAMES } = await import('../../src/render/group-colours');
+    const { GROUP_COLOUR_COUNT } = await import('../../src/sim');
+    expect(GROUP_COLOURS.length).toBe(GROUP_COLOUR_COUNT);
+    expect(GROUP_COLOUR_NAMES.length).toBe(GROUP_COLOUR_COUNT);
   });
 });

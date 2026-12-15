@@ -46,6 +46,11 @@ export interface Gesture {
    * is handled can't stretch the gap between two taps, CTL-13).
    */
   readonly liftTime: number;
+  /**
+   * When the finger touched, page time ms (the event's own time), so how long a press was held
+   * is measured between its events, not between frames (DEC-0072).
+   */
+  readonly pressTime: number;
   /** The swipe so far, as lifting now would read it. */
   readonly reading: Readonly<SwipeReading>;
   /** The finger has left the dead zone during this touch: it is a drag, not a tap. */
@@ -78,6 +83,7 @@ export function attachGesture(
   let x = 0;
   let y = 0;
   let liftTime = 0;
+  let pressTime = 0;
   let dragging = false;
   /** Fingers of a pinch: id → screen position. At most two are followed. */
   const fingers = new Map<number, { x: number; y: number }>();
@@ -127,6 +133,7 @@ export function attachGesture(
     pointerId = event.pointerId;
     startX = x = event.clientX;
     startY = y = event.clientY;
+    pressTime = event.timeStamp;
     dragging = false;
     readSwipe(0, 0, tuning.input, reading);
     capture(event.pointerId);
@@ -239,6 +246,9 @@ export function attachGesture(
     },
     get liftTime() {
       return liftTime;
+    },
+    get pressTime() {
+      return pressTime;
     },
     reading,
     get dragging() {

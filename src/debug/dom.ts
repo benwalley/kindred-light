@@ -42,7 +42,8 @@ const DEBUG_CSS = `
 .kl-debug *, .kl-debug *::before, .kl-debug *::after { box-sizing: inherit; }
 
 /* The play HUD's mode chip moves below the overlay and Tune button (render/hud.ts). */
-html .kl-hud { --kl-hud-top: calc(env(safe-area-inset-top) + 118px); }
+html .kl-hud,
+html .kl-gui { --kl-hud-top: calc(env(safe-area-inset-top) + 118px); }
 
 .kl-overlay {
   top: calc(env(safe-area-inset-top) + 6px);

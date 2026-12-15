@@ -2,8 +2,8 @@
 title: Accessibility
 status: draft
 owner: Project owner
-last_updated: 2026-12-11
-decisions: [DEC-0035, DEC-0046, DEC-0047]
+last_updated: 2026-12-15
+decisions: [DEC-0035, DEC-0046, DEC-0047, DEC-0072, DEC-0073]
 ---
 
 # Accessibility
@@ -29,6 +29,7 @@ Accessibility is built in from the start, not added at the end. Every phase's de
 | Reduce motion (override system) | PH4 | |
 | Slow-motion strength | PH4 | Not needed while time never slows (DEC-0046); only if slow motion comes back ([OQ-28](../open-questions.md)). |
 | Mode switch without double tap | PH4 | A visible switch for players who can't double tap reliably. Must not add a control in default mode (DEC-0035). |
+| Hold times | PH4 | Sending is a hold (`send.holdSend`, 0.15 s) and choosing who goes a longer one (`send.holdChoose`, 1.2 s), both tunable since PH1.12 (DEC-0072, DEC-0073). A setting for players who can't hold still or can't hold long: longer or shorter holds, and a way to the chooser without holding. Must not add a control in default mode. |
 | Larger danger telegraph | PH5 | Stronger preview tint and Gloom outline. |
 | High-contrast palette | PH9 | Variant of the chosen style. |
 | Colorblind-safe palettes | PH9 | Tested with simulators. |

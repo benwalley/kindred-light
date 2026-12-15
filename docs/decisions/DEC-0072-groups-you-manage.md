@@ -57,4 +57,4 @@ The how-many card (DEC-0067, UI-006) is gone; you split first, then send. This s
 
 - [x] Docs updated: controls.md (Send table, CTL-13, CTL-16), flock-and-light.md (FLK-86), tuning-reference.md, glossary.md, ui-mockups.md (UI-006, UI-007), phases.md (PH1.12), AGENTS.md
 - [x] Changelog line added
-- [ ] Code or tests to change: Groups system (split, merge, stop, names, colours), commands, Input apply, the send UI, a save migration, the contract and smoke tests
+- [x] Code and tests changed (DEC-0073): Groups system (split, merge, stop, names, colours), commands, Input apply, the send UI, the unit and browser tests. No save migration is needed yet: nothing is saved to disk until PH4.5.

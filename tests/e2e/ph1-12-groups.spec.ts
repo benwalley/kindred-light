@@ -1,9 +1,18 @@
 import { expect, test, type Page } from '@playwright/test';
-import { doubleTap } from './debug-hook';
+import { doubleTap, hold } from './debug-hook';
 
 const groups = (page: Page) => page.evaluate(() => window.klDebug?.groups() ?? []);
+const selected = (page: Page) => page.evaluate(() => [...(window.klDebug?.selected() ?? [])]);
+const panels = (page: Page) => page.evaluate(() => window.klDebug?.panels());
+/** Group `id`'s middle on screen. */
+const groupAt = (page: Page, id: number) =>
+  page.evaluate((g) => {
+    const d = window.klDebug;
+    const found = d?.groups().find((x) => x.id === g);
+    return d && found ? d.toScreen(found.cx, found.cy) : { x: -1, y: -1 };
+  }, id);
 
-test('PH1.12 CTL-16, DEC-0067, DEC-0068: the card sends part of your group, and a sent group can be selected', async ({
+test('PH1.12 CTL-16, DEC-0072: select, Split, hold to send, stop, Merge, choose who goes, Info', async ({
   page,
 }) => {
   const errors: string[] = [];
@@ -16,46 +25,91 @@ test('PH1.12 CTL-16, DEC-0067, DEC-0068: the card sends part of your group, and 
   await doubleTap(page, 195, 422);
   await expect.poll(() => page.evaluate(() => window.klDebug?.mode())).toBe('send');
   await page.waitForTimeout(400);
+  // Your group is selected, so Split and Info float at the bottom right.
+  expect(await selected(page)).toEqual([0]);
+  const splitButton = page.getByRole('button', { name: 'Split the selected group' });
+  await expect(splitButton).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Info about the selected group' })).toBeVisible();
 
-  // A tap on you opens the card, at half: 50 of your 99 followers.
-  const you = await page.evaluate(() => {
-    const d = window.klDebug;
-    const g = d?.groups()[0];
-    return d && g ? d.toScreen(g.x, g.y) : { x: 195, y: 422 };
-  });
-  await page.mouse.click(you.x, you.y);
-  const card = page.locator('.kl-card');
+  // Split half off: the new group is named after a star and selected.
+  await splitButton.click();
+  const card = page.getByRole('dialog', { name: 'Split the group' });
   await expect(card).toBeVisible();
-  await expect(card).toContainText('50');
-  await expect(card).toContainText('of 99');
-  expect(await page.evaluate(() => window.klDebug?.cardOpen())).toBe(true);
-
-  // A tap on space sends them off as their own group; you and the rest stay.
-  await page.mouse.click(195 + 150, 422);
+  await card.getByRole('button', { name: '½' }).click();
+  await card.getByRole('button', { name: 'Split', exact: true }).click();
   await expect(card).toBeHidden();
   await expect.poll(async () => (await groups(page)).length).toBe(2);
-  const [mine, sent] = await groups(page);
+  const [mine, vega] = await groups(page);
   expect(mine?.size).toBe(50);
-  expect(sent?.size).toBe(50);
-  await expect(page.locator('.kl-chip')).toContainText('you + 49 · 1 out');
+  expect(vega?.size).toBe(50);
+  expect(vega?.name).toBe('Vega');
+  await expect.poll(() => selected(page)).toEqual([vega?.id]);
+  await page.waitForTimeout(2500);
 
-  // A tap on the sent group selects it and opens its card.
-  await page.waitForTimeout(1500);
-  const at = await page.evaluate(() => {
-    const d = window.klDebug;
-    const g = d?.groups().find((x) => x.id !== 0);
-    return d && g ? d.toScreen(g.cx, g.cy) : { x: 0, y: 0 };
-  });
-  await page.mouse.click(at.x, at.y);
-  await expect.poll(() => page.evaluate(() => window.klDebug?.selected())).not.toBe(0);
-  await expect(card).toBeVisible();
-  await expect(page.locator('.kl-chip')).toContainText('group of 50');
+  // A tap on space deselects everything, and then a hold sends no one.
+  await page.mouse.click(40, 160);
+  await expect.poll(() => selected(page)).toEqual([]);
+  await expect(page.locator('.kl-chip')).toContainText('nothing selected');
+  await expect(splitButton).toBeHidden();
+  await hold(page, 40, 700, 350, false);
+  await expect(page.locator('.kl-toast')).toContainText('Nothing selected');
+  await page.mouse.up();
+  expect((await groups(page)).every((g) => !g.moving)).toBe(true);
 
-  // Back in Lead the selection goes back to your group and the card closes.
-  await doubleTap(page, 195, 250);
+  // Tap both groups: Merge floats instead of Split.
+  const vegaAt = await groupAt(page, vega?.id ?? -1);
+  await page.mouse.click(vegaAt.x, vegaAt.y);
+  await page.waitForTimeout(450);
+  const youAt = await groupAt(page, 0);
+  await page.mouse.click(youAt.x, youAt.y);
+  await expect.poll(async () => (await selected(page)).length).toBe(2);
+  await expect(page.getByRole('button', { name: 'Merge the selected groups' })).toBeVisible();
+
+  // Hold on space: the toast says who goes; let go and both go there.
+  await hold(page, 195, 230, 400, false);
+  await expect(page.locator('.kl-toast')).toContainText('Send');
+  await page.mouse.up();
+  await expect.poll(async () => (await groups(page)).filter((g) => g.moving).length).toBe(2);
+  await expect.poll(() => page.evaluate(() => window.klDebug?.order().kind)).toBe('goto');
+
+  // Double tap the moving group you split off: it stops, and the selection is as it was.
+  await page.waitForTimeout(300);
+  const moving = await groupAt(page, vega?.id ?? -1);
+  await doubleTap(page, moving.x, moving.y);
+  await expect
+    .poll(async () => (await groups(page)).find((g) => g.id === vega?.id)?.moving)
+    .toBe(false);
+  expect((await selected(page)).length).toBe(2);
+
+  // Merge: it comes to you and joins your group; the info of the merged group opens.
+  await page.getByRole('button', { name: 'Merge the selected groups' }).click();
+  const info = page.getByRole('dialog', { name: 'Group info' });
+  await expect(info).toBeVisible();
+  await expect.poll(async () => (await groups(page)).length, { timeout: 20_000 }).toBe(1);
+  await expect.poll(() => selected(page)).toEqual([0]);
+  await info.getByRole('button', { name: 'Close info' }).click();
+  await expect(info).toBeHidden();
+
+  // Hold on: the chooser opens with your group ticked; Cancel sends no one.
+  await hold(page, 60, 700, 1600, false);
+  await expect.poll(async () => (await panels(page))?.chooser).toBe(true);
+  await page.mouse.up();
+  const chooser = page.getByRole('dialog', { name: 'Choose who goes' });
+  await expect(chooser.getByRole('button', { name: 'Send 1 group' })).toBeVisible();
+  await chooser.getByRole('button', { name: 'Cancel' }).click();
+  await expect(chooser).toBeHidden();
+
+  // Info shows your group's name.
+  await page.getByRole('button', { name: 'Info about the selected group' }).click();
+  await expect(info).toBeVisible();
+  await expect(info.getByRole('textbox', { name: 'Group name' })).toHaveValue('Your flock');
+
+  // Back in Lead everything closes and your group is selected. (Popups keep clear of the
+  // bottom 84 px, so a double tap there is on space.)
+  await doubleTap(page, 40, 800);
   await expect.poll(() => page.evaluate(() => window.klDebug?.mode())).toBe('lead');
-  await expect(card).toBeHidden();
-  expect(await page.evaluate(() => window.klDebug?.selected())).toBe(0);
+  await expect(info).toBeHidden();
+  expect(await selected(page)).toEqual([0]);
 
   expect(errors).toEqual([]);
 });

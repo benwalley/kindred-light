@@ -15,6 +15,9 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Added
 
+- **Groups you manage** (PH1.12, CTL-16, FLK-86, DEC-0072, DEC-0073), as approved in UI-007 rev 5 with rev 6's 1.2 s. In Send, tap a group or its marker to select it; tap more to add them, tap one again to take it off, tap space to deselect. **Hold on space to send** them: from 0.15 s a toast at the top says who goes ("Send Vega and your flock") with dashed lines to your finger; let go and they go there together. Hold on to 1.2 s and a popup opens to choose who goes. Hold on your spark to call them back. **Double tap a moving group** to stop it. Floating buttons at the bottom right, only while something is selected: **Split** (a card with a slider and ¼, ½, ¾; the sparks that would go glow in the new group's colour and a dashed ring shows where it will go, a clear place beside the old one), **Merge** (they fly to the biggest, or to you, and become one, "Merged Vega and Lyra") and **Info** (name you can edit, how many, what it is doing, its colour). Each group has a marker in its colour with its count; off screen, a tiny arrow at the edge. New groups are named after stars. Groups never merge on their own any more, except one called back to you. This replaces the how-many card (UI-006).
+- New commands `split`, `merge`, `stop`, `name` and `colour`; `getGroupName`, `chooseSplit`, `getNextGroupColour` and `getGroupRadius` queries. Debug builds: `window.klDebug` offers `panels()` instead of `cardOpen()`, and `selected()` lists every selected group; `npm run screenshot` captures the split card, a hold's toast, the chooser and the info popup.
+
 - **Choose how many to send, and groups of your own** (PH1.12, CTL-16, FLK-86, DEC-0066 to DEC-0068), as approved in UI-006 rev 2. In Send, tap your flock to open the how-many card: the count, a slider and None, ¼, ½, ¾, All; it starts at half and remembers what you set. The sparks that would go glow and the rest dim. Tap space to send them off as a group of their own while you stay; with the card shut a tap moves everyone, you included, as before. A sent group is led by one of its sparks, waits for the rest to gather, then travels at the safe speed round planets, showing its count and, on the way, a dashed gold line to its ring. Tap it to select it and open its card, then tap space to send it on, all of it or part, or tap you to call it back. Groups merge where one stops beside another, never as they pass. Up to 32 groups.
 - A new **Groups** system (it owns which group each spark is in), `send` with a group and a count, a `join` command, `getGroups` and `chooseSent` queries. Debug builds: `group.*` on the tuning panel; `window.klDebug` offers `groups()`, `selected()`, `cardOpen()` and `toScreen()`; `npm run screenshot` also captures the card and a sent group.
 
@@ -80,6 +83,8 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Tuning
 
+- `send.holdSend` (0.15 s), `send.holdChoose` (1.2 s), `send.stopTapGap` (0.35 s) and `group.splitGap` (50 px), all on the tuning panel (DEC-0072, DEC-0073). `group.cardStart` is gone with the how-many card; `group.gatherReach` now applies only to a group called back or merging.
+
 - `avoid.model` (1 flow, 0 look ahead), `avoid.flowBand` (35 px), `avoid.flowTime` (0.35 s), `avoid.flowResponse` (6 per s) and `avoid.spread` (40 px), all on the tuning panel (DEC-0071). `avoid.brake`, `avoid.urgency` and the look-ahead keys now apply to model 0 only.
 
 - A full swipe pushes 100 px/s (`lead.thrust`, was 140; DEC-0058), so about five full pushes reach the top speed.
@@ -94,7 +99,13 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 - New keys (STD-02, DEC-0033): `gravity.full` 180 px/s², `flock.maxSpeed` 160 px/s, `grab.pullRate` 6 per s, `input.swipeDeadZone` 16 px, `input.swipeFullLength` 150 px, `input.swipeFullSnap` 0.9, `input.swipeMinStrength` 0.08, `time.slowEase` 14 per s, `preview.horizon` 2.6 s, `camera.lookAhead` 0.35 s, `camera.follow` 2.2 per s.
 - Slow motion while a finger is down is now 8% of real time, was 18% (`time.slowFactor` 0.08, CTL-04, DEC-0032). Debug builds: a tuning panel edit saved on the device still wins until reset.
 
+### Save format
+
+- The groups table gains each group's **name**, **colour** and the group it is **joining** (`into`), and a count for numbered names (DEC-0072, DEC-0073). Nothing is saved to disk yet (saves come with PH4.5), so there is nothing to migrate.
+
 ### Docs
+
+- **Groups you manage are built** (DEC-0073, PH1.12): commands, the Groups system and the view as built, in simulation.md, controls.md (As built), tuning-reference.md, phases.md and the DEC-0072 record.
 
 - **Groups you manage, sent by a hold** (DEC-0072, PH1.12): UI-007 rev 5 approved. Select by taps, send by a hold, choose who goes with a longer hold, double tap a moving group to stop it, floating Split, Merge and Info, markers and names; supersedes DEC-0066. controls.md (CTL-13, CTL-16), flock-and-light.md (FLK-86), tuning-reference.md, glossary.md, ui-mockups.md, phases.md, AGENTS.md.
 - **Sparks flow round planets without slowing** (DEC-0071, FLK-82): like water round a rock, instead of bunching against a planet's rim when the flock circles or passes it; measured in the real sim and shown in mockup UI-008 for approval. ui-mockups.md.

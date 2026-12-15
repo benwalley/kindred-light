@@ -7,6 +7,7 @@ import {
   createLeaderSummary,
   createOrderSummary,
   createRockList,
+  MAX_GROUPS,
   START_PLANET_LOOK,
   type GroupList,
   type PlayMode,
@@ -26,6 +27,7 @@ import {
 } from './camera';
 import type { Display } from './display';
 import type { FlockView } from './flock-view';
+import { groupColour } from './group-colours';
 import { createHud } from './hud';
 import {
   CORE_WHITE,
@@ -38,7 +40,6 @@ import {
   PLANET_HUES,
   planetTexture,
   RUSH_AMBER,
-  SELECT_COOL,
   SPARK_GOLD,
   WAVE_COOL,
   START_PLANET_HUE,
@@ -102,6 +103,37 @@ export interface PlaySceneOptions {
   readonly reducedMotion: () => boolean;
 }
 
+/** The split card's preview (UI-007). */
+export interface SplitPreview {
+  readonly group: number;
+  /** 1 for each spark that would split off. */
+  readonly chosen: Uint8Array;
+  readonly newColour: number;
+  /** Where the new group would go, world px, and how wide it would be. */
+  readonly x: number;
+  readonly y: number;
+  readonly radius: number;
+}
+
+/** A hold that would send, or the open chooser (UI-007). */
+export interface HoldPreview {
+  /** The point: screen px for a hold, world px for the chooser. */
+  readonly x: number;
+  readonly y: number;
+  readonly world: boolean;
+  /** The groups that would go. */
+  readonly groups: readonly number[];
+}
+
+/** Where a group's marker is, and the group, screen px. */
+export interface MarkerPlace {
+  x: number;
+  y: number;
+  gx: number;
+  gy: number;
+  r: number;
+}
+
 export interface PlayScene {
   readonly camera: Readonly<Camera>;
   readonly mode: PlayMode;
@@ -123,22 +155,35 @@ export interface PlayScene {
   toScreen(x: number, y: number, out: { x: number; y: number }): void;
   /** The leader was just pushed with this strength: leave a ring where it is. */
   pushed(strength: number): void;
-  /** The group was just sent to world point `x`, `y`: leave a ring there. */
+  /** Groups were just sent to world point `x`, `y`: leave a gold ring there. */
   sent(x: number, y: number): void;
+  /** Group `group` was just tapped (a cool ring) or stopped (a pale one) (UI-007). */
+  touched(group: number, stopped: boolean): void;
   /** Spark `spark` just touched a planet going `speed` px/s into it (a `Contact` event). */
   hit(spark: number, speed: number): void;
   /** Whether screen point `x`, `y` is on the edge arrow pointing to your leader (Send). */
   onArrow(x: number, y: number): boolean;
   /** Glides the camera to your leader (a tap on the edge arrow). */
   recentre(): void;
+  /** Shows the groups in `selected` as selected in Send (PH1.12, DEC-0072). */
+  setSelection(selected: ReadonlySet<number>): void;
+  /** While the split card is open: what it would do (UI-007), else undefined. */
+  setSplit(split: SplitPreview | undefined): void;
   /**
-   * Shows group `group` as selected in Send (PH1.12); with the how-many card open, `chosen`
-   * marks the sparks that would go (UI-006).
+   * While a hold would send (`groups` from screen point `x`, `y`), or the chooser is open over
+   * world point `x`, `y`, the groups' lines to it (UI-007); undefined for neither.
    */
-  setSelection(group: number, chosen: Uint8Array | undefined): void;
+  setHold(hold: HoldPreview | undefined): void;
   /** The group under screen point `x`, `y` (the smallest, if several), or -1. */
   groupAt(x: number, y: number): number;
-  /** Whether screen point `x`, `y` is on your leader (a tap there calls a group back). */
+  /** The group whose marker is under screen point `x`, `y`, or -1 (UI-007). */
+  markerAt(x: number, y: number): number;
+  /**
+   * Group `group`'s marker and the group itself on screen this frame, written into `out`;
+   * false if it has none (off screen, or not in Send).
+   */
+  markerOf(group: number, out: MarkerPlace): boolean;
+  /** Whether screen point `x`, `y` is on your leader (a hold there calls groups back). */
   onLeader(x: number, y: number): boolean;
   /** Draws a frame. `alpha` is how far past the last sim step; `seconds` is real time since the last frame. */
   draw(alpha: number, seconds: number): void;
@@ -147,6 +192,7 @@ export interface PlayScene {
 
 // Placeholder palette from the mockups, until the style tests (PH3).
 const BACKGROUND = 0x05060f;
+const WHITE = [255, 255, 255] as const;
 const INK = 0xe9e6f5;
 const GOLD = 0xffd89a;
 const COOL = 0xbfe6ff;
@@ -214,17 +260,41 @@ const SELECT_SCALE = 2.2;
 const SELECT_ALPHA = 0.22;
 /** The selection glow was set for this many sparks; with more, each is fainter so the group doesn't blow out (DEC-0056). */
 const SELECT_COUNT = 100;
-/** The cool ring round your leader when its group is selected in Send, screen px. */
-const SELECT_RING = 15;
 /**
- * With the how-many card open (UI-006): the sparks that would go glow this much more, and the
- * rest of the group dims to this share of its light.
+ * With the split card open (UI-007): the sparks that would split off glow in the new group's
+ * colour, this much more, and the rest of the group dims to this share of its light.
  */
 const CHOSEN_GLOW = 1.8;
-const UNCHOSEN_LIGHT = 0.5;
-/** A selected group you sent: a cool ring this much wider than the group, plus this many px. */
+const UNCHOSEN_LIGHT = 0.8;
+/** A selected group: a dashed cool ring this much wider than the group, plus this many px (UI-007). */
 const GROUP_RING_SCALE = 1.12;
 const GROUP_RING_PAD = 8;
+/**
+ * Markers (UI-007): a circle in the group's colour with its count, this many px across (more
+ * when selected), on a line this far beyond the group's edge, at the first of these angles
+ * (× π) that keeps it this far from the others. Kept inside the screen, clear of the chip at
+ * the top and the buttons at the bottom.
+ */
+const MARKER_R = 13;
+const MARKER_R_ON = 15;
+const MARKER_OUT = 30;
+const MARKER_ANGLES = [-0.3, -0.12, -0.48, 0.06, -0.66, 0.24, -0.84, 0.42, -1, 0.6].map(
+  (k) => k * Math.PI,
+);
+const MARKER_APART = 34;
+const MARKER_SIDE = 22;
+const MARKER_TOP = 70;
+const MARKER_BOTTOM = 84;
+/** A tap this close to a marker is on it, screen px. */
+const MARKER_HIT = 24;
+/** Inside a marker, under its colour. */
+const MARKER_GROUND = 0x080916;
+/** A group joining another: a dotted line, 2 px dots 6 px apart (UI-007). */
+const JOIN_DOT = 2;
+const JOIN_GAP = 6;
+/** An off-screen group's tiny arrow, half-size, screen px (bigger when selected). */
+const TINY_ARROW = 7;
+const TINY_ARROW_ON = 9;
 /** Tapping a group: within its radius × this, plus this many screen px (UI-006). */
 const GROUP_HIT_SCALE = 0.95;
 const GROUP_HIT_PAD = 14;
@@ -233,8 +303,6 @@ const LEADER_HIT = 26;
 /** A group's ring and hit circle reach its usual radius, or this many rms spreads while it is
  * still gathering after a split (PH1.12). */
 const SPREAD_REACH = 1.4;
-/** A sent group's count sits this many screen px above its edge (UI-006). */
-const COUNT_GAP = 10;
 /** The leader: glow and core half-sizes at zoom 1, shrinking no further than 0.8 × (UI-003). */
 const LEADER_HALF = 22;
 const LEADER_ALPHA = 0.55;
@@ -308,7 +376,9 @@ const GLIDE_DONE = 2;
 /** Rings that grow and fade: a push, a send, a mode switch (UI-003). Real seconds, px. */
 const BURSTS = {
   push: { seconds: 0.6, color: GOLD, width: 1.5 },
-  sent: { seconds: 0.6, color: COOL, width: 1.5 },
+  sent: { seconds: 0.7, color: GOLD, width: 1.5 },
+  touch: { seconds: 0.5, color: COOL, width: 1.5 },
+  stop: { seconds: 0.5, color: INK, width: 1.5 },
   hit: { seconds: 0.6, color: AMBER, width: 1.5 },
   crash: { seconds: 0.9, color: RED, width: 1.5 },
   lead: { seconds: 0.7, color: GOLD, width: 2 },
@@ -323,6 +393,8 @@ interface Burst {
   y: number;
   strength: number;
   age: number;
+  /** A group's radius, world px, for a ring round it. */
+  radius?: number;
 }
 
 /** Radius of a burst `f` of the way through its life, screen px (UI-003). */
@@ -331,11 +403,14 @@ function burstRadius(burst: Burst, f: number): number {
     case 'push':
       return 14 + 22 * f * (0.5 + burst.strength);
     case 'sent':
-      return 8 + 18 * f;
+      return 8 + 26 * f;
     case 'hit':
       return 6 + 14 * f;
     case 'crash':
       return 6 + 22 * f;
+    case 'touch':
+    case 'stop':
+      return 6 + 18 * f;
     default:
       return 20 + 60 * f;
   }
@@ -349,7 +424,8 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
   const leaderTexture = glowTexture(LEADER_GOLD);
   const coreTexture = glowTexture(CORE_WHITE);
   const rushTexture = glowTexture(RUSH_AMBER);
-  const selectTexture = glowTexture(SELECT_COOL);
+  // White, tinted per spark: cool for the selection, a group's colour while splitting (UI-007).
+  const selectTexture = glowTexture(WHITE);
   const waveTexture = glowTexture(WAVE_COOL);
   const whiteTexture = glowTexture(ORBIT_WHITE);
   const startGlowTexture = glowTexture(LEADER_GOLD);
@@ -419,6 +495,7 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
       flashes.push(hitFlash);
       sparks.addChild(spark, wave, rush, hitFlash);
       const halo = glow(selectTexture, SELECT_ALPHA);
+      halo.tint = COOL;
       glows.push(halo);
       selection.addChild(halo);
     }
@@ -472,8 +549,121 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
 
   const camera = createCamera();
   const groupList = createGroupList();
-  let selectedGroup = 0;
-  let chosen: Uint8Array | undefined;
+  let selectedGroups: ReadonlySet<number> = new Set([0]);
+  let split: SplitPreview | undefined;
+  let hold: HoldPreview | undefined;
+  /** Each group's marker this frame (UI-007), by slot: on screen, or an arrow off it. */
+  const marker = {
+    shown: new Uint8Array(MAX_GROUPS),
+    x: new Float32Array(MAX_GROUPS),
+    y: new Float32Array(MAX_GROUPS),
+    gx: new Float32Array(MAX_GROUPS),
+    gy: new Float32Array(MAX_GROUPS),
+    r: new Float32Array(MAX_GROUPS),
+  };
+  /** Group list entries by size, biggest first, for placing markers. */
+  const bySize: number[] = [];
+  const bySizeOrder = (a: number, b: number): number =>
+    (groupList.size[b] ?? 0) - (groupList.size[a] ?? 0) || a - b;
+  /** Markers placed so far this frame, screen px. */
+  const placedX = new Float32Array(MAX_GROUPS);
+  const placedY = new Float32Array(MAX_GROUPS);
+  /** 1 for each selected group's slot, this frame. */
+  const isSelected = new Uint8Array(MAX_GROUPS);
+
+  /**
+   * Each group's marker in Send (DEC-0072, UI-007): a circle in its colour with its count, on a
+   * line from the group; biggest groups first, each at the first angle that keeps it clear of
+   * the markers already placed, so overlapping groups fan out. A group off screen is a tiny
+   * arrow in its colour at the edge, pointing to it (yours has the gold edge arrow instead).
+   * Returns how many HUD labels it used.
+   */
+  const drawMarkers = (
+    w: number,
+    h: number,
+    zoom: number,
+    glow: number,
+    sx: (x: number) => number,
+    sy: (y: number) => number,
+  ): number => {
+    const top = MARKER_TOP;
+    const bot = h - MARKER_BOTTOM;
+    bySize.length = 0;
+    for (let k = 0; k < groupList.count; k++) bySize.push(k);
+    bySize.sort(bySizeOrder);
+    let labels = 0;
+    let placed = 0;
+    for (const k of bySize) {
+      const g = groupList.id[k] ?? 0;
+      const X = sx(groupList.cx[k] ?? 0);
+      const Y = sy(groupList.cy[k] ?? 0);
+      const r = groupReach(groupList, k) * zoom;
+      const colour = groupColour(groupList.colour[k] ?? 0);
+      const on = isSelected[g] === 1;
+      if (X < 0 || X > w || Y < top - 20 || Y > bot + 20) {
+        if (g === 0) continue;
+        const ax = clampTo(X, 14, w - 14);
+        const ay = clampTo(Y, top - 6, bot + 6);
+        const a = Math.atan2(Y - ay, X - ax);
+        const size = on ? TINY_ARROW_ON : TINY_ARROW;
+        marks
+          .poly([
+            ax + Math.cos(a) * size,
+            ay + Math.sin(a) * size,
+            ax + Math.cos(a + 2.4) * size,
+            ay + Math.sin(a + 2.4) * size,
+            ax + Math.cos(a - 2.4) * size,
+            ay + Math.sin(a - 2.4) * size,
+          ])
+          .fill({ color: colour, alpha: on ? 1 : 0.85 });
+        placedX[placed] = ax;
+        placedY[placed++] = ay;
+        continue;
+      }
+      const out = r + MARKER_OUT;
+      let bx = X + Math.cos(MARKER_ANGLES[0] ?? 0) * out;
+      let by = Y + Math.sin(MARKER_ANGLES[0] ?? 0) * out;
+      for (const a of MARKER_ANGLES) {
+        const x = X + Math.cos(a) * out;
+        const y = Y + Math.sin(a) * out;
+        let clear = true;
+        for (let p = 0; p < placed && clear; p++) {
+          clear = Math.hypot((placedX[p] ?? 0) - x, (placedY[p] ?? 0) - y) > MARKER_APART;
+        }
+        if (clear) {
+          bx = x;
+          by = y;
+          break;
+        }
+      }
+      bx = clampTo(bx, MARKER_SIDE, w - MARKER_SIDE);
+      by = clampTo(by, top, bot);
+      placedX[placed] = bx;
+      placedY[placed++] = by;
+      marker.shown[g] = 1;
+      marker.x[g] = bx;
+      marker.y[g] = by;
+      marker.gx[g] = X;
+      marker.gy[g] = Y;
+      marker.r[g] = r;
+      const br = on ? MARKER_R_ON : MARKER_R;
+      const a = Math.atan2(by - Y, bx - X);
+      const ca = Math.cos(a);
+      const sa = Math.sin(a);
+      marks
+        .moveTo(X + ca * (r + 4), Y + sa * (r + 4))
+        .lineTo(bx - ca * br, by - sa * br)
+        .stroke({ width: 1.2, color: colour, alpha: 0.55 });
+      if (on) marks.circle(bx, by, br + 5).stroke({ width: 2, color: COOL, alpha: 0.7 * glow });
+      marks.circle(bx, by, br).fill({ color: MARKER_GROUND, alpha: 0.85 });
+      marks
+        .circle(bx, by, br)
+        .fill({ color: colour, alpha: 0.28 })
+        .stroke({ width: 2, color: colour, alpha: 1 });
+      hud.label(labels++, bx, by, shortCount(groupList.size[k] ?? 0));
+    }
+    return labels;
+  };
   const leader = createLeaderSummary();
   const order = createOrderSummary();
   const heading = createHeadingPath(tuningSpec.lead.headingHorizon.max, tuning.sim.hz);
@@ -593,6 +783,20 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
     sent(x, y) {
       bursts.push({ kind: 'sent', x, y, strength: 0, age: 0 });
     },
+    touched(group, stopped) {
+      queries.getGroups(groupList);
+      for (let k = 0; k < groupList.count; k++) {
+        if (groupList.id[k] !== group) continue;
+        bursts.push({
+          kind: stopped ? 'stop' : 'touch',
+          x: groupList.cx[k] ?? 0,
+          y: groupList.cy[k] ?? 0,
+          strength: 0,
+          age: 0,
+          radius: groupReach(groupList, k),
+        });
+      }
+    },
     hit(i, speed) {
       // Only a hit that would hurt shows (UI-003); a gentle touch is just a bounce.
       if (!(speed > tuning.impact.soft)) return;
@@ -612,9 +816,36 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
       glide.x = leader.x;
       glide.y = leader.y;
     },
-    setSelection(group, marks) {
-      selectedGroup = group;
-      chosen = marks;
+    setSelection(next) {
+      selectedGroups = next;
+    },
+    setSplit(next) {
+      split = next;
+    },
+    setHold(next) {
+      hold = next;
+    },
+    markerAt(x, y) {
+      let best = -1;
+      let bestD = MARKER_HIT;
+      for (let g = 0; g < MAX_GROUPS; g++) {
+        if (marker.shown[g] !== 1) continue;
+        const d = Math.hypot(x - (marker.x[g] ?? 0), y - (marker.y[g] ?? 0));
+        if (d < bestD) {
+          bestD = d;
+          best = g;
+        }
+      }
+      return best;
+    },
+    markerOf(group, out) {
+      if (group < 0 || group >= MAX_GROUPS || marker.shown[group] !== 1) return false;
+      out.x = marker.x[group] ?? 0;
+      out.y = marker.y[group] ?? 0;
+      out.gx = marker.gx[group] ?? 0;
+      out.gy = marker.gy[group] ?? 0;
+      out.r = marker.r[group] ?? 0;
+      return true;
     },
     groupAt(x, y) {
       const { cssWidth: w, cssHeight: h } = display.size;
@@ -700,14 +931,28 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
       for (let i = 0; i < count; i++) flash[i] = Math.max(0, (flash[i] ?? 0) - seconds);
       const half = Math.max(SPARK_HALF * zoom, SPARK_HALF_FLOOR);
       selection.visible = !lead;
-      // The selected group (PH1.12): its size, and where it is in the group list.
+      // The selected groups (PH1.12, DEC-0072): how many sparks they have, for the glow's strength.
       queries.getGroups(groupList);
-      let selectedAt = -1;
-      for (let k = 0; k < groupList.count; k++)
-        if (groupList.id[k] === selectedGroup) selectedAt = k;
-      const selectedSize = selectedAt >= 0 ? (groupList.size[selectedAt] ?? 0) : 0;
+      isSelected.fill(0);
+      let selectedSize = 0;
+      let selectedCount = 0;
+      for (let k = 0; k < groupList.count; k++) {
+        const g = groupList.id[k] ?? 0;
+        if (!selectedGroups.has(g)) continue;
+        isSelected[g] = 1;
+        selectedSize += groupList.size[k] ?? 0;
+        selectedCount++;
+      }
       const sparkGroup = sparkArrays.group;
-      const marked = !lead ? chosen : undefined;
+      const splitting = lead ? undefined : split;
+      let splitColour = COOL;
+      if (splitting) {
+        for (let k = 0; k < groupList.count; k++) {
+          if (groupList.id[k] === splitting.group)
+            splitColour = groupColour(groupList.colour[k] ?? 0);
+        }
+      }
+      const newColour = splitting ? groupColour(splitting.newColour) : COOL;
       const selectAlpha = SELECT_ALPHA * Math.min(1, SELECT_COUNT / Math.max(1, selectedSize));
       // The `orbits` look (DEC-0056): the flock's mean density and velocity, for brightness and streaks.
       const orbitsLook = Math.round(tuning.flock.model) === 2;
@@ -743,9 +988,10 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
         const wave = waves[i];
         if (!rush || !hitFlash || !wave) continue;
         spark.visible = i < count && i !== li;
-        const inSelected = sparkGroup[i] === selectedGroup;
-        const isChosen = marked !== undefined && marked[i] === 1;
-        halo.visible = spark.visible && !lead && inSelected && (marked === undefined || isChosen);
+        const g = sparkGroup[i] ?? 0;
+        const inSplit = splitting !== undefined && g === splitting.group;
+        const isChosen = inSplit && splitting.chosen[i] === 1;
+        halo.visible = spark.visible && !lead && (isSelected[g] === 1 || inSplit);
         rush.visible = hitFlash.visible = wave.visible = false;
         if (!spark.visible) continue;
         const x = sx(flock.x(i, alpha));
@@ -837,13 +1083,15 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
           hitFlash.width = hitFlash.height = half * 2 * FLASH_SCALE;
           hitFlash.alpha = Math.min(1, flashLeft * FLASH_ALPHA);
         }
-        if (marked !== undefined && inSelected && !isChosen) {
-          // The card is open: the ones that would stay dim (UI-006).
+        if (inSplit && !isChosen) {
+          // The split card is open: the ones that would stay dim a little (UI-007).
           spark.alpha *= UNCHOSEN_LIGHT;
           wave.alpha *= UNCHOSEN_LIGHT;
         }
         if (halo.visible) {
           halo.position.set(x, y);
+          // Splitting: the ones that would go glow in the new group's colour, the rest in theirs.
+          halo.tint = inSplit ? (isChosen ? newColour : splitColour) : COOL;
           halo.alpha = Math.min(1, selectAlpha * (isChosen ? CHOSEN_GLOW : 1));
           halo.width = halo.height = half * 2 * SELECT_SCALE;
         }
@@ -896,16 +1144,22 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
             .stroke({ width: 2, color, alpha: 0.85 });
         }
       }
-      // Groups you sent, on their way (PH1.12, UI-006): a dashed gold line to a pulsing ring.
+      // Groups on their way (PH1.12, UI-007): a dashed gold line to a pulsing ring where they were
+      // sent; a group joining another, a dotted line in its colour to it.
+      const pulse = reduced ? 0 : Math.sin(queries.getSimSeconds() * DEST_PULSE_RATE);
       for (let k = 0; k < groupList.count; k++) {
         if (groupList.id[k] === 0 || groupList.moving[k] !== 1) continue;
         const gx = sx(groupList.x[k] ?? 0);
         const gy = sy(groupList.y[k] ?? 0);
         const dx = sx(groupList.toX[k] ?? 0);
         const dy = sy(groupList.toY[k] ?? 0);
+        if ((groupList.into[k] ?? -1) >= 0) {
+          dashedLine(under, gx, gy, dx, dy, JOIN_DOT, JOIN_GAP);
+          under.stroke({ width: 1.5, color: groupColour(groupList.colour[k] ?? 0), alpha: 0.6 });
+          continue;
+        }
         dashedLine(under, gx, gy, dx, dy, DEST_DASH, DEST_GAP);
         under.stroke({ width: 1.3, color: GOLD, alpha: 0.4 });
-        const pulse = reduced ? 0 : Math.sin(queries.getSimSeconds() * DEST_PULSE_RATE);
         const r = ((DEST_RING + DEST_PULSE * pulse) / Math.max(zoom, 0.5)) * zoom;
         under.circle(dx, dy, r).stroke({ width: 1.3, color: GOLD, alpha: 0.7 });
       }
@@ -915,7 +1169,6 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
         const dy = sy(order.y);
         dashedLine(under, lsx, lsy, dx, dy, DEST_DASH, DEST_GAP);
         under.stroke({ width: 1.3, color: GOLD, alpha: 0.4 });
-        const pulse = reduced ? 0 : Math.sin(queries.getSimSeconds() * DEST_PULSE_RATE);
         const r = ((DEST_RING + DEST_PULSE * pulse) / Math.max(zoom, 0.5)) * zoom;
         under.circle(dx, dy, r).stroke({ width: 1.3, color: GOLD, alpha: 0.7 });
       }
@@ -924,24 +1177,42 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
       if (lead && li >= 0) {
         drawSpeedRing(marks, lsx, lsy, leader.speed / top, safe / top);
       }
-      if (!lead && li >= 0 && selectedGroup === 0) {
-        marks.circle(lsx, lsy, SELECT_RING).stroke({ width: 1.5, color: COOL, alpha: 0.55 });
-      }
+      marker.shown.fill(0);
       let labels = 0;
-      let out = 0;
-      for (let k = 0; k < groupList.count; k++) {
-        if (groupList.id[k] === 0) continue;
-        out++;
-        const gx = sx(groupList.cx[k] ?? 0);
-        const gy = sy(groupList.cy[k] ?? 0);
-        const r = groupReach(groupList, k) * zoom;
-        if (!lead && k === selectedAt) {
-          // A group you sent, selected: a faint cool ring round it.
-          marks
-            .circle(gx, gy, r * GROUP_RING_SCALE + GROUP_RING_PAD)
-            .stroke({ width: 1.5, color: COOL, alpha: 0.4 });
+      if (!lead) {
+        const glow = reduced
+          ? 1
+          : 0.75 + 0.25 * Math.sin(queries.getSimSeconds() * DEST_PULSE_RATE);
+        // Selected groups: a dashed cool ring round each (UI-007).
+        for (let k = 0; k < groupList.count; k++) {
+          if (isSelected[groupList.id[k] ?? 0] !== 1) continue;
+          const r = groupReach(groupList, k) * zoom * GROUP_RING_SCALE + GROUP_RING_PAD;
+          dashedCircle(marks, sx(groupList.cx[k] ?? 0), sy(groupList.cy[k] ?? 0), r, 3, 6);
+          marks.stroke({ width: 1.5, color: COOL, alpha: 0.55 * glow });
         }
-        if (!lead) hud.label(labels++, gx, gy - r - COUNT_GAP, String(groupList.size[k] ?? 0));
+        // The split: where the new group will go.
+        if (splitting) {
+          dashedCircle(marks, sx(splitting.x), sy(splitting.y), splitting.radius * zoom, 4, 6);
+          marks.stroke({ width: 1.5, color: newColour, alpha: 0.7 });
+        }
+        // A hold that would send, or the chooser: dashed gold lines from the groups to the point.
+        if (hold) {
+          const px = hold.world ? sx(hold.x) : hold.x;
+          const py = hold.world ? sy(hold.y) : hold.y;
+          for (const id of hold.groups) {
+            for (let k = 0; k < groupList.count; k++) {
+              if (groupList.id[k] !== id) continue;
+              dashedLine(marks, sx(groupList.cx[k] ?? 0), sy(groupList.cy[k] ?? 0), px, py, 5, 7);
+            }
+          }
+          marks.stroke({ width: 1.5, color: GOLD, alpha: 0.45 });
+          if (hold.world) {
+            marks
+              .circle(px, py, 12 + 4 * glow)
+              .stroke({ width: 2, color: GOLD, alpha: 0.9 * glow });
+          }
+        }
+        labels = drawMarkers(w, h, zoom, glow, sx, sy);
       }
       hud.hideLabelsFrom(labels);
       if (lead && li >= 0 && aim.active && !aim.reading.isTap) {
@@ -964,7 +1235,8 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
         const onScreen = burst.kind === 'lead' || burst.kind === 'send';
         const x = onScreen ? burst.x : sx(burst.x);
         const y = onScreen ? burst.y : sy(burst.y);
-        const radius = burstRadius(burst, f) * (reduced ? 0.8 : 1);
+        const around = burst.radius === undefined ? 0 : burst.radius * zoom;
+        const radius = around + burstRadius(burst, f) * (reduced ? 0.8 : 1);
         marks
           .circle(x, y, radius)
           .stroke({ width: look.width, color: look.color, alpha: 0.7 * (1 - f) });
@@ -978,7 +1250,7 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
         drawEdgeArrow(marks, arrow.x, arrow.y, Math.atan2(lsy - arrow.y, lsx - arrow.x));
       }
 
-      hud.update(leader.speed, safe, selectedGroup === 0, selectedSize, out);
+      hud.update(leader.speed, safe, selectedCount);
     },
     destroy() {
       unsubscribeResize();
@@ -1128,6 +1400,29 @@ function dashedLine(
     const e = Math.min(length, d + dash);
     g.moveTo(x0 + ux * d, y0 + uy * d).lineTo(x0 + ux * e, y0 + uy * e);
   }
+}
+
+/** Adds a dashed circle to `g`'s current path; stroke it afterwards. */
+function dashedCircle(
+  g: Graphics,
+  x: number,
+  y: number,
+  r: number,
+  dash: number,
+  gap: number,
+): void {
+  if (!(r > 0)) return;
+  const step = (dash + gap) / r;
+  const on = dash / r;
+  for (let a = 0; a < Math.PI * 2; a += step) {
+    const e = Math.min(Math.PI * 2, a + on);
+    g.moveTo(x + Math.cos(a) * r, y + Math.sin(a) * r).arc(x, y, r, a, e);
+  }
+}
+
+/** A marker's count: 999, then 1.2k (UI-007). */
+function shortCount(n: number): string {
+  return n < 1000 ? String(n) : `${(n / 1000).toFixed(1)}k`;
 }
 
 /** How far round its middle a group's ring and hit circle go, world px (PH1.12). */

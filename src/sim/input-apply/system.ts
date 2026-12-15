@@ -12,10 +12,12 @@ import { inputApplyContract } from './contract';
  *   leader that was pushed and carries the strength, for the push ring (and sound, later).
  * - `cut` turns the leader's engine off (a tap in Lead, DEC-0069): Steering drops its thrust to
  *   zero. It also drops this step's pushes given before it, so only later ones count.
- * - `send` with no group or count sends your whole group, you in it, to its point (CTL-15,
+ * - `send` with no group, or group 0, sends your whole group, you in it, to its point (CTL-15,
  *   FLK-81). A point on or near a planet becomes one `send.planetClearance` clear of its
- *   surface, so the group mills beside it (DEC-0044). A send that names another group or a
- *   count is the Groups system's (PH1.12, DEC-0068).
+ *   surface, so the group mills beside it (DEC-0044). A send that names another group is the
+ *   Groups system's (PH1.12, DEC-0068).
+ * - `stop` naming group 0 stops your group where it is if it was sent somewhere (DEC-0072):
+ *   it holds, as after a switch to Send. Other groups' stops are the Groups system's.
  * - `mode` is the player switching (CTL-13, DEC-0043): to Send, the group holds where it is
  *   until it is sent; to Lead, it coasts on as it was going.
  *
@@ -48,7 +50,7 @@ export function createInputApply(): SimSystem {
           thrust.y = 0;
           thrust.cut = true;
         } else if (command.t === 'send') {
-          if ((command.group ?? 0) !== 0 || command.count !== undefined) continue;
+          if ((command.group ?? 0) !== 0) continue;
           if (!Number.isFinite(command.x) || !Number.isFinite(command.y)) continue;
           const clearance = ctx.tuning.send.planetClearance;
           const { x, y } = command;
@@ -57,6 +59,9 @@ export function createInputApply(): SimSystem {
           order.kind = 'goto';
           order.x = point.x;
           order.y = point.y;
+        } else if (command.t === 'stop') {
+          // Your group, stopped on its way: it brakes to a stop where it is (DEC-0072).
+          if (command.group === 0 && order.kind === 'goto') order.kind = 'hold';
         } else if (command.t === 'mode') {
           if (command.mode === 'lead') order.kind = 'lead';
           else if (command.mode === 'send') order.kind = 'hold';

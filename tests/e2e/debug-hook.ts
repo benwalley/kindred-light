@@ -26,6 +26,9 @@ export interface GroupReading {
   cx: number;
   cy: number;
   moving: boolean;
+  kind: number;
+  name: string;
+  colour: number;
 }
 
 declare global {
@@ -38,8 +41,8 @@ declare global {
       mode(): 'lead' | 'send';
       order(): OrderReading;
       groups(): GroupReading[];
-      selected(): number;
-      cardOpen(): boolean;
+      selected(): readonly number[];
+      panels(): { split: boolean; info: boolean; chooser: boolean; toast: boolean };
       toScreen(x: number, y: number): { x: number; y: number };
     };
   }
@@ -86,4 +89,22 @@ export async function doubleTap(page: Page, x: number, y: number): Promise<void>
     }
   }
   await cdp.detach();
+}
+
+/**
+ * A press held on one spot for `ms` (DEC-0072): in Send, from `send.holdSend` (0.15 s) letting
+ * go sends the selected groups there; from `send.holdChoose` (1.2 s) the chooser opens. With
+ * `lift` false the finger stays down.
+ */
+export async function hold(
+  page: Page,
+  x: number,
+  y: number,
+  ms: number,
+  lift = true,
+): Promise<void> {
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.waitForTimeout(ms);
+  if (lift) await page.mouse.up();
 }

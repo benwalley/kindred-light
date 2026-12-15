@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { doubleTap } from './debug-hook';
+import { doubleTap, hold } from './debug-hook';
 
 function collectErrors(page: Page): string[] {
   const errors: string[] = [];
@@ -22,7 +22,7 @@ async function open(page: Page): Promise<void> {
   await expect.poll(() => page.evaluate(() => typeof window.klDebug)).toBe('object');
 }
 
-test('PH1.9 CTL-13, CTL-15, CTL-18: double tap to Send, tap to send, double tap back', async ({
+test('PH1.9 CTL-13, CTL-15, CTL-18, DEC-0072: double tap to Send, hold to send, double tap back', async ({
   page,
 }) => {
   const errors = collectErrors(page);
@@ -39,7 +39,7 @@ test('PH1.9 CTL-13, CTL-15, CTL-18: double tap to Send, tap to send, double tap 
   await doubleTap(page, 195, 422);
   await expect.poll(() => mode(page)).toBe('send');
   await expect.poll(async () => (await order(page))?.kind).toBe('hold');
-  await expect(chip).toContainText('Send · you + 99');
+  await expect(chip).toContainText('Send · 1 selected');
 
   // In Send a finger down never slows time (CTL-19), and a drag moves the camera, not you.
   await page.mouse.move(100, 700);
@@ -53,9 +53,10 @@ test('PH1.9 CTL-13, CTL-15, CTL-18: double tap to Send, tap to send, double tap 
   expect((await order(page))?.kind).toBe('hold');
   expect((await leader(page))?.speed ?? 1).toBeLessThan(1);
 
-  // A tap sends the group to the point under it: the camera is where it started, on the
-  // leader at the world's origin, so 150 px right of the centre is (150, 0).
-  await page.mouse.click(195 + 150, 422);
+  // A hold sends the selected group (yours) to the point under it (DEC-0072): the camera is
+  // where it started, on the leader at the world's origin, so 150 px right of the centre is
+  // (150, 0).
+  await hold(page, 195 + 150, 422, 350);
   await expect.poll(async () => (await order(page))?.kind).toBe('goto');
   const sent = await order(page);
   expect(sent?.x).toBeCloseTo(150, 0);

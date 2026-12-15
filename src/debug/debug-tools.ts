@@ -28,7 +28,8 @@ export interface DebugTools {
  * A read-only window onto the game for tests and the browser console, with `?debug` only:
  * `window.klDebug.leader()`, `.timeScale()`, `.tick()` (sim steps so far), `.zoom()`, `.mode()`
  * (Lead or Send, as the screen shows it), `.order()` (what the sim's group is doing), `.groups()`
- * (every group, PH1.12), `.selected()`, `.cardOpen()` and `.toScreen(x, y)`.
+ * (every group, PH1.12), `.selected()`, `.panels()` (which of the groups' popups are open,
+ * DEC-0072) and `.toScreen(x, y)`.
  */
 export interface DebugHook {
   leader(): { x: number; y: number; velX: number; velY: number; speed: number };
@@ -45,9 +46,12 @@ export interface DebugHook {
     cx: number;
     cy: number;
     moving: boolean;
+    kind: number;
+    name: string;
+    colour: number;
   }[];
-  selected(): number;
-  cardOpen(): boolean;
+  selected(): readonly number[];
+  panels(): { split: boolean; info: boolean; chooser: boolean; toast: boolean };
   toScreen(x: number, y: number): { x: number; y: number };
 }
 
@@ -55,8 +59,8 @@ export interface DebugHook {
 export interface PlayView {
   readonly zoom: number;
   readonly mode: PlayMode;
-  readonly selected: number;
-  readonly cardOpen: boolean;
+  readonly selected: readonly number[];
+  readonly panels: { split: boolean; info: boolean; chooser: boolean; toast: boolean };
   toScreen(x: number, y: number): { x: number; y: number };
 }
 
@@ -103,10 +107,13 @@ export function startDebugTools(
         cx: list.cx[k] ?? 0,
         cy: list.cy[k] ?? 0,
         moving: list.moving[k] === 1,
+        kind: list.kind[k] ?? 0,
+        name: sim.queries.getGroupName(list.id[k] ?? 0),
+        colour: list.colour[k] ?? 0,
       }));
     },
     selected: () => play.selected,
-    cardOpen: () => play.cardOpen,
+    panels: () => play.panels,
     toScreen: (x, y) => play.toScreen(x, y),
   };
   Object.assign(window, { klDebug: hook });

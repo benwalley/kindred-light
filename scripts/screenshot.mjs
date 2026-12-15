@@ -76,7 +76,7 @@ try {
   console.log(file);
   await page.mouse.up();
 
-  // Send (PH1.9): just after a double tap switches (ripple, label, corners), then sent across
+  // Send (PH1.9): just after a double tap switches (ripple, label, corners), then sent by a hold across
   // the screen (destination line and marker), then dragged away so the edge arrow shows.
   await page.waitForTimeout(800);
   await page.mouse.click(195, 420);
@@ -87,14 +87,18 @@ try {
   await page.screenshot({ path: file });
   console.log(file);
   await page.waitForTimeout(1500);
-  await page.mouse.click(90, 250);
+  // A hold sends the selected group, yours (DEC-0072).
+  await page.mouse.move(90, 250);
+  await page.mouse.down();
+  await page.waitForTimeout(300);
+  await page.mouse.up();
   await page.waitForTimeout(1200);
   file = resolve(outDir, 'portrait-send.png');
   await page.screenshot({ path: file });
   console.log(file);
 
-  // How many to send (PH1.12, UI-006): a tap on your group opens the card, a tap on space sends
-  // the chosen share off as its own group, and a tap on that group selects it and opens its card.
+  // Groups you manage (PH1.12, UI-007): the split card on your group, the new group selected
+  // with its marker, a hold's toast with lines to the finger, the chooser, and the info popup.
   const shot = async (name) => {
     const f = resolve(outDir, name);
     await page.screenshot({ path: f });
@@ -102,30 +106,45 @@ try {
   };
   if (await page.evaluate(() => 'klDebug' in window)) {
     await page.waitForTimeout(2500);
-    const at = () =>
-      page.evaluate(() => {
+    const split = page.getByRole('button', { name: 'Split the selected group' });
+    if (await split.isVisible()) {
+      await split.click();
+      await page.waitForTimeout(400);
+      await shot('portrait-send-split.png');
+      await page.getByRole('button', { name: 'Split', exact: true }).click();
+      await page.waitForTimeout(2500);
+      await shot('portrait-send-group.png');
+      const you = await page.evaluate(() => {
         const d = window.klDebug;
         const g = d.groups()[0];
-        return d.toScreen(g.x, g.y);
+        return d.toScreen(g.cx, g.cy);
       });
-    let p = await at();
-    await page.mouse.click(p.x, p.y);
-    await page.waitForTimeout(400);
-    await shot('portrait-send-card.png');
-    await page.mouse.click(300, 330);
-    await page.waitForTimeout(2200);
-    await shot('portrait-send-group.png');
-    p = await page.evaluate(() => {
-      const d = window.klDebug;
-      const g = d.groups().find((x) => x.id !== 0);
-      return g ? d.toScreen(g.cx, g.cy) : null;
-    });
-    if (p) {
-      await page.mouse.click(p.x, p.y);
-      await page.waitForTimeout(400);
-      await shot('portrait-send-group-card.png');
-      await page.mouse.click(p.x, p.y);
+      await page.mouse.click(you.x, you.y);
+      await page.waitForTimeout(300);
+      await page.mouse.move(300, 250);
+      await page.mouse.down();
+      await page.waitForTimeout(600);
+      await shot('portrait-send-hold.png');
+      await page.waitForTimeout(900);
+      await page.mouse.up();
       await page.waitForTimeout(200);
+      await shot('portrait-send-chooser.png');
+      await page.getByRole('button', { name: 'Cancel' }).click();
+      await page.mouse.click(40, 800);
+      await page.waitForTimeout(400);
+      const g = await page.evaluate(() => {
+        const d = window.klDebug;
+        const x = d.groups().find((x) => x.id !== 0);
+        return x ? d.toScreen(x.cx, x.cy) : null;
+      });
+      if (g) {
+        await page.mouse.click(g.x, g.y);
+        await page.waitForTimeout(300);
+        await page.getByRole('button', { name: 'Info about the selected group' }).click();
+        await page.waitForTimeout(300);
+        await shot('portrait-send-info.png');
+        await page.getByRole('button', { name: 'Close info' }).click();
+      }
     }
   }
   await page.mouse.move(100, 700);

@@ -1,6 +1,7 @@
 import type { Tuning } from '../../config/tuning';
 import { createHeadingPredictor, type HeadingPath } from '../heading';
 import { groupRadius } from '../groups/system';
+import { nextGroupColour } from '../groups/names';
 import { pickSpread } from '../groups/pick';
 import { RockField, type RockList } from '../rocks';
 import { GroupKind, MAX_GROUPS, type OrderKind, type SimState } from '../state';
@@ -50,12 +51,18 @@ export interface SimQueries {
   ): RockList;
   /** Every group in use, yours first, written into `out` (PH1.12, DEC-0068). */
   getGroups(out: GroupList): GroupList;
+  /** Group `group`'s name, or '' for a free slot (DEC-0072). */
+  getGroupName(group: number): string;
   /**
-   * Which sparks a `send` or `join` with `count` would take from group `group` (the card's
-   * preview, UI-006): `out[i]` is 1 for each, 0 for every other spark. Returns how many.
-   * Allocates only to grow its scratch.
+   * Which sparks a `split` of `count` would take from group `group` (the split card's preview,
+   * UI-007): `out[i]` is 1 for each, 0 for every other spark. Returns how many. Allocates only
+   * to grow its scratch.
    */
-  chooseSent(group: number, count: number, out: Uint8Array): number;
+  chooseSplit(group: number, count: number, out: Uint8Array): number;
+  /** The colour a group split off now would get (the split card's preview, UI-007). */
+  getNextGroupColour(): number;
+  /** How wide a group of `followers` sparks round its leader is, px (a split's new group, UI-007). */
+  getGroupRadius(followers: number): number;
 }
 
 /** The groups in use (PH1.12): `count` entries, yours first. Fixed room for `MAX_GROUPS`. */
@@ -71,6 +78,10 @@ export interface GroupList {
   readonly size: Int32Array;
   /** A `GroupKind`: yours, hold, goto or join. */
   readonly kind: Uint8Array;
+  /** For a `join` group, the group it is joining (0 yours), else -1 (DEC-0072). */
+  readonly into: Int8Array;
+  /** Its colour, an index into the groups' palette; 0 is yours, gold (DEC-0072). */
+  readonly colour: Uint8Array;
   /** Where it is going, world px (`goto`, `join`). */
   readonly toX: Float32Array;
   readonly toY: Float32Array;
@@ -94,6 +105,8 @@ export function createGroupList(): GroupList {
     y: new Float32Array(MAX_GROUPS),
     size: new Int32Array(MAX_GROUPS),
     kind: new Uint8Array(MAX_GROUPS),
+    into: new Int8Array(MAX_GROUPS),
+    colour: new Uint8Array(MAX_GROUPS),
     toX: new Float32Array(MAX_GROUPS),
     toY: new Float32Array(MAX_GROUPS),
     moving: new Uint8Array(MAX_GROUPS),
@@ -244,6 +257,8 @@ export function createQueries(
         out.y[k] = y;
         out.size[k] = size;
         out.kind[k] = kind;
+        out.into[k] = groups.into[g] ?? -1;
+        out.colour[k] = groups.colour[g] ?? 0;
         const toX = g === 0 ? order.x : (groups.x[g] ?? 0);
         const toY = g === 0 ? order.y : (groups.y[g] ?? 0);
         out.toX[k] = toX;
@@ -260,7 +275,13 @@ export function createQueries(
       out.count = k;
       return out;
     },
-    chooseSent(group, count, out) {
+    getGroupName: (group) =>
+      Number.isInteger(group) && group >= 0 && group < MAX_GROUPS
+        ? (state.groups.name[group] ?? '')
+        : '',
+    getGroupRadius: (followers) => groupRadius(tuning, followers),
+    getNextGroupColour: () => nextGroupColour(state.groups, firstFreeSlot(state)),
+    chooseSplit(group, count, out) {
       const n = state.sparkCount;
       out.fill(0, 0, n);
       if (!Number.isInteger(group) || group < 0 || group >= MAX_GROUPS) return 0;
@@ -271,4 +292,10 @@ export function createQueries(
       return m;
     },
   };
+}
+
+/** The first free group slot, or 0 if none is free. */
+function firstFreeSlot(state: Readonly<SimState>): number {
+  for (let g = 1; g < MAX_GROUPS; g++) if (state.groups.kind[g] === GroupKind.free) return g;
+  return 0;
 }

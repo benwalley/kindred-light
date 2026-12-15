@@ -5,12 +5,19 @@ import { GroupKind, MAX_GROUPS, type SimState } from '../state';
 import type { SimSystem } from '../system';
 import { len } from '../vec';
 import { groupsContract } from './contract';
+import {
+  cleanGroupName,
+  GROUP_COLOUR_COUNT,
+  mergedName,
+  nextGroupColour,
+  nextGroupName,
+} from './names';
 import { pickSpread } from './pick';
 
 /**
  * How wide a group of `followers` sparks round its leader is, px: the look's swarm radius
  * (`orbit` for the `orbits` look, `follow` for the others). Used for gathering and, outside
- * the sim, for tapping a group (UI-006).
+ * the sim, for tapping a group and placing its marker (UI-007).
  */
 export function groupRadius(tuning: Tuning, followers: number): number {
   if (Math.round(tuning.flock.model) === 2) return flockRadius(tuning.orbit, followers);
@@ -19,27 +26,33 @@ export function groupRadius(tuning: Tuning, followers: number): number {
 }
 
 /**
- * Groups (PH1.12, DEC-0066 to DEC-0068). Each step, in order:
+ * Groups (PH1.12, DEC-0068, DEC-0072). Each step, in order:
  *
- * 1. **Counts** each group's sparks; a sent group with none left frees its slot.
- * 2. **Commands**, in the order given:
- *    - `send` with a `count`: that many sparks of the group (the ones that follow you, for
- *      yours) split off as a new group, chosen by `pickSpread`, and go to the point at the
- *      safe speed, led by the one nearest it (DEC-0036, DEC-0068). A point on or near a planet
- *      moves `send.planetClearance` clear of it, as Input apply does (DEC-0044).
- *    - `send` naming a sent group, with no count or a count of all of it: the group goes.
- *    - `join`: the group (or `count` of it, split off first) is called back to you.
- *    A command for a free slot, or a split with no free slot, does nothing.
- * 3. **Gathering** (FLK-86): a group called back joins yours once its leader is within
- *    `group.gatherReach` of your group's edge. A sent group joins a resting group (or yours)
- *    when it arrives within `group.gatherReach` of that group's edge; your group, arriving
- *    where it was sent, takes in resting groups there the same way. Passing by takes no one in.
+ * 1. **Counts** each group's sparks; a group with none left frees its slot.
+ * 2. **Commands**, in the order given (a command naming a free slot does nothing):
+ *    - `send` naming a group other than yours: it goes to the point at the safe speed. A point
+ *      on or near a planet moves `send.planetClearance` clear of it, as Input apply does
+ *      (DEC-0044). Yours is Input apply's.
+ *    - `join`: the group is called back to you.
+ *    - `split`: `count` sparks of the group (never its leader; for yours, never you) split off
+ *      as a new group, chosen by `pickSpread`, led by the one nearest where it goes. It takes
+ *      the next star name and the first colour not in use. With no free slot, nothing happens.
+ *    - `merge`: the others fly to yours, if it is among them, else to the biggest, and join it
+ *      there; it is named after them all, unless it is yours.
+ *    - `stop`: the group stops where it is, its send or call back cancelled. Yours is Input
+ *      apply's.
+ *    - `name`, `colour`: rename or recolour a group. Yours stays gold.
+ * 3. **Joining** (FLK-86): a group joining another follows that group's leader and becomes
+ *    part of it once its own leader is within `group.gatherReach` of the other's edge. If the
+ *    other is gone, it stops where it is. Groups never merge on their own (DEC-0072).
  */
 export function createGroupsSystem(): SimSystem {
   const field = new RockField();
   const near = createRockList(4);
   const point = { x: 0, y: 0 };
   let picked = new Int32Array(0);
+  const merging: number[] = [];
+  const names: string[] = [];
 
   return {
     contract: groupsContract,
@@ -52,12 +65,10 @@ export function createGroupsSystem(): SimSystem {
       if (you >= 0 && you < n) group[you] = 0;
       groups.kind[0] = GroupKind.yours;
       groups.leader[0] = you;
+      groups.colour[0] = 0;
+      groups.into[0] = -1;
       count(state);
 
-      const at = (i: number): void => {
-        point.x = posX[i] ?? 0;
-        point.y = posY[i] ?? 0;
-      };
       /** The point a send aims at: clear of any planet (DEC-0044). */
       const aim = (x: number, y: number): void => {
         const clearance = tuning.send.planetClearance;
@@ -68,8 +79,18 @@ export function createGroupsSystem(): SimSystem {
         for (let g = 1; g < MAX_GROUPS; g++) if (groups.kind[g] === GroupKind.free) return g;
         return -1;
       };
-      /** Splits `c` sparks off group `from` as a new group with order `kind` to (`x`, `y`). */
-      const split = (from: number, c: number, kind: number, x: number, y: number): void => {
+      const inUse = (g: number): boolean =>
+        Number.isInteger(g) && g >= 0 && g < MAX_GROUPS && groups.kind[g] !== GroupKind.free;
+      /** Group `g` (not yours) goes to `point`. */
+      const goTo = (g: number): void => {
+        groups.kind[g] = GroupKind.goto;
+        groups.x[g] = point.x;
+        groups.y[g] = point.y;
+        groups.arrived[g] = 0;
+        groups.into[g] = -1;
+      };
+      /** Splits `c` sparks off group `from` as a new group going to `point`. */
+      const split = (from: number, c: number): void => {
         const slot = freeSlot();
         if (slot < 0) return;
         const m = pickSpread(group, state.lateral, n, from, groups.leader[from] ?? -1, c, picked);
@@ -79,64 +100,101 @@ export function createGroupsSystem(): SimSystem {
         for (let k = 0; k < m; k++) {
           const i = picked[k] ?? 0;
           group[i] = slot;
-          const d = len((posX[i] ?? 0) - x, (posY[i] ?? 0) - y);
+          const d = len((posX[i] ?? 0) - point.x, (posY[i] ?? 0) - point.y);
           if (d < best) {
             best = d;
             lead = i;
           }
         }
-        groups.kind[slot] = kind;
+        groups.name[slot] = nextGroupName(groups);
+        groups.colour[slot] = nextGroupColour(groups, slot);
         groups.leader[slot] = lead;
-        groups.x[slot] = x;
-        groups.y[slot] = y;
-        groups.arrived[slot] = 0;
         groups.size[slot] = m;
         groups.size[from] = (groups.size[from] ?? 0) - m;
+        goTo(slot);
       };
-      const inUse = (g: number): boolean =>
-        Number.isInteger(g) && g >= 0 && g < MAX_GROUPS && groups.kind[g] !== GroupKind.free;
 
       const { commands } = ctx;
       for (let c = 0; c < commands.length; c++) {
         const command = commands[c];
         if (!command) continue;
-        if (command.t === 'send') {
-          const g = command.group ?? 0;
-          if ((g === 0 && command.count === undefined) || !inUse(g)) continue;
-          if (!Number.isFinite(command.x) || !Number.isFinite(command.y)) continue;
-          aim(command.x, command.y);
-          const size = groups.size[g] ?? 0;
-          if (g !== 0 && (command.count === undefined || command.count >= size)) {
-            groups.kind[g] = GroupKind.goto;
-            groups.x[g] = point.x;
-            groups.y[g] = point.y;
-            groups.arrived[g] = 0;
-          } else if (command.count !== undefined && command.count > 0) {
-            split(g, command.count, GroupKind.goto, point.x, point.y);
+        switch (command.t) {
+          case 'send': {
+            const g = command.group ?? 0;
+            if (g === 0 || !inUse(g)) break;
+            if (!Number.isFinite(command.x) || !Number.isFinite(command.y)) break;
+            aim(command.x, command.y);
+            goTo(g);
+            break;
           }
-        } else if (command.t === 'join') {
-          const g = command.group;
-          if (g === 0 || !inUse(g)) continue;
-          at(you);
-          const size = groups.size[g] ?? 0;
-          if (command.count === undefined || command.count >= size) {
+          case 'join': {
+            const g = command.group;
+            if (g === 0 || !inUse(g)) break;
             groups.kind[g] = GroupKind.join;
+            groups.into[g] = 0;
             groups.arrived[g] = 0;
-          } else if (command.count > 0) {
-            split(g, command.count, GroupKind.join, point.x, point.y);
+            break;
           }
+          case 'split': {
+            const g = command.group;
+            if (!inUse(g) || !(command.count >= 1)) break;
+            if (!Number.isFinite(command.x) || !Number.isFinite(command.y)) break;
+            aim(command.x, command.y);
+            split(g, command.count);
+            break;
+          }
+          case 'merge': {
+            merging.length = 0;
+            for (const g of command.groups) if (inUse(g) && !merging.includes(g)) merging.push(g);
+            if (merging.length < 2) break;
+            let into = merging.includes(0) ? 0 : (merging[0] ?? 0);
+            if (into !== 0) {
+              for (const g of merging)
+                if ((groups.size[g] ?? 0) > (groups.size[into] ?? 0)) into = g;
+              names.length = 0;
+              for (const g of merging) names.push(groups.name[g] ?? '');
+              groups.name[into] = mergedName(names);
+            }
+            for (const g of merging) {
+              if (g === into) continue;
+              groups.kind[g] = GroupKind.join;
+              groups.into[g] = into;
+              groups.arrived[g] = 0;
+            }
+            break;
+          }
+          case 'stop': {
+            const g = command.group;
+            if (g === 0 || !inUse(g)) break;
+            const lead = groups.leader[g] ?? -1;
+            groups.kind[g] = GroupKind.hold;
+            groups.x[g] = posX[lead] ?? 0;
+            groups.y[g] = posY[lead] ?? 0;
+            groups.arrived[g] = 0;
+            groups.into[g] = -1;
+            break;
+          }
+          case 'name': {
+            const name = typeof command.name === 'string' ? cleanGroupName(command.name) : '';
+            if (inUse(command.group) && name) groups.name[command.group] = name;
+            break;
+          }
+          case 'colour': {
+            const { group: g, colour } = command;
+            if (g === 0 || !inUse(g)) break;
+            if (Number.isInteger(colour) && colour >= 1 && colour < GROUP_COLOUR_COUNT) {
+              groups.colour[g] = colour;
+            }
+            break;
+          }
+          default:
+            break;
         }
       }
 
-      // Gathering (FLK-86).
+      // Joining (FLK-86), and arriving where a group was sent.
       const reach = tuning.group.gatherReach;
       const arrive = tuning.send.arriveRadius;
-      const yx = posX[you] ?? 0;
-      const yy = posY[you] ?? 0;
-      const yourEdge = groupRadius(tuning, Math.max(0, (groups.size[0] ?? 1) - 1)) + reach;
-      const resting = (h: number): boolean =>
-        groups.kind[h] === GroupKind.hold ||
-        (groups.kind[h] === GroupKind.goto && groups.arrived[h] === 1);
       for (let g = 1; g < MAX_GROUPS; g++) {
         const kind = groups.kind[g];
         if (kind === GroupKind.free) continue;
@@ -144,46 +202,39 @@ export function createGroupsSystem(): SimSystem {
         const lx = posX[lead] ?? 0;
         const ly = posY[lead] ?? 0;
         if (kind === GroupKind.join) {
-          groups.x[g] = yx;
-          groups.y[g] = yy;
-          if (len(lx - yx, ly - yy) <= yourEdge) merge(state, g, 0);
+          const into = groups.into[g] ?? -1;
+          if (into === g || !inUse(into)) {
+            // The group it was joining is gone: it stops where it is.
+            groups.kind[g] = GroupKind.hold;
+            groups.x[g] = lx;
+            groups.y[g] = ly;
+            groups.into[g] = -1;
+            continue;
+          }
+          const other = groups.leader[into] ?? -1;
+          const tx = posX[other] ?? 0;
+          const ty = posY[other] ?? 0;
+          groups.x[g] = tx;
+          groups.y[g] = ty;
+          const edge = groupRadius(tuning, Math.max(0, (groups.size[into] ?? 1) - 1)) + reach;
+          if (len(lx - tx, ly - ty) <= edge) merge(state, g, into);
           continue;
         }
         if (kind !== GroupKind.goto || groups.arrived[g] === 1) continue;
-        if (len(lx - (groups.x[g] ?? 0), ly - (groups.y[g] ?? 0)) > arrive) continue;
-        groups.arrived[g] = 1;
-        if (len(lx - yx, ly - yy) <= yourEdge) {
-          merge(state, g, 0);
-          continue;
-        }
-        for (let h = 1; h < MAX_GROUPS; h++) {
-          if (h === g || !resting(h)) continue;
-          const other = groups.leader[h] ?? -1;
-          const edge = groupRadius(tuning, Math.max(0, (groups.size[h] ?? 1) - 1)) + reach;
-          if (len(lx - (posX[other] ?? 0), ly - (posY[other] ?? 0)) <= edge) {
-            merge(state, g, h);
-            break;
-          }
-        }
+        if (len(lx - (groups.x[g] ?? 0), ly - (groups.y[g] ?? 0)) <= arrive) groups.arrived[g] = 1;
       }
-      // Your group arriving where it was sent takes in the resting groups there.
-      const order = state.order;
-      const there =
-        order.kind === 'goto' && len(yx - order.x, yy - order.y) <= tuning.send.arriveRadius;
-      if (there && groups.arrived[0] !== 1) {
-        for (let h = 1; h < MAX_GROUPS; h++) {
-          if (!resting(h)) continue;
-          const other = groups.leader[h] ?? -1;
-          const edge = Math.max(
-            yourEdge,
-            groupRadius(tuning, Math.max(0, (groups.size[h] ?? 1) - 1)) + reach,
-          );
-          if (len(yx - (posX[other] ?? 0), yy - (posY[other] ?? 0)) <= edge) merge(state, h, 0);
-        }
-      }
-      groups.arrived[0] = there ? 1 : 0;
     },
   };
+}
+
+/** Frees slot `g`. */
+function free(groups: SimState['groups'], g: number): void {
+  groups.kind[g] = GroupKind.free;
+  groups.leader[g] = -1;
+  groups.arrived[g] = 0;
+  groups.into[g] = -1;
+  groups.name[g] = '';
+  groups.colour[g] = 0;
 }
 
 /** Counts each group's sparks; frees a sent group's slot once it has none. */
@@ -197,22 +248,22 @@ function count(state: SimState): void {
   }
   for (let g = 1; g < MAX_GROUPS; g++) {
     if (groups.kind[g] === GroupKind.free || (groups.size[g] ?? 0) > 0) continue;
-    groups.kind[g] = GroupKind.free;
-    groups.leader[g] = -1;
-    groups.arrived[g] = 0;
+    free(groups, g);
   }
 }
 
-/** Every spark of group `from` joins group `into`; `from`'s slot is freed. */
+/**
+ * Every spark of group `from` joins group `into`; `from`'s slot is freed, and groups that were
+ * joining `from` join `into` instead.
+ */
 function merge(state: SimState, from: number, into: number): void {
   const { group, groups } = state;
   const n = state.sparkCount;
   for (let i = 0; i < n; i++) if (group[i] === from) group[i] = into;
   groups.size[into] = (groups.size[into] ?? 0) + (groups.size[from] ?? 0);
   groups.size[from] = 0;
-  groups.kind[from] = GroupKind.free;
-  groups.leader[from] = -1;
-  groups.arrived[from] = 0;
+  free(groups, from);
+  for (let g = 1; g < MAX_GROUPS; g++) if (groups.into[g] === from) groups.into[g] = into;
 }
 
 export const groupsSystem: SimSystem = createGroupsSystem();

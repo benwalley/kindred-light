@@ -15,19 +15,26 @@
  *   down); `strength` is 0 to 1 (CTL-14). A push also puts the group back in Lead.
  * - `cut`: a tap in Lead turns the leader's engine off (DEC-0069): the thrust it has on drops
  *   to zero and it coasts on. Pushes given after it in the same tick still count.
- * - `send`: go to world point `x`, `y` at the safe speed and mill there (CTL-15, FLK-81).
- *   `group` names the group (0, yours, when left out). With no `count` the whole group goes:
- *   yours with you in it (Input apply), a sent group as it is (Groups). With a `count`, that
- *   many of its sparks split off as a new group and go (the card, DEC-0067): for your group
- *   it counts the sparks that follow you, who stay; for a sent group its sparks, its leader
- *   last. A count of all of a sent group's sparks sends it whole (PH1.12, DEC-0068).
+ * - `send`: group `group` (0, yours, when left out) goes to world point `x`, `y` at the safe
+ *   speed and mills there (CTL-15, FLK-81): yours with you in it (Input apply), any other as it
+ *   is (Groups). Sending several groups at once is one `send` each, in the same tick: they go
+ *   to the same point and overlap there (DEC-0072).
  * - `join`: call group `group` back to you (UI-003): it goes to your leader at the safe speed
- *   and joins your group there. With a `count`, only that many of it come (PH1.12).
+ *   and joins your group there.
+ * - `split`: `count` sparks of group `group` split off as a new group, which goes to world
+ *   point `x`, `y` (a clear place beside it, chosen by the app). For your group they are the
+ *   sparks that follow you, never you (DEC-0072).
+ * - `merge`: groups `groups` become one: the others fly to yours, if it is among them, else to
+ *   the biggest, and join it there. That group is named "Merged Vega and Lyra" (yours keeps its
+ *   name) (DEC-0072).
+ * - `stop`: group `group` stops where it is, its send or call back cancelled (DEC-0072).
+ * - `name`, `colour`: rename or recolour group `group` (its info popup, DEC-0072).
  * - `mode`: the player switched (CTL-13). `send` stops the group where it is until it is sent;
  *   `lead` lets it coast on as it was going.
  *
- * Which group is selected is view state, not a command: it never changes what a step does, and
- * each `send` or `join` names its group (DEC-0068). Drawing a loop to `split` is gone (DEC-0066).
+ * Which groups are selected is view state, not a command: it never changes what a step does,
+ * and each command names its groups (DEC-0068, DEC-0072). The how-many card's `count` on `send`
+ * and `join` went with DEC-0072: you split first, then send.
  */
 export type Command =
   | {
@@ -42,9 +49,19 @@ export type Command =
       readonly x: number;
       readonly y: number;
       readonly group?: number;
-      readonly count?: number;
     }
-  | { readonly t: 'join'; readonly tick: number; readonly group: number; readonly count?: number }
+  | { readonly t: 'join' | 'stop'; readonly tick: number; readonly group: number }
+  | {
+      readonly t: 'split';
+      readonly tick: number;
+      readonly group: number;
+      readonly count: number;
+      readonly x: number;
+      readonly y: number;
+    }
+  | { readonly t: 'merge'; readonly tick: number; readonly groups: readonly number[] }
+  | { readonly t: 'name'; readonly tick: number; readonly group: number; readonly name: string }
+  | { readonly t: 'colour'; readonly tick: number; readonly group: number; readonly colour: number }
   | { readonly t: 'cut'; readonly tick: number }
   | { readonly t: 'mode'; readonly tick: number; readonly mode: PlayMode }
   | { readonly t: 'give'; readonly tick: number; readonly rockId: number; readonly amount: number }

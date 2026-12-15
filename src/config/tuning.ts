@@ -170,6 +170,30 @@ export const tuningSpec = {
     }),
   },
   send: {
+    holdSend: num(0.15, {
+      min: 0.1,
+      max: 1.5,
+      step: 0.05,
+      unit: 's',
+      ref: 'DEC-0072, UI-007',
+      note: 'In Send a press held this long is a hold: let go to send the selected groups there',
+    }),
+    holdChoose: num(1.2, {
+      min: 0.6,
+      max: 5,
+      step: 0.1,
+      unit: 's',
+      ref: 'DEC-0072, UI-007',
+      note: 'A hold this long opens the popup to choose who goes',
+    }),
+    stopTapGap: num(0.35, {
+      min: 0.15,
+      max: 0.8,
+      step: 0.05,
+      unit: 's',
+      ref: 'DEC-0072, UI-007',
+      note: 'Two taps on a moving group within this stop it',
+    }),
     safeSpeed: num(75, {
       min: 20,
       max: 300,
@@ -1336,8 +1360,8 @@ export const tuningSpec = {
       max: 300,
       step: 5,
       unit: 'px',
-      ref: 'FLK-86, DEC-0068',
-      note: "A group arriving this close to another's edge (or called back this close to yours) joins it",
+      ref: 'FLK-86, DEC-0068, DEC-0072',
+      note: 'A group called back (or merging) joins yours (or the other) this close to its edge',
     }),
     goSpread: num(1, {
       min: 0.3,
@@ -1355,13 +1379,13 @@ export const tuningSpec = {
       ref: 'CTL-15, DEC-0068',
       note: "A sent group's leader waits for its sparks while they are spread this wide, slowing in between",
     }),
-    cardStart: num(0.5, {
+    splitGap: num(50, {
       min: 0,
-      max: 1,
-      step: 0.05,
-      unit: 'share',
-      ref: 'DEC-0067, UI-006',
-      note: "The how-many card's starting share of the group, until you set one",
+      max: 300,
+      step: 5,
+      unit: 'px',
+      ref: 'DEC-0072, UI-007',
+      note: "Gap between a split's two groups: the new one goes this far beyond both their edges",
     }),
   },
   input: {

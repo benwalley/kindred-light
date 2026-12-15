@@ -15,7 +15,8 @@
  * (DEC-0044). PH1.11: each spark's heading, turn rate and stream factor, the flock's shape, and
  * the leader's trail the stream follows (DEC-0047). PH1.11 again (DEC-0056): the leader's path
  * by distance and the plume's state for the `orbits` look, and each spark's depth. PH1.12
- * (DEC-0066 to DEC-0068): which group each spark is in, and the groups you sent elsewhere.
+ * (DEC-0066 to DEC-0068): which group each spark is in, and the groups you sent elsewhere;
+ * from DEC-0072 each group has a name and a colour.
  */
 
 import { createRng } from './rng';
@@ -105,7 +106,10 @@ export const GroupKind = {
   hold: 1,
   /** Sent to a point at the safe speed; it mills there (CTL-15, FLK-81). */
   goto: 2,
-  /** Called back: it goes to your leader and joins your group (UI-003, UI-006). */
+  /**
+   * Joining another group: it goes to group `into`'s leader and becomes part of it there. A
+   * group called back joins yours (`into` 0); Merge sends the others to one (DEC-0072).
+   */
   join: 3,
   /** Your group: you and the sparks that follow you. */
   yours: 4,
@@ -116,20 +120,33 @@ export type GroupKindId = (typeof GroupKind)[keyof typeof GroupKind];
  * The groups (PH1.12, DEC-0068), one slot each, `MAX_GROUPS` slots. A sent group is led by one
  * of its own sparks (DEC-0036; for now the one that was nearest where it was sent) and goes
  * where its order says at the safe speed; its sparks circle that leader as yours circle you.
+ * Each group has a name and a colour (DEC-0072): yours is "Your flock" in gold (colour 0);
+ * new ones are named after stars and take the first colour not in use.
  */
 export interface Groups {
   /** Per slot: a `GroupKind`. */
   readonly kind: Uint8Array;
   /** Per slot: its leader spark. */
   readonly leader: Int32Array;
-  /** Per slot: where it was sent, or for `join` where your leader is, world px. */
+  /** Per slot: where it was sent, or for `join` where the group it joins is, world px. */
   readonly x: Float32Array;
   readonly y: Float32Array;
   /** Per slot: its sparks, its leader included, as counted at the start of this step. */
   readonly size: Int32Array;
-  /** Per slot: 1 once a `goto` group reached its point (it mills there and can take others in). */
+  /** Per slot: 1 once a `goto` group reached its point (it mills there). */
   readonly arrived: Uint8Array;
+  /** Per slot: the group a `join` group is joining, else -1 (DEC-0072). */
+  readonly into: Int8Array;
+  /** Per slot: its name, shown only in its info and the send toast (DEC-0072). */
+  readonly name: string[];
+  /** Per slot: its colour, an index into the groups' palette (render/group-colours.ts); 0 is yours, gold. */
+  readonly colour: Uint8Array;
+  /** How many groups were named "Group n" once the star names ran out: the next is n + 1. */
+  numbered: number;
 }
+
+/** Your group's name (DEC-0072). */
+export const YOUR_GROUP_NAME = 'Your flock';
 
 export function createGroups(): Groups {
   const groups: Groups = {
@@ -139,8 +156,13 @@ export function createGroups(): Groups {
     y: new Float32Array(MAX_GROUPS),
     size: new Int32Array(MAX_GROUPS),
     arrived: new Uint8Array(MAX_GROUPS),
+    into: new Int8Array(MAX_GROUPS).fill(-1),
+    name: Array.from({ length: MAX_GROUPS }, () => ''),
+    colour: new Uint8Array(MAX_GROUPS),
+    numbered: 1,
   };
   groups.kind[0] = GroupKind.yours;
+  groups.name[0] = YOUR_GROUP_NAME;
   groups.leader[0] = 0;
   return groups;
 }
@@ -274,7 +296,10 @@ export const STATE_FIELDS = {
   burn: { saved: true, note: "The thrust the leader's engine has on (DEC-0065)" },
   order: { saved: true, note: "The group's order: Lead, hold or go to a point (DEC-0043)" },
   group: { saved: true, note: 'Which group each spark is in, 0 yours (PH1.12, DEC-0068)' },
-  groups: { saved: true, note: 'The groups you sent, each with a leader and order (PH1.12)' },
+  groups: {
+    saved: true,
+    note: 'The groups, each with a leader, order, name and colour (PH1.12, DEC-0072)',
+  },
 } as const satisfies Record<string, FieldInfo>;
 
 export type StateField = keyof typeof STATE_FIELDS;
