@@ -107,6 +107,8 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Docs
 
+- **How a spark looks** (UI-009): the sparks are too blurred and blend together; five looks on the real flock (Now, Sharp, Stars, Discs, Aura) for the owner to choose from. ui-mockups.md.
+
 - **Group markers in Lead too** (DEC-0074): controls.md.
 
 - **Groups you manage are built** (DEC-0073, PH1.12): commands, the Groups system and the view as built, in simulation.md, controls.md (As built), tuning-reference.md, phases.md and the DEC-0072 record.
