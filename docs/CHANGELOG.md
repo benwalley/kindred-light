@@ -49,6 +49,8 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Changed
 
+- **Sparks are drawn sharp** (DEC-0075), as approved in UI-009 rev 4. Each spark in your flock is now a small, clear dot with a short, faint glow instead of a soft blob, so you can see every spark and a crowd no longer melts into haze. Nearer and denser sparks still glow whiter. Flying past the safe speed, sparks turn amber themselves instead of gaining an amber glow, so a fast flock no longer blows out into one bright smear. Your own spark is unchanged.
+
 - **Group markers show in Lead too** (DEC-0074): you can see where your groups are while you fly, and off-screen groups point from the edge. Selection still shows only in Send.
 
 - **Sparks flow round planets like water round a rock, without slowing** (FLK-82, DEC-0071), as approved in UI-008. Near a planet a spark's heading bends along it and it keeps its speed; it never brakes. A flock circling a planet with you swirls round it instead of piling up on its rim (in a test, 23 touches in 8 s instead of 2,422), and flying close past one at any speed no spark touches it or is left behind. Rushing head-on at top speed still crashes (FLK-83). A new avoidance model, `flow`, is the default; the old one stays as `avoid.model` 0. Steering spreads flock places that fall on a planet round it and bends where sparks want to go the same way.
@@ -107,7 +109,7 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Docs
 
-- **How a spark looks** (UI-009): the sparks are too blurred and blend together; five looks on the real flock (Now, Sharp, Stars, Discs, Aura). The owner liked Sharp best and Aura some: rev 2 keeps those two with sliders mixing five colours (Gold, Rose, Violet, Mint, Sky), rev 3 adds Ringed, a dot inside a ring in a darker or lighter shade of its colour, and rev 4 adds Opacity, Edge and Solid to make sparks more sharply defined. ui-mockups.md.
+- **How a spark looks** (UI-009, DEC-0075): approved rev 4, Sharp with Opacity 60% and Edge 60%; rendering.md, flock-and-light.md. The sparks were too blurred and blend together; five looks on the real flock (Now, Sharp, Stars, Discs, Aura). The owner liked Sharp best and Aura some: rev 2 keeps those two with sliders mixing five colours (Gold, Rose, Violet, Mint, Sky), rev 3 adds Ringed, a dot inside a ring in a darker or lighter shade of its colour, and rev 4 adds Opacity, Edge and Solid to make sparks more sharply defined. ui-mockups.md.
 
 - **Group markers in Lead too** (DEC-0074): controls.md.
 

@@ -40,6 +40,47 @@ export function glowTexture(rgb: readonly [number, number, number]): Texture {
   return Texture.from(canvas);
 }
 
+/**
+ * A white spark dot for the Sharp look (UI-009 rev 4, DEC-0075), tinted per spark: solid, with
+ * its outer `edge` (share of its radius) fading to clear.
+ */
+export function sparkDotTexture(edge: number): Texture {
+  const size = 128;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    const c = size / 2;
+    const e = Math.max(0.03, Math.min(0.9, edge));
+    const gradient = ctx.createRadialGradient(c, c, 0, c, c, c);
+    gradient.addColorStop(0, 'rgba(255,255,255,1)');
+    gradient.addColorStop(1 - e, 'rgba(255,255,255,1)');
+    gradient.addColorStop(1 - e * 0.45, 'rgba(255,255,255,0.45)');
+    gradient.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, size, size);
+  }
+  return Texture.from(canvas);
+}
+
+/** A smooth white glow with no bright centre, tinted per spark: the Sharp look's short glow (UI-009). */
+export function softGlowTexture(): Texture {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = GLOW_SIZE;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    const c = GLOW_SIZE / 2;
+    const gradient = ctx.createRadialGradient(c, c, 0, c, c, c);
+    gradient.addColorStop(0, 'rgba(255,255,255,1)');
+    gradient.addColorStop(0.25, 'rgba(255,255,255,0.55)');
+    gradient.addColorStop(0.55, 'rgba(255,255,255,0.16)');
+    gradient.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, GLOW_SIZE, GLOW_SIZE);
+  }
+  return Texture.from(canvas);
+}
+
 /** Size of one star tile, CSS px: the same stars repeat every this many px. */
 export const STAR_TILE = 512;
 const STAR_COUNT = 110;

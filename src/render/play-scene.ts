@@ -40,7 +40,9 @@ import {
   PLANET_HUES,
   planetTexture,
   RUSH_AMBER,
+  softGlowTexture,
   SPARK_GOLD,
+  sparkDotTexture,
   WAVE_COOL,
   START_PLANET_HUE,
   STAR_TILE,
@@ -253,6 +255,35 @@ const ORBIT_STREAK_AGAINST = 0.75;
 const ORBIT_STREAK_PER = 130;
 /** Warm white for the `orbits` look's dense patches (the mockup's white, not the waves' cool). */
 const ORBIT_WHITE = [255, 247, 230] as const;
+/**
+ * The Sharp look (UI-009 rev 4, DEC-0075), drawing the `orbits` flock: each follower is a small
+ * solid dot, gold turning warm white as it nears and crowds, with a short faint glow, so each
+ * spark reads on its own. The dot's radius is this share of the spark's size (never under this
+ * many screen px), nearer ones a little bigger; it fades over this share of its rim and is drawn
+ * at this opacity. The glow is this share of the spark's size, this bright × the spark's light.
+ * It stretches along its path this share of the `orbits` stretch. Past the safe speed the
+ * colour warms towards amber, by this much at full rush (FLK-84), instead of an amber glow.
+ */
+const SHARP_CORE = 0.3;
+const SHARP_CORE_MIN = 0.9;
+const SHARP_NEAR_BIG = 0.3;
+const SHARP_EDGE = 0.6;
+const SHARP_OPACITY = 0.6;
+const SHARP_GLOW = 0.9;
+const SHARP_GLOW_ALPHA = 0.32;
+const SHARP_STREAK = 0.5;
+const SHARP_RUSH_WARM = 0.6;
+
+/** A Sharp spark's colour: gold mixed `white` of the way to warm white, then `warm` to amber. */
+function sparkTint(white: number, warm: number): number {
+  let r = SPARK_GOLD[0] + (ORBIT_WHITE[0] - SPARK_GOLD[0]) * white;
+  let g = SPARK_GOLD[1] + (ORBIT_WHITE[1] - SPARK_GOLD[1]) * white;
+  let b = SPARK_GOLD[2] + (ORBIT_WHITE[2] - SPARK_GOLD[2]) * white;
+  r += (RUSH_AMBER[0] - r) * warm;
+  g += (RUSH_AMBER[1] - g) * warm;
+  b += (RUSH_AMBER[2] - b) * warm;
+  return (Math.round(r) << 16) | (Math.round(g) << 8) | Math.round(b);
+}
 /** With reduced motion, waves are this much fainter (STD-12, UI-001). */
 const REDUCED_WAVES = 0.4;
 /** Selection glow in Send: this many times a spark's size, faint (UI-003). */
@@ -427,7 +458,8 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
   // White, tinted per spark: cool for the selection, a group's colour while splitting (UI-007).
   const selectTexture = glowTexture(WHITE);
   const waveTexture = glowTexture(WAVE_COOL);
-  const whiteTexture = glowTexture(ORBIT_WHITE);
+  const sharpDot = sparkDotTexture(SHARP_EDGE);
+  const sharpGlow = softGlowTexture();
   const startGlowTexture = glowTexture(LEADER_GOLD);
   const planetTextures = [...PLANET_HUES, START_PLANET_HUE].map((hue) => planetTexture(hue));
   const halo = haloTexture(HALO_LILAC);
@@ -1019,26 +1051,38 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
             (ORBIT_FAR_LIGHT + ORBIT_NEAR_LIGHT * near) *
             dim *
             (ORBIT_DENSE_BASE + ORBIT_DENSE_PER * Math.min(ORBIT_DENSE_CAP, ratio));
-          spark.position.set(x, y);
-          spark.rotation = headingOf[i] ?? 0;
-          spark.width = size * 2 * streak;
-          spark.height = size * 2;
-          spark.alpha = Math.min(1, light);
           const white = Math.min(
             1,
             ORBIT_WHITE_NEAR * near * near +
               ORBIT_WHITE_DENSE * Math.min(ORBIT_WHITE_CAP, Math.max(0, ratio - 1)),
           );
-          if (white > WAVE_MIN) {
-            wave.visible = true;
-            wave.texture = whiteTexture;
-            wave.position.set(x, y);
-            wave.rotation = spark.rotation;
-            wave.width = spark.width;
-            wave.height = spark.height;
-            wave.alpha = Math.min(1, white * light);
-          }
+          // Sharp (UI-009, DEC-0075): a dot in its colour and a short glow under it.
+          const rushing = clamp01((speed - safe) / Math.max(1, top - safe));
+          const tint = sparkTint(white, rushing * SHARP_RUSH_WARM);
+          const r = Math.max(
+            SHARP_CORE_MIN,
+            size * SHARP_CORE * (1 + SHARP_NEAR_BIG * (near - 0.5) * 2),
+          );
+          const along = 1 + (streak - 1) * SHARP_STREAK;
+          spark.texture = sharpDot;
+          spark.tint = tint;
+          spark.position.set(x, y);
+          spark.rotation = headingOf[i] ?? 0;
+          spark.width = r * 2 * along;
+          spark.height = r * 2;
+          spark.alpha = SHARP_OPACITY;
+          wave.visible = true;
+          wave.texture = sharpGlow;
+          wave.tint = tint;
+          wave.position.set(x, y);
+          wave.rotation = spark.rotation;
+          wave.width = size * SHARP_GLOW * 2 * Math.sqrt(along);
+          wave.height = size * SHARP_GLOW * 2;
+          wave.alpha = Math.min(1, light * SHARP_GLOW_ALPHA);
         } else {
+          spark.texture = sparkTexture;
+          spark.tint = 0xffffff;
+          wave.tint = 0xffffff;
           // Light waves: brighter while turning in the murmuration, or bending in the stream.
           const s = streamFactor[i] ?? 0;
           const turning = Math.min(1, Math.abs(turnRate[i] ?? 0) / WAVE_TURN) * (1 - s);
@@ -1067,10 +1111,10 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
             wave.alpha = Math.min(1, b * WAVE_ALPHA) * dim;
           }
         }
-        // Warmer past the safe speed (FLK-84), as the leader is.
-        const over = clamp01(
-          (Math.hypot(velX[i] ?? 0, velY[i] ?? 0) - safe) / Math.max(1, top - safe),
-        );
+        // Warmer past the safe speed (FLK-84), as the leader is; Sharp warms its own colour instead.
+        const over = orbitsLook
+          ? 0
+          : clamp01((Math.hypot(velX[i] ?? 0, velY[i] ?? 0) - safe) / Math.max(1, top - safe));
         if (over > 0) {
           rush.visible = true;
           rush.position.set(x, y);
