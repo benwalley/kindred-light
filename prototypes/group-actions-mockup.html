@@ -4,17 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Groups: split, info, merge</title>
-<meta name="claude:search" content="An interactive mockup of managing groups of glowing sparks in a night-sky flock game. Tap a group to get Split and Info buttons, split it in two with a slider, rename it, tap more groups to pick several and send them to one place or merge them into one. Each group carries a small coloured marker on a line, like a map pin, showing its colour and size.">
+<meta name="claude:search" content="An interactive mockup of managing groups of glowing sparks in a night-sky flock game. Tap groups to select them, hold on empty space to send them there, or hold longer to choose who goes. A floating button splits a group with a slider or merges several; each group carries a small coloured marker on a line, like a map pin, that opens its info and editable name.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600&display=swap">
 <style>
 /* VOICE  a hushed night toy; the flock is the whole page
-   IDEA   groups you manage: a marker on each, Split and Info on a tap, several at once to send or merge
+   IDEA   groups you manage: tap to select, hold to send, hold longer to choose who goes; one floating button for Split or Merge
    PICTURE the live flock (UI-004's orbits at rest) on a WebGL canvas, in three groups; your gold spark
-   COLOUR fixed night palette as UI-004 to UI-006: deep indigo ground, white-gold sparks, gold for you, cool for Send; one colour per group
+   COLOUR fixed night palette as UI-004 to UI-006: deep indigo ground, white-gold sparks, gold for you and for sending, cool for selection; one colour per group
    TYPE   Figtree for the few labels
-   LAYOUT full-screen canvases; title top-left, chip top-right, action bar and dock at the bottom; info pops beside a marker */
-:root{color-scheme:dark;--bg:#05060f;--ink:#e9e6f5;--dim:#8f8ca8;--glass:rgba(20,22,44,.84);--edge:rgba(255,255,255,.12);--gold:#ffd89a;--cool:#bfe6ff;--warm:#ffb070}
+   LAYOUT full-screen canvases; title top-left, chip top-right, mockup dock bottom-left, the floating button bottom-right; popups beside what they belong to */
+:root{color-scheme:dark;--bg:#05060f;--ink:#e9e6f5;--dim:#8f8ca8;--glass:rgba(20,22,44,.86);--edge:rgba(255,255,255,.12);--gold:#ffd89a;--cool:#bfe6ff}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--ink);font:15px/1.4 Figtree,system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none}
@@ -23,42 +23,33 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 .top{position:fixed;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:max(14px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-inset-left));pointer-events:none}
 .ttl{font-weight:600;font-size:17px;opacity:.9}
 .sub{font-size:13px;color:var(--dim);max-width:30em;margin-top:2px}
-.chip{font-size:13px;padding:6px 10px;border-radius:12px;background:var(--glass);border:1px solid var(--edge);color:var(--dim);text-align:right;max-width:min(48vw,260px)}
+.chip{font-size:13px;padding:6px 10px;border-radius:12px;background:var(--glass);border:1px solid var(--edge);color:var(--dim);text-align:right;max-width:min(46vw,240px)}
 .chip b{color:var(--cool);font-weight:600}
-.dock{position:fixed;left:50%;transform:translateX(-50%);bottom:max(14px,env(safe-area-inset-bottom));display:flex;gap:6px;align-items:center;padding:6px;border-radius:16px;background:var(--glass);border:1px solid var(--edge);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);max-width:calc(100% - 12px)}
-.seg{display:flex;background:rgba(255,255,255,.06);border-radius:11px;padding:3px}
+.dock{position:fixed;left:max(12px,env(safe-area-inset-left));bottom:max(14px,env(safe-area-inset-bottom));display:flex;gap:4px;padding:4px;border-radius:14px;background:rgba(20,22,44,.6);border:1px solid var(--edge)}
 button{font:inherit;color:var(--ink);background:transparent;border:0;min-height:44px;padding:0 12px;border-radius:9px;cursor:pointer;white-space:nowrap}
 button:focus-visible,input:focus-visible{outline:2px solid var(--cool);outline-offset:2px}
-.seg button[aria-pressed=true],.tog[aria-pressed=true]{background:rgba(191,230,255,.16);color:var(--cool);font-weight:600}
-.act{background:rgba(255,255,255,.06)}
+.tog[aria-pressed=true]{background:rgba(191,230,255,.16);color:var(--cool);font-weight:600}
+.act{background:rgba(255,255,255,.06);color:var(--dim)}
 button:active{transform:scale(.97)}
 .hint{position:fixed;left:50%;transform:translateX(-50%);top:calc(max(14px,env(safe-area-inset-top)) + 70px);font-size:13px;color:var(--ink);background:rgba(5,6,15,.6);padding:6px 12px;border-radius:999px;white-space:nowrap;max-width:calc(100% - 24px);overflow:hidden;text-overflow:ellipsis;transition:opacity .8s;pointer-events:none}
-.sheet{position:fixed;left:50%;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 66px);transform:translate(-50%,12px);width:min(460px,calc(100% - 24px));max-height:calc(100% - max(14px,env(safe-area-inset-bottom)) - 150px);overflow-y:auto;background:var(--glass);border:1px solid var(--edge);border-radius:16px;padding:12px 16px 10px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:8}
+.sheet{position:fixed;left:50%;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 62px);transform:translate(-50%,12px);width:min(460px,calc(100% - 24px));max-height:calc(100% - max(14px,env(safe-area-inset-bottom)) - 150px);overflow-y:auto;background:var(--glass);border:1px solid var(--edge);border-radius:16px;padding:12px 16px 10px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:8}
 .sheet.on{opacity:1;pointer-events:auto;transform:translate(-50%,0)}
-.opt{display:grid;gap:4px;padding:6px 0}
-.opt>span{font-size:14px}
-.opt .seg button{flex:1 1 0;padding:0 6px}
+.sl{display:grid;grid-template-columns:minmax(0,1fr) 3.2em;align-items:center;gap:2px 8px;padding:4px 0}
+.sl label{grid-column:1/-1;font-size:14px}
+.sl output{font-size:13px;color:var(--dim);text-align:right;font-variant-numeric:tabular-nums}
 .note{font-size:13px;color:var(--dim);margin:8px 0 4px;line-height:1.45}
 .note b{color:var(--ink);font-weight:600}
 .foot{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 .nogl{position:fixed;inset:0;display:none;place-items:center;padding:24px;text-align:center;color:var(--dim)}
-/* the action bar: Split and Info for one group; Merge for several */
-.panel{position:fixed;background:var(--glass);border:1px solid var(--edge);border-radius:16px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);display:none;z-index:4}
+/* the one floating button: Split for one group, Merge for several */
+.fab{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));display:none;align-items:center;gap:8px;min-height:56px;padding:0 20px 0 16px;border-radius:28px;background:rgba(32,44,70,.88);color:var(--cool);border:1px solid rgba(191,230,255,.32);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);font-weight:600;font-size:16px;box-shadow:0 8px 26px rgba(0,0,0,.45);z-index:5}
+.fab.on{display:flex}
+.fab svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+/* popups */
+.panel{position:fixed;left:0;top:0;background:var(--glass);border:1px solid var(--edge);border-radius:16px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);display:none;z-index:6}
 .panel.on{display:block}
-.abar{left:50%;transform:translateX(-50%);bottom:calc(max(14px,env(safe-area-inset-bottom)) + 66px);width:min(380px,calc(100% - 24px));padding:8px 8px 6px}
-.abar.near{bottom:auto;transform:translate(-50%,-100%);width:min(320px,calc(100% - 24px))}
-.ah{display:flex;align-items:center;gap:8px;padding:0 6px 6px;font-size:14px}
-.ah b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ah span{color:var(--dim);font-variant-numeric:tabular-nums;white-space:nowrap}
 .dot{width:11px;height:11px;border-radius:50%;flex:none;box-shadow:0 0 8px currentColor}
-.dots{display:flex;gap:3px;flex:none}
-.ab{display:flex;gap:6px}
-.ab button{flex:1 1 0;background:rgba(255,255,255,.07);padding:0 8px}
-.ab button.x{flex:0 0 44px;color:var(--dim)}
-.ab button.go{background:rgba(191,230,255,.16);color:var(--cool);font-weight:600}
-.as{font-size:13px;color:var(--dim);text-align:center;padding-top:5px}
-/* the info popup, beside the group's marker */
-.info{left:0;top:0;width:min(320px,calc(100% - 24px));padding:10px 12px 10px;z-index:6}
+.info{width:min(320px,calc(100% - 24px));padding:10px 12px}
 .ih{display:flex;gap:8px;align-items:center}
 .ih input{flex:1;font:inherit;font-size:16px;font-weight:600;color:var(--ink);background:rgba(255,255,255,.07);border:1px solid var(--edge);border-radius:10px;min-height:44px;padding:0 10px;-webkit-user-select:text;user-select:text}
 .ih button{flex:0 0 44px;padding:0;color:var(--dim)}
@@ -71,8 +62,7 @@ button:active{transform:scale(.97)}
 .sw button i{width:20px;height:20px;border-radius:50%}
 .sw button[aria-pressed=true] i{outline:2px solid #fff;outline-offset:3px}
 .later{font-size:13px;color:var(--dim);border-top:1px solid var(--edge);margin-top:8px;padding-top:6px;opacity:.75}
-/* the split card */
-.split{left:50%;transform:translateX(-50%);bottom:calc(max(14px,env(safe-area-inset-bottom)) + 66px);width:min(360px,calc(100% - 24px));padding:10px 14px 8px}
+.split{left:50%;top:auto;transform:translateX(-50%);bottom:max(14px,env(safe-area-inset-bottom));width:min(360px,calc(100% - 24px));padding:10px 14px 8px;z-index:7}
 .sh{font-size:14px;color:var(--dim)}
 .sh b{color:var(--ink);font-weight:600}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}
@@ -84,28 +74,36 @@ button:active{transform:scale(.97)}
 .chips button{flex:1 1 0;padding:0 4px;background:rgba(255,255,255,.06);min-height:40px}
 .ok{display:flex;gap:6px;margin-top:6px}
 .ok button{flex:1 1 0;background:rgba(255,255,255,.07)}
-.ok button.go{background:rgba(191,230,255,.16);color:var(--cool);font-weight:600}
+.ok button.go{background:rgba(255,216,154,.16);color:var(--gold);font-weight:600}
+.ok button.go:disabled{opacity:.4;cursor:default}
+.split .ok button.go{background:rgba(191,230,255,.16);color:var(--cool)}
+.chooser{width:min(300px,calc(100% - 24px));padding:10px 10px 8px}
+.ct{font-size:14px;color:var(--dim);padding:0 4px 6px}
+.rows{display:grid;gap:4px;max-height:40vh;overflow-y:auto}
+.row{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.05);text-align:left;padding:0 12px}
+.row b{flex:1;font-weight:600;overflow:hidden;text-overflow:ellipsis}
+.row span:last-child{color:var(--dim);font-variant-numeric:tabular-nums}
+.row[aria-pressed=true]{background:rgba(255,216,154,.13);box-shadow:inset 0 0 0 1px rgba(255,216,154,.5)}
 input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:30px;background:transparent}
 input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:6px;background:linear-gradient(90deg,var(--a) var(--p),var(--b) var(--p))}
 input[type=range]::-moz-range-track{height:6px;border-radius:6px;background:linear-gradient(90deg,var(--a) var(--p),var(--b) var(--p))}
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;margin-top:-9px;border-radius:50%;background:#fff;box-shadow:0 0 12px rgba(255,255,255,.6)}
 input[type=range]::-moz-range-thumb{width:24px;height:24px;border:0;border-radius:50%;background:#fff}
-@media(max-width:420px){.dock button{padding:0 9px}.dock{gap:4px;padding:5px}}
 @media(prefers-reduced-motion:reduce){.sheet,.hint{transition:none}}
 </style>
 </head>
 <body>
 <canvas id="gl"></canvas>
-<canvas id="ui" aria-label="Your flock of lights in Send, in three groups, each with a coloured marker. Tap a group for its Split and Info buttons; tap a marker for its info. Tap space to send the selected groups there. Drag to look around; pinch or scroll to zoom."></canvas>
+<canvas id="ui" aria-label="Your flock of lights in Send, in three groups, each with a coloured marker. Tap groups to select them; tap space to deselect. Hold on space to send the selected groups there, or hold longer to choose who goes. Double tap a moving group to stop it. Drag to look around; pinch or scroll to zoom."></canvas>
 <div class="nogl" id="nogl">This mockup needs WebGL 2.</div>
 <div class="top">
-  <div><div class="ttl">Groups</div><div class="sub">Mockup UI-007 rev 2 · Split, Info, several at once, Merge</div></div>
+  <div><div class="ttl">Groups</div><div class="sub">Mockup UI-007 rev 3 · select, hold to send, Split, Merge</div></div>
   <div class="chip" id="chip"><b>Send</b></div>
 </div>
-<div class="panel abar" id="abar" role="toolbar" aria-label="Selected groups"><div class="ah" id="ah"></div><div class="ab" id="ab"></div><div class="as" id="as"></div></div>
+<button class="fab" id="fab"></button>
 <div class="panel info" id="info" role="dialog" aria-label="Group info">
   <div class="ih"><span class="dot" id="idot"></span><input id="gname" maxlength="28" autocomplete="off" spellcheck="false" enterkeyhint="done" aria-label="Group name"><button id="iclose" aria-label="Close info">✕</button></div>
-  <div class="in"><strong id="icount"></strong><span id="iunit">sparks</span></div>
+  <div class="in"><strong id="icount"></strong><span>sparks</span></div>
   <div class="st" id="istat"></div>
   <div class="sw" id="isw" role="group" aria-label="Colour"></div>
   <div class="later">More here later: kinds, light, trust, where they've been.</div>
@@ -117,36 +115,35 @@ input[type=range]::-moz-range-thumb{width:24px;height:24px;border:0;border-radiu
   <div class="chips" id="schips"></div>
   <div class="ok"><button id="scancel">Cancel</button><button class="go" id="sgo">Split</button></div>
 </div>
+<div class="panel chooser" id="chooser" role="dialog" aria-label="Choose who goes">
+  <div class="ct" id="ctitle"></div>
+  <div class="rows" id="crows" role="group" aria-label="Groups"></div>
+  <div class="ok"><button id="ccancel">Cancel</button><button class="go" id="cgo"></button></div>
+</div>
 <div class="hint" id="hint"></div>
 <div class="sheet" id="sheet" role="dialog" aria-label="Options">
-  <div class="opt"><span>Where the buttons sit</span><div class="seg" role="group" aria-label="Where the buttons sit">
-    <button data-k="bar" data-v="bottom">At the bottom</button><button data-k="bar" data-v="near">By the group</button></div></div>
-  <div class="opt"><span>New groups are named</span><div class="seg" role="group" aria-label="New group names">
-    <button data-k="names" data-v="stars">After stars</button><button data-k="names" data-v="numbers">Group 2, 3…</button></div></div>
-  <div class="opt"><span>Sparks take their group's colour</span><div class="seg" role="group" aria-label="Sparks take their group's colour">
-    <button data-k="tint" data-v="off">No</button><button data-k="tint" data-v="on">Faintly</button></div></div>
-  <p class="note"><b>Tap a group</b> to select it: a bar shows its name and count, with <b>Info</b> and <b>Split</b>. Tap space and it goes there. Tap your gold spark to call it back. ✕ lets go, and a tap on space sends you again.</p>
-  <p class="note"><b>The marker</b> is a small circle in the group's colour on a line from the group, with its count. Tap it for the group's info: its name (tap to rename), how many, what it's doing, and its colour. A marker whose group is off screen waits at the edge and points to it. Names show on selected groups (chosen: Badge).</p>
-  <p class="note"><b>Split</b>: a slider sets how many split off, shown glowing in the new group's colour, and ¼, ½, ¾. The new group moves a little aside and is selected, ready to send. Splitting your own flock leaves you with the rest.</p>
-  <p class="note"><b>Several groups</b> (chosen): with one group selected, tap other groups to add them; tap a chosen one to take it off. The bar then shows <b>Merge</b> and <b>Deselect all</b>. Tap space and they all go there, side by side; or Merge: they fly to the biggest (or to you) and become one group named "Merged Vega and Lyra", which you can rename. Merging into your own flock keeps its name. To pick a different single group, Deselect all first.</p>
-  <p class="note">Groups that stop beside each other stay apart unless you merge them (chosen); a group called back still rejoins you. Split replaces the how-many card (UI-006, chosen): you split first, then send. Later, Split could choose by kind. Colours here are working colours; the kinds of spark keep their own.</p>
+  <div class="sl"><label for="t1">Hold to send</label><input type="range" id="t1" min="0.4" max="1.5" step="0.1"><output id="t1o"></output></div>
+  <div class="sl"><label for="t2">Hold longer to choose who goes</label><input type="range" id="t2" min="1.2" max="3" step="0.1"><output id="t2o"></output></div>
+  <p class="note"><b>Select:</b> tap a group to select it; tap others to add them; tap a selected one to take it off. A tap on space deselects everything. With nothing selected, nothing is sent. Names show only in a group's info.</p>
+  <p class="note"><b>Send:</b> hold on space. A ring fills; after about a second it turns gold and says <b>Send Vega</b> (or the groups you have selected), with lines from them. Let go and they go there, together, overlapping if need be: the markers keep them apart. Keep holding and a second ring fills; when it's full a popup opens to <b>choose who goes</b> there, with the selected groups already ticked. Hold on your gold spark to call them back to you instead.</p>
+  <p class="note"><b>Stop:</b> double tap a moving group to stop it where it is; its send is cancelled. A double tap anywhere else still switches between Lead and Send (CTL-13).</p>
+  <p class="note"><b>Split and Merge:</b> one floating button at the bottom right: <b>Split</b> with one group selected (a slider, ¼, ½, ¾; the new group moves a little aside), <b>Merge</b> with several (they fly to the biggest, or to you, and become one named "Merged Vega and Lyra"). <b>Info:</b> tap a group's marker: its name (tap to rename), how many, what it's doing and its colour. Groups never merge on their own, except one called back to you.</p>
   <div class="foot"><button class="act tog" id="reduce" aria-pressed="false">Reduced motion</button><button class="act" id="reset">Reset</button></div>
 </div>
-<div class="dock">
-  <button class="act" id="reset2">Reset</button>
-  <button class="act" id="opts" aria-expanded="false">More</button>
-</div>
+<div class="dock"><button class="act" id="reset2">Reset</button><button class="act" id="opts" aria-expanded="false">More</button></div>
 <script>
 {
 /* ================= settings ================= */
-const DEF={marker:'badge',multi:'tap',bar:'bottom',arrive:'apart',names:'stars',tint:'off'};
+const DEF={t1:.8,t2:1.8};
 let P=Object.assign({},DEF),reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-/* the game's safe speed (75 px/s) and the merge reach (group.gatherReach, 60 px) */
-const DT=1/60,SAFE=75,VMAX=SAFE*1.15,DEAD=16,REACH=60,HOLD=.45,TAU=Math.PI*2,N=1000;
+/* the game's safe speed (75 px/s); a press longer than TAP is a hold; two taps within DBL on one group are a double tap */
+const DT=1/60,SAFE=75,VMAX=SAFE*1.15,DEAD=16,TAP=.3,DBL=.35,TAU=Math.PI*2,N=1000;
 /* working colours: yours is gold; the rest stay clear of the kinds' gold, mint and rose */
 const COLS=['#ffd89a','#8fd3ff','#c3a6ff','#ff9f8f','#c8ee7e','#6fe0d6','#ffbde6','#f2ee9a'];
 const CN=['gold','sky','violet','coral','lime','teal','pink','lemon'];
 const STARS=['Vega','Lyra','Altair','Deneb','Rigel','Mira','Capella','Electra','Sirius','Nova','Maia','Alcor'];
+const ICON={split:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="3.2"/><circle cx="18.5" cy="6" r="2.5"/><circle cx="18.5" cy="18" r="2.5"/><path d="M9.2 10.6 15.8 7.2M9.2 13.4l6.6 3.4"/></svg>',
+  merge:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="6" r="2.5"/><circle cx="5.5" cy="18" r="2.5"/><circle cx="18" cy="12" r="3.2"/><path d="M8.2 7.2 14.8 10.6M8.2 16.8l6.6-3.4"/></svg>'};
 
 /* ================= state ================= */
 const F32=n=>new Float32Array(n),F64=n=>new Float64Array(n);
@@ -154,21 +151,22 @@ const px=F32(N),py=F32(N),pz=F32(N),vx=F32(N),vy=F32(N),vz=F32(N),rf=F32(N),r0=F
 const o1c=F64(N),o1s=F64(N),o1rc=F64(N),o1rs=F64(N),thc=F64(N),ths=F64(N),thrc=F64(N),thrs=F64(N),nc=F64(N),ns=F64(N),nrc=F64(N),nrs=F64(N);
 const grp=new Int32Array(N),pick=new Uint8Array(N);
 let groups=[],byId=[],gid=0,t=0,seed=1,home=null,numNext=2;
-let sel=new Set(),barOn=false,adding=false,infoId=null,splitS=null;
+let sel=new Set(),infoId=null,splitS=null,chooser=null,lastTap=null;
 const rnd=()=>{seed=(seed+0x6D2B79F5)|0;let q=Math.imul(seed^(seed>>>15),1|seed);q=(q+Math.imul(q^(q>>>7),61|q))^q;return((q^(q>>>14))>>>0)/4294967296};
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const gR=n=>20+1.4*Math.sqrt(Math.max(n,1));
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const short=n=>n<1000?String(n):(n/1000).toFixed(1)+'k';
+const moving=G=>!G.arr||G.into!=null;
 
-function newGroup(o){const G=Object.assign({id:gid++,name:'',col:1,x:0,y:0,vx:0,vy:0,tx:0,ty:0,n:0,R:20,home:false,arr:true,into:null},o);if(!o.tx&&o.tx!==0){G.tx=G.x;G.ty=G.y}groups.push(G);byId[G.id]=G;return G}
-function nextName(){if(P.names==='numbers')return'Group '+(numNext++);const used=new Set(groups.map(G=>G.name));for(const s of STARS)if(!used.has(s))return s;return'Group '+(numNext++)}
+function newGroup(o){const G=Object.assign({id:gid++,name:'',col:1,x:0,y:0,vx:0,vy:0,n:0,R:20,home:false,arr:true,into:null},o);if(G.tx==null){G.tx=G.x;G.ty=G.y}groups.push(G);byId[G.id]=G;return G}
+function nextName(){const used=new Set(groups.filter(G=>G.n>0).map(G=>G.name));for(const s of STARS)if(!used.has(s))return s;return'Group '+(numNext++)}
 function nextCol(){const used=new Set(groups.filter(G=>G.n>0||G.home).map(G=>G.col));for(let c=1;c<COLS.length;c++)if(!used.has(c))return c;return 1+(gid%(COLS.length-1))}
 function mergedName(list){const n=list.map(G=>G.name);return'Merged '+(n.length<3?n.join(' and '):n.slice(0,-1).join(', ')+' and '+n[n.length-1])}
 
-function reset(){seed=20261215;t=0;groups=[];byId=[];gid=0;numNext=2;marks.length=0;splitS=null;infoId=null;adding=false;
+function reset(){seed=20261215;t=0;groups=[];byId=[];gid=0;numNext=2;marks.length=0;closeSplit();closeInfo();closeChooser();lastTap=null;
   home=newGroup({home:true,name:'Your flock',col:0});
-  const A=newGroup({name:nextName(),col:1,x:-175,y:-190}),B=newGroup({name:nextName(),col:2,x:175,y:165});
+  const A=newGroup({name:'Vega',col:1,x:-175,y:-190}),B=newGroup({name:'Lyra',col:2,x:175,y:165});
   const share=[[home,560],[A,260],[B,180]],NF=50,fam=[];
   for(let f=0;f<NF;f++)fam.push({r:.2+.8*Math.pow(rnd(),.7),inc:(rnd()*2-1)*1.15,node:rnd()*TAU,th:rnd()*TAU,arc:1.6+2.6*rnd(),sg:rnd()<.85?1:-1});
   let i=0;for(const [G,k] of share)for(let j=0;j<k;j++,i++){const F=fam[i%NF];grp[i]=G.id;rank[i]=rnd();
@@ -179,7 +177,7 @@ function reset(){seed=20261215;t=0;groups=[];byId=[];gid=0;numNext=2;marks.lengt
     const R=gR(k),ang=rnd()*TAU,d=R*Math.sqrt(rnd());px[i]=G.x+Math.cos(ang)*d;py[i]=G.y+Math.sin(ang)*d;pz[i]=(rnd()*2-1)*R*.5;vx[i]=vy[i]=vz[i]=0}
   count();for(let k=0;k<240;k++)step();
   Z=clamp(Math.min(W/560,(HT-230)/560),.45,1.3);camX=0;camY=-5;
-  sel=new Set([A.id]);barOn=true;syncAll()}
+  sel=new Set([A.id])}
 function count(){for(const G of groups)G.n=0;for(let i=0;i<N;i++)byId[grp[i]].n++;for(const G of groups)G.R=gR(G.n)}
 
 /* ================= simulation: each group's sparks circle it on slow tilted orbits (UI-004 at rest) ================= */
@@ -188,10 +186,9 @@ function step(){t+=DT;count();
     if(G.into!=null){T=byId[G.into];if(!T||(T.n===0&&!T.home)){G.into=null;T=null}else{G.tx=T.x;G.ty=T.y}}
     const dx=G.tx-G.x,dy=G.ty-G.y,d=Math.hypot(dx,dy),s=Math.min(SAFE,d*1.6);
     if(d>.5){G.vx=dx/d*s;G.vy=dy/d*s}else{G.vx=G.vy=0}G.x+=G.vx*DT;G.y+=G.vy*DT;
-    if(T){if(Math.hypot(T.x-G.x,T.y-G.y)<Math.max(24,T.R*.6))absorb(G,T,true)}
-    else if(d<3&&!G.arr){G.arr=true;if(P.arrive==='merge')autoMerge(G)}}
+    if(T){if(Math.hypot(T.x-G.x,T.y-G.y)<Math.max(24,T.R*.6))absorb(G,T)}
+    else if(d<3&&!G.arr)G.arr=true}
   for(let k=groups.length-1;k>=0;k--){const G=groups[k];if(!G.home&&G.n===0){groups.splice(k,1);sel.delete(G.id);if(infoId===G.id)closeInfo();if(splitS&&splitS.id===G.id)closeSplit()}}
-  if(!sel.size){sel.add(home.id);barOn=false;adding=false}
   const resp=Math.min(1,2.4*DT),pull=1.5;
   if(((t/DT)|0)%256===0)for(let i=0;i<N;i++){let m=Math.hypot(o1c[i],o1s[i]);o1c[i]/=m;o1s[i]/=m;m=Math.hypot(thc[i],ths[i]);thc[i]/=m;ths[i]/=m;m=Math.hypot(nc[i],ns[i]);nc[i]/=m;ns[i]/=m}
   for(let i=0;i<N;i++){const G=byId[grp[i]];
@@ -204,31 +201,30 @@ function step(){t+=DT;count();
     vx[i]+=(qx-vx[i])*resp;vy[i]+=(qy-vy[i])*resp;vz[i]+=(dvz+pull*(oz-pz[i])-vz[i])*resp;
     const v=Math.hypot(vx[i],vy[i]);if(v>VMAX){vx[i]*=VMAX/v;vy[i]*=VMAX/v}
     px[i]+=vx[i]*DT;py[i]+=vy[i]*DT;pz[i]+=vz[i]*DT}}
-/* G's sparks join T */
-function absorb(G,T,quiet){for(let i=0;i<N;i++)if(grp[i]===G.id)grp[i]=T.id;G.n=0;G.into=null;
+/* G's sparks join T (a merge, or a group called back to you) */
+function absorb(G,T){for(let i=0;i<N;i++)if(grp[i]===G.id)grp[i]=T.id;G.n=0;G.into=null;
   if(sel.delete(G.id))sel.add(T.id);if(infoId===G.id)openInfo(T.id);count();
-  if(!quiet)say(T.home?'Back with you':`Now one group: ${T.name}`);else if(!groups.some(H=>H.into===T.id&&H!==G))say(T.home?'Back with you':`${T.name}: ${T.n} sparks`)}
-/* the "Merge" choice for groups that stop beside each other (how DEC-0068 works now) */
-function autoMerge(G){for(const H of groups){if(H===G||H.n===0&&!H.home||!H.arr)continue;
-  if(Math.hypot(H.x-G.x,H.y-G.y)-H.R-G.R<REACH){if(G.home){H.name=G.name;absorb(H,G)}else if(H.home)absorb(G,H);else{H.name=mergedName([H,G]);absorb(G,H)}return}}}
+  if(!groups.some(H=>H.into===T.id&&H!==G))say(T.home?'Back with you':`One group now: ${T.n} sparks`)}
 
 /* ================= actions ================= */
-const selList=()=>[...sel].map(id=>byId[id]).filter(Boolean);
-function sendTo(X,Y){const L=selList().sort((a,b)=>b.n-a.n);if(!L.length)return;marks.push({x:X,y:Y,t:0});
-  const ring=L.length>1?Math.max(...L.slice(1).map(G=>L[0].R+G.R+30)):0;
-  L.forEach((G,k)=>{const a=k?(k-1)/(L.length-1)*TAU-Math.PI/2:0,r=k?ring:0;G.tx=X+Math.cos(a)*r;G.ty=Y+Math.sin(a)*r;G.arr=false;G.into=null});
-  adding=false;closeInfo();say(L.length>1?`${L.length} groups on their way, side by side`:L[0].home?'You and your flock on your way':`${L[0].name} on its way`);buildBar()}
-function callBack(){const L=selList().filter(G=>!G.home);if(!L.length)return false;for(const G of L){G.into=home.id;G.arr=false}
-  ripples.push({x:home.x,y:home.y,t:0,c:'255,216,154'});say(L.length>1?`${L.length} groups coming back to you`:`${L[0].name} coming back to you`);return true}
+const selList=()=>[...sel].map(id=>byId[id]).filter(G=>G&&(G.n>0||G.home));
+const nm=G=>G.home?'your flock':G.name;
+const who=L=>L.length===1?nm(L[0]):L.length===2?`${nm(L[0])} and ${nm(L[1])}`:`${L.length} groups`;
+const cap=s=>s[0].toUpperCase()+s.slice(1);
+function sendTo(L,X,Y){if(!L.length){say('Nothing selected, so nothing goes');return}marks.push({x:X,y:Y,t:0});
+  for(const G of L){G.tx=X;G.ty=Y;G.arr=false;G.into=null}closeInfo();say(`${cap(who(L))} on the way`)}
+function callBack(L){L=L.filter(G=>!G.home);if(!L.length){say('Nothing selected to call back');return}for(const G of L){G.into=home.id;G.arr=false}
+  ripples.push({x:home.x,y:home.y,t:0,c:'255,216,154'});say(`${cap(who(L))} coming back to you`)}
+function stopGroup(G){G.tx=G.x;G.ty=G.y;G.arr=true;G.into=null;ripples.push({x:G.x,y:G.y,t:0,c:'233,230,245',r:G.R});say('Stopped · send cancelled')}
 function doMerge(){const L=selList();if(L.length<2)return;const T=L.find(G=>G.home)||L.slice().sort((a,b)=>b.n-a.n)[0];
   if(!T.home)T.name=mergedName(L);for(const G of L)if(G!==T){G.into=T.id;G.arr=false}
-  sel=new Set([T.id]);adding=false;openInfo(T.id);say(T.home?'Merging into your flock':`Merging as ${T.name}`);buildBar()}
+  sel=new Set([T.id]);openInfo(T.id);say(T.home?'Merging into your flock':'Merging')}
 function pickSpread(G,k){pick.fill(0);const a=[];for(let i=0;i<N;i++)if(grp[i]===G.id)a.push(i);a.sort((p,q)=>rank[p]-rank[q]);const out=a.slice(0,k);for(const i of out)pick[i]=1;return out}
 function splitCount(){const G=byId[splitS.id];return clamp(Math.round(splitS.f*G.n),1,G.n-1)}
-function splitDest(G,k){const side=toScreen(G.x,G.y)[0]<W/2?1:-1,d=gR(G.n-k)+gR(k)+70;return[G.x+side*d,G.y+18]}
+function splitDest(G,k){const side=toScreen(G.x,G.y)[0]<W/2?1:-1,d=gR(G.n-k)+gR(k)+50;return[G.x+side*d,G.y+18]}
 function doSplit(){const G=byId[splitS.id],k=splitCount(),list=pickSpread(G,k);let sx=0,sy=0;for(const i of list){sx+=px[i];sy+=py[i]}
-  const [tx,ty]=splitDest(G,k),S=newGroup({name:nextName(),col:splitS.col,x:sx/k,y:sy/k,tx,ty,arr:false});for(const i of list)grp[i]=S.id;count();pick.fill(0);
-  closeSplit();sel=new Set([S.id]);barOn=true;say(G.home?`${S.name} split off · ${G.n} stay with you`:`${G.name} split: ${G.n} and ${S.n} in ${S.name}`);buildBar()}
+  const [tx,ty]=splitDest(G,k),S=newGroup({name:splitS.name,col:splitS.col,x:sx/k,y:sy/k,tx,ty,arr:false});for(const i of list)grp[i]=S.id;count();pick.fill(0);
+  closeSplit();sel=new Set([S.id]);say(G.home?`${S.n} split off · ${G.n} stay with you`:`Split into ${G.n} and ${S.n}`)}
 
 /* ================= WebGL drawing (as UI-004) ================= */
 const glc=document.getElementById('gl'),uic=document.getElementById('ui'),ui=uic.getContext('2d');
@@ -248,7 +244,7 @@ col+=vec3(.078,.27,.43)*.07*smoothstep(.55,0.,length(q-vec2(.85,.6)*res/max(res.
 vec2 w=cam*.35+sp;for(int l=0;l<2;l++){float s=l==0?37.:61.;vec2 c=floor(w/s),f=w/s-c;float r=h(c+float(l)*17.);
  vec2 at=vec2(h(c+3.1),h(c+7.7));float d=length(f-at)*s;float b=step(.62,r)*smoothstep(1.4,.2,d)*(.25+.55*h(c+11.3));col+=b*vec3(.86,.88,1.)*.55;w=cam*.6+sp;}
 o=vec4(col,1);}`);
-/* b.w: 0 a spark, 3 your gold spark, 10+c+0.9s a spark tinted by s towards group colour c */
+/* b.w: 0 a spark, 3 your gold spark, 10+c+0.9s a spark tinted by s towards group colour c (only while splitting) */
 const spP=gl&&prog(HDR+`layout(location=0) in vec2 corner;layout(location=1) in vec4 a;layout(location=2) in vec4 b;
 uniform vec2 res;uniform vec2 cam;uniform float zoom;out vec2 uv;out float al;out float wh;out float kd;
 void main(){float L=length(a.zw);vec2 d=L>0.?a.zw/L:vec2(1,0);vec2 n=vec2(-d.y,d.x);float hw=b.x;
@@ -280,7 +276,6 @@ function draw(){if(!gl)return;gl.viewport(0,0,glc.width,glc.height);gl.disable(g
     const sp=Math.hypot(vx[i],vy[i]),len=hw*(1+Math.min(1.6,sp/130)),k=sp>1?len/sp:0;
     const twk=reduce?1:.88+.12*Math.sin(tw[i]+t*(1.3+(i&7)*.21));
     let lum=(.45+.7*near01)*twk*(G.n>400?.75:1),wh=Math.min(1,.1+.45*near01*near01),kd=0;
-    if(P.tint==='on'&&!G.home)kd=10+G.col+.32;
     /* while splitting: the ones that would split off glow in the new group's colour */
     if(G===SG){if(pick[i]){kd=10+splitS.col+.85;lum*=1.25;hw*=1.15}else{kd=10+G.col+(G.home?.2:.35);lum*=.8}}
     const j=m*8;inst[j]=x;inst[j+1]=y;inst[j+2]=vx[i]*k;inst[j+3]=vy[i]*k;inst[j+4]=hw;inst[j+5]=lum;inst[j+6]=wh;inst[j+7]=kd;m++}
@@ -288,108 +283,90 @@ function draw(){if(!gl)return;gl.viewport(0,0,glc.width,glc.height);gl.disable(g
   gl.bufferSubData(gl.ARRAY_BUFFER,0,inst,0,m*8);gl.useProgram(spP);gl.uniform2f(U.sp.res,W,HT);gl.uniform2f(U.sp.cam,camX,camY);gl.uniform1f(U.sp.zoom,Z);gl.uniform3fv(gcLoc,GC);
   gl.blendFunc(gl.ONE,gl.ONE);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,m)}
 
-/* ================= input: Send (UI-003 rev 2) ================= */
-const ptrs=new Map(),marks=[],ripples=[];let gest='none',pinch=null,press=null,holdT=0,badges=[];
+/* ================= input: tap to select, hold to send, hold longer to choose ================= */
+const ptrs=new Map(),marks=[],ripples=[];let gest='none',pinch=null,press=null,badges=[];
 const toScreen=(x,y)=>[(x-camX)*Z+W/2,(y-camY)*Z+HT/2],toWorld=(x,y)=>[(x-W/2)/Z+camX,(y-HT/2)/Z+camY];
 function hitGroup(sx,sy){const [x,y]=toWorld(sx,sy);let best=null;for(const G of groups){if(G.n===0&&!G.home)continue;const d=Math.hypot(G.x-x,G.y-y);if(d<G.R*.95+14/Z&&(!best||G.R<best.R))best=G}return best}
 function hitBadge(sx,sy){let best=null,bd=24;for(const b of badges){const d=Math.hypot(b.x-sx,b.y-sy);if(d<bd){bd=d;best=b.G}}return best}
-function onLeader(sx,sy){const [X,Y]=toScreen(home.x,home.y);return Math.hypot(sx-X,sy-Y)<24}
+function onLeader(sx,sy){const [X,Y]=toScreen(home.x,home.y);return Math.hypot(sx-X,sy-Y)<26}
 uic.addEventListener('pointerdown',e=>{uic.setPointerCapture(e.pointerId);closeSheet();if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
   ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
-  if(ptrs.size===2){clearTimeout(holdT);const [a,b]=[...ptrs.values()];pinch={d0:Math.hypot(a.x-b.x,a.y-b.y)||1,z0:Z};gest='pinch';return}
-  if(ptrs.size>2)return;gest='pending';press={x0:e.clientX,y0:e.clientY,x:e.clientX,y:e.clientY,px:e.clientX,py:e.clientY};
-  const G=P.multi==='hold'&&!splitS&&(hitBadge(e.clientX,e.clientY)||hitGroup(e.clientX,e.clientY));
-  if(G){clearTimeout(holdT);holdT=setTimeout(()=>{if(gest!=='pending')return;gest='held';toggle(G);ripples.push({x:G.x,y:G.y,t:0,c:'191,230,255',r:G.R})},HOLD*1000)}});
+  if(ptrs.size===2){const [a,b]=[...ptrs.values()];pinch={d0:Math.hypot(a.x-b.x,a.y-b.y)||1,z0:Z};gest='pinch';return}
+  if(ptrs.size>2)return;gest='pending';press={x0:e.clientX,y0:e.clientY,x:e.clientX,y:e.clientY,px:e.clientX,py:e.clientY,t0:performance.now()}});
 uic.addEventListener('pointermove',e=>{const p=ptrs.get(e.pointerId);if(!p)return;p.x=e.clientX;p.y=e.clientY;
   if(gest==='pinch'&&ptrs.size>=2){const [a,b]=[...ptrs.values()];Z=clamp(pinch.z0*Math.hypot(a.x-b.x,a.y-b.y)/pinch.d0,.3,3);return}
   if(!press)return;press.x=e.clientX;press.y=e.clientY;
-  if(gest==='pending'&&Math.hypot(press.x-press.x0,press.y-press.y0)>DEAD){clearTimeout(holdT);gest='pan'}
+  if((gest==='pending'||gest==='hold')&&Math.hypot(press.x-press.x0,press.y-press.y0)>DEAD)gest='pan';
   if(gest==='pan'){camX-=(press.x-press.px)/Z;camY-=(press.y-press.py)/Z}
   press.px=press.x;press.py=press.y});
-function up(e){if(!ptrs.has(e.pointerId))return;ptrs.delete(e.pointerId);clearTimeout(holdT);
+function up(e){if(!ptrs.has(e.pointerId))return;ptrs.delete(e.pointerId);
   if(gest==='pinch'){if(!ptrs.size)gest='none';return}
-  if(gest==='pending')tap(press.x0,press.y0);
+  if(gest==='pending')tap(press.x0,press.y0);else if(gest==='hold')releaseHold();
   gest='none';press=null}
-uic.addEventListener('pointerup',up);uic.addEventListener('pointercancel',e=>{ptrs.delete(e.pointerId);clearTimeout(holdT);if(!ptrs.size){gest='none';press=null}});
+uic.addEventListener('pointerup',up);uic.addEventListener('pointercancel',e=>{ptrs.delete(e.pointerId);if(!ptrs.size){gest='none';press=null}});
 uic.addEventListener('wheel',e=>{e.preventDefault();Z=clamp(Z*Math.exp(-e.deltaY*.0015),.3,3)},{passive:false});
-
-/* add or take off one group (several at once) */
-function toggle(G){if(!barOn){sel=new Set([G.id]);barOn=true}else if(sel.has(G.id)){sel.delete(G.id);if(!sel.size){sel.add(home.id);barOn=false;adding=false}}else sel.add(G.id);
-  closeInfo();say(sel.size>1?`${sel.size} groups chosen · tap space to send them, or Merge`:barOn?`${G.name} selected`:'Nothing chosen: a tap sends you');buildBar()}
-function choose(G){sel=new Set([G.id]);barOn=true;adding=false;buildBar()}
+const held=()=>press?(performance.now()-press.t0)/1000:0;
+function holdTick(){if(!press||(gest!=='pending'&&gest!=='hold'))return;const e=held();if(e>=TAP)gest='hold';if(gest==='hold'&&e>=P.t2)openChooser()}
+/* let go after the first ring: send the selection there (or call it back, on your spark) */
+function releaseHold(){const e=held();if(e<P.t1){say('Hold a little longer to send');return}
+  const lead=onLeader(press.x0,press.y0),L=selList().filter(G=>!lead||!G.home);
+  if(!L.length){say(lead?'Nothing selected to call back':'Nothing selected · tap groups, or hold longer to choose');return}
+  if(lead)callBack(L);else{const [x,y]=toWorld(press.x0,press.y0);sendTo(L,x,y)}}
 function tap(sx,sy){
+  if(chooser){closeChooser();return}
   if(splitS){closeSplit();say('Split cancelled');return}
-  const B=hitBadge(sx,sy);
-  if(B){if(adding||(P.multi==='tap'&&barOn&&sel.size>=1&&!sel.has(B.id))){toggle(B);return}
-    if(infoId===B.id){closeInfo();return}if(!(sel.size===1&&sel.has(B.id))||!barOn)choose(B);openInfo(B.id);return}
-  if(onLeader(sx,sy)&&callBack())return;
-  const G=hitGroup(sx,sy);
-  if(G){ripples.push({x:G.x,y:G.y,t:0,c:'191,230,255',r:G.R});
-    if(adding||(P.multi==='tap'&&barOn)){toggle(G);return}
-    if(barOn&&sel.size===1&&sel.has(G.id)&&!infoId){say(`${G.name} selected · tap space to send it`);return}
-    choose(G);closeInfo();say(G.home?`Your flock · you + ${G.n}`:`${G.name} · ${G.n} sparks`);return}
-  if(infoId){closeInfo();return}
-  const [x,y]=toWorld(sx,sy);ripples.push({x,y,t:0,c:'191,230,255'});sendTo(x,y)}
+  const now=performance.now()/1000,B=hitBadge(sx,sy),G=B||hitGroup(sx,sy);
+  if(G){/* a double tap on a moving group stops it; the first tap's change is undone */
+    if(lastTap&&lastTap.id===G.id&&now-lastTap.t<DBL&&moving(G)){sel=lastTap.sel;if(lastTap.info==null)closeInfo();else openInfo(lastTap.info);stopGroup(G);lastTap=null;return}
+    lastTap={id:G.id,t:now,sel:new Set(sel),info:infoId};
+    if(B){if(infoId===B.id)closeInfo();else openInfo(B.id);return}
+    ripples.push({x:G.x,y:G.y,t:0,c:'191,230,255',r:G.R});
+    if(sel.has(G.id))sel.delete(G.id);else sel.add(G.id);
+    say(sel.size?`${sel.size} selected · hold on space to send`:'Nothing selected');return}
+  lastTap=null;
+  if(infoId!=null){closeInfo();return}
+  if(sel.size){sel.clear();say('Deselected')}else say('Tap groups to select them · hold on space to send')}
 
-/* ================= the action bar ================= */
-const abar=document.getElementById('abar'),ah=document.getElementById('ah'),ab=document.getElementById('ab'),as=document.getElementById('as');
-let barKey='';
-function buildBar(){abar.classList.toggle('on',barOn&&!splitS&&!(P.bar==='near'&&infoId!=null));abar.classList.toggle('near',P.bar==='near');if(P.bar!=='near'&&abar.style.left){abar.style.left='';abar.style.top=''}if(!barOn)return;const L=selList();
-  const key=[...sel].join()+'|'+adding+P.multi+L.map(G=>G.name+G.col).join();if(key===barKey)return;barKey=key;
-  if(L.length===1){const G=L[0];ah.innerHTML=`<span class="dot" style="background:${COLS[G.col]};color:${COLS[G.col]}"></span><b>${esc(G.name)}</b><span id="acnt"></span>`}
-  else ah.innerHTML=`<span class="dots">${L.map(G=>`<span class="dot" style="background:${COLS[G.col]};color:${COLS[G.col]}"></span>`).join('')}</span><b>${L.length} groups</b><span id="acnt"></span>`;
-  const btn=(a,l,c='')=>`<button data-a="${a}" class="${c}"${a==='add'?` aria-pressed="${adding}"`:''}>${l}</button>`;
-  ab.innerHTML=L.length===1?btn('info','Info')+btn('split','Split')+btn('x','✕','x'):btn('merge','Merge','go')+btn('x','Deselect all');
-  if(L.length===1)ab.querySelector('[data-a=x]').setAttribute('aria-label','Deselect');
-  as.textContent=adding?'Tap groups to add or take them off':P.multi==='tap'&&L.length===1?'Tap space to send · tap another group to add it':P.multi==='hold'&&L.length===1?'Tap space to send · hold another group to add it':L.length>1?'Tap space to send them all there · tap one to take it off':'Tap space to send';
-  syncBarCount()}
-function syncBarCount(){const c=document.getElementById('acnt');if(!c)return;const L=selList(),n=L.reduce((a,G)=>a+G.n,0);const s=(L.length===1&&L[0].home?'you + ':'')+n;if(c.textContent!==s)c.textContent=s}
-ab.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.a,L=selList();
-  if(a==='info')openInfo(L[0].id);
-  else if(a==='split')openSplit(L[0]);
-  else if(a==='merge')doMerge();
-  else if(a==='add'){adding=!adding;say(adding?'Tap groups to add them':'Tap space to send');buildBar()}
-  else if(a==='x'){sel=new Set([home.id]);barOn=false;adding=false;closeInfo();say('Nothing chosen: a tap on space sends you');buildBar()}});
-function placeBar(){if(!barOn||P.bar!=='near'||splitS)return;const L=selList();if(!L.length)return;let mx=0,top=1e9;
-  for(const G of L){const [X,Y]=toScreen(G.x,G.y);mx+=X;top=Math.min(top,Y-G.R*Z-20)}mx/=L.length;const w=abar.offsetWidth,h=abar.offsetHeight;
-  abar.style.left=clamp(mx,w/2+12,W-w/2-12)+'px';abar.style.top=clamp(top,h+70,HT-90)+'px'}
+/* ================= the floating button ================= */
+const fab=document.getElementById('fab');
+function syncFab(){const n=selList().length,show=n>0&&!splitS&&!chooser;fab.classList.toggle('on',show);if(!show)return;const k=n===1?'split':'merge';
+  if(fab.dataset.k!==k){fab.dataset.k=k;fab.innerHTML=ICON[k]+`<span>${k==='split'?'Split':'Merge'}</span>`;fab.setAttribute('aria-label',k==='split'?'Split the selected group':'Merge the selected groups')}}
+fab.onclick=()=>{const L=selList();if(L.length===1)openSplit(L[0]);else if(L.length>1)doMerge()};
 
 /* ================= the info popup ================= */
 const info=document.getElementById('info'),gname=document.getElementById('gname'),isw=document.getElementById('isw');
 isw.innerHTML=COLS.map((c,k)=>k?`<button data-c="${k}" aria-label="${CN[k]}"><i style="background:${c};box-shadow:0 0 8px ${c}"></i></button>`:'').join('');
-function openInfo(id){const G=byId[id];if(!G)return;infoId=id;closeSplit(true);info.classList.add('on');gname.value=G.name;gname.disabled=false;
-  isw.style.display=G.home?'none':'flex';syncInfo();placeInfo()}
+function openInfo(id){const G=byId[id];if(!G)return;infoId=id;closeSplit();info.classList.add('on');gname.value=G.name;isw.style.display=G.home?'none':'flex';syncInfo();placeInfo()}
 function closeInfo(){infoId=null;info.classList.remove('on')}
+const setT=(id,s)=>{const e=document.getElementById(id);s=String(s);if(e.textContent!==s)e.textContent=s};
 function syncInfo(){if(infoId==null)return;const G=byId[infoId];if(!G){closeInfo();return}
-  const inc=groups.filter(H=>H.into===G.id),n=G.n+inc.reduce((a,H)=>a+H.n,0);
+  const inc=groups.filter(H=>H.into===G.id&&H.n>0),n=G.n+inc.reduce((a,H)=>a+H.n,0);
   const d=document.getElementById('idot');d.style.background=COLS[G.col];d.style.color=COLS[G.col];
   setT('icount',G.home?'you + '+n:n);
-  const T=G.into!=null&&byId[G.into],dist=Math.hypot(G.tx-G.x,G.ty-G.y);
-  setT('istat',inc.length?`${inc.length>1?inc.length+' groups':inc[0].name} joining with ${inc.reduce((a,H)=>a+H.n,0)} · about ${Math.ceil(Math.max(...inc.map(H=>Math.hypot(H.x-G.x,H.y-G.y)))/SAFE)} s`:
-    T?`Joining ${T.home?'you':T.name} · about ${Math.ceil(Math.hypot(T.x-G.x,T.y-G.y)/SAFE)} s`:!G.arr?`On the way · about ${Math.ceil(dist/SAFE)} s`:G.home?'You lead them · resting':'Resting');
+  const T=G.into!=null&&byId[G.into],dist=Math.hypot(G.tx-G.x,G.ty-G.y),sec=d=>Math.max(1,Math.ceil(d/SAFE));
+  setT('istat',inc.length?`${inc.length>1?inc.length+' groups':inc[0].name} joining with ${inc.reduce((a,H)=>a+H.n,0)} · about ${sec(Math.max(...inc.map(H=>Math.hypot(H.x-G.x,H.y-G.y))))} s`:
+    T?`Joining ${T.home?'you':T.name} · about ${sec(Math.hypot(T.x-G.x,T.y-G.y))} s · double tap it to stop`:!G.arr?`On the way · about ${sec(dist)} s · double tap it to stop`:G.home?'You lead them · resting':'Resting');
   for(const b of isw.querySelectorAll('button'))b.setAttribute('aria-pressed',+b.dataset.c===G.col);
   if(document.activeElement!==gname&&gname.value!==G.name)gname.value=G.name}
-const setT=(id,s)=>{const e=document.getElementById(id);s=String(s);if(e.textContent!==s)e.textContent=s};
-gname.addEventListener('input',()=>{const G=byId[infoId];if(G){G.name=gname.value;barKey='';buildBar()}});
-gname.addEventListener('blur',()=>{const G=byId[infoId];if(G&&!G.name.trim()){G.name=G.home?'Your flock':nextName();gname.value=G.name;barKey='';buildBar()}});
+gname.addEventListener('input',()=>{const G=byId[infoId];if(G)G.name=gname.value});
+gname.addEventListener('blur',()=>{const G=byId[infoId];if(G&&!G.name.trim()){G.name=G.home?'Your flock':nextName();gname.value=G.name}});
 gname.addEventListener('keydown',e=>{if(e.key==='Enter')gname.blur()});
-isw.addEventListener('click',e=>{const b=e.target.closest('button'),G=byId[infoId];if(!b||!G)return;G.col=+b.dataset.c;barKey='';buildBar();syncInfo()});
+isw.addEventListener('click',e=>{const b=e.target.closest('button'),G=byId[infoId];if(!b||!G)return;G.col=+b.dataset.c;syncInfo()});
 document.getElementById('iclose').onclick=closeInfo;
 /* beside the marker if there is room, else beside the group, below it or above it: never over the group */
-function placeInfo(){if(infoId==null)return;const b=badges.find(b=>b.G.id===infoId);if(!b)return;const w=info.offsetWidth,h=info.offsetHeight,top=70,bot=HT-(barOn&&P.bar==='bottom'?200:84);
+function placeInfo(){if(infoId==null)return;const b=badges.find(b=>b.G.id===infoId);if(!b)return;const w=info.offsetWidth,h=info.offsetHeight,top=70,bot=HT-84;
   const tries=[[b.x+24,b.y-24],[b.X-b.r-14-w,b.y-24],[b.X-w/2,b.Y+b.r+14],[b.X-w/2,b.y-24-h]];
-  let pos=tries.find(([x,y])=>x>=12&&x+w<=W-12&&y>=top&&y+h<=bot)||tries[2];
+  const pos=tries.find(([x,y])=>x>=12&&x+w<=W-12&&y>=top&&y+h<=bot)||tries[2];
   info.style.left=clamp(pos[0],12,W-w-12)+'px';info.style.top=clamp(pos[1],top,Math.max(top,bot-h))+'px'}
 
 /* ================= the split card ================= */
 const split=document.getElementById('split'),srange=document.getElementById('srange');
 document.getElementById('schips').innerHTML=[[.25,'¼'],[.5,'½'],[.75,'¾']].map(([v,l])=>`<button data-v="${v}">${l}</button>`).join('');
-function openSplit(G){if(G.n<2){say('Too few to split');return}closeInfo();splitS={id:G.id,f:.5,col:nextCol(),name:''};splitS.name=P.names==='numbers'?'Group '+numNext:nextName();
-  split.classList.add('on');buildBar();syncSplit()}
-function closeSplit(keep){if(!splitS)return;splitS=null;pick.fill(0);split.classList.remove('on');if(!keep)buildBar();else abar.classList.toggle('on',barOn)}
+function openSplit(G){if(G.n<2){say('Too few to split');return}closeInfo();splitS={id:G.id,f:.5,col:nextCol(),name:nextName()};split.classList.add('on');syncSplit()}
+function closeSplit(){if(!splitS)return;splitS=null;pick.fill(0);split.classList.remove('on')}
 function syncSplit(){if(!splitS)return;const G=byId[splitS.id];if(!G){closeSplit();return}const k=splitCount(),f=k/G.n;
   document.getElementById('shd').innerHTML=`Split <b>${esc(G.name)}</b>`;
-  setT('sa',G.n-k);setT('sal',G.home?'stay with you':'stay in '+G.name);setT('sb',k);setT('sbl','split off as '+splitS.name);
+  setT('sa',G.n-k);setT('sal',G.home?'stay with you':'stay');setT('sb',k);setT('sbl','split off');
   srange.style.setProperty('--a',COLS[G.col]);srange.style.setProperty('--b',COLS[splitS.col]);srange.style.setProperty('--p',(100-f*100)+'%');
   if(document.activeElement!==srange)srange.value=Math.round(100-f*100);
   document.getElementById('sa').style.color=COLS[G.col];document.getElementById('sb').style.color=COLS[splitS.col];pickSpread(G,k)}
@@ -399,75 +376,106 @@ document.getElementById('schips').addEventListener('click',e=>{const b=e.target.
 document.getElementById('scancel').onclick=()=>{closeSplit();say('Split cancelled')};
 document.getElementById('sgo').onclick=doSplit;
 
+/* ================= choose who goes (a long hold) ================= */
+const chooserEl=document.getElementById('chooser'),crows=document.getElementById('crows'),cgo=document.getElementById('cgo');
+function openChooser(){const lead=onLeader(press.x0,press.y0),[x,y]=toWorld(press.x0,press.y0);gest='chooser';closeInfo();closeSplit();
+  const list=groups.filter(G=>(G.n>0||G.home)&&!(lead&&G.home));
+  chooser={x,y,lead,pick:new Set(selList().filter(G=>!(lead&&G.home)).map(G=>G.id))};
+  setT('ctitle',lead?'Who comes back to you?':'Who goes here?');
+  crows.innerHTML=list.map(G=>`<button class="row" data-id="${G.id}"><span class="dot" style="background:${COLS[G.col]};color:${COLS[G.col]}"></span><b>${esc(G.name)}</b><span>${G.n}</span></button>`).join('');
+  chooserEl.classList.add('on');syncChooser();placeChooser();ripples.push({x,y,t:0,c:'255,216,154'})}
+function closeChooser(){chooser=null;chooserEl.classList.remove('on')}
+function syncChooser(){if(!chooser)return;for(const b of crows.querySelectorAll('.row'))b.setAttribute('aria-pressed',chooser.pick.has(+b.dataset.id));
+  const n=chooser.pick.size,g=n===1?'1 group':n+' groups';cgo.disabled=!n;cgo.textContent=!n?'Choose who goes':chooser.lead?`Call back ${g}`:`Send ${g}`}
+function placeChooser(){if(!chooser)return;const w=chooserEl.offsetWidth,h=chooserEl.offsetHeight,[X,Y]=toScreen(chooser.x,chooser.y);
+  let y=Y-h-44;if(y<70)y=Y+44;chooserEl.style.left=clamp(X-w/2,12,W-w-12)+'px';chooserEl.style.top=clamp(y,70,Math.max(70,HT-h-12))+'px'}
+crows.addEventListener('click',e=>{const b=e.target.closest('.row');if(!b||!chooser)return;const id=+b.dataset.id;if(chooser.pick.has(id))chooser.pick.delete(id);else chooser.pick.add(id);syncChooser()});
+cgo.onclick=()=>{if(!chooser||!chooser.pick.size)return;sel=new Set(chooser.pick);const L=selList();if(chooser.lead)callBack(L);else sendTo(L,chooser.x,chooser.y);closeChooser()};
+document.getElementById('ccancel').onclick=()=>{closeChooser();say('Nobody sent')};
+
 /* ================= UI drawing ================= */
+const rgba=(h,a)=>`rgba(${hexRGB(h).join(',')},${a})`;
 function drawUI(rdt){const D=DPR;ui.setTransform(1,0,0,1,0,0);ui.clearRect(0,0,uic.width,uic.height);ui.setTransform(D,0,0,D,0,0);
   /* Send's corner marks (UI-003) */
   ui.strokeStyle='rgba(191,230,255,.45)';ui.lineWidth=2;const c=18,o=10;for(const [x,y,sx,sy] of [[o,o,1,1],[W-o,o,-1,1],[o,HT-o,1,-1],[W-o,HT-o,-1,-1]]){ui.beginPath();ui.moveTo(x,y+sy*c);ui.lineTo(x,y);ui.lineTo(x+sx*c,y);ui.stroke()}
   const pulse=reduce?1:.75+.25*Math.sin(t*4),live=groups.filter(G=>G.n>0||G.home);
-  /* groups on their way: a dashed gold line to a pulsing gold ring (UI-003); merging: a dashed line in their colour */
+  /* groups on their way: a dashed gold line to a pulsing gold ring (UI-003); merging: a dotted line in their colour */
+  const rings=new Set();
   for(const G of live){if(G.arr)continue;const [X,Y]=toScreen(G.x,G.y),[TX,TY]=toScreen(G.tx,G.ty),m=G.into!=null;
     ui.strokeStyle=m?rgba(COLS[G.col],.6):'rgba(255,216,154,.55)';ui.lineWidth=1.5;ui.setLineDash(m?[2,6]:[5,7]);ui.beginPath();ui.moveTo(X,Y);ui.lineTo(TX,TY);ui.stroke();ui.setLineDash([]);
-    if(!m){ui.strokeStyle=`rgba(255,216,154,${(.8*pulse).toFixed(3)})`;ui.beginPath();ui.arc(TX,TY,10+3*pulse,0,TAU);ui.stroke()}}
+    const key=Math.round(TX)+','+Math.round(TY);if(!m&&!rings.has(key)){rings.add(key);ui.strokeStyle=`rgba(255,216,154,${(.8*pulse).toFixed(3)})`;ui.beginPath();ui.arc(TX,TY,10+3*pulse,0,TAU);ui.stroke()}}
   /* selected groups: a cool dashed ring */
-  if(barOn)for(const G of selList()){const [X,Y]=toScreen(G.x,G.y);ui.strokeStyle=`rgba(191,230,255,${(.5*pulse).toFixed(3)})`;ui.lineWidth=1.5;ui.setLineDash([3,6]);ui.beginPath();ui.arc(X,Y,G.R*Z*1.12+8,0,TAU);ui.stroke();ui.setLineDash([])}
+  for(const G of selList()){const [X,Y]=toScreen(G.x,G.y);ui.strokeStyle=`rgba(191,230,255,${(.55*pulse).toFixed(3)})`;ui.lineWidth=1.5;ui.setLineDash([3,6]);ui.beginPath();ui.arc(X,Y,G.R*Z*1.12+8,0,TAU);ui.stroke();ui.setLineDash([])}
   /* the split: where the new group will go */
   if(splitS){const G=byId[splitS.id];if(G){const k=splitCount(),[tx,ty]=splitDest(G,k),[X,Y]=toScreen(tx,ty);ui.strokeStyle=rgba(COLS[splitS.col],.7);ui.lineWidth=1.5;ui.setLineDash([4,6]);ui.beginPath();ui.arc(X,Y,gR(k)*Z,0,TAU);ui.stroke();ui.setLineDash([])}}
-  /* each group's marker */
-  badges=[];for(const G of live)marker(G,pulse);
+  drawMarkers(live,pulse);
+  drawHold();
+  if(chooser){const [X,Y]=toScreen(chooser.x,chooser.y);ui.strokeStyle=`rgba(255,216,154,${(.9*pulse).toFixed(3)})`;ui.lineWidth=2;ui.beginPath();ui.arc(X,Y,12+4*pulse,0,TAU);ui.stroke();
+    for(const id of chooser.pick){const G=byId[id];if(!G)continue;const [GX,GY]=toScreen(G.x,G.y);ui.strokeStyle='rgba(255,216,154,.4)';ui.setLineDash([5,7]);ui.lineWidth=1.5;ui.beginPath();ui.moveTo(GX,GY);ui.lineTo(X,Y);ui.stroke();ui.setLineDash([])}}
   for(let k=marks.length-1;k>=0;k--){const m=marks[k];m.t+=rdt;if(m.t>.7){marks.splice(k,1);continue}const [X,Y]=toScreen(m.x,m.y),f=m.t/.7;ui.strokeStyle=`rgba(255,216,154,${(.8*(1-f)).toFixed(3)})`;ui.lineWidth=1.5;ui.beginPath();ui.arc(X,Y,8+26*f,0,TAU);ui.stroke()}
   for(let k=ripples.length-1;k>=0;k--){const m=ripples[k];m.t+=rdt;if(m.t>.5){ripples.splice(k,1);continue}const [X,Y]=toScreen(m.x,m.y),f=m.t/.5,r0=m.r?m.r*Z:6;ui.strokeStyle=`rgba(${m.c},${(.7*(1-f)).toFixed(3)})`;ui.lineWidth=1.5;ui.beginPath();ui.arc(X,Y,r0+18*f,0,TAU);ui.stroke()}}
-const rgba=(h,a)=>`rgba(${hexRGB(h).join(',')},${a})`;
-function marker(G,pulse){const [X,Y]=toScreen(G.x,G.y),r=G.R*Z,col=COLS[G.col],on=barOn&&sel.has(G.id),open=infoId===G.id,showName=on||open||P.marker==='name';
-  const top=Math.max(70,64),bot=HT-(barOn||splitS?(P.bar==='bottom'||splitS?200:90):90);
-  if(P.marker==='ring'){ui.strokeStyle=rgba(col,on?.95:.7);ui.lineWidth=on?3:2;ui.beginPath();ui.arc(X,Y,r+6,-Math.PI/2+.5,-Math.PI/2+TAU-.5);ui.stroke();
-    let bx=X,by=Y-r-4;const off=bx<18||bx>W-18||by<top||by>bot;bx=clamp(bx,18,W-18);by=clamp(by,top,bot);
-    label(short(G.n),bx,by+4,col,13,'center');if(showName)label(G.name,bx,by-12,col,13,'center');if(off)edgeArrow(bx,by,X,Y,col);badges.push({G,x:bx,y:by,X,Y,r});return}
-  const a=-Math.PI*.3,ca=Math.cos(a),sa=Math.sin(a);let bx=X+ca*(r+30),by=Y+sa*(r+30);const off=bx<22||bx>W-22||by<top||by>bot;
-  if(off){bx=clamp(bx,22,W-22);by=clamp(by,top,bot)}
-  else{ui.strokeStyle=rgba(col,.55);ui.lineWidth=1.2;ui.beginPath();ui.moveTo(X+ca*(r+4),Y+sa*(r+4));ui.lineTo(bx-ca*13,by-sa*13);ui.stroke()}
-  const br=on||open?15:13;
-  if(on||open){ui.strokeStyle=`rgba(191,230,255,${(.7*pulse).toFixed(3)})`;ui.lineWidth=2;ui.beginPath();ui.arc(bx,by,br+5,0,TAU);ui.stroke()}
-  ui.fillStyle='rgba(8,9,22,.85)';ui.beginPath();ui.arc(bx,by,br,0,TAU);ui.fill();ui.fillStyle=rgba(col,.28);ui.fill();
-  ui.strokeStyle=col;ui.lineWidth=2;ui.stroke();
-  ui.font=`600 ${G.n>=1000?10:11}px Figtree,system-ui,sans-serif`;ui.textAlign='center';ui.fillStyle='#fff';ui.fillText(short(G.n),bx,by+4);
-  if(off)edgeArrow(bx,by,X,Y,col);
-  if(showName){const left=bx>W-120;label(G.name,left?bx-br-6:bx+br+6,by+5,col,13,left?'right':'left')}
-  badges.push({G,x:bx,y:by,X,Y,r})}
-function edgeArrow(bx,by,X,Y,col){const a=Math.atan2(Y-by,X-bx),d=22;ui.fillStyle=col;ui.beginPath();ui.moveTo(bx+Math.cos(a)*(d+6),by+Math.sin(a)*(d+6));ui.lineTo(bx+Math.cos(a+.45)*d,by+Math.sin(a+.45)*d);ui.lineTo(bx+Math.cos(a-.45)*d,by+Math.sin(a-.45)*d);ui.fill()}
+/* the hold: a cool ring fills to "send"; then it turns gold, says who goes, and a second ring fills to "choose" */
+function drawHold(){if(!press||gest!=='hold')return;const e=held(),X=press.x0,Y=press.y0,lead=onLeader(X,Y);
+  const f1=clamp(e/P.t1,0,1),f2=clamp((e-P.t1)/(P.t2-P.t1),0,1),ready=e>=P.t1,L=selList().filter(G=>!lead||!G.home);
+  ui.lineCap='round';ui.strokeStyle='rgba(255,255,255,.12)';ui.lineWidth=3;ui.beginPath();ui.arc(X,Y,32,0,TAU);ui.stroke();
+  ui.strokeStyle=ready?(L.length?'#ffd89a':'rgba(233,230,245,.55)'):'rgba(191,230,255,.9)';ui.beginPath();ui.arc(X,Y,32,-Math.PI/2,-Math.PI/2+TAU*f1);ui.stroke();
+  if(ready&&f2>0){ui.strokeStyle='rgba(233,230,245,.6)';ui.lineWidth=2;ui.beginPath();ui.arc(X,Y,40,-Math.PI/2,-Math.PI/2+TAU*f2);ui.stroke()}
+  ui.lineCap='butt';
+  if(!ready)return;
+  for(const G of L){const [GX,GY]=toScreen(G.x,G.y);ui.strokeStyle='rgba(255,216,154,.45)';ui.setLineDash([5,7]);ui.lineWidth=1.5;ui.beginPath();ui.moveTo(GX,GY);ui.lineTo(X,Y);ui.stroke();ui.setLineDash([])}
+  const ly=Y-62>110?Y-62:Y+78;
+  labelIn(L.length?(lead?`Call back ${who(L)}`:`Send ${who(L)}`):'Nothing selected',X,ly,L.length?'#ffd89a':'#e9e6f5',18);
+  labelIn('keep holding to choose who goes',X,ly-22,'rgba(233,230,245,.65)',13)}
+/* a centred label kept on screen */
+function labelIn(s,x,y,col,size){ui.font=`600 ${size}px Figtree,system-ui,sans-serif`;const w=ui.measureText(s).width;label(s,clamp(x,w/2+12,W-w/2-12),y,col,size,'center')}
+/* markers: a circle in the group's colour with its count, on a line from the group; groups that overlap fan their markers out */
+const ANG=[-.3,-.12,-.48,.06,-.66,.24,-.84,.42,-1,.6].map(k=>k*Math.PI);
+function drawMarkers(live,pulse){badges=[];const placed=[],top=70,bot=HT-84;
+  for(const G of live.slice().sort((a,b)=>b.n-a.n)){const [X,Y]=toScreen(G.x,G.y),r=G.R*Z;let bx,by,off=false;
+    for(const a of ANG){const x=X+Math.cos(a)*(r+30),y=Y+Math.sin(a)*(r+30);if(placed.every(p=>Math.hypot(p.x-x,p.y-y)>34)){bx=x;by=y;break}}
+    if(bx==null){bx=X+Math.cos(ANG[0])*(r+30);by=Y+Math.sin(ANG[0])*(r+30)}
+    if(bx<22||bx>W-22||by<top||by>bot){off=true;bx=clamp(bx,22,W-22);by=clamp(by,top,bot)}
+    const col=COLS[G.col],on=sel.has(G.id),open=infoId===G.id,br=on||open?15:13;
+    if(!off){const a=Math.atan2(by-Y,bx-X),ca=Math.cos(a),sa=Math.sin(a);ui.strokeStyle=rgba(col,.55);ui.lineWidth=1.2;ui.beginPath();ui.moveTo(X+ca*(r+4),Y+sa*(r+4));ui.lineTo(bx-ca*br,by-sa*br);ui.stroke()}
+    if(on||open){ui.strokeStyle=`rgba(191,230,255,${(.7*pulse).toFixed(3)})`;ui.lineWidth=2;ui.beginPath();ui.arc(bx,by,br+5,0,TAU);ui.stroke()}
+    ui.fillStyle='rgba(8,9,22,.85)';ui.beginPath();ui.arc(bx,by,br,0,TAU);ui.fill();ui.fillStyle=rgba(col,.28);ui.fill();ui.strokeStyle=col;ui.lineWidth=2;ui.stroke();
+    ui.font=`600 ${G.n>=1000?10:11}px Figtree,system-ui,sans-serif`;ui.textAlign='center';ui.fillStyle='#fff';ui.fillText(short(G.n),bx,by+4);
+    if(off){const a=Math.atan2(Y-by,X-bx),d=br+9;ui.fillStyle=col;ui.beginPath();ui.moveTo(bx+Math.cos(a)*(d+6),by+Math.sin(a)*(d+6));ui.lineTo(bx+Math.cos(a+.45)*d,by+Math.sin(a+.45)*d);ui.lineTo(bx+Math.cos(a-.45)*d,by+Math.sin(a-.45)*d);ui.fill()}
+    const b={G,x:bx,y:by,X,Y,r};placed.push(b);badges.push(b)}}
 function label(s,x,y,col,size,al){ui.font=`600 ${size}px Figtree,system-ui,sans-serif`;ui.textAlign=al;ui.lineWidth=4;ui.strokeStyle='rgba(5,6,15,.8)';ui.strokeText(s,x,y);ui.fillStyle=col;ui.fillText(s,x,y)}
 
 /* ================= loop ================= */
 let acc=0,last=performance.now(),chipText='',hintT=0;
 function frame(now){const rdt=Math.min(.05,(now-last)/1000);last=now;
   acc+=rdt;let steps=0;while(acc>=DT&&steps<4){step();acc-=DT;steps++}if(steps===4)acc=0;
-  if(splitS)syncSplit();
-  draw();drawUI(rdt);buildBar();syncBarCount();placeBar();syncInfo();placeInfo();
-  const out=groups.filter(G=>!G.home&&G.n>0).length,tx=`<b>Send</b> · ${out+1} groups${barOn&&sel.size>1?` · ${sel.size} chosen`:''}`;
+  holdTick();if(splitS)syncSplit();
+  draw();drawUI(rdt);syncFab();syncInfo();placeInfo();placeChooser();
+  const n=selList().length,tx=`<b>Send</b> · ${n?n+' selected':'nothing selected'}`;
   if(tx!==chipText){chip.innerHTML=tx;chipText=tx}
   requestAnimationFrame(frame)}
 
 /* ================= options ================= */
 const chip=document.getElementById('chip'),hint=document.getElementById('hint'),sheet=document.getElementById('sheet'),optB=document.getElementById('opts'),redB=document.getElementById('reduce');
+const t1=document.getElementById('t1'),t2=document.getElementById('t2');
 function say(s){hint.textContent=s;hint.style.opacity=1;clearTimeout(hintT);hintT=setTimeout(()=>hint.style.opacity=0,5000)}
-function syncAll(){for(const b of document.querySelectorAll('[data-k]'))b.setAttribute('aria-pressed',P[b.dataset.k]===b.dataset.v);
-  redB.setAttribute('aria-pressed',reduce);if(P.multi!=='add')adding=false;barKey='';buildBar()}
-const SAY={marker:{badge:'Badge: names show on chosen groups',name:'Badge + name: every name shows',ring:'Ring: the colour round each group'},
-  multi:{add:'Tap a group, then Add to choose more',tap:'Tap a group, then tap others to add them',hold:'Hold on a group to add it'},
-  bar:{bottom:'Buttons at the bottom',near:'Buttons by the group'},arrive:{apart:'Groups stay apart unless you merge them',merge:'Groups that stop beside each other merge'},
-  names:{stars:'New groups are named after stars',numbers:'New groups are numbered'},tint:{off:'Sparks keep their own light',on:'Sparks take a faint tint of their group'}};
-for(const b of document.querySelectorAll('[data-k]'))b.onclick=()=>{P[b.dataset.k]=b.dataset.v;syncAll();say(SAY[b.dataset.k][b.dataset.v])};
+function syncAll(){redB.setAttribute('aria-pressed',reduce);
+  for(const [el,k] of [[t1,'t1'],[t2,'t2']]){el.value=P[k];document.getElementById(k+'o').textContent=P[k].toFixed(1)+' s';
+    el.style.setProperty('--a','#bfe6ff');el.style.setProperty('--b','rgba(255,255,255,.16)');el.style.setProperty('--p',((P[k]-el.min)/(el.max-el.min)*100)+'%')}}
+t1.oninput=()=>{P.t1=+t1.value;if(P.t2<P.t1+.4)P.t2=Math.min(3,P.t1+.4);syncAll()};
+t2.oninput=()=>{P.t2=Math.max(+t2.value,P.t1+.4);syncAll()};
 redB.onclick=()=>{reduce=!reduce;syncAll()};
 document.getElementById('reset').onclick=document.getElementById('reset2').onclick=()=>{reset();closeSheet();say(START)};
 function closeSheet(){sheet.classList.remove('on');optB.setAttribute('aria-expanded','false')}
 optB.onclick=()=>{const on=!sheet.classList.contains('on');sheet.classList.toggle('on',on);optB.setAttribute('aria-expanded',on)};
 addEventListener('resize',resize);
-const START='Tap a group for Split and Info · tap more groups to add them';
+const START='Tap groups to select · hold on space to send them there';
 /* for automated checks */
-window.__mock={set:o=>{Object.assign(P,o);syncAll()},run:s=>{const n=Math.round(s/DT);for(let k=0;k<n;k++)step();draw();drawUI(0);buildBar();placeBar();syncInfo();placeInfo()},tap:(x,y)=>tap(x,y),screen:toScreen,
-  badge:id=>badges.find(b=>b.G.id===id),act:a=>ab.querySelector(`[data-a=${a}]`)?.click(),split:f=>{splitS.f=f;syncSplit()},doSplit:()=>doSplit(),
-  state:()=>({sel:[...sel],barOn,adding,infoId,split:!!splitS,groups:groups.map(G=>({id:G.id,name:G.name,n:G.n,x:Math.round(G.x),y:Math.round(G.y),arr:G.arr,into:G.into}))})};
-window.claude?.hot?.snapshot?.(()=>({v:1,P}));
-function start(data){if(data&&data.v===1&&data.P)P=Object.assign({},DEF,data.P);resize();reset();say(START);requestAnimationFrame(t0=>{last=t0;frame(t0)})}
+window.__mock={run:s=>{const n=Math.round(s/DT);for(let k=0;k<n;k++)step();draw();drawUI(0);syncFab();syncInfo();placeInfo()},tap:(x,y)=>tap(x,y),screen:toScreen,badge:id=>badges.find(b=>b.G.id===id),
+  hold:(x,y,s)=>{press={x0:x,y0:y,x,y,px:x,py:y,t0:performance.now()-s*1000};gest='hold';holdTick()},release:()=>{if(gest==='hold')releaseHold();gest='none';press=null},
+  fab:()=>fab.click(),split:f=>{splitS.f=f;syncSplit()},
+  state:()=>({sel:[...sel],infoId,split:!!splitS,chooser:!!chooser,groups:groups.map(G=>({id:G.id,name:G.name,n:G.n,x:Math.round(G.x),y:Math.round(G.y),arr:G.arr,into:G.into}))})};
+window.claude?.hot?.snapshot?.(()=>({v:2,P}));
+function start(data){if(data&&data.v===2&&data.P)P=Object.assign({},DEF,data.P);resize();reset();syncAll();say(START);requestAnimationFrame(t0=>{last=t0;frame(t0)})}
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
 </script>
