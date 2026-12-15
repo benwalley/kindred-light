@@ -29,7 +29,7 @@ The selected group follows the leader and avoids planets on its own. Above the s
 | Tap a group or its marker | Select it; taps on other groups add them; a tap on a selected group takes it off (DEC-0072, UI-007 rev 5). |
 | Tap empty space | Deselect everything. With nothing selected, nothing is sent. |
 | Hold on empty space | **Send** the selected groups there, at the safe speed. From `send.holdSend` (0.15 s) a toast at the top reads "Send Vega" (or "Send Vega and Lyra", "Send 3 groups"), with dashed lines from them to your finger; let go and they go, overlapping if need be. A marker shows the destination. They mill there when they arrive and go round planets in their way (PH1.10, DEC-0044). |
-| Hold on | At `send.holdChoose` (3.6 s) a popup opens beside the point to **choose who goes**, the selected groups ticked. |
+| Hold on | At `send.holdChoose` (1.2 s) a popup opens beside the point to **choose who goes**, the selected groups ticked. |
 | Hold on your spark | Call the selected groups back to you; they rejoin your group. |
 | Hold on a planet | For now, send the groups beside it: the destination moves 80 px clear of its surface (DEC-0044). Meeting a settlement from orbit comes with PH6.2 (SOC-50). |
 | Double tap a moving group | Stop it where it is and cancel its send. |

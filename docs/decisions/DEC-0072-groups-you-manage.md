@@ -22,7 +22,7 @@ The owner chose each option in the mockup. The settled choices are listed here; 
 |---|---|---|
 | How to pick several groups | Taps on groups add them; a tap on a selected one takes it off | Add button; Hold adds |
 | What sends | A hold on space (from 0.15 s), confirmed by a toast | A tap on space (as built) |
-| Choosing who goes | Hold on (3.6 s) for a popup with the selected groups ticked | — |
+| Choosing who goes | Hold on (1.2 s) for a popup with the selected groups ticked | 3.6 s (rev 4 and 5) |
 | Buttons | One floating button (Split or Merge) and a small Info button beside it | A bar of buttons at the bottom; a bar by the group |
 | Marker | Badge (colour circle with the count on a line); off screen a tiny arrow | Badge + name; Ring |
 | Names | After stars; only in the info panel and the send toast | Group 2, 3…; names on the map |
@@ -35,7 +35,7 @@ The owner chose each option in the mockup. The settled choices are listed here; 
 In Send:
 
 - **Select:** tap a group, or its marker, to select it. Taps on other groups add them, and a tap on a selected group takes it off. A tap on space deselects everything. More than one group can be selected, or none (amends CTL-16). With nothing selected, nothing is sent.
-- **Send by a hold:** hold on space. As soon as it is clearly not a tap (`send.holdSend`, 0.15 s), a toast at the top of the screen reads "Send Vega" (or "Send Vega and Lyra", "Send 3 groups"), with "let go to send · hold on to choose" and a thin line filling. Dashed lines run from the selected groups to the finger, and nothing is drawn under the finger. Let go and they all go to that point at the safe speed, overlapping if need be. Hold on (`send.holdChoose`, 3.6 s) and a popup opens beside the point to **choose who goes**, with the selected groups already ticked. A hold on your own spark calls the selected groups back to you instead.
+- **Send by a hold:** hold on space. As soon as it is clearly not a tap (`send.holdSend`, 0.15 s), a toast at the top of the screen reads "Send Vega" (or "Send Vega and Lyra", "Send 3 groups"), with "let go to send · hold on to choose" and a thin line filling. Dashed lines run from the selected groups to the finger, and nothing is drawn under the finger. Let go and they all go to that point at the safe speed, overlapping if need be. Hold on (`send.holdChoose`, 1.2 s; the owner shortened it from 3.6 s just after approving rev 5) and a popup opens beside the point to **choose who goes**, with the selected groups already ticked. A hold on your own spark calls the selected groups back to you instead.
 - **Stop:** double tap a moving group to stop it where it is and cancel its send. A double tap anywhere else still switches between Lead and Send (CTL-13).
 - **Floating buttons** (bottom right), shown only while groups are selected: **Split** for one group, **Merge** for several, and a small round **Info** button beside Split.
 - **Split:** a card with a slider (stay | split off, in both groups' colours) and ¼, ½ and ¾. The sparks that would split off glow in the new group's colour. The new group moves to the first clear place round the old one: clear of other groups and of where they are headed, on screen if it can be (`group.splitGap`, 50 px). It is then selected.

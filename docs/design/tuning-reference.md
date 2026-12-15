@@ -195,7 +195,7 @@ All are on the debug tuning panel.
 | `group.goSpread`, `group.waitSpread` | A sent leader goes at the safe speed while its sparks' rms spread is under the first, × its radius, and waits for them at the second | 1, 1.6 |
 | `group.cardStart` | The how-many card's starting share (UI-006); goes with the card (DEC-0072) | 0.5 |
 | `send.holdSend` | How long a press lasts before it is a hold that sends (UI-007) | 0.15 s, planned |
-| `send.holdChoose` | How long a hold lasts before the who-goes popup opens (UI-007) | 3.6 s, planned |
+| `send.holdChoose` | How long a hold lasts before the who-goes popup opens (UI-007) | 1.2 s, planned |
 | `send.stopTapGap` | Two taps on a moving group within this stop it (UI-007) | 0.35 s, planned |
 | `group.splitGap` | Gap between a split's two groups (UI-007) | 50 px, planned |
 
