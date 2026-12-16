@@ -126,6 +126,8 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 - The groups table gains each group's **name**, **colour** and the group it is **joining** (`into`), and a count for numbered names (DEC-0072, DEC-0073). Nothing is saved to disk yet (saves come with PH4.5), so there is nothing to migrate.
 
 ### Docs
+
+- Mockup **UI-010** (how to stop in Lead, PH1.15) is published and waiting for the owner's approval: `prototypes/stop-control-mockup.html`, <https://claude.ai/artifact/6YRorNoMbBM6hUjw2cg6sg>.
 - **Swipes give a small kick, play starts close in** (DEC-0080, full record; supersedes DEC-0065 and DEC-0069): controls.md (CTL-08, CTL-14, CTL-17, CTL-20), tuning-reference.md, simulation.md, modularity.md, architecture.md, open-questions.md (OQ-26), AGENTS.md.
 - **PH1.13 skipped** (DEC-0081): phases.md adds PH1.14 (kicks and zoom) and PH1.15 (a way to stop, mockup first); the PH1 exit checklist's determinism test is waived until saves or replays.
 

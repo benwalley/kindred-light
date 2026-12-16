@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>How to stop</title>
+<meta name="claude:search" content="An interactive mockup of a space flying toy: a bright gold spark leads a flock of tiny sparks across a starry sky past planets. Each swipe gives a tiny kick of speed, and four ways to come to a stop are compared: a floating stop button, a long swipe back, holding still to brake, and a tap.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600&display=swap">
+<style>
+/* VOICE  a hushed night toy; the flock is the whole page
+   IDEA   how to come to a stop in Lead when each swipe is a tiny kick (DEC-0080)
+   PICTURE the game's real sim in PixiJS: stars, planets, the flock, your gold spark, the speed ring
+   COLOUR fixed night palette as UI-004 to UI-009; cool blue for braking, gold for pushes
+   TYPE   Figtree for the few labels
+   LAYOUT the mockup's switch at the top; the bottom right is the game's, where a floating button goes (UI-007) */
+:root{color-scheme:dark;--bg:#05060f;--ink:#e9e6f5;--dim:#8f8ca8;--glass:rgba(20,22,44,.8);--edge:rgba(255,255,255,.12);--gold:#ffd89a;--cool:#bfe6ff}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.4 Figtree,system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none}
+#host{position:fixed;inset:0}
+#host canvas{display:block;touch-action:none}
+.top{position:fixed;left:0;right:0;top:0;display:flex;flex-direction:column;gap:8px;padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 0 max(12px,env(safe-area-inset-left));pointer-events:none;z-index:4}
+.head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.ttl{font-weight:600;font-size:16px;opacity:.9}
+.sub{font-size:12px;color:var(--dim);margin-top:1px}
+.chip{font-size:13px;padding:6px 10px;border-radius:12px;background:var(--glass);border:1px solid var(--edge);color:var(--dim);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.chip b{color:var(--gold);font-weight:600}
+.dock{display:flex;gap:6px;padding:5px;border-radius:14px;background:var(--glass);border:1px solid var(--edge);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);pointer-events:auto;align-self:stretch;max-width:520px}
+.seg{flex:1;display:grid;grid-template-columns:repeat(4,1fr);background:rgba(255,255,255,.06);border-radius:10px;padding:3px}
+button{font:inherit;color:var(--ink);background:transparent;border:0;min-height:42px;padding:0 8px;border-radius:8px;cursor:pointer;white-space:nowrap;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:2px solid var(--cool);outline-offset:2px}
+.seg button{font-size:14px;padding:0 4px}
+.seg button[aria-pressed=true],.tog[aria-pressed=true]{background:rgba(191,230,255,.16);color:var(--cool);font-weight:600}
+.act{background:rgba(255,255,255,.06)}
+.act:active,.seg button:active{transform:scale(.97)}
+.hint{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(max(18px,env(safe-area-inset-bottom)) + 74px);font-size:13px;background:rgba(5,6,15,.7);padding:6px 12px;border-radius:999px;white-space:nowrap;max-width:calc(100% - 24px);overflow:hidden;text-overflow:ellipsis;transition:opacity .8s;pointer-events:none;z-index:3}
+/* the game's toast, as UI-007's send toast: top centre, says what a gesture is doing */
+.toast{position:fixed;left:50%;top:calc(max(12px,env(safe-area-inset-top)) + 112px);transform:translate(-50%,-6px);padding:8px 16px;border-radius:999px;background:rgba(32,44,70,.9);border:1px solid rgba(191,230,255,.32);color:var(--cool);font-weight:600;font-size:15px;opacity:0;transition:opacity .15s,transform .15s;pointer-events:none;z-index:3}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+/* the one floating button (UI-007's style), bottom right */
+.fabs{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));z-index:5}
+.fab{position:relative;display:flex;align-items:center;gap:8px;min-height:56px;padding:0 20px 0 14px;border-radius:28px;background:rgba(32,44,70,.88);color:var(--cool);border:1px solid rgba(191,230,255,.32);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);font-weight:600;font-size:16px;box-shadow:0 8px 26px rgba(0,0,0,.45);opacity:0;transform:scale(.9);pointer-events:none;transition:opacity .25s,transform .25s}
+.fab.on{opacity:1;transform:none;pointer-events:auto}
+.fab.braking{background:rgba(191,230,255,.2)}
+.fab .ico{position:relative;width:30px;height:30px;display:grid;place-items:center}
+.fab .ico i{width:11px;height:11px;border-radius:2.5px;background:currentColor}
+.fab svg{position:absolute;inset:0;transform:rotate(-90deg)}
+.fab svg circle{fill:none;stroke:currentColor;stroke-width:2}
+.fab .track{opacity:.25}
+.sheet{position:fixed;left:50%;top:calc(max(12px,env(safe-area-inset-top)) + 106px);transform:translate(-50%,-10px);width:min(440px,calc(100% - 16px));max-height:calc(100% - 200px);overflow-y:auto;background:var(--glass);border:1px solid var(--edge);border-radius:16px;padding:12px 16px 10px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:6}
+.sheet.on{opacity:1;pointer-events:auto;transform:translate(-50%,0)}
+.row{display:grid;grid-template-columns:6.2em minmax(0,1fr) 5.4em;align-items:center;gap:8px;min-height:40px;font-size:14px}
+.row output{font-size:13px;color:var(--dim);text-align:right;font-variant-numeric:tabular-nums}
+.grp{font-size:12px;color:var(--dim);margin:10px 0 0}
+.note{font-size:13px;color:var(--dim);margin:4px 0 6px;line-height:1.45}
+.note b{color:var(--ink);font-weight:600}
+.foot{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.foot button{flex:1}
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:28px;background:transparent}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:4px;background:rgba(255,255,255,.16)}
+input[type=range]::-moz-range-track{height:4px;border-radius:4px;background:rgba(255,255,255,.16)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-9px;border-radius:50%;background:var(--cool);box-shadow:0 0 12px var(--cool)}
+input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radius:50%;background:var(--cool)}
+@media(prefers-reduced-motion:reduce){.sheet,.hint,.toast,.fab{transition:none}}
+</style>
+</head>
+<body>
+<div id="host" aria-label="Your gold spark and its flock among stars and planets. Swipe to give it a small kick of speed."></div>
+<div class="top">
+  <div class="head">
+    <div><div class="ttl">How to stop</div><div class="sub">Mockup UI-010 · swipes are small kicks</div></div>
+    <div class="chip" aria-live="off"><div><b>Lead</b> · <span id="speed">0</span> px/s</div><div id="worth">at rest</div></div>
+  </div>
+  <div class="dock">
+    <div class="seg" role="group" aria-label="How to stop">
+      <button data-way="button">Button</button><button data-way="swipe">Swipe back</button><button data-way="hold">Hold</button><button data-way="tap">Tap</button>
+    </div>
+    <button class="act" id="opts" aria-expanded="false">More</button>
+  </div>
+</div>
+<div class="hint" id="hint"></div>
+<div class="toast" id="toast" role="status"></div>
+<div class="sheet" id="sheet" role="dialog" aria-label="Options">
+  <p class="note" id="note"></p>
+  <div class="grp">Get some speed (instead of many swipes)</div>
+  <div class="three"><button class="act" data-boost="10">+10 swipes</button><button class="act" data-boost="40">+40</button><button class="act" data-boost="200">+200</button></div>
+  <div class="grp">Feel</div>
+  <div class="row"><label for="s-kick">Kick</label><input id="s-kick" type="range" min="0.5" max="20" step="0.1"><output id="o-kick"></output></div>
+  <div class="row"><label for="s-brake">Brake</label><input id="s-brake" type="range" min="10" max="400" step="5"><output id="o-brake"></output></div>
+  <p class="note">Kick: speed a full swipe adds (the game: 2.1 px/s, about 200 swipes to top speed). Brake: how hard a stop slows you (60 px/s² is Send's heavy rocket, DEC-0046: from 40 px/s to a stop in under a second, from top speed in 7 s).</p>
+  <div class="grp">View</div>
+  <div class="row"><label for="s-zoom">Zoom</label><input id="s-zoom" type="range" min="0.22" max="4.4" step="0.02"><output id="o-zoom"></output></div>
+  <div class="row"><span>Sparks</span><div class="three" role="group" aria-label="Sparks"><button class="act tog" data-n="1">1</button><button class="act tog" data-n="100">100</button><button class="act tog" data-n="1000">1,000</button></div><span></span></div>
+  <div class="foot"><button class="act" id="restart">Start again</button><button class="act" id="reset">Reset sliders</button></div>
+</div>
+<div class="fabs"><button class="fab" id="stop" aria-label="Stop"><span class="ico"><svg viewBox="0 0 30 30" aria-hidden="true"><circle class="track" cx="15" cy="15" r="13"/><circle id="ring" cx="15" cy="15" r="13" stroke-dasharray="81.7" stroke-dashoffset="0"/></svg><i></i></span><span id="stopLabel">Stop</span></button></div>
+<script>
+/*BUNDLE*/
+</script>
+</body>
+</html>
