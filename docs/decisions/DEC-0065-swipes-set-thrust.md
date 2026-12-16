@@ -1,7 +1,7 @@
 ---
 id: DEC-0065
 title: Swipes set the engine's thrust, which stays on
-status: Accepted
+status: Superseded by DEC-0080
 date: 2026-12-13
 deciders: [Project owner]
 supersedes: []
@@ -9,6 +9,8 @@ affects: [docs/design/controls.md, docs/design/tuning-reference.md, docs/design/
 ---
 
 # DEC-0065: Swipes set the engine's thrust, which stays on
+
+> **Superseded by [DEC-0080](DEC-0080-swipes-kick-start-close.md)** (2026-12-15): each swipe is now a small kick to the speed, and nothing stays on.
 
 ## Context
 

@@ -29,8 +29,8 @@ import { splitPlace } from './split-place';
  *   double tap on a moving group stops it instead (`stop`).
  * - **Lead:** finger down eases time to `time.slowFactor` (CTL-19). Lift past the dead zone: a
  *   `thrust` command with the swipe's angle and strength (CTL-14), applied at the very next
- *   step (CTL-05). A tap turns the engine off at once (`cut`, DEC-0069). Pinch zooms; the
- *   camera stays on the leader (CTL-17).
+ *   step (CTL-05): a small kick to the leader's speed (DEC-0080). Pinch zooms; the camera
+ *   stays on the leader (CTL-17), starting close in (`camera.zoomStart`).
  * - **Send:** time never slows. A drag moves the camera and a pinch zooms about the fingers.
  *   - A **tap** acts at once: on a group or its marker it selects it (or takes it off); on
  *     space it deselects everything (or closes the info popup, the split card or the chooser
@@ -421,11 +421,11 @@ export function startPlay(
   });
 
   /**
-   * A tap in Lead, lifted at page time `time`: it cuts the engine (DEC-0069); the second of a
-   * double tap switches mode at once (CTL-13).
+   * A tap in Lead, lifted at page time `time`: the second of a double tap switches mode at once
+   * (CTL-13). A single tap does nothing: the tap that cut the engine (DEC-0069) went with
+   * DEC-0080, as a swipe leaves no thrust on.
    */
   const tapped = (time: number, x: number, y: number): void => {
-    queue.push({ t: 'cut' });
     if (taps.tap(time, x, y)) switchMode(x, y);
   };
 

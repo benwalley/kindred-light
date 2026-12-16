@@ -10,8 +10,8 @@ import { kick } from '../support/space';
 
 /**
  * CTL-20 (DEC-0061): in Lead the leader never rests on a planet. Kicked at the warm start
- * planet at `strength` × 200 px/s with no thrust on (DEC-0065), it ends in orbit
- * `lead.orbitAltitude` above it; enough thrust away frees it.
+ * planet at `strength` × 200 px/s, it ends in orbit `lead.orbitAltitude` above it; a push lets
+ * the orbit go for `lead.orbitRelease` (DEC-0080), and a big enough one frees it.
  */
 function toStartPlanet(tuning: Tuning, strength: number) {
   const f = tuning.field;
@@ -72,8 +72,9 @@ describe('PH1.11 CTL-20, DEC-0061: the leader orbits a planet instead of resting
     expect(speed(run.state)).toBeGreaterThan(30);
   });
 
-  it('a full push away frees it, and the thrust stays on (DEC-0065)', () => {
+  it('DEC-0080: a push lets the orbit go for lead.orbitRelease; a big enough kick frees it', () => {
     const tuning = createTuning();
+    setTuningValue(tuning, 'lead.kick', 100);
     const run = toStartPlanet(tuning, 0.5);
     run.run(20);
     const f = tuning.field;
@@ -83,8 +84,22 @@ describe('PH1.11 CTL-20, DEC-0061: the leader orbits a planet instead of resting
       (run.state.posX[i] ?? 0) - f.startPlanetX,
     );
     run.sim.step([{ t: 'thrust', tick: run.sim.queries.getTick(), angle: out, strength: 1 }]);
+    expect(run.state.orbitFree).toBe(tuning.lead.orbitRelease);
     run.run(15);
     expect(altitude(run.state, tuning)).toBeGreaterThan(300);
+  });
+
+  it('DEC-0080: once lead.orbitRelease has passed with no push, the orbit catches it again', () => {
+    const tuning = createTuning();
+    const run = toStartPlanet(tuning, 0.5);
+    run.run(20);
+    run.sim.step([{ t: 'thrust', tick: run.sim.queries.getTick(), angle: 0, strength: 1 }]);
+    expect(run.state.orbitFree).toBeGreaterThan(0);
+    for (let k = 0; k < (tuning.lead.orbitRelease + 0.1) * tuning.sim.hz; k++) run.sim.step();
+    expect(run.state.orbitFree).toBe(0);
+    run.run(10);
+    expect(altitude(run.state, tuning)).toBeGreaterThan(tuning.lead.orbitAltitude - 8);
+    expect(altitude(run.state, tuning)).toBeLessThan(tuning.lead.orbitAltitude + 8);
   });
 
   it('with lead.orbitThrust at 0 it comes to rest on the surface, as before', () => {

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { doubleTap, hold } from './debug-hook';
+import { doubleTap, hold, startAtZoom } from './debug-hook';
 
 function collectErrors(page: Page): string[] {
   const errors: string[] = [];
@@ -17,6 +17,8 @@ const timeScale = (page: Page) => page.evaluate(() => window.klDebug?.timeScale(
 
 async function open(page: Page): Promise<void> {
   // Controls, not the flock's cost: the PH1.8 hundred sparks (debugSparkCount).
+  // Written at zoom 1; play starts close in since DEC-0080.
+  await startAtZoom(page, 1);
   await page.goto('./?debug&sparks=100');
   await expect(page.locator('html')).toHaveAttribute('data-boot', 'ok');
   await expect.poll(() => page.evaluate(() => typeof window.klDebug)).toBe('object');
@@ -30,7 +32,7 @@ test('PH1.9 CTL-13, CTL-15, CTL-18, DEC-0072: double tap to Send, hold to send, 
   const chip = page.locator('.kl-chip');
   await expect(chip).toContainText('Lead');
 
-  // A single tap in Lead stays in Lead (it only cuts the engine, DEC-0069).
+  // A single tap in Lead stays in Lead (it does nothing, DEC-0080).
   await page.mouse.click(300, 600);
   await page.waitForTimeout(400);
   expect(await mode(page)).toBe('lead');

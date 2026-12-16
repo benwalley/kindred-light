@@ -1,5 +1,12 @@
 import { groupRadius } from '../groups/system';
-import { addThrust, steerLeader, steeringBudget, type SendSettings, type Vec } from '../motion';
+import {
+  kickFrom,
+  orbitFreeAfter,
+  steerLeader,
+  steeringBudget,
+  type SendSettings,
+  type Vec,
+} from '../motion';
 import { GroupKind, LONE, MAX_GROUPS, type Order, type SimState } from '../state';
 import type { SimSystem } from '../system';
 import { steeringContract } from './contract';
@@ -27,8 +34,8 @@ export function steeringFor(look: number): SteeringModel {
 /**
  * Steering (PH1.7 to PH1.11) with the given steering model for the followers, or, with none, the
  * one `flock.model` picks each step (`steeringFor`). The leader steers
- * first, by its group's order (`steerLeader`: in Lead, the thrust its engine has on, which
- * this step's pushes add to and which stays on (DEC-0065); in Send, where it was sent, with none),
+ * first, by its group's order (`steerLeader`: in Lead, this step's pushes as a small kick to its
+ * speed, and nothing more (DEC-0080); in Send, where it was sent),
  * so its followers aim at where it will be after this step, not where it was. In Send they
  * want no more than the safe speed × `send.followMargin` (CTL-15); in Lead, enough to catch a
  * leader at top speed.
@@ -41,11 +48,12 @@ export function steeringFor(look: number): SteeringModel {
  * DEC-0056), which the `orbit` model and the `drift` flocking model read.
  *
  * Then each group you sent (PH1.12, DEC-0068): its leader spark steers by the group's order as
- * yours does in Send (`steerLeader`, with no thrust: to its point at the safe speed, or to you
+ * yours does in Send (`steerLeader`, with no kick: to its point at the safe speed, or to you
  * when called back), and the model steers the group's sparks round it, its plume unformed.
  */
 export function createSteering(model?: SteeringModel): SimSystem {
   const steer: Vec = { x: 0, y: 0 };
+  const kick: Vec = { x: 0, y: 0 };
   const motion: LeaderMotion = {
     group: 0,
     index: 0,
@@ -68,7 +76,7 @@ export function createSteering(model?: SteeringModel): SimSystem {
   };
   const spreadSum = new Float64Array(MAX_GROUPS);
   const spreadCount = new Int32Array(MAX_GROUPS);
-  const noBurn = { x: 0, y: 0 } as const;
+  const noKick = { x: 0, y: 0 } as const;
   return {
     contract: steeringContract,
     step(state: SimState, ctx) {
@@ -84,24 +92,19 @@ export function createSteering(model?: SteeringModel): SimSystem {
       const y = state.posY[leader] ?? 0;
       const vx = state.velX[leader] ?? 0;
       const vy = state.velY[leader] ?? 0;
-      const { order, thrust, burn } = state;
-      // Pushes change the thrust on, which only Lead's engine uses (DEC-0065); a cut turns
-      // it off first (DEC-0069).
-      if (order.kind === 'lead') {
-        if (thrust.cut) {
-          burn.x = 0;
-          burn.y = 0;
-        }
-        addThrust(burn, thrust.x, thrust.y, tuning.lead);
-      } else {
-        burn.x = 0;
-        burn.y = 0;
-      }
+      const { order, thrust } = state;
+      // Pushes kick the leader's speed in Lead (DEC-0080), and let an orbit go for a while.
+      const lead = order.kind === 'lead';
+      const pushed = lead && (thrust.x !== 0 || thrust.y !== 0);
+      if (lead) kickFrom(thrust.x, thrust.y, tuning.lead, kick);
+      else kick.x = kick.y = 0;
+      state.orbitFree = lead ? orbitFreeAfter(state.orbitFree, pushed, tuning.lead, dt) : 0;
+      const holdOrbit = !pushed && state.orbitFree <= 0;
       const agility = tuning.avoid.agility;
       const budget = steeringBudget(agility, avoidX[leader] ?? 0, avoidY[leader] ?? 0);
       // Your leader is group 0's (PH1.12); it checks the planets near it (DEC-0077).
       const near = state.rocks[state.rockSlot[leader] ?? 0] ?? NO_ROCKS;
-      steerLeader(x, y, vx, vy, burn, order, near, tuning, budget, dt, steer);
+      steerLeader(x, y, vx, vy, kick, holdOrbit, order, near, tuning, budget, dt, steer);
       steerX[leader] = steer.x;
       steerY[leader] = steer.y;
 
@@ -179,7 +182,8 @@ export function createSteering(model?: SteeringModel): SimSystem {
           gy,
           gvx,
           gvy,
-          noBurn,
+          noKick,
+          false,
           sentOrder,
           state.rocks[state.rockSlot[gl] ?? 0] ?? NO_ROCKS,
           sentSettings,

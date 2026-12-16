@@ -80,21 +80,13 @@ export const tuningSpec = {
     }),
   },
   lead: {
-    thrust: num(25, {
-      min: 5,
-      max: 200,
-      step: 5,
-      unit: 'px/s²',
-      ref: 'CTL-14, DEC-0065',
-      note: 'Thrust a full-length swipe adds; it stays on until swipes change it',
-    }),
-    maxThrust: num(125, {
-      min: 10,
-      max: 600,
-      step: 5,
-      unit: 'px/s²',
-      ref: 'CTL-14, DEC-0065',
-      note: "The most thrust the leader's engine holds (upgradable later)",
+    kick: num(2.1, {
+      min: 0.5,
+      max: 140,
+      step: 0.1,
+      unit: 'px/s',
+      ref: 'CTL-14, DEC-0080',
+      note: 'Speed a full-length swipe adds at once, then nothing more (about 200 swipes to top speed)',
     }),
     acceleration: num(60, {
       min: 10,
@@ -159,6 +151,14 @@ export const tuningSpec = {
       unit: '×',
       ref: 'CTL-20, DEC-0061',
       note: 'The orbit catches a leader slower than its speed × this; faster, it passes or hits',
+    }),
+    orbitRelease: num(2, {
+      min: 0,
+      max: 10,
+      step: 0.25,
+      unit: 's',
+      ref: 'CTL-20, DEC-0080',
+      note: "After a swipe, a planet's orbit lets the leader go for this long",
     }),
     headingHorizon: num(1.6, {
       min: 0.4,
@@ -1463,13 +1463,21 @@ export const tuningSpec = {
       ref: 'CTL-17, UI-003',
       note: 'Farthest zoom out',
     }),
-    zoomMax: num(2.2, {
+    zoomMax: num(4.4, {
       min: 1,
-      max: 4,
+      max: 8,
       step: 0.1,
       unit: '×',
-      ref: 'CTL-17, UI-003',
-      note: 'Closest zoom in',
+      ref: 'CTL-17, DEC-0080',
+      note: 'Closest zoom in (was 2.2)',
+    }),
+    zoomStart: num(4.4, {
+      min: 0.1,
+      max: 8,
+      step: 0.1,
+      unit: '×',
+      ref: 'CTL-17, DEC-0080',
+      note: 'Zoom when play starts: close in, on your one spark (kept inside zoomMin to zoomMax)',
     }),
     ease: num(6, {
       min: 1,

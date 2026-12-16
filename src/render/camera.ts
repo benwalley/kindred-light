@@ -19,8 +19,9 @@ export interface ZoomRange {
   readonly zoomMax: number;
 }
 
-export function createCamera(): Camera {
-  return { x: 0, y: 0, zoom: 1 };
+/** A camera at the world's origin, at `zoom` (1 unless given; play starts at `camera.zoomStart`). */
+export function createCamera(zoom = 1): Camera {
+  return { x: 0, y: 0, zoom };
 }
 
 /** Multiplies the zoom by `factor`, kept inside the range (CTL-17). */

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { doubleTap, hold } from './debug-hook';
+import { doubleTap, hold, startAtZoom } from './debug-hook';
 
 const groups = (page: Page) => page.evaluate(() => window.klDebug?.groups() ?? []);
 const selected = (page: Page) => page.evaluate(() => [...(window.klDebug?.selected() ?? [])]);
@@ -18,6 +18,8 @@ test('PH1.12 CTL-16, DEC-0072: select, Split, hold to send, stop, Merge, choose 
   const errors: string[] = [];
   page.on('pageerror', (err) => errors.push(err.message));
   page.on('console', (msg) => msg.type() === 'error' && errors.push(msg.text()));
+  // Written at zoom 1; play starts close in since DEC-0080.
+  await startAtZoom(page, 1);
   await page.goto('./?debug&sparks=100');
   await expect(page.locator('html')).toHaveAttribute('data-boot', 'ok');
   await expect.poll(() => page.evaluate(() => typeof window.klDebug)).toBe('object');

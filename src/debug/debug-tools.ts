@@ -14,6 +14,8 @@ import { addPerfOverlay } from './perf-overlay';
 import { addTuningPanel } from './tuning-panel';
 import { loadTuningOverrides } from './tuning-overrides';
 
+export { loadTuningOverrides };
+
 /**
  * Developer tools, turned on with `?debug` (STD-07, PH0.3). main.ts loads this module with a
  * dynamic import, so none of it is downloaded without `?debug`.
@@ -71,7 +73,7 @@ export function startDebugTools(
   sim: Sim,
   play: PlayView,
 ): DebugTools {
-  loadTuningOverrides(tuning);
+  // Saved edits were applied at boot, before the sim and play were made (main.ts).
   const drawCalls = countDrawCalls(display.renderer);
   const displayCheck = addDisplayCheck(display);
   const removeOverlay = addPerfOverlay(loop, drawCalls, () => sim.queries.getSparkCount());

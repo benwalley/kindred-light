@@ -579,7 +579,7 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
   layout();
   const unsubscribeResize = display.onResize(layout);
 
-  const camera = createCamera();
+  const camera = createCamera(clampZoom(tuning.camera.zoomStart, tuning.camera));
   const groupList = createGroupList();
   let selectedGroups: ReadonlySet<number> = new Set([0]);
   let split: SplitPreview | undefined;
@@ -1344,7 +1344,7 @@ function wrapTile(offset: number): number {
  * The speed ring round the leader (UI-003): a faint track over a dark band, filled clockwise
  * from the top with speed (`f`, share of top speed), cool up to the safe speed (`fs`) and amber
  * past it, with a tick at the safe speed. Where you were headed (UI-004 rev 9, DEC-0058) went
- * with thrust that stays on (DEC-0065).
+ * with thrust that stayed on (DEC-0065, since replaced by kicks, DEC-0080).
  */
 function drawSpeedRing(g: Graphics, x: number, y: number, f: number, fs: number): void {
   const R = RING_RADIUS;
@@ -1379,8 +1379,8 @@ function drawSpeedRing(g: Graphics, x: number, y: number, f: number, fs: number)
 
 /**
  * While swiping (UI-003): a gold arrow from the leader along the push, longer and thicker for
- * a stronger one. The dashed line to the heading the push would give went with DEC-0065: the
- * thrust stays on, so the heading line shows where it takes you.
+ * a stronger one. The dashed line to the heading the push would give went with DEC-0065; since
+ * DEC-0080 a push is a small kick, and the heading line shows where you coast.
  */
 function drawPush(g: Graphics, x: number, y: number, reading: Readonly<SwipeReading>): void {
   const s = reading.strength;

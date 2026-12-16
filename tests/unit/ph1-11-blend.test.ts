@@ -84,12 +84,15 @@ describe('PH1.11 FLK-60: the stream factor', () => {
     expect(front()).toBeLessThan(0.5);
   });
 
-  it('holds through a slow wide turn of the heavy rocket (DEC-0046, DEC-0065)', () => {
+  it('holds through a slow wide turn made of small kicks (DEC-0080)', () => {
     const { state, run, push } = newSim({ instant: false });
-    run(1, [push(RIGHT), push(RIGHT), push(RIGHT)]);
+    run(
+      1,
+      Array.from({ length: 210 }, () => push(RIGHT)),
+    );
     run(10 * HZ);
-    run(1, [push(DOWN)]);
-    run(3 * HZ);
+    // A swipe down every 0.1 s for 3 s.
+    for (let k = 0; k < 30; k++) run(HZ / 10, [push(DOWN)]);
     expect(Math.min(...followers(state, (i) => at(state.streamFactor, i)))).toBe(1);
   });
 });
@@ -134,7 +137,7 @@ describe('PH1.11 FLK-30 to FLK-34: the murmuration', () => {
     const twin = () => {
       const t = newSim({ instant: false });
       // A push's direction only: the leader barely moves, so the twins stay side by side.
-      (t.tuning.lead as { thrust: number }).thrust = 1e-6;
+      (t.tuning.lead as { kick: number }).kick = 1e-6;
       return t;
     };
     const a = twin();
@@ -260,9 +263,12 @@ describe('PH1.11 FLK-01: the flocking model is a choice on the tuning panel', ()
 describe('DEC-0046 with the flock: braking to a stop in Send', () => {
   it('the held leader stops, and its followers keep up while it brakes, then mill round it', () => {
     const { state, run, push, leader } = newSim({ instant: false });
-    // Thrust that reaches the top speed within the 10 s (DEC-0065).
-    run(1, [push(RIGHT), push(RIGHT), push(RIGHT), push(RIGHT), push(RIGHT)]);
-    run(10 * HZ);
+    // Kicks that reach the top speed (DEC-0080).
+    run(
+      1,
+      Array.from({ length: 210 }, () => push(RIGHT)),
+    );
+    run(HZ);
     expect(leader().speed).toBeGreaterThan(400);
     run(1, [{ t: 'mode', tick: 0, mode: 'send' }]);
     let farthest = 0;

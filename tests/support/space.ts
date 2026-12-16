@@ -18,8 +18,8 @@ export const KICK = 100;
 
 /**
  * Adds `speed` px/s along `angle` to the leader's velocity at once, held to `lead.topSpeed` and
- * `flock.maxSpeed`, as a push did before the engine's thrust stayed on (DEC-0065): for tests
- * that need the leader at a given speed, which a push no longer gives. It writes the live state
+ * `flock.maxSpeed`, as a full push did before DEC-0065: for tests that need the leader at a
+ * given speed, which a push (a small kick since DEC-0080) no longer gives. It writes the live state
  * between steps, which only tests may do; the leader then coasts if it has no thrust on.
  */
 export function kick(sim: Sim, tuning: Tuning, angle: number, speed: number): void {

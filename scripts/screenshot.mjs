@@ -76,6 +76,14 @@ try {
   console.log(file);
   await page.mouse.up();
 
+  // Play starts close in (DEC-0080); the Send shots tap groups as laid out at zoom 1, so zoom
+  // out to it with the wheel (src/input/gesture.ts: zoom × e^(-0.0015 per wheel px)).
+  const zoomNow = await page.evaluate(() => window.klDebug?.zoom() ?? 1);
+  if (zoomNow !== 1) {
+    await page.mouse.move(195, 420);
+    await page.mouse.wheel(0, Math.log(zoomNow) / 0.0015);
+  }
+
   // Send (PH1.9): just after a double tap switches (ripple, label, corners), then sent by a hold across
   // the screen (destination line and marker), then dragged away so the edge arrow shows.
   await page.waitForTimeout(800);

@@ -3,7 +3,7 @@ title: Decision records
 status: living
 owner: Project owner
 last_updated: 2026-12-15
-decisions: [DEC-0030, DEC-0034, DEC-0035, DEC-0036, DEC-0037, DEC-0067, DEC-0072, DEC-0079]
+decisions: [DEC-0030, DEC-0034, DEC-0035, DEC-0036, DEC-0037, DEC-0067, DEC-0072, DEC-0079, DEC-0080]
 ---
 
 # Decision records
@@ -31,8 +31,9 @@ Full records for decisions big enough to need context, options and consequences.
 | [DEC-0036 The leader is a spark, and at first it is you](DEC-0036-leader-is-a-spark.md) | Accepted |
 | [DEC-0037 Space with planets; each ring adds a new encounter](DEC-0037-space-and-encounters.md) | Accepted |
 | [DEC-0064 Planets make sparks, and the Gloom is a rival swarm](DEC-0064-planets-make-sparks.md) | Accepted |
-| [DEC-0065 Swipes set the engine's thrust, which stays on](DEC-0065-swipes-set-thrust.md) | Accepted |
+| [DEC-0065 Swipes set the engine's thrust, which stays on](DEC-0065-swipes-set-thrust.md) | Superseded by DEC-0080 |
 | [DEC-0067 Send may have small cards; how many to send is chosen on one](DEC-0067-cards-in-send.md) | Accepted |
 | [DEC-0071 Sparks flow round planets without slowing](DEC-0071-flow-round-planets.md) | Accepted |
 | [DEC-0072 Groups you manage, sent by a hold](DEC-0072-groups-you-manage.md) | Accepted |
 | [DEC-0079 Built for a months-long game in a huge open world](DEC-0079-built-for-a-huge-world.md) | Accepted |
+| [DEC-0080 Swipes give a small kick, and play starts close in](DEC-0080-swipes-kick-start-close.md) | Accepted |

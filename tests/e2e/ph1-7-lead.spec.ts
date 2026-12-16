@@ -60,7 +60,7 @@ async function pinch(
   );
 }
 
-test('PH1.7 CTL-14, DEC-0046, DEC-0065: a swipe never slows time and adds thrust that stays on', async ({
+test('PH1.7 CTL-14, DEC-0046, DEC-0080: a swipe never slows time and gives a small kick, no more', async ({
   page,
 }) => {
   const errors = collectErrors(page);
@@ -81,49 +81,25 @@ test('PH1.7 CTL-14, DEC-0046, DEC-0065: a swipe never slows time and adds thrust
   expect((await leader(page))?.speed).toBe(0);
   await page.mouse.up();
 
-  // Lifted: a full push to the right (205 px is past full at 150 px) puts 25 px/s² of thrust
-  // on (lead.thrust), and it stays on: the leader keeps speeding up.
-  await expect.poll(velX).toBeGreaterThan(5);
-  const early = await velX();
-  await page.waitForTimeout(1000);
-  expect(await velX()).toBeGreaterThan(early + 10);
-  expect(Math.abs((await leader(page))?.velY ?? 1)).toBeLessThan(1);
+  // Lifted: a full push to the right (205 px is past full at 150 px) adds lead.kick, 2.1 px/s,
+  // at once, and nothing more: the leader coasts at that speed (DEC-0040).
+  await expect.poll(velX).toBeGreaterThan(2);
+  const kicked = await velX();
+  expect(kicked).toBeCloseTo(2.1, 3);
+  await page.waitForTimeout(800);
+  expect(await velX()).toBeCloseTo(kicked, 3);
+  expect(Math.abs((await leader(page))?.velY ?? 1)).toBeLessThan(1e-3);
 
-  // An equal swipe the other way takes it off: the leader coasts at its speed (DEC-0040).
+  // An equal swipe the other way takes it off again.
   await swipe(-10);
   await page.mouse.up();
-  await page.waitForTimeout(200);
-  const coasting = await velX();
-  expect(coasting).toBeGreaterThan(20);
-  await page.waitForTimeout(800);
-  expect(await velX()).toBeCloseTo(coasting, 3);
+  await expect.poll(async () => Math.abs(await velX())).toBeLessThan(1e-3);
   expect(errors).toEqual([]);
 });
 
-test('DEC-0069: a tap in Lead turns the engine off, and the leader coasts on', async ({ page }) => {
-  const errors = collectErrors(page);
-  await open(page);
-  const velX = async () => (await leader(page))?.velX ?? 0;
-  await page.mouse.move(195, 420);
-  await page.mouse.down();
-  await page.mouse.move(300, 420, { steps: 5 });
-  await page.mouse.move(400, 420, { steps: 5 });
-  await page.mouse.up();
-  // The thrust is on: the leader keeps speeding up.
-  await expect.poll(velX).toBeGreaterThan(5);
-
-  // A tap cuts it: with no friction in space the leader coasts at the speed it had (DEC-0040).
-  await page.mouse.click(195, 420);
-  await page.waitForTimeout(200);
-  const coasting = await velX();
-  expect(coasting).toBeGreaterThan(5);
-  await page.waitForTimeout(800);
-  expect(await velX()).toBeCloseTo(coasting, 3);
-  expect(await page.evaluate(() => window.klDebug?.mode())).toBe('lead');
-  expect(errors).toEqual([]);
-});
-
-test('PH1.7 CTL-02: a tap does not push', async ({ page }) => {
+test('PH1.7 CTL-02, DEC-0080: a tap does not push, and a single tap in Lead does nothing', async ({
+  page,
+}) => {
   const errors = collectErrors(page);
   await open(page);
   await page.mouse.click(100, 100);
@@ -137,21 +113,22 @@ test('PH1.7 CTL-02: a tap does not push', async ({ page }) => {
 test('PH1.7 CTL-17: pinch zooms, stays inside the range, and never pushes', async ({ page }) => {
   const errors = collectErrors(page);
   await open(page);
-  expect(await zoom(page)).toBe(1);
+  // Play starts close in, at the closest zoom (camera.zoomStart, DEC-0080).
+  expect(await zoom(page)).toBe(4.4);
 
-  // Fingers spreading from 100 px apart to 200 px: twice as close.
+  // Fingers closing from 200 px apart to 100 px: half as close.
   await pinch(
     page,
-    [
-      [145, 420],
-      [245, 420],
-    ],
     [
       [95, 420],
       [295, 420],
     ],
+    [
+      [145, 420],
+      [245, 420],
+    ],
   );
-  expect(await zoom(page)).toBeCloseTo(2, 5);
+  expect(await zoom(page)).toBeCloseTo(2.2, 5);
 
   // Pinching in hard stops at the farthest zoom (camera.zoomMin).
   await pinch(
@@ -177,8 +154,8 @@ test('PH1.7 CTL-17: pinch zooms, stays inside the range, and never pushes', asyn
 test('PH1.7 CTL-17: the mouse wheel zooms too, for testing on a computer', async ({ page }) => {
   await open(page);
   await page.mouse.move(195, 420);
-  await page.mouse.wheel(0, -200);
-  await expect.poll(() => zoom(page)).toBeGreaterThan(1.05);
+  await page.mouse.wheel(0, 200);
+  await expect.poll(() => zoom(page)).toBeLessThan(4.3);
   await page.mouse.wheel(0, 5000);
   await expect.poll(() => zoom(page)).toBeCloseTo(0.22, 5);
 });

@@ -48,6 +48,10 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 - First simulation systems (DEC-0033): Input apply, Grab and Integrate, with the spark arrays, invariants for spark values, and the `previewPath`, `getFlockSummary` and `getSparkArrays` queries.
 
 ### Changed
+- **Swipes give a small kick** (PH1.14, CTL-14, DEC-0080). A swipe in Lead now adds a little speed at once, about 2.1 px/s for a full swipe, and then you coast; you no longer keep speeding up. About 200 full swipes take you from rest to top speed (420 px/s); a swipe back takes speed off. A single tap in Lead does nothing again (it turned the engine off, DEC-0069). After a swipe a planet's orbit lets you go for 2 s before it can catch you again.
+- **Play starts zoomed in** (PH1.14, CTL-17, DEC-0080): you can zoom in twice as close as before (4.4×, was 2.2×), and play starts there. Pinch out as before.
+- Debug builds apply saved tuning panel edits when the game boots, so an edit to the start zoom or the spark count takes effect on reload.
+
 
 - **Sparks left far behind stop and wait** (FLK-14, DEC-0078). A spark that falls more than 1,500 px behind its group's leader, for example knocked off course by a planet at speed, leaves the group, slows to a stop and waits where it stopped, instead of chasing you across the whole flight. Your group's count drops by it. Come back by and it rejoins the first group that passes within reach (FLK-11).
 - **Sparks are drawn sharp** (DEC-0075), as approved in UI-009 rev 4. Each spark in your flock is now a small, clear dot with a short, faint glow instead of a soft blob, so you can see every spark and a crowd no longer melts into haze. Nearer and denser sparks still glow whiter. Flying past the safe speed, sparks turn amber themselves instead of gaining an amber glow, so a fast flock no longer blows out into one bright smear. Your own spark is unchanged.
@@ -93,6 +97,8 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 - The play screen fills no full-screen layer each frame: the star field is small sprites and the slow-motion dim fades the stars instead of covering the screen. The first PH1.1 build drew both full screen and ran under 10 fps on CI's software renderer (PH1.1, PERF-02).
 
 ### Tuning
+- New `lead.kick` (2.1 px/s), `lead.orbitRelease` (2 s) and `camera.zoomStart` (4.4) (DEC-0080). `camera.zoomMax` 2.2 → 4.4. Removed `lead.thrust` and `lead.maxThrust`; a tuning panel edit saved on the device for them is ignored.
+
 
 - New `group.leaveDistance` (1,500 px) and `group.waitBrake` (150 px/s²) (DEC-0078): how far behind a spark is left behind, and how hard it slows to a stop.
 - `sim.maxStepsPerFrame` 6 → 4 (DEC-0076): real time is kept down to 30 fps; below that the game slows briefly instead of running ever more steps.
@@ -114,10 +120,15 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 - Slow motion while a finger is down is now 8% of real time, was 18% (`time.slowFactor` 0.08, CTL-04, DEC-0032). Debug builds: a tuning panel edit saved on the device still wins until reset.
 
 ### Save format
+- The leader's `burn` (thrust left on) is replaced by `orbitFree`, the seconds an orbit still lets it go (DEC-0080). Nothing is saved to disk yet.
+
 
 - The groups table gains each group's **name**, **colour** and the group it is **joining** (`into`), and a count for numbered names (DEC-0072, DEC-0073). Nothing is saved to disk yet (saves come with PH4.5), so there is nothing to migrate.
 
 ### Docs
+- **Swipes give a small kick, play starts close in** (DEC-0080, full record; supersedes DEC-0065 and DEC-0069): controls.md (CTL-08, CTL-14, CTL-17, CTL-20), tuning-reference.md, simulation.md, modularity.md, architecture.md, open-questions.md (OQ-26), AGENTS.md.
+- **PH1.13 skipped** (DEC-0081): phases.md adds PH1.14 (kicks and zoom) and PH1.15 (a way to stop, mockup first); the PH1 exit checklist's determinism test is waived until saves or replays.
+
 
 - **Built for a months-long game in a huge open world** (DEC-0079, full record): rules WS-01 to WS-08 in the record; AGENTS.md, performance-budget.md (PERF-11), simulation.md (simulation levels, the `Float32` limit), architecture.md, world.md (WLD-34), development-standards.md (definition of done 10), feature-spec template (World scale).
 - **Sparks left far behind stop and wait** (DEC-0078): flock-and-light.md (FLK-14, FLK-70), simulation.md, tuning-reference.md.

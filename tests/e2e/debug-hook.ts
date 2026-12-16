@@ -108,3 +108,17 @@ export async function hold(
   await page.waitForTimeout(ms);
   if (lift) await page.mouse.up();
 }
+
+/**
+ * Starts play at `zoom` (a saved tuning panel edit of `camera.zoomStart`, set before the page
+ * loads), for tests that tap world points and were written at zoom 1. Play starts close in
+ * since DEC-0080. The key is the one `tuningStorageKey` gives for the build's base path.
+ */
+export async function startAtZoom(page: Page, zoom: number): Promise<void> {
+  const base = process.env['BASE_PATH'] ?? '/';
+  const key = base === '/' ? 'kindred-light:debug:tuning' : `kindred-light:debug:tuning@${base}`;
+  await page.addInitScript(
+    ([k, z]) => window.localStorage.setItem(k, JSON.stringify({ 'camera.zoomStart': z })),
+    [key, zoom] as const,
+  );
+}

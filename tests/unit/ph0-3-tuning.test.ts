@@ -33,8 +33,7 @@ describe('STD-02: tuning file', () => {
       'sim.maxStepsPerFrame',
       'time.slowFactor',
       'time.slowEase',
-      'lead.thrust',
-      'lead.maxThrust',
+      'lead.kick',
       'lead.acceleration',
       'lead.topSpeed',
       'lead.drag',
@@ -43,6 +42,7 @@ describe('STD-02: tuning file', () => {
       'lead.orbitResponse',
       'lead.orbitThrust',
       'lead.orbitCatch',
+      'lead.orbitRelease',
       'lead.headingHorizon',
       'send.holdSend',
       'send.holdChoose',
@@ -203,6 +203,7 @@ describe('STD-02: tuning file', () => {
       'input.doubleTapReach',
       'camera.zoomMin',
       'camera.zoomMax',
+      'camera.zoomStart',
       'camera.ease',
       'camera.lockTime',
     ]);
@@ -227,9 +228,9 @@ describe('STD-02: tuning file', () => {
     expect(tuning.sim.maxStepsPerFrame).toBe(4);
     // PH1.7 (DEC-0038, UI-003 rev 2, the Fall prototype's swipe).
     expect(tuning.lead.topSpeed).toBe(420);
-    // DEC-0065: a swipe adds thrust that stays on (UI-005).
-    expect(tuning.lead.thrust).toBe(25);
-    expect(tuning.lead.maxThrust).toBe(125);
+    // DEC-0080: a swipe is a small kick; about 200 full swipes reach the top speed.
+    expect(tuning.lead.kick).toBe(2.1);
+    expect(tuning.lead.orbitRelease).toBe(2);
     // DEC-0046: time never slows, and the leader is a heavy rocket (Send's engine).
     expect(tuning.time.slowFactor).toBe(1);
     expect(tuning.lead.acceleration).toBe(60);
@@ -238,7 +239,8 @@ describe('STD-02: tuning file', () => {
     expect(tuning.input.swipeDeadZone).toBe(16);
     expect(tuning.input.swipeFullLength).toBe(150);
     expect(tuning.camera.zoomMin).toBe(0.22);
-    expect(tuning.camera.zoomMax).toBe(2.2);
+    expect(tuning.camera.zoomMax).toBe(4.4); // DEC-0080, was 2.2
+    expect(tuning.camera.zoomStart).toBe(4.4);
     // PH1.9 (UI-003 rev 2, DEC-0035).
     expect(tuning.input.doubleTapWindow).toBe(250);
     expect(tuning.send.response).toBe(4);

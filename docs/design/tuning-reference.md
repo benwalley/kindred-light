@@ -3,7 +3,7 @@ title: Starting numbers (tuning reference)
 status: living
 owner: Lead developer
 last_updated: 2026-12-15
-decisions: [DEC-0016, DEC-0017, DEC-0022, DEC-0025, DEC-0032, DEC-0033, DEC-0035, DEC-0038, DEC-0039, DEC-0040, DEC-0042, DEC-0043, DEC-0044, DEC-0046, DEC-0047, DEC-0054, DEC-0055, DEC-0056, DEC-0057, DEC-0058, DEC-0061, DEC-0065, DEC-0068, DEC-0071, DEC-0072, DEC-0073, DEC-0076, DEC-0078]
+decisions: [DEC-0016, DEC-0017, DEC-0022, DEC-0025, DEC-0032, DEC-0033, DEC-0035, DEC-0038, DEC-0039, DEC-0040, DEC-0042, DEC-0043, DEC-0044, DEC-0046, DEC-0047, DEC-0054, DEC-0055, DEC-0056, DEC-0057, DEC-0058, DEC-0061, DEC-0065, DEC-0068, DEC-0071, DEC-0072, DEC-0073, DEC-0076, DEC-0078, DEC-0080]
 ---
 
 # Starting numbers
@@ -19,12 +19,12 @@ Units: px are CSS pixels at the reference zoom; s is simulation seconds.
 | Key | Meaning | Start | Current | Source |
 |---|---|---|---|---|
 | `lead.topSpeed` | The leader's top speed in Lead | about 420 px/s | 420 | DEC-0038, UI-003 rev 2 |
-| `lead.thrust` | Thrust a full-length swipe adds; it stays on (CTL-14) | a little: five full swipes for the most | 25 px/s² (was a push of 100 px/s) | DEC-0065, UI-005 |
-| `lead.maxThrust` | The most thrust the leader's engine holds (CTL-14); upgradable later (OQ-26) | five full swipes | 125 px/s² (top speed from rest in about 3.4 s) | DEC-0065, UI-005 |
+| `lead.kick` | Speed a full-length swipe adds at once, then nothing more (CTL-14) | about 200 full swipes to top speed | 2.1 px/s (was thrust that stayed on: `lead.thrust` 25 px/s², `lead.maxThrust` 125 px/s², DEC-0065) | DEC-0080 |
 | `lead.acceleration` | The leader's engine in Send: the hardest it slows and stops (CTL-13, CTL-15) | a heavy rocket | 60 px/s² (top speed to a stop in 7 s) | DEC-0046, DEC-0065 |
-| `input.swipeDeadZone`, `input.swipeFullLength`, `input.swipeFullSnap`, `input.swipeMinStrength` | The swipe-length curve, now for thrust (CTL-02, CTL-14) | 16 px, 150 px, 0.9, 0.08 | 16, 150, 0.9, 0.08 | Fall prototype, DEC-0038 |
+| `input.swipeDeadZone`, `input.swipeFullLength`, `input.swipeFullSnap`, `input.swipeMinStrength` | The swipe-length curve, now for kicks (CTL-02, CTL-14) | 16 px, 150 px, 0.9, 0.08 | 16, 150, 0.9, 0.08 | Fall prototype, DEC-0038 |
 | `lead.drag` | Friction while coasting: none, there is no friction in space | 0 (UI-003: 0.12) | 0 | DEC-0040 |
 | `lead.orbitReach`, `lead.orbitAltitude`, `lead.orbitResponse`, `lead.orbitThrust`, `lead.orbitCatch` | A slow leader near a planet is held in orbit instead of resting on it (CTL-20): caught within the reach of the surface when slower than catch × the orbit's speed, it orbits at the altitude, its velocity turning at the response, with at most the thrust | 48 px, 24 px, 2 per s, 120 px/s², 1.3 | 48, 24, 2, 120, 1.3 (about 45 px/s round the start planet) | DEC-0061 |
+| `lead.orbitRelease` | After a swipe, a planet's orbit lets the leader go for this long (CTL-20) | a couple of seconds | 2 s | DEC-0080 |
 | `lead.headingHorizon` | How far ahead the heading line looks | 1.6 s | 1.6 | UI-003, DEC-0039 |
 | `time.slowFactor` | Time scale while a finger is down in Lead (CTL-19) | 1: time never slows (was about 0.3, DEC-0038) | 1 | DEC-0046 |
 | `time.slowEase` | How fast time eases into and out of slow motion (reduced motion snaps) | 14 per s (Fall: 16) | 14 | UI-002, DEC-0033 |
@@ -38,7 +38,8 @@ Units: px are CSS pixels at the reference zoom; s is simulation seconds.
 | `send.leaderMargin` | In Send the leader's speed is held under the safe speed × this; above it, it slows at `lead.acceleration` and no faster (`send.brake`, 240 px/s² on top of its agility, was removed, DEC-0046) | 1.08 | 1.08 | UI-003, DEC-0043, DEC-0046 |
 | `send.followMargin` | In Send a follower wants no more than the safe speed × this (CTL-15) | 1.05 | 1.05 | UI-003, DEC-0043 |
 | `camera.ease`, `camera.lockTime` | How fast the camera glides back to the leader (on switching to Lead, or the edge arrow); after a switch to Lead it locks on within this | 6 per s, 0.67 s | 6, 0.67 | UI-003, DEC-0043 |
-| `camera.zoomMin`, `camera.zoomMax` | Farthest and closest zoom (CTL-17) | about 0.22 and 2.2 | 0.22, 2.2 | UI-003 |
+| `camera.zoomMin`, `camera.zoomMax` | Farthest and closest zoom (CTL-17) | about 0.22 and 2.2 | 0.22, 4.4 (closest doubled, DEC-0080) | UI-003, DEC-0080 |
+| `camera.zoomStart` | Zoom when play starts (CTL-17): close in, on your one spark | the closest zoom | 4.4 | DEC-0080 |
 | `rock.pull` | Planet pull, as in UI-001 rev 4 (WLD-40); see [Planets and avoidance](#planets-and-avoidance-ph110) | 0.45 | 0.45 | UI-003 |
 
 Old controls, removed from `tuning.ts` by DEC-0039:

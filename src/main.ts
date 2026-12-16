@@ -29,6 +29,9 @@ async function boot(): Promise<void> {
 
   const display = await createDisplay(host);
   const tuning = createTuning();
+  // Saved tuning panel edits apply before anything reads tuning at creation, such as the
+  // start zoom (`camera.zoomStart`, DEC-0080) or the world's spark count.
+  debugTools?.loadTuningOverrides(tuning);
   const debugEnabled = debugTools !== undefined;
   // ?debug&sparks=N: a world of N sparks, within flock.count's range (smoke tests).
   const asked = debugEnabled ? debugSparkCount(window.location.search) : undefined;

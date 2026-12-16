@@ -91,8 +91,11 @@ export interface SimState {
   rockSlot: Uint32Array;
   /** This step's pushes, as Input apply read them (rebuilt every step). */
   thrust: Thrust;
-  /** The thrust the leader's engine has on, px/s² (Steering; DEC-0065). */
-  burn: Burn;
+  /**
+   * Seconds left in which a planet's orbit lets the leader go after a push (Steering; CTL-20,
+   * DEC-0080). 0 outside Lead.
+   */
+  orbitFree: number;
   /** What the leader's group is doing: Lead, or where Send sent it (Input apply). */
   order: Order;
   /**
@@ -203,20 +206,6 @@ export interface Thrust {
   /** Sum of each push's strength (0 to 1) along its direction; 0 when there was none. */
   x: number;
   y: number;
-  /**
-   * A `cut` came this step (DEC-0069): the engine's thrust drops to zero before `x`, `y` (the
-   * pushes given after the cut) are added to it.
-   */
-  cut: boolean;
-}
-
-/**
- * The thrust the leader's engine has on, px/s², along this vector (DEC-0065): swipes add to it
- * and it stays on, speeding the leader up along it to its top speed. 0 outside Lead.
- */
-export interface Burn {
-  x: number;
-  y: number;
 }
 
 /** How much the followers mill, flow and swarm, each 0 to 1, summing to 1 (FLK-34). */
@@ -310,7 +299,7 @@ export const STATE_FIELDS = {
   rocks: { saved: false, note: 'The planets near each patch of sparks this step (from the seed)' },
   rockSlot: { saved: false, note: 'Which planet list each spark checks this step' },
   thrust: { saved: false, note: "This step's pushes (CTL-14)" },
-  burn: { saved: true, note: "The thrust the leader's engine has on (DEC-0065)" },
+  orbitFree: { saved: true, note: 'Seconds an orbit still lets the leader go (DEC-0080)' },
   order: { saved: true, note: "The group's order: Lead, hold or go to a point (DEC-0043)" },
   group: {
     saved: true,
@@ -400,8 +389,8 @@ export function createState(options: StateOptions = {}): SimState {
     grid: new SpatialGrid(capacity),
     rocks: [createRockList()],
     rockSlot: new Uint32Array(capacity),
-    thrust: { x: 0, y: 0, cut: false },
-    burn: { x: 0, y: 0 },
+    thrust: { x: 0, y: 0 },
+    orbitFree: 0,
     order: { kind: 'lead', x: 0, y: 0 },
     group: new Uint8Array(capacity),
     groups: createGroups(),

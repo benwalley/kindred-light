@@ -21,8 +21,8 @@ const HZ = 120;
 const RIGHT = 0;
 const DOWN = Math.PI / 2;
 const LEFT = Math.PI;
-/** The thrust a full push adds, px/s² (`lead.thrust`, DEC-0065). */
-const PUSH = createTuning().lead.thrust;
+/** The speed a full push adds at once, px/s (`lead.kick`, DEC-0080). */
+const KICK = createTuning().lead.kick;
 
 function thrust(tick: number, angle: number, strength: number): Command {
   return { t: 'thrust', tick, angle, strength };
@@ -77,117 +77,62 @@ describe('PH1.7 CTL-02, CTL-14: reading a swipe', () => {
   });
 });
 
-describe('PH1.7 CTL-14, DEC-0065: a swipe adds thrust that stays on', () => {
-  it('a full push puts lead.thrust of thrust on along the swipe, and it stays on', () => {
+describe('PH1.7 CTL-14, DEC-0080: a swipe is a small kick to the speed, and nothing more', () => {
+  it('a full push adds lead.kick to the speed at once, along the swipe, and no more after', () => {
     const { run, leader } = newSim();
     run(1, (tick) => [thrust(tick, RIGHT, 1)]);
-    expect(leader().burnX).toBeCloseTo(PUSH, 9);
-    expect(leader().velX).toBeCloseTo(PUSH / HZ, 4);
-    run(HZ);
-    // A second later it is still on, and the leader has kept speeding up.
-    expect(leader().burnX).toBeCloseTo(PUSH, 9);
-    expect(leader().velX).toBeCloseTo(PUSH * (1 + 1 / HZ), 2);
+    expect(leader().velX).toBeCloseTo(KICK, 5);
+    run(HZ * 5);
+    // Five seconds on it has not sped up: no thrust stays on.
+    expect(leader().velX).toBeCloseTo(KICK, 5);
     expect(leader().velY).toBe(0);
   });
 
-  it('strength scales the thrust', () => {
+  it('strength scales the kick', () => {
     const { run, leader } = newSim();
     run(1, (tick) => [thrust(tick, DOWN, 0.5)]);
-    expect(leader().burnY).toBeCloseTo(PUSH / 2, 6);
+    expect(leader().velY).toBeCloseTo(KICK / 2, 5);
   });
 
-  it('pushes add up: along it faster, against it less, across it turns', () => {
+  it('pushes add up: along it faster, against it slower, across it turns', () => {
     const along = newSim();
     along.run(1, (tick) => [thrust(tick, RIGHT, 1)]);
     along.run(1, (tick) => [thrust(tick, RIGHT, 1)]);
-    expect(along.leader().burnX).toBeCloseTo(2 * PUSH, 6);
+    expect(along.leader().velX).toBeCloseTo(2 * KICK, 5);
 
     const against = newSim();
     against.run(1, (tick) => [thrust(tick, RIGHT, 1)]);
     against.run(1, (tick) => [thrust(tick, LEFT, 0.5)]);
-    expect(against.leader().burnX).toBeCloseTo(PUSH / 2, 6);
+    expect(against.leader().velX).toBeCloseTo(KICK / 2, 5);
 
     const across = newSim();
     across.run(1, (tick) => [thrust(tick, RIGHT, 1)]);
     across.run(1, (tick) => [thrust(tick, DOWN, 1)]);
     const l = across.leader();
-    expect(Math.atan2(l.burnY, l.burnX)).toBeCloseTo(Math.PI / 4, 6);
-    expect(Math.hypot(l.burnX, l.burnY)).toBeCloseTo(Math.SQRT2 * PUSH, 6);
+    expect(Math.atan2(l.velY, l.velX)).toBeCloseTo(Math.PI / 4, 5);
+    expect(l.speed).toBeCloseTo(Math.SQRT2 * KICK, 5);
   });
 
   it('pushes in the same step add up too', () => {
     const { run, leader } = newSim();
     run(1, (tick) => [thrust(tick, RIGHT, 1), thrust(tick, RIGHT, 1)]);
-    expect(leader().burnX).toBeCloseTo(2 * PUSH, 6);
+    expect(leader().velX).toBeCloseTo(2 * KICK, 5);
   });
 
-  it('more thrust speeds the leader up faster', () => {
-    const one = newSim();
-    one.run(1, (tick) => [thrust(tick, RIGHT, 1)]);
-    one.run(HZ);
-    const three = newSim();
-    three.run(1, (tick) => [
-      thrust(tick, RIGHT, 1),
-      thrust(tick, RIGHT, 1),
-      thrust(tick, RIGHT, 1),
-    ]);
-    three.run(HZ);
-    expect(three.leader().velX).toBeCloseTo(3 * one.leader().velX, 2);
-  });
-
-  it('holds no more than lead.maxThrust, however many pushes', () => {
+  it('about 200 full swipes take the leader from rest to lead.topSpeed, which holds', () => {
     const { run, leader, tuning } = newSim();
-    run(1, (tick) => Array.from({ length: 20 }, () => thrust(tick, RIGHT, 1)));
-    expect(leader().burnX).toBeCloseTo(tuning.lead.maxThrust, 6);
-  });
-
-  it('speeds up to lead.topSpeed and holds it there, the thrust still on', () => {
-    const { run, leader, tuning } = newSim();
-    run(1, (tick) => [thrust(tick, RIGHT, 1), thrust(tick, RIGHT, 1)]);
-    // 420 px/s at 50 px/s²: about 8.4 s.
-    run(8 * HZ);
+    for (let k = 0; k < 195; k++) run(12, (tick) => [thrust(tick, RIGHT, 1)]);
     expect(leader().speed).toBeLessThan(tuning.lead.topSpeed);
-    run(2 * HZ);
+    expect(leader().speed).toBeGreaterThan(tuning.lead.topSpeed * 0.95);
+    for (let k = 0; k < 10; k++) run(12, (tick) => [thrust(tick, RIGHT, 1)]);
     expect(leader().speed).toBeCloseTo(tuning.lead.topSpeed, 3);
-    expect(leader().burnX).toBeCloseTo(2 * PUSH, 6);
   });
 
-  it('a push against the travel, once it outweighs the thrust, slows the leader', () => {
-    const { run, leader } = newSim();
-    run(1, (tick) => [thrust(tick, RIGHT, 1)]);
-    run(4 * HZ);
-    const fast = leader().velX;
-    run(1, (tick) => [thrust(tick, LEFT, 1), thrust(tick, LEFT, 1)]);
-    expect(leader().burnX).toBeCloseTo(-PUSH, 6);
-    run(HZ);
-    expect(leader().velX).toBeCloseTo(fast - PUSH * (1 + 1 / HZ), 2);
-  });
-
-  it('two equal and opposite pushes leave the leader coasting; so does a near miss', () => {
-    const exact = newSim();
-    exact.run(1, (tick) => [thrust(tick, RIGHT, 1)]);
-    exact.run(1, (tick) => [thrust(tick, LEFT, 1)]);
-    expect(exact.leader()).toMatchObject({ burnX: 0, burnY: 0 });
-
-    // Thrust left under a third of a full push, after a push against it, is cut.
-    const near = newSim();
-    near.run(1, (tick) => [thrust(tick, RIGHT, 1)]);
-    near.run(1, (tick) => [thrust(tick, LEFT, 0.8)]);
-    expect(near.leader()).toMatchObject({ burnX: 0, burnY: 0 });
-
-    // But a small push from none stays on.
-    const small = newSim();
-    small.run(1, (tick) => [thrust(tick, RIGHT, 0.1)]);
-    expect(small.leader().burnX).toBeCloseTo(PUSH / 10, 6);
-  });
-
-  it('DEC-0040: no friction in space: with no thrust on, the leader keeps its speed', () => {
+  it('DEC-0040: no friction in space: between pushes the leader keeps its speed', () => {
     const { run, leader } = newSim();
     run(1, (tick) => [thrust(tick, 0.7, 1)]);
-    run(HZ);
-    run(1, (tick) => [thrust(tick, 0.7 + Math.PI, 1)]);
     const before = leader();
-    expect(before.speed).toBeGreaterThan(PUSH);
+    expect(before.speed).toBeCloseTo(KICK, 5);
     run(HZ * 10);
     const after = leader();
     expect(after.velX).toBe(before.velX);
@@ -197,35 +142,31 @@ describe('PH1.7 CTL-14, DEC-0065: a swipe adds thrust that stays on', () => {
   it('lead.drag, if tuned above 0, slows a coasting leader', () => {
     const { run, leader, tuning } = newSim();
     run(1, (tick) => [thrust(tick, RIGHT, 1)]);
-    run(HZ);
-    run(1, (tick) => [thrust(tick, LEFT, 1)]);
     const before = leader().velX;
     setTuningValue(tuning, 'lead.drag', 0.12);
     run(HZ * 5);
-    expect(leader().velX).toBeCloseTo(before * (1 - 0.12 / HZ) ** (HZ * 5), 1);
+    expect(leader().velX).toBeCloseTo(before * (1 - 0.12 / HZ) ** (HZ * 5), 3);
   });
 
   it('starts at rest and stays there without pushes', () => {
     const { run, leader } = newSim();
     run(HZ);
-    expect(leader()).toMatchObject({ index: 0, x: 0, y: 0, velX: 0, velY: 0, speed: 0, burnX: 0 });
+    expect(leader()).toMatchObject({ index: 0, x: 0, y: 0, velX: 0, velY: 0, speed: 0 });
   });
 
-  it('reads lead.thrust and lead.maxThrust live', () => {
+  it('reads lead.kick live', () => {
     const { run, leader, tuning } = newSim();
-    setTuningValue(tuning, 'lead.thrust', 40);
+    setTuningValue(tuning, 'lead.kick', 40);
     run(1, (tick) => [thrust(tick, RIGHT, 1)]);
-    expect(leader().burnX).toBeCloseTo(40, 6);
-    setTuningValue(tuning, 'lead.maxThrust', 60);
-    run(1, (tick) => [thrust(tick, RIGHT, 1)]);
-    expect(leader().burnX).toBeCloseTo(60, 6);
+    expect(leader().velX).toBeCloseTo(40, 4);
   });
 
   it('flock.maxSpeed holds every spark, the leader included', () => {
     const { run, leader, tuning } = newSim();
     setTuningValue(tuning, 'flock.maxSpeed', 300);
+    setTuningValue(tuning, 'lead.kick', 100);
     run(1, (tick) => Array.from({ length: 5 }, () => thrust(tick, RIGHT, 1)));
-    run(10 * HZ);
+    run(HZ);
     expect(leader().speed).toBeLessThanOrEqual(300 + 1e-3);
   });
 
@@ -250,7 +191,6 @@ describe('PH1.7 CTL-14, DEC-0065: a swipe adds thrust that stays on', () => {
     reader.open();
     expect(reader.next()).toBe(false);
     expect(leader().speed).toBe(0);
-    expect(leader().burnX).toBe(0);
     expect(sim.halted).toBeUndefined();
   });
 
@@ -265,60 +205,15 @@ describe('PH1.7 CTL-14, DEC-0065: a swipe adds thrust that stays on', () => {
     expect(play()).toEqual(play());
   });
 
-  it('DEC-0069: a cut (a tap in Lead) turns the engine off; the leader coasts on', () => {
+  it('a push in Send puts the group back in Lead and kicks it', () => {
     const { sim, run, leader } = newSim();
-    run(1, (tick) => [thrust(tick, 0.4, 1)]);
-    run(HZ);
-    run(1, (tick) => [{ t: 'cut', tick }]);
-    const before = leader();
-    expect(before).toMatchObject({ burnX: 0, burnY: 0 });
-    expect(before.speed).toBeGreaterThan(PUSH);
-    run(HZ * 5);
-    const after = leader();
-    expect(after.velX).toBe(before.velX);
-    expect(after.velY).toBe(before.velY);
-    expect(sim.halted).toBeUndefined();
-  });
-
-  it('DEC-0069: in the same step, a cut drops pushes before it but keeps those after', () => {
-    const before = newSim();
-    before.run(1, (tick) => [thrust(tick, RIGHT, 1)]);
-    before.run(1, (tick) => [thrust(tick, DOWN, 1), { t: 'cut', tick }]);
-    expect(before.leader()).toMatchObject({ burnX: 0, burnY: 0 });
-
-    const after = newSim();
-    after.run(1, (tick) => [thrust(tick, RIGHT, 1)]);
-    after.run(1, (tick) => [{ t: 'cut', tick }, thrust(tick, DOWN, 0.5)]);
-    expect(after.leader().burnX).toBeCloseTo(0, 9);
-    expect(after.leader().burnY).toBeCloseTo(PUSH / 2, 9);
-  });
-
-  it('DEC-0069: a cut with no thrust on, or in Send, changes nothing', () => {
-    const idle = newSim();
-    const still = newSim();
-    idle.run(1, (tick) => [{ t: 'cut', tick }]);
-    still.run(1);
-    expect(idle.leader()).toEqual(still.leader());
-
-    const send = newSim();
-    send.run(1, (tick) => [thrust(tick, RIGHT, 1)]);
-    send.run(1, (tick) => [{ t: 'mode', tick, mode: 'send' }]);
-    send.run(1, (tick) => [{ t: 'cut', tick }]);
-    expect(send.leader().burnX).toBe(0);
-    expect(send.sim.halted).toBeUndefined();
-  });
-
-  it('switching to Send drops the thrust; Lead starts with none', () => {
-    const { sim, run, leader } = newSim();
-    run(1, (tick) => [thrust(tick, RIGHT, 1)]);
     run(1, (tick) => [{ t: 'mode', tick, mode: 'send' }]);
-    expect(leader().burnX).toBe(0);
-    run(1, (tick) => [{ t: 'mode', tick, mode: 'lead' }]);
-    expect(leader().burnX).toBe(0);
-    expect(sim.halted).toBeUndefined();
+    run(1, (tick) => [thrust(tick, RIGHT, 1)]);
+    expect(sim.queries.getOrder({ kind: 'hold', x: 0, y: 0, arrived: false }).kind).toBe('lead');
+    expect(leader().velX).toBeCloseTo(KICK, 5);
   });
 
-  it('the heading line follows the thrust, point by point', () => {
+  it('the heading line follows the coasting leader, point by point', () => {
     const { sim, run } = newSim();
     run(1, (tick) => [thrust(tick, 0.3, 1)]);
     run(20, (tick) => [thrust(tick, 2, 0.6)]);
@@ -418,12 +313,18 @@ describe('PH1.7 FLK-03, CTL-17: the camera', () => {
     zoomBy(camera, 1.5, range);
     expect(camera.zoom).toBe(1.5);
     zoomBy(camera, 10, range);
-    expect(camera.zoom).toBe(2.2);
+    expect(camera.zoom).toBe(4.4);
     zoomBy(camera, 0.001, range);
     expect(camera.zoom).toBe(0.22);
     zoomBy(camera, Number.NaN, range);
     zoomBy(camera, 0, range);
     expect(camera.zoom).toBe(0.22);
+  });
+
+  it('DEC-0080: play starts close in, at camera.zoomStart, twice the old closest zoom', () => {
+    expect(range.zoomMax).toBe(4.4);
+    expect(range.zoomStart).toBe(4.4);
+    expect(createCamera(range.zoomStart).zoom).toBe(4.4);
   });
 
   it('keeps the farthest-out end if the range is edited upside down', () => {
