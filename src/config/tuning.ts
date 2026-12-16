@@ -1387,6 +1387,22 @@ export const tuningSpec = {
       ref: 'DEC-0072, UI-007',
       note: "Gap between a split's two groups: the new one goes this far beyond both their edges",
     }),
+    leaveDistance: num(1500, {
+      min: 300,
+      max: 6000,
+      step: 50,
+      unit: 'px',
+      ref: 'FLK-14, DEC-0078',
+      note: "A spark this far from its group's leader is left behind: it slows to a stop and waits",
+    }),
+    waitBrake: num(150, {
+      min: 20,
+      max: 1000,
+      step: 10,
+      unit: 'px/s²',
+      ref: 'FLK-14, DEC-0078',
+      note: 'How hard a left-behind spark slows to a stop; it rejoins a group that comes within gatherReach of it',
+    }),
   },
   input: {
     swipeDeadZone: num(16, {

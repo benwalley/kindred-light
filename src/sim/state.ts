@@ -95,7 +95,10 @@ export interface SimState {
   burn: Burn;
   /** What the leader's group is doing: Lead, or where Send sent it (Input apply). */
   order: Order;
-  /** Which group each spark is in: 0 is yours, led by `leader`; others you sent (Groups, PH1.12). */
+  /**
+   * Which group each spark is in: 0 is yours, led by `leader`; others you sent (Groups, PH1.12);
+   * `LONE` for a spark left behind, waiting where it stopped (FLK-14, DEC-0078).
+   */
   group: Uint8Array;
   /** The groups you sent elsewhere, each with its own leader spark and order (Groups, PH1.12). */
   groups: Groups;
@@ -103,6 +106,13 @@ export interface SimState {
 
 /** Room for groups, yours included (PH1.12, DEC-0068): a capacity, not a feel number. */
 export const MAX_GROUPS = 32;
+
+/**
+ * The `group` of a spark in no group: left too far behind, it slows to a stop and waits there
+ * until a group comes by (FLK-11, FLK-14, DEC-0078). Never a slot: code that counts per group
+ * skips it.
+ */
+export const LONE = 255;
 
 /** What a group slot holds (DEC-0068). Slot 0 is always yours; its order is `order`. */
 export const GroupKind = {
@@ -302,7 +312,10 @@ export const STATE_FIELDS = {
   thrust: { saved: false, note: "This step's pushes (CTL-14)" },
   burn: { saved: true, note: "The thrust the leader's engine has on (DEC-0065)" },
   order: { saved: true, note: "The group's order: Lead, hold or go to a point (DEC-0043)" },
-  group: { saved: true, note: 'Which group each spark is in, 0 yours (PH1.12, DEC-0068)' },
+  group: {
+    saved: true,
+    note: 'Which group each spark is in, 0 yours, LONE none (PH1.12, DEC-0068, DEC-0078)',
+  },
   groups: {
     saved: true,
     note: 'The groups, each with a leader, order, name and colour (PH1.12, DEC-0072)',

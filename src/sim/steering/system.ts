@@ -1,6 +1,6 @@
 import { groupRadius } from '../groups/system';
 import { addThrust, steerLeader, steeringBudget, type SendSettings, type Vec } from '../motion';
-import { GroupKind, MAX_GROUPS, type Order, type SimState } from '../state';
+import { GroupKind, LONE, MAX_GROUPS, type Order, type SimState } from '../state';
 import type { SimSystem } from '../system';
 import { steeringContract } from './contract';
 import { followModel } from './follow';
@@ -138,7 +138,7 @@ export function createSteering(model?: SteeringModel): SimSystem {
       const { group, posX, posY } = state;
       for (let i = 0; i < n; i++) {
         const g = group[i] ?? 0;
-        if (g === 0) continue;
+        if (g === 0 || g === LONE) continue;
         const gl = groups.leader[g] ?? -1;
         const dx = (posX[i] ?? 0) - (posX[gl] ?? 0);
         const dy = (posY[i] ?? 0) - (posY[gl] ?? 0);
@@ -199,6 +199,19 @@ export function createSteering(model?: SteeringModel): SimSystem {
         motion.y = gy + motion.vy * dt;
         motion.maxSpeed = Math.max(safeWanted, len(gvx, gvy)) * tuning.send.followMargin;
         followers.step(state, motion, steerX, steerY, ctx);
+      }
+
+      // A spark left behind slows to a stop at `group.waitBrake` and waits there (DEC-0078).
+      const waitBrake = tuning.group.waitBrake;
+      for (let i = 0; i < n; i++) {
+        if (group[i] !== LONE) continue;
+        const svx = state.velX[i] ?? 0;
+        const svy = state.velY[i] ?? 0;
+        const speed = len(svx, svy);
+        if (speed === 0) continue;
+        const brake = Math.min(waitBrake, speed / dt);
+        steerX[i] = (-svx / speed) * brake;
+        steerY[i] = (-svy / speed) * brake;
       }
 
       for (let i = 0; i < n; i++) {

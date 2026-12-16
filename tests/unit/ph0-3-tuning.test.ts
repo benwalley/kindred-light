@@ -193,6 +193,8 @@ describe('STD-02: tuning file', () => {
       'group.goSpread',
       'group.waitSpread',
       'group.splitGap',
+      'group.leaveDistance',
+      'group.waitBrake',
       'input.swipeDeadZone',
       'input.swipeFullLength',
       'input.swipeFullSnap',

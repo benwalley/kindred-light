@@ -49,6 +49,7 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Changed
 
+- **Sparks left far behind stop and wait** (FLK-14, DEC-0078). A spark that falls more than 1,500 px behind its group's leader, for example knocked off course by a planet at speed, leaves the group, slows to a stop and waits where it stopped, instead of chasing you across the whole flight. Your group's count drops by it. Come back by and it rejoins the first group that passes within reach (FLK-11).
 - **Sparks are drawn sharp** (DEC-0075), as approved in UI-009 rev 4. Each spark in your flock is now a small, clear dot with a short, faint glow instead of a soft blob, so you can see every spark and a crowd no longer melts into haze. Nearer and denser sparks still glow whiter. Flying past the safe speed, sparks turn amber themselves instead of gaining an amber glow, so a fast flock no longer blows out into one bright smear. Your own spark is unchanged.
 
 - **Group markers show in Lead too** (DEC-0074): you can see where your groups are while you fly, and off-screen groups point from the edge. Selection still shows only in Send.
@@ -93,6 +94,7 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Tuning
 
+- New `group.leaveDistance` (1,500 px) and `group.waitBrake` (150 px/s²) (DEC-0078): how far behind a spark is left behind, and how hard it slows to a stop.
 - `sim.maxStepsPerFrame` 6 → 4 (DEC-0076): real time is kept down to 30 fps; below that the game slows briefly instead of running ever more steps.
 
 - `send.holdSend` (0.15 s), `send.holdChoose` (1.2 s), `send.stopTapGap` (0.35 s) and `group.splitGap` (50 px), all on the tuning panel (DEC-0072, DEC-0073). `group.cardStart` is gone with the how-many card; `group.gatherReach` now applies only to a group called back or merging.
@@ -117,6 +119,7 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Docs
 
+- **Sparks left far behind stop and wait** (DEC-0078): flock-and-light.md (FLK-14, FLK-70), simulation.md, tuning-reference.md.
 - **Planets gathered per patch of sparks** (DEC-0077): simulation.md, modularity.md, performance-budget.md.
 - **Planets gathered per group** (DEC-0076): simulation.md, modularity.md, performance-budget.md, tuning-reference.md, architecture.md.
 

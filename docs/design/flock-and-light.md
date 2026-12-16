@@ -3,7 +3,7 @@ title: Flock, impacts, light and healing
 status: approved
 owner: Project owner
 last_updated: 2026-12-15
-decisions: [DEC-0013, DEC-0016, DEC-0017, DEC-0019, DEC-0020, DEC-0021, DEC-0032, DEC-0035, DEC-0036, DEC-0038, DEC-0043, DEC-0044, DEC-0047, DEC-0048, DEC-0054, DEC-0055, DEC-0056, DEC-0057, DEC-0064, DEC-0068, DEC-0071, DEC-0072, DEC-0075]
+decisions: [DEC-0013, DEC-0016, DEC-0017, DEC-0019, DEC-0020, DEC-0021, DEC-0032, DEC-0035, DEC-0036, DEC-0038, DEC-0043, DEC-0044, DEC-0047, DEC-0048, DEC-0054, DEC-0055, DEC-0056, DEC-0057, DEC-0064, DEC-0068, DEC-0071, DEC-0072, DEC-0075, DEC-0078]
 ---
 
 # Flock, impacts, light and healing
@@ -140,7 +140,7 @@ DEC-0064, as in Auralux but not one for one. The numbers are [OQ-33](../open-que
 | FLK-11 | Scattered and left-behind sparks rejoin when any group of the flock passes within about 60 px: they follow its leader (FLK-86). |
 | FLK-12 | Scattering costs time; only hard hits cost light. |
 | FLK-13 | Rival species may collect your scattered sparks before you can ([species-and-trust.md](species-and-trust.md#rivals)). |
-| FLK-14 | Left-behind sparks (sparks that fall more than about 110 px behind their group, for example after a scatter or a sharp turn at speed) follow the same rules as scattered ones while near: they keep their light, glow, and can be gathered back. Once out of reach they become strays (FLK-70). |
+| FLK-14 | Left-behind sparks (sparks that fall more than about 110 px behind their group, for example after a scatter or a sharp turn at speed) follow the same rules as scattered ones while near: they keep their light, glow, and can be gathered back. Once out of reach, more than `group.leaveDistance` (1,500 px) from their group's leader, they leave the group, slow to a stop (`group.waitBrake`) and **wait where they stopped** until a group comes by (FLK-11; DEC-0078). They no longer drift off as strays. |
 
 ## Strays: sparks on their own
 
@@ -148,7 +148,7 @@ Sparks that leave the flock live their own stories (DEC-0019). The player never 
 
 | ID | Rule |
 |---|---|
-| FLK-70 | **Strays:** a left-behind or scattered spark that drifts out of the active area around your flock, or a spark of a leaderless group that has forgotten you (FLK-85), becomes a **stray**. It keeps drifting, bent by planet pull (WLD-40), until it lands on a planet or is drawn into orbit. |
+| FLK-70 | **Strays:** a spark of a leaderless group that has forgotten you (FLK-85) becomes a **stray**; left-behind sparks wait where they stopped instead (FLK-14, DEC-0078), and whether they ever become strays is for the strays phase ([OQ-19](../open-questions.md#oq-19)). It keeps drifting, bent by planet pull (WLD-40), until it lands on a planet or is drawn into orbit. |
 | FLK-71 | **Their own choice:** what a stray does when it arrives is chosen by the stray, from its species, character (veteran traits) and light. Choices are seeded and deterministic (SIM-02). |
 | FLK-72 | **At a populated rock:** strays orbit. Over time they may become friends with the residents, joining that settlement and raising its trust in you, or be attacked by them, depending on who lives there ([species-and-trust.md](species-and-trust.md#strays-at-settlements)). |
 | FLK-73 | **At an empty rock:** strays may settle there, making a small outpost of yours ([outposts.md](outposts.md#strays-who-settle)). |

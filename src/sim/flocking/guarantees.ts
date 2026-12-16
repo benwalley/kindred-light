@@ -1,4 +1,4 @@
-import { MAX_GROUPS } from '../state';
+import { LONE, MAX_GROUPS } from '../state';
 import type { FlockingView } from './model';
 
 /**
@@ -57,8 +57,9 @@ export function keepFlockingGuarantees(
   scale.fill(1);
   for (let i = 0; i < n; i++) {
     const g = group[i] ?? 0;
-    // Leaders steer; flocking never moves them (yours, and each sent group's).
-    if (i === view.leader || groups.leader[g] === i) {
+    // Leaders steer; flocking never moves them (yours, and each sent group's), nor a spark left
+    // behind, which only slows to a stop (DEC-0078).
+    if (g === LONE || i === view.leader || groups.leader[g] === i) {
       ax[i] = 0;
       ay[i] = 0;
       continue;
@@ -87,7 +88,7 @@ export function keepFlockingGuarantees(
 
   for (let i = 0; i < n; i++) {
     const g = group[i] ?? 0;
-    if (i === view.leader || groups.leader[g] === i) continue;
+    if (g === LONE || i === view.leader || groups.leader[g] === i) continue;
     const f = fade[i] ?? 1;
     // A spark with no flocking left keeps exactly none (not -0 from the subtraction).
     const x = f === 0 ? 0 : (ax[i] ?? 0) - (sumX[g] ?? 0) * f;
@@ -119,7 +120,9 @@ export function keepFlockingGuarantees(
   for (let g = 0; g < MAX_GROUPS; g++) least = Math.min(least, scale[g] ?? 1);
   if (least < 1) {
     for (let i = 0; i < n; i++) {
-      const k = scale[group[i] ?? 0] ?? 1;
+      const g = group[i] ?? 0;
+      if (g === LONE) continue;
+      const k = scale[g] ?? 1;
       if (k === 1) continue;
       ax[i] = (ax[i] ?? 0) * k;
       ay[i] = (ay[i] ?? 0) * k;

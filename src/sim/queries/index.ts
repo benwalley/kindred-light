@@ -4,7 +4,7 @@ import { groupRadius } from '../groups/system';
 import { nextGroupColour } from '../groups/names';
 import { pickSpread } from '../groups/pick';
 import { RockField, type RockList } from '../rocks';
-import { GroupKind, MAX_GROUPS, type OrderKind, type SimState } from '../state';
+import { GroupKind, LONE, MAX_GROUPS, type OrderKind, type SimState } from '../state';
 import { len } from '../vec';
 
 /**
@@ -229,6 +229,8 @@ export function createQueries(
       sumR.fill(0);
       for (let i = 0; i < n; i++) {
         const g = state.group[i] ?? 0;
+        // A spark left behind is in no group (DEC-0078).
+        if (g === LONE) continue;
         sumX[g] = (sumX[g] ?? 0) + (state.posX[i] ?? 0);
         sumY[g] = (sumY[g] ?? 0) + (state.posY[i] ?? 0);
       }
@@ -239,6 +241,7 @@ export function createQueries(
       }
       for (let i = 0; i < n; i++) {
         const g = state.group[i] ?? 0;
+        if (g === LONE) continue;
         const dx = (state.posX[i] ?? 0) - (sumX[g] ?? 0);
         const dy = (state.posY[i] ?? 0) - (sumY[g] ?? 0);
         sumR[g] = (sumR[g] ?? 0) + dx * dx + dy * dy;

@@ -1,7 +1,7 @@
 import type { Tuning } from '../../config/tuning';
 import { flockRadius } from '../plume';
 import { clearOfRocks, createRockList, RockField } from '../rocks';
-import { GroupKind, MAX_GROUPS, type SimState } from '../state';
+import { GroupKind, LONE, MAX_GROUPS, type SimState } from '../state';
 import type { SimSystem } from '../system';
 import { len } from '../vec';
 import { groupsContract } from './contract';
@@ -45,6 +45,10 @@ export function groupRadius(tuning: Tuning, followers: number): number {
  * 3. **Joining** (FLK-86): a group joining another follows that group's leader and becomes
  *    part of it once its own leader is within `group.gatherReach` of the other's edge. If the
  *    other is gone, it stops where it is. Groups never merge on their own (DEC-0072).
+ * 4. **Left behind** (FLK-11, FLK-14, DEC-0078): a spark more than `group.leaveDistance` from its
+ *    group's leader (never a leader) leaves it and is in no group (`LONE`): Steering slows it to
+ *    a stop and it waits there. A waiting spark rejoins the nearest group whose edge comes within
+ *    `group.gatherReach` of it.
  */
 export function createGroupsSystem(): SimSystem {
   const field = new RockField();
@@ -52,6 +56,8 @@ export function createGroupsSystem(): SimSystem {
   const point = { x: 0, y: 0 };
   let picked = new Int32Array(0);
   const merging: number[] = [];
+  // Each group's edge plus `group.gatherReach`, px, or -1 for a free slot (DEC-0078).
+  const edge = new Float64Array(MAX_GROUPS);
   const names: string[] = [];
 
   return {
@@ -223,6 +229,47 @@ export function createGroupsSystem(): SimSystem {
         if (kind !== GroupKind.goto || groups.arrived[g] === 1) continue;
         if (len(lx - (groups.x[g] ?? 0), ly - (groups.y[g] ?? 0)) <= arrive) groups.arrived[g] = 1;
       }
+
+      // Left behind, and found again (FLK-11, FLK-14, DEC-0078).
+      const leave = tuning.group.leaveDistance;
+      const leave2 = leave * leave;
+      for (let g = 0; g < MAX_GROUPS; g++) {
+        const lead = groups.leader[g] ?? -1;
+        edge[g] =
+          groups.kind[g] === GroupKind.free || lead < 0 || lead >= n
+            ? -1
+            : groupRadius(tuning, Math.max(0, (groups.size[g] ?? 1) - 1)) + reach;
+      }
+      for (let i = 0; i < n; i++) {
+        const g = group[i] ?? 0;
+        const x = posX[i] ?? 0;
+        const y = posY[i] ?? 0;
+        if (g !== LONE) {
+          const lead = groups.leader[g] ?? -1;
+          if (lead === i || lead < 0 || lead >= n) continue;
+          const dx = x - (posX[lead] ?? 0);
+          const dy = y - (posY[lead] ?? 0);
+          if (dx * dx + dy * dy <= leave2) continue;
+          group[i] = LONE;
+          groups.size[g] = (groups.size[g] ?? 1) - 1;
+          continue;
+        }
+        let best = -1;
+        let bestD = Infinity;
+        for (let k = 0; k < MAX_GROUPS; k++) {
+          const e = edge[k] ?? -1;
+          if (e < 0) continue;
+          const lead = groups.leader[k] ?? -1;
+          const d = len(x - (posX[lead] ?? 0), y - (posY[lead] ?? 0));
+          if (d <= e && d < bestD) {
+            best = k;
+            bestD = d;
+          }
+        }
+        if (best < 0) continue;
+        group[i] = best;
+        groups.size[best] = (groups.size[best] ?? 0) + 1;
+      }
     },
   };
 }
@@ -244,6 +291,8 @@ function count(state: SimState): void {
   groups.size.fill(0);
   for (let i = 0; i < n; i++) {
     const g = group[i] ?? 0;
+    // A spark left behind is in no group (DEC-0078).
+    if (g === LONE) continue;
     groups.size[g] = (groups.size[g] ?? 0) + 1;
   }
   for (let g = 1; g < MAX_GROUPS; g++) {
