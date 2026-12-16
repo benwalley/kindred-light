@@ -42,6 +42,7 @@ export type SteeringView = Readonly<
     | 'placeAngle'
     | 'placeShare'
     | 'rocks'
+    | 'rockSlot'
     | 'lateral'
     | 'streamFactor'
     | 'trail'

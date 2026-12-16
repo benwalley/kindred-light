@@ -99,8 +99,9 @@ export function createSteering(model?: SteeringModel): SimSystem {
       }
       const agility = tuning.avoid.agility;
       const budget = steeringBudget(agility, avoidX[leader] ?? 0, avoidY[leader] ?? 0);
-      // Your leader is group 0's (PH1.12).
-      steerLeader(x, y, vx, vy, burn, order, state.rocks[0] ?? NO_ROCKS, tuning, budget, dt, steer);
+      // Your leader is group 0's (PH1.12); it checks the planets near it (DEC-0077).
+      const near = state.rocks[state.rockSlot[leader] ?? 0] ?? NO_ROCKS;
+      steerLeader(x, y, vx, vy, burn, order, near, tuning, budget, dt, steer);
       steerX[leader] = steer.x;
       steerY[leader] = steer.y;
 
@@ -180,7 +181,7 @@ export function createSteering(model?: SteeringModel): SimSystem {
           gvy,
           noBurn,
           sentOrder,
-          state.rocks[g] ?? NO_ROCKS,
+          state.rocks[state.rockSlot[gl] ?? 0] ?? NO_ROCKS,
           sentSettings,
           room,
           dt,

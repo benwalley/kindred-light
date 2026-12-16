@@ -86,18 +86,48 @@ const TILE_INSET = 0.2;
 const PER_TILE = 2;
 /** Tiles a gather may scan, so a stray far from the flock can't make a step crawl. */
 const MAX_TILES = 4096;
+/** Tiles the field remembers (a power of two): made once, then reused until pushed out (DEC-0077). */
+const CACHED_TILES = 4096;
+/** The field tuning a tile's planets come from: a change to any of them remakes every tile. */
+const FIELD_KEYS = [
+  'tileSize',
+  'firstChance',
+  'secondChance',
+  'minRadius',
+  'radiusRange',
+  'gap',
+  'clearStart',
+  'startPlanetX',
+  'startPlanetY',
+  'startPlanetRadius',
+  'startPlanetGap',
+] as const;
 
 /**
  * A reusable gatherer: `gather` fills `out` with every planet whose disc, widened by
  * `padPx` + `padRadii` × its radius, overlaps the box from (`minX`, `minY`) to (`maxX`, `maxY`).
  * Allocates nothing once `out` is big enough.
+ *
+ * Each tile's planets are made once and remembered (DEC-0077), so many small gathers a step,
+ * one per patch of sparks, cost little more than one: a tile depends only on the seed and the
+ * field tuning, so remembering it never changes what a gather returns.
  */
 export class RockField {
   private readonly rng = new RngStream();
-  /** A tile's planets while it is being made, to keep them apart. */
-  private readonly tileX = new Float64Array(PER_TILE);
-  private readonly tileY = new Float64Array(PER_TILE);
-  private readonly tileR = new Float64Array(PER_TILE);
+  /** Which tile each cache slot holds, and whether it holds one. */
+  private readonly cacheTx = new Int32Array(CACHED_TILES);
+  private readonly cacheTy = new Int32Array(CACHED_TILES);
+  private readonly cacheFull = new Uint8Array(CACHED_TILES);
+  /** How many planets the tile has (0 to `PER_TILE`), and each one's numbers. */
+  private readonly cacheCount = new Uint8Array(CACHED_TILES);
+  private readonly cacheX = new Float64Array(CACHED_TILES * PER_TILE);
+  private readonly cacheY = new Float64Array(CACHED_TILES * PER_TILE);
+  private readonly cacheR = new Float64Array(CACHED_TILES * PER_TILE);
+  private readonly cacheId = new Uint32Array(CACHED_TILES * PER_TILE);
+  private readonly cacheLook = new Uint8Array(CACHED_TILES * PER_TILE);
+  /** The seed and field tuning the cache was made with (NaN until the first gather). */
+  private cacheSeed = NaN;
+  private readonly cacheField = new Float64Array(FIELD_KEYS.length).fill(NaN);
 
   gather(
     seed: number,
@@ -122,6 +152,7 @@ export class RockField {
     }
     const size = field.tileSize;
     if (!(size > 0) || !(field.firstChance > 0 || field.secondChance > 0)) return out;
+    this.checkCache(seed, field);
     const largest = field.minRadius + field.radiusRange;
     const reach = padPx + largest * (1 + padRadii);
     const tx0 = Math.floor((minX - reach) / size);
@@ -131,26 +162,47 @@ export class RockField {
     if ((tx1 - tx0 + 1) * (ty1 - ty0 + 1) > MAX_TILES) return out;
     for (let ty = ty0; ty <= ty1; ty++) {
       for (let tx = tx0; tx <= tx1; tx++) {
-        this.tile(seed, field, tx, ty, minX, minY, maxX, maxY, padPx, padRadii, out);
+        const slot = this.tile(seed, field, tx, ty);
+        const count = this.cacheCount[slot] ?? 0;
+        for (let k = 0; k < count; k++) {
+          const c = slot * PER_TILE + k;
+          const x = this.cacheX[c] ?? 0;
+          const y = this.cacheY[c] ?? 0;
+          const r = this.cacheR[c] ?? 0;
+          const pad = padPx + r * (1 + padRadii);
+          if (x + pad < minX || x - pad > maxX || y + pad < minY || y - pad > maxY) continue;
+          push(out, x, y, r, this.cacheId[c] ?? 0, this.cacheLook[c] ?? 0);
+        }
       }
     }
     return out;
   }
 
-  /** Makes tile (`tx`, `ty`)'s planets and keeps those near the box. */
-  private tile(
-    seed: number,
-    field: Tuning['field'],
-    tx: number,
-    ty: number,
-    minX: number,
-    minY: number,
-    maxX: number,
-    maxY: number,
-    padPx: number,
-    padRadii: number,
-    out: RockList,
-  ): void {
+  /** Forgets every tile when the seed or the field tuning changed (the debug panel can). */
+  private checkCache(seed: number, field: Tuning['field']): void {
+    let same = seed === this.cacheSeed;
+    for (let k = 0; k < FIELD_KEYS.length; k++) {
+      const v = field[FIELD_KEYS[k] ?? 'tileSize'];
+      if (v !== this.cacheField[k]) {
+        this.cacheField[k] = v;
+        same = false;
+      }
+    }
+    if (same) return;
+    this.cacheSeed = seed;
+    this.cacheFull.fill(0);
+  }
+
+  /** The cache slot holding tile (`tx`, `ty`)'s planets, made now if it isn't there. */
+  private tile(seed: number, field: Tuning['field'], tx: number, ty: number): number {
+    const slot =
+      ((Math.imul(tx, 0x9e3779b1) ^ Math.imul(ty, 0x85ebca77)) >>> 0) & (CACHED_TILES - 1);
+    if (this.cacheFull[slot] === 1 && this.cacheTx[slot] === tx && this.cacheTy[slot] === ty) {
+      return slot;
+    }
+    this.cacheFull[slot] = 1;
+    this.cacheTx[slot] = tx;
+    this.cacheTy[slot] = ty;
     const rng = this.rng.reset(seed, FIELD_STREAM, tx, ty);
     const size = field.tileSize;
     // Every draw is made whether or not a planet is kept, so tuning one rule never moves
@@ -158,6 +210,7 @@ export class RockField {
     const first = rng.next() < field.firstChance;
     const second = rng.next() < field.secondChance;
     const wanted = (first ? 1 : 0) + (second ? 1 : 0);
+    const base = slot * PER_TILE;
     let made = 0;
     for (let k = 0; k < PER_TILE; k++) {
       const a = rng.next();
@@ -174,19 +227,22 @@ export class RockField {
       if (startR > 0 && closer(x, y, field.startPlanetX, field.startPlanetY, startGap)) continue;
       let apart = true;
       for (let j = 0; j < made; j++) {
-        const gap = (this.tileR[j] ?? 0) + r + field.gap;
-        if (closer(x, y, this.tileX[j] ?? 0, this.tileY[j] ?? 0, gap)) apart = false;
+        const gap = (this.cacheR[base + j] ?? 0) + r + field.gap;
+        if (closer(x, y, this.cacheX[base + j] ?? 0, this.cacheY[base + j] ?? 0, gap)) {
+          apart = false;
+        }
       }
       if (!apart) continue;
-      this.tileX[made] = x;
-      this.tileY[made] = y;
-      this.tileR[made] = r;
+      const c = base + made;
+      this.cacheX[c] = x;
+      this.cacheY[c] = y;
+      this.cacheR[c] = r;
+      this.cacheId[c] = (((tx & 0x3fff) << 18) | ((ty & 0x3fff) << 4) | k) >>> 0;
+      this.cacheLook[c] = Math.min(ROCK_HUES - 1, Math.floor(hue * ROCK_HUES));
       made++;
-      const pad = padPx + r * (1 + padRadii);
-      if (x + pad < minX || x - pad > maxX || y + pad < minY || y - pad > maxY) continue;
-      const id = (((tx & 0x3fff) << 18) | ((ty & 0x3fff) << 4) | k) >>> 0;
-      push(out, x, y, r, id, Math.min(ROCK_HUES - 1, Math.floor(hue * ROCK_HUES)));
     }
+    this.cacheCount[slot] = made;
+    return slot;
   }
 }
 

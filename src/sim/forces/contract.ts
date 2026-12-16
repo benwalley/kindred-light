@@ -8,7 +8,7 @@ import type { SystemContract } from '../system';
 export const forcesContract: SystemContract = {
   name: 'forces',
   summary: 'Pulls every spark towards nearby planets',
-  reads: ['sparkCount', 'posX', 'posY', 'rocks', 'group'],
+  reads: ['sparkCount', 'posX', 'posY', 'rocks', 'rockSlot'],
   writes: ['forceX', 'forceY'],
   commands: [],
   consumes: [],

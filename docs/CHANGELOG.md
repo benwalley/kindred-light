@@ -71,6 +71,7 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Fixed
 
+- **Flying far no longer slows the game to a crawl** (DEC-0077). Sparks knocked off course by planets fall behind, and every spark was checking every planet between them and you, so a few minutes of flying fast in one direction brought even a desktop down to a few frames a second. Each spark now checks only the planets near itself, however far the flock has spread.
 - **The game no longer slows to a crawl the longer you play** (DEC-0076). As your groups spread apart, every spark was checking the planets in the whole space between them, several times a step, so the frame rate fell towards 1 fps. Each group now looks only at the planets near itself, so the cost stays the same however far apart your groups are. Catch-up is also capped lower, so one slow moment can't snowball.
 
 - CI's double-tap smoke test stamps each tap with its own time, as a phone does, so slow CI frames can't split it (DEC-0063).
@@ -82,6 +83,7 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Performance
 
+- Planets per patch of sparks (DEC-0077): flying straight at top speed for four minutes, a sim step stays at 0.55 to 0.74 ms (1,000 sparks, desktop), where per group it reached 35 ms after 40 s over 837 planets. No spark checks more than 11 planets, with sparks spread over 64 km. Each tile's planets are now made once and remembered. A new test guards it.
 - Planets per group (DEC-0076): with a group 8,000 px away diagonally, a sim step took 5.5 ms over 290 planets; now 0.37 ms over 6, the same as with the groups side by side (1,000 sparks, desktop). A new test guards it. Measured alongside: the Sharp look (DEC-0075) costs no more than the old look; at 1,000 sparks a frame is about 1 ms of main-thread work on a desktop and the GPU is nearly idle.
 
 - The murmuration about doubles a sim step: 0.20 ms at 300 sparks and 0.77 ms at 1,000 on a desktop (was 0.09 and 0.37), most of it each spark finding its 7 nearest neighbours, within the 4 ms phone budget (PH1.11, DEC-0045, DEC-0047). Each heading's cos and sin is worked out once a step, not once per neighbour, about 10% off. The benchmark job goes red on this commit, as an expected cost.
@@ -115,6 +117,7 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Docs
 
+- **Planets gathered per patch of sparks** (DEC-0077): simulation.md, modularity.md, performance-budget.md.
 - **Planets gathered per group** (DEC-0076): simulation.md, modularity.md, performance-budget.md, tuning-reference.md, architecture.md.
 
 - **How a spark looks** (UI-009, DEC-0075): approved rev 4, Sharp with Opacity 60% and Edge 60%; rendering.md, flock-and-light.md. The sparks were too blurred and blend together; five looks on the real flock (Now, Sharp, Stars, Discs, Aura). The owner liked Sharp best and Aura some: rev 2 keeps those two with sliders mixing five colours (Gold, Rose, Violet, Mint, Sky), rev 3 adds Ringed, a dot inside a ring in a darker or lighter shade of its colour, and rev 4 adds Opacity, Edge and Solid to make sparks more sharply defined. ui-mockups.md.

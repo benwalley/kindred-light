@@ -82,10 +82,13 @@ export interface SimState {
   /** Which sparks are near which, this step (Spatial hash; rebuilt every step). */
   grid: SpatialGrid;
   /**
-   * The planets near each group this step, by group slot: a spark looks only at its own
-   * group's list (Field; rebuilt every step, never saved; DEC-0076).
+   * The planets near each patch of sparks this step (Field; rebuilt every step, never saved;
+   * DEC-0077): a spark looks only at the list `rockSlot` names, which holds every planet within
+   * reach of it, so a spark's checks never grow with how far its group has spread.
    */
   rocks: RockList[];
+  /** Which list in `rocks` each spark looks at this step (Field; rebuilt every step: DEC-0077). */
+  rockSlot: Uint32Array;
   /** This step's pushes, as Input apply read them (rebuilt every step). */
   thrust: Thrust;
   /** The thrust the leader's engine has on, px/s² (Steering; DEC-0065). */
@@ -294,7 +297,8 @@ export const STATE_FIELDS = {
     note: "Each spark's depth this step, drawn as size and brightness (DEC-0056)",
   },
   grid: { saved: false, note: 'Which sparks are near which this step' },
-  rocks: { saved: false, note: 'The planets near each group this step (from the seed)' },
+  rocks: { saved: false, note: 'The planets near each patch of sparks this step (from the seed)' },
+  rockSlot: { saved: false, note: 'Which planet list each spark checks this step' },
   thrust: { saved: false, note: "This step's pushes (CTL-14)" },
   burn: { saved: true, note: "The thrust the leader's engine has on (DEC-0065)" },
   order: { saved: true, note: "The group's order: Lead, hold or go to a point (DEC-0043)" },
@@ -381,7 +385,8 @@ export function createState(options: StateOptions = {}): SimState {
     plume: { form: 0, speed: 0, headX: 1, headY: 0, clock: 0 },
     depth: new Float32Array(capacity),
     grid: new SpatialGrid(capacity),
-    rocks: Array.from({ length: MAX_GROUPS }, () => createRockList()),
+    rocks: [createRockList()],
+    rockSlot: new Uint32Array(capacity),
     thrust: { x: 0, y: 0, cut: false },
     burn: { x: 0, y: 0 },
     order: { kind: 'lead', x: 0, y: 0 },

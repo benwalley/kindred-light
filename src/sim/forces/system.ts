@@ -10,10 +10,10 @@ export function createForces(): SimSystem {
   return {
     contract: forcesContract,
     step(state: SimState, ctx) {
-      const { posX, posY, forceX, forceY, rocks, group } = state;
+      const { posX, posY, forceX, forceY, rocks, rockSlot } = state;
       const rock = ctx.tuning.rock;
       for (let i = 0; i < state.sparkCount; i++) {
-        rockPull(posX[i] ?? 0, posY[i] ?? 0, rocks[group[i] ?? 0] ?? NO_ROCKS, rock, pull);
+        rockPull(posX[i] ?? 0, posY[i] ?? 0, rocks[rockSlot[i] ?? 0] ?? NO_ROCKS, rock, pull);
         forceX[i] = pull.x;
         forceY[i] = pull.y;
       }

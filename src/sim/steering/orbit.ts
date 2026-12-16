@@ -223,9 +223,10 @@ export function createOrbitModel(): SteeringModel {
         ob.tiltFor = o.tilt;
       }
       const { plume, path, posX, posY, velX, velY, depth, group } = view;
-      // Only this group's sparks, never its leader (PH1.12, DEC-0068), and its planets (DEC-0076).
+      // Only this group's sparks, never its leader (PH1.12, DEC-0068); each checks the planets
+      // near it (DEC-0077).
       const gid = leader.group;
-      const rocks = view.rocks[gid] ?? NO_ROCKS;
+      const { rocks: rocksOf, rockSlot } = view;
       const skip = leader.index;
       const clock = plume.clock;
       // This step's slide, sway, spin angle and node of every group (the clock runs at `orbit.pace`).
@@ -282,6 +283,7 @@ export function createOrbitModel(): SteeringModel {
 
       for (let i = 0; i < n; i++) {
         if (i === skip || group[i] !== gid) continue;
+        const rocks = rocksOf[rockSlot[i] ?? 0] ?? NO_ROCKS;
         const k = ob.group[i] ?? 0;
         // Its group's place down the plume, sliding up and back, reflected at the ends.
         let u = (ob.place[i] ?? 0) + (ob.slideNow[k] ?? 0);

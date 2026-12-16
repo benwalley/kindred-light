@@ -23,7 +23,7 @@ export const integrateContract: SystemContract = {
     'flockX',
     'flockY',
     'rocks',
-    'group',
+    'rockSlot',
   ],
   writes: ['posX', 'posY', 'velX', 'velY'],
   commands: [],

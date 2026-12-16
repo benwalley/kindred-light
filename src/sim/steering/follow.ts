@@ -62,8 +62,8 @@ export const followModel: SteeringModel = {
     const matchY = leader.vy * f.matchLeader;
     const maxWanted = leader.maxSpeed;
     const { posX, posY, velX, velY, placeAngle, placeShare } = view;
-    // This group's planets only (DEC-0076).
-    const rocks = view.rocks[gid] ?? NO_ROCKS;
+    // Each spark checks the planets near it (DEC-0077).
+    const { rocks: rocksOf, rockSlot } = view;
     const { lateral, streamFactor, trail } = view;
     const clearance = f.planetGap;
     // The stream along the leader's trail (FLK-61, FLK-62; UI-003 rev 2).
@@ -75,6 +75,7 @@ export const followModel: SteeringModel = {
 
     for (let i = 0; i < n; i++) {
       if (i === skip || group[i] !== gid) continue;
+      const rocks = rocksOf[rockSlot[i] ?? 0] ?? NO_ROCKS;
       const angle = (placeAngle[i] ?? 0) + turn;
       const reach = (placeShare[i] ?? 0) * radius;
       let placeX = centreX + Math.cos(angle) * reach;

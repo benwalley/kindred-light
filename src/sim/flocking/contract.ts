@@ -25,6 +25,7 @@ export const flockingContract: SystemContract = {
     'lateral',
     'grid',
     'rocks',
+    'rockSlot',
     'seed',
     'thrust',
     'order',

@@ -32,6 +32,7 @@ export const steeringContract: SystemContract = {
     'avoidX',
     'avoidY',
     'rocks',
+    'rockSlot',
     'seed',
     'group',
     'groups',

@@ -3,7 +3,7 @@ title: Performance budget
 status: approved
 owner: Lead developer
 last_updated: 2026-12-15
-decisions: [DEC-0025, DEC-0028, DEC-0031, DEC-0042, DEC-0048, DEC-0054, DEC-0055, DEC-0056, DEC-0076]
+decisions: [DEC-0025, DEC-0028, DEC-0031, DEC-0042, DEC-0048, DEC-0054, DEC-0055, DEC-0056, DEC-0076, DEC-0077]
 ---
 
 # Performance budget
@@ -47,5 +47,5 @@ Target a mid-range phone (about iPhone 12 or Pixel 6 class) at 60 fps, with auto
 - The debug overlay (frame time, sim time, render time, spark count, draw calls, tier) is the first tool. Open the game with `?debug`; numbers over these budgets turn red ([rendering.md](rendering.md#measuring)).
 - A sim micro-benchmark in CI steps 300 and 1,000 sparks for 1,200 ticks and fails if it is more than 15% slower than the commit before, on the same runner (`npm run bench`, DEC-0042, [testing-strategy.md](testing-strategy.md#performance)).
 - Bundle size is checked in CI against PERF-06 (`npm run size`, DEC-0028).
-- Nothing per spark may grow with how far apart groups are (DEC-0076): planets are gathered per group, and a test (`ph1-12-field-per-group`) fails if groups far apart gather more planets than groups side by side. Play long enough to spread groups out when checking performance; short runs in one place miss this.
+- Nothing per spark may grow with how far the flock has spread (DEC-0076, DEC-0077): planets are gathered per patch of sparks, and a test (`ph1-12-field-local`) fails if groups far apart, or sparks left far behind, make any spark check more planets, or if a spark's list misses a planet within its reach. Play long enough to spread the flock out when checking performance (fly fast in one direction for a few minutes, crashing into planets); short runs in one place miss this.
 - Phase gates record measured numbers in the playtest report ([templates/playtest-report.md](../templates/playtest-report.md)).
