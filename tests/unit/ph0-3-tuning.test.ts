@@ -34,6 +34,7 @@ describe('STD-02: tuning file', () => {
       'time.slowFactor',
       'time.slowEase',
       'lead.kick',
+      'lead.brake',
       'lead.acceleration',
       'lead.topSpeed',
       'lead.drag',
@@ -199,6 +200,7 @@ describe('STD-02: tuning file', () => {
       'input.swipeFullLength',
       'input.swipeFullSnap',
       'input.swipeMinStrength',
+      'input.brakeHold',
       'input.doubleTapWindow',
       'input.doubleTapReach',
       'camera.zoomMin',
@@ -231,6 +233,9 @@ describe('STD-02: tuning file', () => {
     // DEC-0080: a swipe is a small kick; about 200 full swipes reach the top speed.
     expect(tuning.lead.kick).toBe(2.1);
     expect(tuning.lead.orbitRelease).toBe(2);
+    // DEC-0082: hold a finger still to brake, at the heavy rocket's 60 px/s².
+    expect(tuning.lead.brake).toBe(60);
+    expect(tuning.input.brakeHold).toBe(0.25);
     // DEC-0046: time never slows, and the leader is a heavy rocket (Send's engine).
     expect(tuning.time.slowFactor).toBe(1);
     expect(tuning.lead.acceleration).toBe(60);

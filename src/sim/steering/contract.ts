@@ -4,7 +4,8 @@ import type { SystemContract } from '../system';
  * Steering (modularity.md#system-contracts-first-version, FLK-01): how each spark wants to
  * move, as an acceleration Integrate applies. In Lead this step's pushes kick the leader's speed
  * a little at once, and nothing more (DEC-0080); it keeps its speed between them (no friction,
- * DEC-0040), is held to its top speed (CTL-14) and, with no push for a while, a planet's orbit
+ * DEC-0040), is held to its top speed (CTL-14), brakes while a finger is held still (CTL-21, DEC-0082)
+ * and, with no push for a while, a planet's orbit
  * catches it (CTL-20).
  * In Send it goes where it was sent at the safe speed, or stops where it is (CTL-15, FLK-81).
  * Every other spark follows it by the swappable steering model, `follow` (FLK-80, PH1.8) or
@@ -29,6 +30,7 @@ export const steeringContract: SystemContract = {
     'lateral',
     'streamFactor',
     'thrust',
+    'braking',
     'order',
     'avoidX',
     'avoidY',

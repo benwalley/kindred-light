@@ -117,8 +117,15 @@ export async function hold(
 export async function startAtZoom(page: Page, zoom: number): Promise<void> {
   const base = process.env['BASE_PATH'] ?? '/';
   const key = base === '/' ? 'kindred-light:debug:tuning' : `kindred-light:debug:tuning@${base}`;
+  // Runs before every load, reloads included: it adds the zoom only where no saved edit has it,
+  // so an edit a test saved survives a reload.
   await page.addInitScript(
-    ([k, z]) => window.localStorage.setItem(k, JSON.stringify({ 'camera.zoomStart': z })),
+    ([k, z]) => {
+      const saved = JSON.parse(window.localStorage.getItem(k) ?? '{}') as Record<string, number>;
+      if (!('camera.zoomStart' in saved)) {
+        window.localStorage.setItem(k, JSON.stringify({ ...saved, 'camera.zoomStart': z }));
+      }
+    },
     [key, zoom] as const,
   );
 }

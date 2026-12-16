@@ -97,6 +97,43 @@ test('PH1.7 CTL-14, DEC-0046, DEC-0080: a swipe never slows time and gives a sma
   expect(errors).toEqual([]);
 });
 
+test('PH1.15 CTL-21, DEC-0082: hold a finger still to brake; lift to coast', async ({ page }) => {
+  const errors = collectErrors(page);
+  await open(page);
+  const speed = async () => (await leader(page))?.speed ?? 0;
+  // Five full swipes right: about 10.5 px/s.
+  for (let k = 0; k < 5; k++) {
+    await page.mouse.move(100, 420);
+    await page.mouse.down();
+    await page.mouse.move(200, 420, { steps: 3 });
+    await page.mouse.move(300, 420, { steps: 3 });
+    await page.mouse.up();
+  }
+  await expect.poll(speed).toBeGreaterThan(10);
+
+  // Hold still: after input.brakeHold (0.25 s) the leader brakes to a stop, and the toast says so.
+  await page.mouse.move(195, 600);
+  await page.mouse.down();
+  await expect(page.locator('.kl-toast')).toBeVisible();
+  await expect.poll(speed).toBe(0);
+  await expect(page.locator('.kl-toast')).toContainText('Stopped');
+  await page.mouse.up();
+  // Lifting ends it; it was not a tap, so nothing else happens.
+  await expect(page.locator('.kl-toast')).toBeHidden();
+  expect(await page.evaluate(() => window.klDebug?.mode())).toBe('lead');
+
+  // A hold that moves off becomes a swipe: braking ends and the swipe kicks.
+  await page.mouse.move(100, 420);
+  await page.mouse.down();
+  await page.waitForTimeout(400);
+  await page.mouse.move(200, 420, { steps: 3 });
+  await page.mouse.move(300, 420, { steps: 3 });
+  await expect(page.locator('.kl-toast')).toBeHidden();
+  await page.mouse.up();
+  await expect.poll(speed).toBeGreaterThan(2);
+  expect(errors).toEqual([]);
+});
+
 test('PH1.7 CTL-02, DEC-0080: a tap does not push, and a single tap in Lead does nothing', async ({
   page,
 }) => {

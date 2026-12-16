@@ -22,6 +22,8 @@ export interface Vec {
 export interface LeadSettings {
   /** Speed a full-length swipe adds at once, px/s (DEC-0080). */
   readonly kick: number;
+  /** How hard braking (a finger held still) slows it, px/s² (CTL-21, DEC-0082). */
+  readonly brake: number;
   /** The leader's top speed, px/s. */
   readonly topSpeed: number;
   /** How hard its engine slows and stops it in Send, px/s²: a heavy rocket (DEC-0046). */
@@ -47,8 +49,9 @@ export interface LeadSettings {
  *
  * A swipe is a small kick (DEC-0080): this step's pushes add `kick`, px/s, to its velocity at
  * once, and then nothing more: it does not keep speeding up. About 200 full swipes take it from
- * rest to `lead.topSpeed`, which holds its speed. Swipes against its way slow it. Between
- * swipes it coasts, slowed only by `lead.drag` (0: there is no friction in space, DEC-0040).
+ * rest to `lead.topSpeed`, which holds its speed. Swipes against its way slow it. While
+ * `braking` (a finger held still, CTL-21, DEC-0082) its speed drops by `lead.brake` px/s² until
+ * it stops, along the way it was going. Between swipes it coasts, slowed only by `lead.drag` (0: there is no friction in space, DEC-0040).
  * The acceleration is whatever makes that change in one step of `dt`, so Integrate, which owns
  * velocity, makes it (MOD-02).
  */
@@ -56,6 +59,7 @@ export function leadSteer(
   vx: number,
   vy: number,
   kick: Readonly<Vec>,
+  braking: boolean,
   lead: LeadSettings,
   dt: number,
   out: Vec,
@@ -64,8 +68,11 @@ export function leadSteer(
   let nx = (vx + kick.x) * keep;
   let ny = (vy + kick.y) * keep;
   const speed = len(nx, ny);
-  if (speed > lead.topSpeed && speed > 0) {
-    const scale = lead.topSpeed / speed;
+  const most = braking
+    ? Math.min(lead.topSpeed, Math.max(0, speed - lead.brake * dt))
+    : lead.topSpeed;
+  if (speed > most && speed > 0) {
+    const scale = most / speed;
     nx *= scale;
     ny *= scale;
   }
@@ -199,8 +206,8 @@ const aim: Order = { kind: 'goto', x: 0, y: 0 };
 
 /**
  * The leader's steering for one step by its group's order: by this step's kick in Lead
- * (`leadSteer`, `kick`, px/s; DEC-0080), held by a planet's orbit when `holdOrbit` (no push
- * and none for `lead.orbitRelease`, CTL-20), else by where it was sent (`sendSteer`), turning no harder than `agility`,
+ * (`leadSteer`, `kick`, px/s; DEC-0080) and braking while `braking` (CTL-21, DEC-0082), held by
+ * a planet's orbit when `holdOrbit` (no push or braking for `lead.orbitRelease`, CTL-20), else by where it was sent (`sendSteer`), turning no harder than `agility`,
  * what avoidance left of `avoid.agility` (FLK-82). Sent, it aims past any planet in the way
  * (`routeAround`, by `send.passMargin`), so it never stalls behind one (DEC-0044). The
  * Steering system and the heading line both call this, so the line always shows where the
@@ -212,6 +219,7 @@ export function steerLeader(
   vx: number,
   vy: number,
   kick: Readonly<Vec>,
+  braking: boolean,
   holdOrbit: boolean,
   order: Readonly<Order>,
   rocks: Readonly<RockList>,
@@ -221,7 +229,7 @@ export function steerLeader(
   out: Vec,
 ): Vec {
   if (order.kind === 'lead') {
-    leadSteer(vx, vy, kick, settings.lead, dt, out);
+    leadSteer(vx, vy, kick, braking, settings.lead, dt, out);
     if (holdOrbit && rocks.count > 0) {
       orbitHold(x, y, vx, vy, rocks, settings.lead, settings.rock, out);
     }

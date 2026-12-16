@@ -10,6 +10,8 @@ import { inputApplyContract } from './contract';
  * - `thrust` adds its strength (clamped to 0..1) along its angle to the step's pushes, which
  *   Steering turns into a small kick to the leader's speed (DEC-0080), and puts the group back in Lead. The `Thrust` event names the
  *   leader that was pushed and carries the strength, for the push ring (and sound, later).
+ * - `brake` starts or ends braking in Lead (a finger held still, CTL-21, DEC-0082); in Send it
+ *   is ignored. Steering does the braking.
  * - `send` with no group, or group 0, sends your whole group, you in it, to its point (CTL-15,
  *   FLK-81). A point on or near a planet becomes one `send.planetClearance` clear of its
  *   surface, so the group mills beside it (DEC-0044). A send that names another group is the
@@ -55,7 +57,11 @@ export function createInputApply(): SimSystem {
         } else if (command.t === 'stop') {
           // Your group, stopped on its way: it brakes to a stop where it is (DEC-0072).
           if (command.group === 0 && order.kind === 'goto') order.kind = 'hold';
+        } else if (command.t === 'brake') {
+          state.braking = command.on === true && order.kind === 'lead';
         } else if (command.t === 'mode') {
+          // Switching ends braking: Send brakes on its own (DEC-0046).
+          state.braking = false;
           if (command.mode === 'lead') order.kind = 'lead';
           else if (command.mode === 'send') order.kind = 'hold';
         }

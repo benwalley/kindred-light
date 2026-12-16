@@ -15,6 +15,8 @@
  *   down); `strength` is 0 to 1 (CTL-14). A push also puts the group back in Lead.
  *   Each push kicks the leader's speed a little at once (DEC-0080). The `cut` command (a tap
  *   turned the engine off, DEC-0069) went with DEC-0080: there is no engine left on to cut.
+ * - `brake`: in Lead, a finger held still brakes the leader until it lifts or moves (`on`
+ *   false; CTL-21, DEC-0082). Ignored in Send; switching mode ends it.
  * - `send`: group `group` (0, yours, when left out) goes to world point `x`, `y` at the safe
  *   speed and mills there (CTL-15, FLK-81): yours with you in it (Input apply), any other as it
  *   is (Groups). Sending several groups at once is one `send` each, in the same tick: they go
@@ -62,6 +64,7 @@ export type Command =
   | { readonly t: 'merge'; readonly tick: number; readonly groups: readonly number[] }
   | { readonly t: 'name'; readonly tick: number; readonly group: number; readonly name: string }
   | { readonly t: 'colour'; readonly tick: number; readonly group: number; readonly colour: number }
+  | { readonly t: 'brake'; readonly tick: number; readonly on: boolean }
   | { readonly t: 'mode'; readonly tick: number; readonly mode: PlayMode }
   | { readonly t: 'give'; readonly tick: number; readonly rockId: number; readonly amount: number }
   | { readonly t: 'attack'; readonly tick: number; readonly rockId: number }

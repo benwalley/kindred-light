@@ -96,6 +96,8 @@ export interface SimState {
    * DEC-0080). 0 outside Lead.
    */
   orbitFree: number;
+  /** A finger is held still in Lead: the leader brakes (Input apply; CTL-21, DEC-0082). */
+  braking: boolean;
   /** What the leader's group is doing: Lead, or where Send sent it (Input apply). */
   order: Order;
   /**
@@ -300,6 +302,7 @@ export const STATE_FIELDS = {
   rockSlot: { saved: false, note: 'Which planet list each spark checks this step' },
   thrust: { saved: false, note: "This step's pushes (CTL-14)" },
   orbitFree: { saved: true, note: 'Seconds an orbit still lets the leader go (DEC-0080)' },
+  braking: { saved: true, note: 'A finger held still in Lead brakes the leader (DEC-0082)' },
   order: { saved: true, note: "The group's order: Lead, hold or go to a point (DEC-0043)" },
   group: {
     saved: true,
@@ -391,6 +394,7 @@ export function createState(options: StateOptions = {}): SimState {
     rockSlot: new Uint32Array(capacity),
     thrust: { x: 0, y: 0 },
     orbitFree: 0,
+    braking: false,
     order: { kind: 'lead', x: 0, y: 0 },
     group: new Uint8Array(capacity),
     groups: createGroups(),

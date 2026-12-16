@@ -147,10 +147,12 @@ export interface LeaderSummary {
   velY: number;
   /** Speed, px/s. */
   speed: number;
+  /** A finger is held still in Lead and the leader is braking (DEC-0082). */
+  braking: boolean;
 }
 
 export function createLeaderSummary(): LeaderSummary {
-  return { index: -1, x: 0, y: 0, velX: 0, velY: 0, speed: 0 };
+  return { index: -1, x: 0, y: 0, velX: 0, velY: 0, speed: 0, braking: false };
 }
 
 export interface OrderSummary {
@@ -190,6 +192,7 @@ export function createQueries(
       if (i < 0 || i >= state.sparkCount) {
         out.index = -1;
         out.x = out.y = out.velX = out.velY = out.speed = 0;
+        out.braking = false;
         return out;
       }
       out.index = i;
@@ -198,6 +201,7 @@ export function createQueries(
       out.velX = state.velX[i] ?? 0;
       out.velY = state.velY[i] ?? 0;
       out.speed = len(out.velX, out.velY);
+      out.braking = state.braking && state.order.kind === 'lead';
       return out;
     },
     headingPath: (path) => heading.predict(path),

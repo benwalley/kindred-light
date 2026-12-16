@@ -9,6 +9,7 @@ import { holdProgress, holdStage } from '../input/hold';
 import type { MarkerPlace } from '../render/play-scene';
 import {
   createGroupList,
+  createLeaderSummary,
   EventType,
   GroupKind,
   MAX_GROUPS,
@@ -29,8 +30,10 @@ import { splitPlace } from './split-place';
  *   double tap on a moving group stops it instead (`stop`).
  * - **Lead:** finger down eases time to `time.slowFactor` (CTL-19). Lift past the dead zone: a
  *   `thrust` command with the swipe's angle and strength (CTL-14), applied at the very next
- *   step (CTL-05): a small kick to the leader's speed (DEC-0080). Pinch zooms; the camera
- *   stays on the leader (CTL-17), starting close in (`camera.zoomStart`).
+ *   step (CTL-05): a small kick to the leader's speed (DEC-0080). A finger held still for
+ *   `input.brakeHold` brakes (`brake` on) until it lifts or moves off (`brake` off), with a
+ *   cool toast (CTL-21, DEC-0082). Pinch zooms; the camera stays on the leader (CTL-17),
+ *   starting close in (`camera.zoomStart`).
  * - **Send:** time never slows. A drag moves the camera and a pinch zooms about the fingers.
  *   - A **tap** acts at once: on a group or its marker it selects it (or takes it off); on
  *     space it deselects everything (or closes the info popup, the split card or the chooser
@@ -108,6 +111,21 @@ export function startPlay(
   /** The chooser: the world point it sends to, and whether it calls groups back instead. */
   let chooser: { x: number; y: number; back: boolean } | undefined;
   let press: Press | undefined;
+  /**
+   * Lead (CTL-21, DEC-0082): when the finger touched, page time ms, while it may still become a
+   * hold that brakes; and whether a `brake` is on.
+   */
+  let leadPress: number | undefined;
+  let braking = false;
+  /** The speed when braking began, for the toast's bar. */
+  let brakeFrom = 0;
+  const leaderNow = createLeaderSummary();
+  /** Ends braking, if it is on. */
+  const stopBraking = (): void => {
+    if (!braking) return;
+    braking = false;
+    queue.push({ t: 'brake', on: false });
+  };
   let lastTap: LastTap | undefined;
   /** A split sent and not yet seen: the groups before it, so the new one can be selected. */
   let splitBefore: Set<number> | undefined;
@@ -304,6 +322,9 @@ export function startPlay(
   /** Switches mode at screen `x`, `y` (CTL-13). */
   const switchMode = (x: number, y: number): void => {
     const next: PlayMode = scene.mode === 'lead' ? 'send' : 'lead';
+    // The switch ends braking in the sim too (DEC-0082).
+    braking = false;
+    leadPress = undefined;
     queue.push({ t: 'mode', mode: next });
     scene.setMode(next, x, y);
     taps.clear();
@@ -374,6 +395,7 @@ export function startPlay(
       lastY = y;
       loop.slowTime = scene.mode === 'lead';
       press = scene.mode === 'send' ? { x, y, t0: gesture.pressTime, choosing: false } : undefined;
+      leadPress = scene.mode === 'lead' ? gesture.pressTime : undefined;
     },
     move(x, y, dragging) {
       // In Send a drag past the dead zone moves the camera (a shorter one may still be a tap or
@@ -382,6 +404,11 @@ export function startPlay(
         press = undefined;
         scene.pan(x - lastX, y - lastY);
       }
+      // In Lead a finger that moves off is a swipe, not a hold: braking ends (DEC-0082).
+      if (dragging) {
+        leadPress = undefined;
+        stopBraking();
+      }
       lastX = x;
       lastY = y;
     },
@@ -389,7 +416,13 @@ export function startPlay(
       loop.slowTime = false;
       const held = press;
       press = undefined;
+      leadPress = undefined;
       if (scene.mode === 'lead') {
+        // A hold that braked ends on lifting; it is not a tap (DEC-0082).
+        if (braking) {
+          stopBraking();
+          return;
+        }
         if (tap) tapped(gesture.liftTime, gesture.x, gesture.y);
         else if (!reading.isTap) {
           queue.push({ t: 'thrust', angle: reading.angle, strength: reading.strength });
@@ -403,6 +436,8 @@ export function startPlay(
     },
     cancel() {
       loop.slowTime = false;
+      leadPress = undefined;
+      stopBraking();
       if (!press?.choosing) press = undefined;
     },
     zoom(factor, x, y) {
@@ -532,7 +567,28 @@ export function startPlay(
           );
         }
       }
-      if (!holding) ui.hideToast();
+      // Lead: a finger held still brakes until it lifts or moves (CTL-21, DEC-0082, UI-010).
+      let brakeToast = false;
+      if (!send && leadPress !== undefined && gesture.active && !gesture.dragging && !braking) {
+        if ((now - leadPress) / 1000 >= tuning.input.brakeHold) {
+          braking = true;
+          queue.push({ t: 'brake', on: true });
+          brakeFrom = Math.max(1, sim.queries.getLeader(leaderNow).speed);
+        }
+      }
+      if (!send && braking) {
+        const speed = sim.queries.getLeader(leaderNow).speed;
+        const stopped = speed < 0.5;
+        ui.toast(
+          stopped ? 'Stopped' : 'Braking',
+          stopped ? 'lift to let go' : 'lift to coast',
+          stopped ? 1 : 1 - Math.min(1, speed / brakeFrom),
+          false,
+          true,
+        );
+        brakeToast = true;
+      }
+      if (!holding && !brakeToast) ui.hideToast();
       if (holding && press)
         scene.setHold({ x: press.x, y: press.y, world: false, groups: holding });
       else if (chooser)

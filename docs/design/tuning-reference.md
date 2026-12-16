@@ -3,7 +3,7 @@ title: Starting numbers (tuning reference)
 status: living
 owner: Lead developer
 last_updated: 2026-12-15
-decisions: [DEC-0016, DEC-0017, DEC-0022, DEC-0025, DEC-0032, DEC-0033, DEC-0035, DEC-0038, DEC-0039, DEC-0040, DEC-0042, DEC-0043, DEC-0044, DEC-0046, DEC-0047, DEC-0054, DEC-0055, DEC-0056, DEC-0057, DEC-0058, DEC-0061, DEC-0065, DEC-0068, DEC-0071, DEC-0072, DEC-0073, DEC-0076, DEC-0078, DEC-0080]
+decisions: [DEC-0016, DEC-0017, DEC-0022, DEC-0025, DEC-0032, DEC-0033, DEC-0035, DEC-0038, DEC-0039, DEC-0040, DEC-0042, DEC-0043, DEC-0044, DEC-0046, DEC-0047, DEC-0054, DEC-0055, DEC-0056, DEC-0057, DEC-0058, DEC-0061, DEC-0065, DEC-0068, DEC-0071, DEC-0072, DEC-0073, DEC-0076, DEC-0078, DEC-0080, DEC-0082]
 ---
 
 # Starting numbers
@@ -20,8 +20,10 @@ Units: px are CSS pixels at the reference zoom; s is simulation seconds.
 |---|---|---|---|---|
 | `lead.topSpeed` | The leader's top speed in Lead | about 420 px/s | 420 | DEC-0038, UI-003 rev 2 |
 | `lead.kick` | Speed a full-length swipe adds at once, then nothing more (CTL-14) | about 200 full swipes to top speed | 2.1 px/s (was thrust that stayed on: `lead.thrust` 25 px/s², `lead.maxThrust` 125 px/s², DEC-0065) | DEC-0080 |
+| `lead.brake` | How hard holding a finger still slows the leader in Lead (CTL-21) | the heavy rocket | 60 px/s² (from 60 px/s to a stop in 1 s) | DEC-0082, UI-010 |
 | `lead.acceleration` | The leader's engine in Send: the hardest it slows and stops (CTL-13, CTL-15) | a heavy rocket | 60 px/s² (top speed to a stop in 7 s) | DEC-0046, DEC-0065 |
 | `input.swipeDeadZone`, `input.swipeFullLength`, `input.swipeFullSnap`, `input.swipeMinStrength` | The swipe-length curve, now for kicks (CTL-02, CTL-14) | 16 px, 150 px, 0.9, 0.08 | 16, 150, 0.9, 0.08 | Fall prototype, DEC-0038 |
+| `input.brakeHold` | In Lead, a finger held still this long brakes (CTL-21) | a moment | 0.25 s | DEC-0082, UI-010 |
 | `lead.drag` | Friction while coasting: none, there is no friction in space | 0 (UI-003: 0.12) | 0 | DEC-0040 |
 | `lead.orbitReach`, `lead.orbitAltitude`, `lead.orbitResponse`, `lead.orbitThrust`, `lead.orbitCatch` | A slow leader near a planet is held in orbit instead of resting on it (CTL-20): caught within the reach of the surface when slower than catch × the orbit's speed, it orbits at the altitude, its velocity turning at the response, with at most the thrust | 48 px, 24 px, 2 per s, 120 px/s², 1.3 | 48, 24, 2, 120, 1.3 (about 45 px/s round the start planet) | DEC-0061 |
 | `lead.orbitRelease` | After a swipe, a planet's orbit lets the leader go for this long (CTL-20) | a couple of seconds | 2 s | DEC-0080 |

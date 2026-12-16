@@ -227,6 +227,99 @@ describe('PH1.7 CTL-14, DEC-0080: a swipe is a small kick to the speed, and noth
   });
 });
 
+describe('PH1.15 CTL-21, DEC-0082: hold a finger still to brake', () => {
+  const brake = (tick: number, on: boolean): Command => ({ t: 'brake', tick, on });
+  /** A sim with the leader coasting right at `speed` px/s (full pushes of lead.kick). */
+  const moving = (speed: number) => {
+    const t = newSim();
+    setTuningValue(t.tuning, 'lead.kick', speed);
+    t.run(1, (tick) => [thrust(tick, RIGHT, 1)]);
+    return t;
+  };
+
+  it('braking slows the leader by lead.brake a second, along its way, to a stop, and holds it', () => {
+    const { run, leader, tuning } = moving(90);
+    run(1, (tick) => [brake(tick, true)]);
+    expect(leader().braking).toBe(true);
+    run(HZ - 1);
+    // A second of braking at 60 px/s², from 90 px/s (the first step brakes too).
+    expect(leader().velX).toBeCloseTo(90 - tuning.lead.brake, 2);
+    expect(leader().velY).toBe(0);
+    run(HZ);
+    expect(leader().speed).toBe(0);
+    run(HZ);
+    expect(leader().speed).toBe(0);
+  });
+
+  it('ending it leaves the leader coasting at the speed it has (DEC-0040)', () => {
+    const { run, leader } = moving(90);
+    run(1, (tick) => [brake(tick, true)]);
+    run(HZ / 2);
+    run(1, (tick) => [brake(tick, false)]);
+    const before = leader();
+    expect(before.braking).toBe(false);
+    expect(before.speed).toBeGreaterThan(40);
+    run(HZ);
+    expect(leader().velX).toBe(before.velX);
+  });
+
+  it('a swipe while braking still kicks; braking goes on until it is ended', () => {
+    const { run, leader, tuning } = moving(90);
+    run(1, (tick) => [brake(tick, true), thrust(tick, RIGHT, 1)]);
+    // Kicked by 90, braked by one step's worth.
+    expect(leader().velX).toBeCloseTo(180 - tuning.lead.brake / HZ, 2);
+    expect(leader().braking).toBe(true);
+  });
+
+  it('is ignored in Send, and switching mode ends it', () => {
+    const send = moving(90);
+    send.run(1, (tick) => [{ t: 'mode', tick, mode: 'send' }]);
+    send.run(1, (tick) => [brake(tick, true)]);
+    expect(send.leader().braking).toBe(false);
+
+    const lead = moving(90);
+    lead.run(1, (tick) => [brake(tick, true)]);
+    lead.run(1, (tick) => [{ t: 'mode', tick, mode: 'send' }]);
+    lead.run(1, (tick) => [{ t: 'mode', tick, mode: 'lead' }]);
+    expect(lead.leader().braking).toBe(false);
+    expect(lead.sim.halted).toBeUndefined();
+  });
+
+  it('reads lead.brake live', () => {
+    const { run, leader, tuning } = moving(90);
+    setTuningValue(tuning, 'lead.brake', 300);
+    run(1, (tick) => [brake(tick, true)]);
+    run(HZ / 4 - 1);
+    expect(leader().velX).toBeCloseTo(15, 1);
+  });
+
+  it('the heading line shows the braking, point by point, to where the leader stops', () => {
+    const { sim, run } = moving(60);
+    run(1, (tick) => [brake(tick, true)]);
+    const path = createHeadingPath(4, HZ);
+    sim.queries.headingPath(path);
+    const { posX, posY } = sim.queries.getSparkArrays();
+    for (let k = 0; k < path.count; k++) {
+      run(1);
+      expect([posX[0], posY[0]]).toEqual([path.x[k], path.y[k]]);
+    }
+    // 60 px/s at 60 px/s² stops in a second: the line's last points stand still.
+    const last = path.count - 1;
+    expect(path.x[last]).toBe(path.x[last - 1]);
+  });
+
+  it('SIM-02: the same holds give the same flight', () => {
+    const play = () => {
+      const { run, leader } = moving(50);
+      run(30, (tick) => [brake(tick, true)]);
+      run(20, (tick) => [thrust(tick, 1, 0.5)]);
+      run(40, (tick) => [brake(tick, false)]);
+      return leader();
+    };
+    expect(play()).toEqual(play());
+  });
+});
+
 describe('PH1.7 UI-003: the heading line is exactly where the leader flies', () => {
   it.each([
     ['after one full push', [[RIGHT, 1]]],

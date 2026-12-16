@@ -17,9 +17,17 @@ async function overlayTick(page: Page): Promise<number> {
 }
 
 async function openDebug(page: Page): Promise<void> {
-  // The loop's pace, not the flock's cost: the PH1.8 hundred sparks (debugSparkCount).
+  // The loop's pace, not the flock's cost: the PH1.8 hundred sparks (debugSparkCount), at zoom 1.
+  // Close in (DEC-0080) planets and glows fill far more of the screen, and CI draws WebGL in
+  // software, where filling pixels is what slows frames (DEC-0063).
+  // Zoomed out with the wheel, not a saved edit, which the panel would count.
   await page.goto('./?debug&sparks=100');
   await expect(page.locator('html')).toHaveAttribute('data-boot', 'ok');
+  await expect.poll(() => page.evaluate(() => typeof window.klDebug)).toBe('object');
+  const zoom = await page.evaluate(() => window.klDebug?.zoom() ?? 1);
+  await page.mouse.move(195, 420);
+  await page.mouse.wheel(0, Math.log(zoom) / 0.0015);
+  await expect.poll(() => page.evaluate(() => window.klDebug?.zoom() ?? 0)).toBeLessThan(1.05);
   // Wait for the first half-second summary.
   await expect.poll(() => overlayTick(page)).toBeGreaterThan(0);
 }

@@ -102,6 +102,16 @@ describe('PH1.11 CTL-20, DEC-0061: the leader orbits a planet instead of resting
     expect(altitude(run.state, tuning)).toBeLessThan(tuning.lead.orbitAltitude + 8);
   });
 
+  it('DEC-0082: braking keeps the orbit from catching the leader, as a push does', () => {
+    const tuning = createTuning();
+    const run = toStartPlanet(tuning, 0.5);
+    run.run(20);
+    run.sim.step([{ t: 'brake', tick: run.sim.queries.getTick(), on: true }]);
+    expect(run.state.orbitFree).toBe(tuning.lead.orbitRelease);
+    run.sim.step();
+    expect(run.state.orbitFree).toBe(tuning.lead.orbitRelease);
+  });
+
   it('with lead.orbitThrust at 0 it comes to rest on the surface, as before', () => {
     const tuning = createTuning();
     setTuningValue(tuning, 'lead.orbitThrust', 0);

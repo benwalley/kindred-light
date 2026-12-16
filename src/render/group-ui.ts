@@ -65,8 +65,11 @@ export interface SplitView {
 }
 
 export interface GroupUi {
-  /** Shows the toast with `title` (dim when nothing is selected), `sub` and `progress` 0 to 1. */
-  toast(title: string, sub: string, progress: number, none: boolean): void;
+  /**
+   * Shows the toast with `title` (dim when nothing is selected), `sub` and `progress` 0 to 1;
+   * `cool` for braking in Lead (UI-010, DEC-0082), gold otherwise (a send, UI-007).
+   */
+  toast(title: string, sub: string, progress: number, none: boolean, cool?: boolean): void;
   hideToast(): void;
   /** The floating buttons: none, or `split` (with Info) or `merge`; `infoOpen` presses Info. */
   buttons(kind: 'none' | 'split' | 'merge', infoOpen: boolean): void;
@@ -103,6 +106,9 @@ const CSS = `
 .kl-gui button:focus-visible, .kl-gui input:focus-visible { outline: 2px solid var(--kl-cool); outline-offset: 2px; }
 .kl-toast { position: fixed; left: 50%; transform: translateX(-50%); top: calc(var(--kl-hud-top) + 62px); min-width: min(300px, calc(100% - 24px)); max-width: calc(100% - 24px); padding: 10px 18px 12px; border-radius: 16px; background: rgba(28, 24, 18, 0.9); border: 1px solid rgba(255, 216, 154, 0.4); text-align: center; pointer-events: none; z-index: 9; box-shadow: 0 8px 26px rgba(0, 0, 0, 0.45); }
 .kl-toast[hidden] { display: none; }
+.kl-toast.kl-cool { background: rgba(20, 28, 44, 0.9); border-color: rgba(191, 230, 255, 0.4); }
+.kl-toast.kl-cool b { color: var(--kl-cool); }
+.kl-toast.kl-cool i u { background: var(--kl-cool); }
 .kl-toast b { display: block; font-size: 18px; font-weight: 600; color: var(--kl-gold); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .kl-toast b.kl-none { color: var(--kl-ink); }
 .kl-toast span { display: block; font-size: 13px; color: var(--kl-dim); margin-top: 2px; }
@@ -352,8 +358,9 @@ export function createGroupUi(host: HTMLElement, handlers: GroupUiHandlers): Gro
   }
 
   return {
-    toast(title, sub, progress, none) {
+    toast(title, sub, progress, none, cool = false) {
       toastBox.hidden = false;
+      toastBox.classList.toggle('kl-cool', cool);
       setText(toastTitle, title);
       toastTitle.classList.toggle('kl-none', none);
       setText(toastSub, sub);

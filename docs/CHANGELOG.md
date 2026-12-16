@@ -14,6 +14,9 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 ## Unreleased
 
 ### Added
+- **Hold a finger still to brake** (PH1.15, CTL-21, DEC-0082), as chosen in mockup UI-010. In Lead, hold a finger still anywhere for a moment and your spark slows to a stop; lift to coast at whatever speed is left, or move the finger and it becomes a swipe. A cool toast at the top says "Braking · lift to coast" ("Stopped" once still), and two cool chevrons pulse just ahead of you. Switching to Send ends it.
+- A new `brake` command and saved `braking` state (Input apply's).
+
 
 - **Groups you manage** (PH1.12, CTL-16, FLK-86, DEC-0072, DEC-0073), as approved in UI-007 rev 5 with rev 6's 1.2 s. In Send, tap a group or its marker to select it; tap more to add them, tap one again to take it off, tap space to deselect. **Hold on space to send** them: from 0.15 s a toast at the top says who goes ("Send Vega and your flock") with dashed lines to your finger; let go and they go there together. Hold on to 1.2 s and a popup opens to choose who goes. Hold on your spark to call them back. **Double tap a moving group** to stop it. Floating buttons at the bottom right, only while something is selected: **Split** (a card with a slider and ¼, ½, ¾; the sparks that would go glow in the new group's colour and a dashed ring shows where it will go, a clear place beside the old one), **Merge** (they fly to the biggest, or to you, and become one, "Merged Vega and Lyra") and **Info** (name you can edit, how many, what it is doing, its colour). Each group has a marker in its colour with its count; off screen, a tiny arrow at the edge. New groups are named after stars. Groups never merge on their own any more, except one called back to you. This replaces the how-many card (UI-006).
 - New commands `split`, `merge`, `stop`, `name` and `colour`; `getGroupName`, `chooseSplit`, `getNextGroupColour` and `getGroupRadius` queries. Debug builds: `window.klDebug` offers `panels()` instead of `cardOpen()`, and `selected()` lists every selected group; `npm run screenshot` captures the split card, a hold's toast, the chooser and the info popup.
@@ -97,6 +100,8 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 - The play screen fills no full-screen layer each frame: the star field is small sprites and the slow-motion dim fades the stars instead of covering the screen. The first PH1.1 build drew both full screen and ran under 10 fps on CI's software renderer (PH1.1, PERF-02).
 
 ### Tuning
+- New `lead.brake` (60 px/s²) and `input.brakeHold` (0.25 s) (DEC-0082).
+
 - New `lead.kick` (2.1 px/s), `lead.orbitRelease` (2 s) and `camera.zoomStart` (4.4) (DEC-0080). `camera.zoomMax` 2.2 → 4.4. Removed `lead.thrust` and `lead.maxThrust`; a tuning panel edit saved on the device for them is ignored.
 
 
@@ -127,7 +132,8 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Docs
 
-- Mockup **UI-010** (how to stop in Lead, PH1.15) is published and waiting for the owner's approval: `prototypes/stop-control-mockup.html`, <https://claude.ai/artifact/6YRorNoMbBM6hUjw2cg6sg>.
+- **Hold to brake** (DEC-0082): controls.md (CTL-21, the Lead gestures), architecture.md (input), simulation.md, modularity.md, tuning-reference.md, ui-mockups.md (UI-010 approved: Hold), phases.md (PH1.15 built), AGENTS.md.
+- Mockup **UI-010** (how to stop in Lead, PH1.15) is published; the owner chose Hold: `prototypes/stop-control-mockup.html`, <https://claude.ai/artifact/6YRorNoMbBM6hUjw2cg6sg>.
 - **Swipes give a small kick, play starts close in** (DEC-0080, full record; supersedes DEC-0065 and DEC-0069): controls.md (CTL-08, CTL-14, CTL-17, CTL-20), tuning-reference.md, simulation.md, modularity.md, architecture.md, open-questions.md (OQ-26), AGENTS.md.
 - **PH1.13 skipped** (DEC-0081): phases.md adds PH1.14 (kicks and zoom) and PH1.15 (a way to stop, mockup first); the PH1 exit checklist's determinism test is waived until saves or replays.
 

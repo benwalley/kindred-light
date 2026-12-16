@@ -3,7 +3,7 @@ title: Controls and gestures
 status: approved
 owner: Project owner
 last_updated: 2026-12-15
-decisions: [DEC-0018, DEC-0020, DEC-0035, DEC-0036, DEC-0038, DEC-0039, DEC-0040, DEC-0043, DEC-0044, DEC-0046, DEC-0058, DEC-0061, DEC-0062, DEC-0065, DEC-0066, DEC-0067, DEC-0068, DEC-0069, DEC-0070, DEC-0072, DEC-0073, DEC-0074, DEC-0080]
+decisions: [DEC-0018, DEC-0020, DEC-0035, DEC-0036, DEC-0038, DEC-0039, DEC-0040, DEC-0043, DEC-0044, DEC-0046, DEC-0058, DEC-0061, DEC-0062, DEC-0065, DEC-0066, DEC-0067, DEC-0068, DEC-0069, DEC-0070, DEC-0072, DEC-0073, DEC-0074, DEC-0080, DEC-0082]
 ---
 
 # Controls and gestures
@@ -17,6 +17,7 @@ You move the flock in one of two ways (DEC-0035). In **Lead**, you fly: your lea
 | Input | Effect |
 |---|---|
 | Swipe anywhere | Pushes the leader in the swipe's direction. **The swipe's length sets the push's strength:** a short swipe nudges, a swipe to the full-length tick (about 150 px) pushes fully (DEC-0038). While your finger is down, a gold thread along the swipe shows its strength; time never slows, as when steering a car (DEC-0046). **A swipe is a small kick** (DEC-0080): a full swipe adds about 2.1 px/s to your speed at once, along it, and then you coast; you don't keep speeding up. About 200 full swipes take you from rest to top speed. Swipes add up: a swipe across turns you a little, and a swipe back takes speed off. The leader never slows on its own: there is no friction in space (DEC-0040). (DEC-0065's thrust that stayed on is gone.) |
+| Hold still | Brakes: hold a finger still anywhere for a moment and you slow to a stop; lift to coast at what speed is left (CTL-21, DEC-0082). The toast at the top says "Braking", and cool chevrons show ahead of you. Move the finger and it becomes a swipe. |
 | Double tap | Switch to Send. |
 | Pinch | Zoom in or out; the camera stays on the leader. Play starts zoomed fully in (DEC-0080). |
 
@@ -64,7 +65,7 @@ Every group shows a **marker**, in Lead as well as Send (DEC-0074): a small circ
 | CTL-05 | A swipe's push applies the moment the finger lifts. |
 | CTL-06 | Give and leave/recall drag length sets the amount; how an attack is confirmed so it never happens by accident is decided with the orbit mockup before PH6.2. The amount is shown by a light stream between flock and rock, never a number. |
 | CTL-07 | Hold-and-drag only starts when the flock is resting on that rock (empty rocks, your outposts) or orbiting it (settlements), so it can never fire by accident while just passing by. |
-| CTL-08 | Every gesture is turned into a single command before reaching the simulation (`thrust`, `send`, `join`, `split`, `merge`, `stop`, `name`, `colour`, `give`, `attack`, `leave`, `recall`); selecting is view state (DEC-0072). The sim never sees raw touches. Moving the camera and zooming are view state, not sim commands. Switching mode is a command (`mode`), because Lead and Send move the group differently (DEC-0043). See [architecture](../technical/architecture.md#input). |
+| CTL-08 | Every gesture is turned into a single command before reaching the simulation (`thrust`, `brake`, `send`, `join`, `split`, `merge`, `stop`, `name`, `colour`, `give`, `attack`, `leave`, `recall`); selecting is view state (DEC-0072). The sim never sees raw touches. Moving the camera and zooming are view state, not sim commands. Switching mode is a command (`mode`), because Lead and Send move the group differently (DEC-0043). See [architecture](../technical/architecture.md#input). |
 | CTL-09 | Touch targets outside play (the Journal glyph, Journal rows) are at least 44 px. |
 | CTL-10 | Removed: the grab's reach grew while the finger held still (DEC-0035). |
 | CTL-11 | A hold that starts on a rock and then drags is give/attack (or leave/recall on your own and empty rocks); a long press that doesn't drag opens a card (DEC-0018, DEC-0035). |
@@ -76,6 +77,7 @@ Every group shows a **marker**, in Lead as well as Send (DEC-0074): a small circ
 | CTL-17 | **Zoom is smooth and harmless:** pinch moves smoothly between close-up and the whole map. Zooming never pauses play or changes the simulation. Play starts at the closest zoom, 4.4× (`camera.zoomStart`, `camera.zoomMax`; DEC-0080), as a new game will start with one spark. |
 | CTL-18 | **No mode confusion:** the current mode is always visible (corner marks in Send, the mode chip, and a brief Lead/Send label with a ripple when switching; UI-003), and switching is never accidental. |
 | CTL-19 | **Time never slows** (DEC-0046): flying is steering in real time, like a car. Was: while a finger is down in Lead, time eased to about 30% (DEC-0038); `time.slowFactor` stays on the tuning panel, at 1. |
+| CTL-21 | **Hold to brake** (DEC-0082, mockup UI-010): in Lead a finger held still for `input.brakeHold` (0.25 s) sends `brake` on, and the leader slows at `lead.brake` (60 px/s², the heavy rocket) along its way until it stops; lifting, or moving the finger past the dead zone, sends `brake` off and it coasts on (a moved finger carries on as a swipe). A hold that braked is never a tap. Ignored in Send; switching mode ends it. While braking a planet's orbit lets the leader go (CTL-20). Shown by the cool toast "Braking · lift to coast" ("Stopped" once still) with a bar for the speed shed, and cool chevrons ahead of the speed ring. |
 | CTL-20 | **The leader never rests on a planet** (DEC-0061): in Lead, with no push for `lead.orbitRelease` (2 s, DEC-0080), a leader drifting slowly near a planet (within `lead.orbitReach` of its surface, slower than `lead.orbitCatch` × the orbit's speed) is taken by its engine into a circular orbit `lead.orbitAltitude` above it, the way round it was going, and the flock orbits with it. A push lets it go for `lead.orbitRelease`; a swipe adds far less speed than a planet's pull takes away (DEC-0080), so leaving takes many swipes in a row. Flown in fast, it still hits (FLK-83), then lifts into orbit. |
 
 ## Reference feel

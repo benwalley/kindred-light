@@ -86,6 +86,8 @@ export function createHeadingPredictor(
       velY[0] = state.velY[i] ?? 0;
       // How long an orbit still lets the leader go, counted down as Steering will (DEC-0080).
       let free = state.order.kind === 'lead' ? state.orbitFree : 0;
+      // Braking goes on until a command ends it, so the line shows it (DEC-0082).
+      const braking = state.order.kind === 'lead' && state.braking;
 
       const dt = 1 / tuning.sim.hz;
       const maxSpeed = tuning.flock.maxSpeed;
@@ -127,8 +129,9 @@ export function createHeadingPredictor(
           avoidY[0] = out.y;
         }
         const budget = steeringBudget(agility, avoidX[0] ?? 0, avoidY[0] ?? 0);
-        if (flying) free = orbitFreeAfter(free, false, tuning.lead, dt);
-        steerLeader(x, y, vx, vy, NO_KICK, free <= 0, order, rocks, tuning, budget, dt, out);
+        if (flying) free = orbitFreeAfter(free, braking, tuning.lead, dt);
+        const hold = !braking && free <= 0;
+        steerLeader(x, y, vx, vy, NO_KICK, braking, hold, order, rocks, tuning, budget, dt, out);
         steerX[0] = out.x;
         steerY[0] = out.y;
         rockPull(x, y, rocks, rock, out);

@@ -96,15 +96,19 @@ export function createSteering(model?: SteeringModel): SimSystem {
       // Pushes kick the leader's speed in Lead (DEC-0080), and let an orbit go for a while.
       const lead = order.kind === 'lead';
       const pushed = lead && (thrust.x !== 0 || thrust.y !== 0);
+      // Braking (a finger held still, DEC-0082) also keeps an orbit from catching it.
+      const braking = lead && state.braking;
       if (lead) kickFrom(thrust.x, thrust.y, tuning.lead, kick);
       else kick.x = kick.y = 0;
-      state.orbitFree = lead ? orbitFreeAfter(state.orbitFree, pushed, tuning.lead, dt) : 0;
-      const holdOrbit = !pushed && state.orbitFree <= 0;
+      state.orbitFree = lead
+        ? orbitFreeAfter(state.orbitFree, pushed || braking, tuning.lead, dt)
+        : 0;
+      const holdOrbit = !pushed && !braking && state.orbitFree <= 0;
       const agility = tuning.avoid.agility;
       const budget = steeringBudget(agility, avoidX[leader] ?? 0, avoidY[leader] ?? 0);
       // Your leader is group 0's (PH1.12); it checks the planets near it (DEC-0077).
       const near = state.rocks[state.rockSlot[leader] ?? 0] ?? NO_ROCKS;
-      steerLeader(x, y, vx, vy, kick, holdOrbit, order, near, tuning, budget, dt, steer);
+      steerLeader(x, y, vx, vy, kick, braking, holdOrbit, order, near, tuning, budget, dt, steer);
       steerX[leader] = steer.x;
       steerY[leader] = steer.y;
 
@@ -183,6 +187,7 @@ export function createSteering(model?: SteeringModel): SimSystem {
           gvx,
           gvy,
           noKick,
+          false,
           false,
           sentOrder,
           state.rocks[state.rockSlot[gl] ?? 0] ?? NO_ROCKS,

@@ -3,7 +3,7 @@ title: Technical architecture
 status: approved
 owner: Lead developer
 last_updated: 2026-12-15
-decisions: [DEC-0001, DEC-0002, DEC-0003, DEC-0004, DEC-0011, DEC-0014, DEC-0016, DEC-0020, DEC-0023, DEC-0025, DEC-0026, DEC-0033, DEC-0035, DEC-0039, DEC-0043, DEC-0044, DEC-0046, DEC-0069, DEC-0071, DEC-0076, DEC-0079, DEC-0080]
+decisions: [DEC-0001, DEC-0002, DEC-0003, DEC-0004, DEC-0011, DEC-0014, DEC-0016, DEC-0020, DEC-0023, DEC-0025, DEC-0026, DEC-0033, DEC-0035, DEC-0039, DEC-0043, DEC-0044, DEC-0046, DEC-0069, DEC-0071, DEC-0076, DEC-0079, DEC-0080, DEC-0082]
 ---
 
 # Technical architecture
@@ -128,6 +128,7 @@ The loop lives in `app/loop.ts` and the step arithmetic in `app/fixed-step.ts`, 
 | Finger down (Lead) | The loop eases into slow time at `time.slowFactor`, now 1: time never slows (CTL-19, DEC-0046; not a command: it never changes what a step does, SIM-04) |
 | Swipe released beyond dead zone (Lead) | `thrust(angle, strength)`, and slow time ends |
 | Tap (Lead) | Nothing; the second of a double tap switches mode (DEC-0080; it was `cut`, DEC-0069) |
+| Finger held still (Lead) | After `input.brakeHold`: `brake(on)`; lifting or moving past the dead zone: `brake(off)`, and a moved finger carries on as a swipe (CTL-21, DEC-0082) |
 | Double tap | `mode(lead or send)` at once; the screen switches too (CTL-13, DEC-0043) |
 | Tap (Send) | After the double-tap window: `send(x, y)` to the world point under it, or the camera glides to the leader if it is on the edge arrow (CTL-15). |
 | Drag (Send) | Moves the camera; view state only. A touch that has left the dead zone stays a drag (CTL-02) |

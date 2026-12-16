@@ -88,6 +88,14 @@ export const tuningSpec = {
       ref: 'CTL-14, DEC-0080',
       note: 'Speed a full-length swipe adds at once, then nothing more (about 200 swipes to top speed)',
     }),
+    brake: num(60, {
+      min: 5,
+      max: 1000,
+      step: 5,
+      unit: 'px/s²',
+      ref: 'CTL-21, DEC-0082',
+      note: 'How hard holding a finger still slows the leader in Lead (60: the heavy rocket)',
+    }),
     acceleration: num(60, {
       min: 10,
       max: 1000,
@@ -1436,6 +1444,14 @@ export const tuningSpec = {
       unit: '×',
       ref: 'CTL-14',
       note: 'Weakest push a swipe past the dead zone gives (Fall prototype)',
+    }),
+    brakeHold: num(0.25, {
+      min: 0.1,
+      max: 1,
+      step: 0.05,
+      unit: 's',
+      ref: 'CTL-21, DEC-0082',
+      note: 'In Lead, a finger held still this long brakes until it lifts or moves',
     }),
     doubleTapWindow: num(250, {
       min: 120,

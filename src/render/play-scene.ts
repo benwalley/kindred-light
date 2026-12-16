@@ -377,6 +377,14 @@ const HEADING_DOT_ALPHA = 0.5 * 0.55;
 const RING_RADIUS = 24;
 const RING_WIDTH = 3;
 const RING_TICK = 6;
+/** Braking chevrons (UI-010): gap past the ring, spacing, half-width and depth, screen px. */
+const BRAKE_GAP = 9;
+const BRAKE_STEP = 7;
+const BRAKE_HALF = 7;
+const BRAKE_DEPTH = 4;
+/** They pulse this fast, rad/s, and show above this speed, px/s. */
+const BRAKE_PULSE_RATE = 14;
+const BRAKE_MIN_SPEED = 0.2;
 /** A dark band under the ring so it reads over the bright flock (UI-004 rev 9, DEC-0058). */
 const RING_UNDER = 0x05060f;
 const RING_UNDER_ALPHA = 0.55;
@@ -1221,6 +1229,13 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
       marks.clear();
       if (lead && li >= 0) {
         drawSpeedRing(marks, lsx, lsy, leader.speed / top, safe / top);
+        // Braking (a finger held still, DEC-0082, UI-010): cool chevrons ahead, against the travel.
+        if (leader.braking && leader.speed > BRAKE_MIN_SPEED) {
+          const pulse = reduced
+            ? 1
+            : 0.55 + 0.45 * Math.sin(queries.getSimSeconds() * BRAKE_PULSE_RATE);
+          drawBrake(marks, lsx, lsy, leader.velX / leader.speed, leader.velY / leader.speed, pulse);
+        }
       }
       marker.shown.fill(0);
       const glow = reduced ? 1 : 0.75 + 0.25 * Math.sin(queries.getSimSeconds() * DEST_PULSE_RATE);
@@ -1375,6 +1390,30 @@ function drawSpeedRing(g: Graphics, x: number, y: number, f: number, fs: number)
   g.moveTo(x + Math.cos(ta) * (R - RING_TICK), y + Math.sin(ta) * (R - RING_TICK))
     .lineTo(x + Math.cos(ta) * (R + RING_TICK), y + Math.sin(ta) * (R + RING_TICK))
     .stroke({ width: 1.5, color: INK, alpha: 0.8, cap: 'round' });
+}
+
+/**
+ * Braking (UI-010, DEC-0082): two cool chevrons just ahead of the speed ring, pointing back at
+ * the leader along its travel (`ux`, `uy`), the nearer brighter, pulsing by `pulse` (0 to 1).
+ */
+function drawBrake(g: Graphics, x: number, y: number, ux: number, uy: number, pulse: number): void {
+  const nx = -uy;
+  const ny = ux;
+  for (let k = 0; k < 2; k++) {
+    const d = RING_RADIUS + BRAKE_GAP + k * BRAKE_STEP;
+    const cx = x + ux * d;
+    const cy = y + uy * d;
+    g.moveTo(cx + nx * BRAKE_HALF + ux * BRAKE_DEPTH, cy + ny * BRAKE_HALF + uy * BRAKE_DEPTH)
+      .lineTo(cx, cy)
+      .lineTo(cx - nx * BRAKE_HALF + ux * BRAKE_DEPTH, cy - ny * BRAKE_HALF + uy * BRAKE_DEPTH)
+      .stroke({
+        width: 2,
+        color: COOL,
+        alpha: pulse * (k === 0 ? 0.9 : 0.5),
+        cap: 'round',
+        join: 'round',
+      });
+  }
 }
 
 /**
