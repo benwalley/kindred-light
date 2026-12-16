@@ -2,8 +2,8 @@
 title: Development standards
 status: approved
 owner: Project owner
-last_updated: 2026-12-13
-decisions: [DEC-0005, DEC-0007, DEC-0008, DEC-0014, DEC-0015, DEC-0029, DEC-0030, DEC-0067]
+last_updated: 2026-12-15
+decisions: [DEC-0005, DEC-0007, DEC-0008, DEC-0014, DEC-0015, DEC-0029, DEC-0030, DEC-0067, DEC-0079]
 ---
 
 # Development standards
@@ -60,6 +60,7 @@ These rules protect the five pillars and the performance budget. Every session w
 7. Visible changes match an approved mockup (STD-17).
 8. Contract, knockout and invariant checks pass (STD-18).
 9. Accessibility baseline rules that apply are met ([accessibility.md](../design/accessibility.md)).
+10. It scales to a world played for months ([DEC-0079](../decisions/DEC-0079-built-for-a-huge-world.md)): nothing per frame or step grows with the area explored, distances or play time; far and off-screen things have a cheaper level if they need one; anything it saves grows only with what the player made. Performance changes are checked with the flock spread wide over a long session.
 
 ## Code style
 

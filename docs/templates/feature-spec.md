@@ -41,6 +41,10 @@ New tuning keys with starting values (go in `config/tuning.ts` and [tuning-refer
 
 Sim changes, new commands or events, content data, render passes, save schema changes.
 
+## World scale
+
+How it behaves in a world played for months ([DEC-0079](../decisions/DEC-0079-built-for-a-huge-world.md), WS-08): what it costs per step near you, off screen and far away; which simulation levels it has and how it changes level without a pop; what it stores after months; how it finds things by place.
+
 ## Testing
 
 - Unit tests (by rule ID):

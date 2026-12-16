@@ -2,8 +2,8 @@
 title: The world
 status: approved
 owner: Project owner
-last_updated: 2026-12-13
-decisions: [DEC-0011, DEC-0017, DEC-0019, DEC-0020, DEC-0022, DEC-0035, DEC-0037, DEC-0044, DEC-0061, DEC-0064]
+last_updated: 2026-12-15
+decisions: [DEC-0011, DEC-0017, DEC-0019, DEC-0020, DEC-0022, DEC-0035, DEC-0037, DEC-0044, DEC-0061, DEC-0064, DEC-0079]
 ---
 
 # The world
@@ -96,6 +96,7 @@ Every rock draws sparks in a little, so a flock can land on it, be caught in orb
 | WLD-31 | Nothing decays while you are away (NO-06). Closing the app freezes the world exactly. |
 | WLD-32 | Exception: sparks on their own (strays, FLK-70) keep travelling and choosing while you play, even beyond the active radius, on a cheap low-rate path ([simulation.md](../technical/simulation.md#strays)). They stop when the app closes. |
 | WLD-33 | Exception: planets you hold and friendly settlements make sparks while you play, even beyond the active radius, up to each planet's limit, on a cheap low-rate path (OUT-02, SOC-24, DEC-0064). They stop when the app closes (NO-06). Whether the Gloom also acts far from you is [OQ-32](../open-questions.md). |
+| WLD-34 | **Built for months:** one world is played for months, and your sparks, groups and outposts can be spread across a huge area of it. It must stay smooth however far you have gone and however long you have played; things far from you, or off screen, may be simulated more cheaply, as long as you never notice ([DEC-0079](../decisions/DEC-0079-built-for-a-huge-world.md)). |
 
 ## Future extensions
 

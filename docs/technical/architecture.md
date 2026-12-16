@@ -3,7 +3,7 @@ title: Technical architecture
 status: approved
 owner: Lead developer
 last_updated: 2026-12-15
-decisions: [DEC-0001, DEC-0002, DEC-0003, DEC-0004, DEC-0011, DEC-0014, DEC-0016, DEC-0020, DEC-0023, DEC-0025, DEC-0026, DEC-0033, DEC-0035, DEC-0039, DEC-0043, DEC-0044, DEC-0046, DEC-0069, DEC-0071, DEC-0076]
+decisions: [DEC-0001, DEC-0002, DEC-0003, DEC-0004, DEC-0011, DEC-0014, DEC-0016, DEC-0020, DEC-0023, DEC-0025, DEC-0026, DEC-0033, DEC-0035, DEC-0039, DEC-0043, DEC-0044, DEC-0046, DEC-0069, DEC-0071, DEC-0076, DEC-0079]
 ---
 
 # Technical architecture
@@ -143,6 +143,10 @@ Input uses Pointer Events with `touch-action: none` on the canvas. As built in P
 ## Threading
 
 The simulation runs on the main thread at launch. Because it uses typed arrays and takes only commands as input, it can move to a Web Worker later without redesign ([EP-040](../roadmap/backlog.md)).
+
+## Built for a huge world
+
+One save is played for months across a huge open world ([DEC-0079](../decisions/DEC-0079-built-for-a-huge-world.md)). Every layer follows WS-01 to WS-08: per-frame and per-step work never grows with the world, things are found by place, far and off-screen things run at cheaper simulation levels ([simulation.md](simulation.md)), saves grow only with what the player made, and coordinates stay exact far from the start. The renderer is to draw only what is near the camera; today it still draws every spark, which is cheap at thousands but not at the numbers months of play can reach.
 
 ## Where the details live
 

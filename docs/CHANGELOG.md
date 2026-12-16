@@ -119,6 +119,7 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Docs
 
+- **Built for a months-long game in a huge open world** (DEC-0079, full record): rules WS-01 to WS-08 in the record; AGENTS.md, performance-budget.md (PERF-11), simulation.md (simulation levels, the `Float32` limit), architecture.md, world.md (WLD-34), development-standards.md (definition of done 10), feature-spec template (World scale).
 - **Sparks left far behind stop and wait** (DEC-0078): flock-and-light.md (FLK-14, FLK-70), simulation.md, tuning-reference.md.
 - **Planets gathered per patch of sparks** (DEC-0077): simulation.md, modularity.md, performance-budget.md.
 - **Planets gathered per group** (DEC-0076): simulation.md, modularity.md, performance-budget.md, tuning-reference.md, architecture.md.
