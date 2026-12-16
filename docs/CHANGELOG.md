@@ -13,7 +13,10 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ## Unreleased
 
+## 0.1.0 (2026-12-15): PH1 Flock travel
+
 ### Added
+
 - **Hold a finger still to brake** (PH1.15, CTL-21, DEC-0082), as chosen in mockup UI-010. In Lead, hold a finger still anywhere for a moment and your spark slows to a stop; lift to coast at whatever speed is left, or move the finger and it becomes a swipe. A cool toast at the top says "Braking · lift to coast" ("Stopped" once still), and two cool chevrons pulse just ahead of you. Switching to Send ends it.
 - A new `brake` command and saved `braking` state (Input apply's).
 
@@ -132,6 +135,7 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Docs
 
+- **PH1 done** (the owner confirmed it on the phone, 2026-12-15): phases.md (status board, PH1.14, PH1.15), DECISIONS.md (DEC-0080, DEC-0082 confirmed), ui-mockups.md (UI-010). Version 0.1.0.
 - **Hold to brake** (DEC-0082): controls.md (CTL-21, the Lead gestures), architecture.md (input), simulation.md, modularity.md, tuning-reference.md, ui-mockups.md (UI-010 approved: Hold), phases.md (PH1.15 built), AGENTS.md.
 - Mockup **UI-010** (how to stop in Lead, PH1.15) is published; the owner chose Hold: `prototypes/stop-control-mockup.html`, <https://claude.ai/artifact/6YRorNoMbBM6hUjw2cg6sg>.
 - **Swipes give a small kick, play starts close in** (DEC-0080, full record; supersedes DEC-0065 and DEC-0069): controls.md (CTL-08, CTL-14, CTL-17, CTL-20), tuning-reference.md, simulation.md, modularity.md, architecture.md, open-questions.md (OQ-26), AGENTS.md.
