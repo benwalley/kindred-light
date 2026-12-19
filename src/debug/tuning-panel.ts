@@ -17,8 +17,16 @@ import { saveTuningOverrides } from './tuning-overrides';
  * tuning.ts are highlighted, and "Changes" shows them as JSON to copy into tuning.ts.
  *
  * It also has two loop switches for checking the loop on a phone: Slow time (CTL-19) and
- * Pause (TEC-12). Developer-only, so it needs no mockup (ui-mockups.md).
+ * Pause (TEC-12), and buttons for trying things that play can't do yet, such as Hit and Heal
+ * for light (PH2.1). Developer-only, so it needs no mockup (ui-mockups.md).
  */
+/** A button in the panel's top section that does something once (PH2.1). */
+export interface DebugAction {
+  readonly label: string;
+  readonly name: string;
+  run(): void;
+}
+
 /** An extra on/off switch in the panel's top section. */
 export interface DebugSwitch {
   readonly label: string;
@@ -31,6 +39,7 @@ export function addTuningPanel(
   loop: Loop,
   tuning: Tuning,
   switches: readonly DebugSwitch[] = [],
+  actions: readonly DebugAction[] = [],
 ): () => void {
   ensureDebugStyles();
   const entries = listTuningEntries();
@@ -70,6 +79,23 @@ export function addTuningPanel(
       ),
       ...switches.map((s) => loopSwitch(s.label, s.name, s.get, s.set)),
     ]),
+    ...(actions.length > 0
+      ? [
+          el('h3', { text: 'Try' }),
+          el(
+            'div',
+            { className: 'kl-switches' },
+            actions.map((a) => {
+              const b = el('button', {
+                text: a.label,
+                attrs: { type: 'button', 'data-action': a.name },
+              });
+              b.addEventListener('click', () => a.run());
+              return b;
+            }),
+          ),
+        ]
+      : []),
   ]);
 
   let group = '';

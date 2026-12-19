@@ -17,7 +17,7 @@ import {
   type PlayMode,
   type Sim,
 } from '../sim';
-import { CommandQueue } from './command-queue';
+import { CommandQueue, type PendingCommand } from './command-queue';
 import type { Loop } from './loop';
 import { splitPlace } from './split-place';
 
@@ -62,6 +62,8 @@ export interface Play {
   readonly panels: { split: boolean; info: boolean; chooser: boolean; toast: boolean };
   /** The screen point over world point `x`, `y`, for debug tools and tests. */
   toScreen(x: number, y: number): { x: number; y: number };
+  /** Queues a command for the next step, for debug tools (the panel's Hit and Heal, PH2.1). */
+  queue(command: PendingCommand): void;
   destroy(): void;
 }
 
@@ -675,6 +677,7 @@ export function startPlay(
       scene.toScreen(x, y, out);
       return out;
     },
+    queue: (command) => queue.push(command),
     destroy() {
       ui.destroy();
       gesture.destroy();

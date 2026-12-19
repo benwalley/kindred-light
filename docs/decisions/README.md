@@ -2,8 +2,8 @@
 title: Decision records
 status: living
 owner: Project owner
-last_updated: 2026-12-15
-decisions: [DEC-0030, DEC-0034, DEC-0035, DEC-0036, DEC-0037, DEC-0067, DEC-0072, DEC-0079, DEC-0080]
+last_updated: 2026-12-19
+decisions: [DEC-0030, DEC-0034, DEC-0035, DEC-0036, DEC-0037, DEC-0067, DEC-0072, DEC-0079, DEC-0080, DEC-0084]
 ---
 
 # Decision records
@@ -37,3 +37,4 @@ Full records for decisions big enough to need context, options and consequences.
 | [DEC-0072 Groups you manage, sent by a hold](DEC-0072-groups-you-manage.md) | Accepted |
 | [DEC-0079 Built for a months-long game in a huge open world](DEC-0079-built-for-a-huge-world.md) | Accepted |
 | [DEC-0080 Swipes give a small kick, and play starts close in](DEC-0080-swipes-kick-start-close.md) | Accepted |
+| [DEC-0084 Your own spark never goes out](DEC-0084-your-spark-never-goes-out.md) | Accepted |

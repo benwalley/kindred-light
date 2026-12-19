@@ -134,6 +134,8 @@ export interface SparkArrays {
   readonly depth: Float32Array;
   /** Which group each spark is in: 0 yours (PH1.12). */
   readonly group: Uint8Array;
+  /** Each spark's light, 0 to 100, drawn as its size and brightness (PH2.1, UI-011). */
+  readonly light: Float32Array;
 }
 
 export interface LeaderSummary {

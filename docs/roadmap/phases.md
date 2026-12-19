@@ -3,7 +3,7 @@ title: Development phases
 status: approved
 owner: Project owner
 last_updated: 2026-12-19
-decisions: [DEC-0006, DEC-0012, DEC-0013, DEC-0014, DEC-0015, DEC-0016, DEC-0017, DEC-0018, DEC-0019, DEC-0020, DEC-0021, DEC-0022, DEC-0023, DEC-0024, DEC-0025, DEC-0026, DEC-0027, DEC-0028, DEC-0029, DEC-0030, DEC-0031, DEC-0032, DEC-0033, DEC-0034, DEC-0035, DEC-0036, DEC-0037, DEC-0038, DEC-0039, DEC-0040, DEC-0041, DEC-0042, DEC-0043, DEC-0044, DEC-0047, DEC-0054, DEC-0055, DEC-0056, DEC-0058, DEC-0061, DEC-0064, DEC-0065, DEC-0066, DEC-0067, DEC-0068, DEC-0070, DEC-0072, DEC-0073, DEC-0080, DEC-0081, DEC-0082]
+decisions: [DEC-0006, DEC-0012, DEC-0013, DEC-0014, DEC-0015, DEC-0016, DEC-0017, DEC-0018, DEC-0019, DEC-0020, DEC-0021, DEC-0022, DEC-0023, DEC-0024, DEC-0025, DEC-0026, DEC-0027, DEC-0028, DEC-0029, DEC-0030, DEC-0031, DEC-0032, DEC-0033, DEC-0034, DEC-0035, DEC-0036, DEC-0037, DEC-0038, DEC-0039, DEC-0040, DEC-0041, DEC-0042, DEC-0043, DEC-0044, DEC-0047, DEC-0054, DEC-0055, DEC-0056, DEC-0058, DEC-0061, DEC-0064, DEC-0065, DEC-0066, DEC-0067, DEC-0068, DEC-0070, DEC-0072, DEC-0073, DEC-0080, DEC-0081, DEC-0082, DEC-0083, DEC-0084, DEC-0085, DEC-0086]
 ---
 
 # Development phases
@@ -89,8 +89,8 @@ Status values: Not started, In progress, At gate, Done.
 
 | Step | Work |
 |---|---|
-| PH2.1 | **(mockup first:** it changes how every spark looks, STD-17**)** Give each spark light from 0 to 100, shown as brightness. Mockup UI-011 rev 1 (Dim, Ash, Shrink, Gutter; <https://claude.ai/artifact/XxX3Mq3SYk74LEKHneehvU>) **published 2026-12-19, waiting for approval**. |
-| PH2.2 | Add the three impact bands (bounce, scatter, lose light) and sparks going out (LGT-01 to LGT-04, LGT-06), with the rush telegraph approved in UI-003 (LGT-07, FLK-84). Decide what happens when your own spark goes out ([OQ-30](../open-questions.md)) and how much light each spark can hold ([OQ-25](../open-questions.md)) first. |
+| PH2.1 | **(mockup first:** it changes how every spark looks, STD-17**)** Give each spark light from 0 to 100, shown as brightness. Mockup UI-011 rev 1 (Dim, Ash, Shrink, Gutter; <https://claude.ai/artifact/XxX3Mq3SYk74LEKHneehvU>) **the owner chose Shrink, 2026-12-19** (DEC-0083). **Built 2026-12-19** (DEC-0086): a new Light system owns each spark's saved `light`, every spark starts full, and sparks are drawn smaller and dimmer with less light, their glow going out (`light.shrinkTo`, `light.dimTo`, `light.showEase`); your spark never drops below `light.youMin` (DEC-0084). Nothing changes light in play until PH2.2: the tuning panel's **Hit near you** and **Heal all** try it. |
+| PH2.2 | Add the three impact bands (bounce, scatter, lose light) and sparks going out (LGT-01 to LGT-04, LGT-06), with the rush telegraph approved in UI-003 (LGT-07, FLK-84). Decided: your own spark never goes out, it gets weak (DEC-0084, OQ-30); every spark holds 100 for now (DEC-0085, OQ-25). Decide what being weak does ([OQ-35](../open-questions.md#oq-35)) first. |
 | PH2.3 | Add scattering and gathering of loose sparks (FLK-10 to FLK-14), and strays leaving the active area and landing or orbiting (FLK-70, FLK-75, WLD-32). |
 | PH2.4 | Add one lit zone and one hearth that heal the flock (LGT-10). |
 | PH2.5 | Add loose light motes to collect, and the collected-light pool. |

@@ -7,6 +7,7 @@ import {
   createLeaderSummary,
   createOrderSummary,
   createRockList,
+  LIGHT_MAX,
   MAX_GROUPS,
   START_PLANET_LOOK,
   type GroupList,
@@ -76,6 +77,10 @@ import {
  *   gold arrow at the edge points to you; tap it to glide back.
  * - **Switching** (CTL-18): a ripple where you double tapped, plus the HUD's label, chip and
  *   corner marks (render/hud.ts).
+ * - **Light** (PH2.1, UI-011 Shrink, DEC-0083): a spark losing light shrinks to `light.shrinkTo`
+ *   of its size and dims to `light.dimTo`, its short glow and whiteness going out with it, so a
+ *   nearly spent spark is a small bare dot. Your spark shows its own light the same way. The
+ *   drawn light eases to the sim's at `light.showEase`, so a loss is seen as it happens (LGT-06).
  *
  * Layers, back to front: stars (half the camera's speed), the heading and destination lines,
  * selection glows, sparks, then the rings and marks. Everything is placed in screen px, so zoom
@@ -297,6 +302,8 @@ const SELECT_COUNT = 100;
  */
 const CHOSEN_GLOW = 1.8;
 const UNCHOSEN_LIGHT = 0.8;
+/** Your spark's glow at no light, as a share of its full glow (UI-011): it never quite goes. */
+const LEADER_GLOW_FLOOR = 0.15;
 /** A selected group: a dashed cool ring this much wider than the group, plus this many px (UI-007). */
 const GROUP_RING_SCALE = 1.12;
 const GROUP_RING_PAD = 8;
@@ -510,6 +517,8 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
   /** Each spark's light-wave brightness and crowding, eased per frame (FLK-32, FLK-64). */
   let bright = new Float32Array(0);
   let crowd = new Float32Array(0);
+  /** Each spark's light as drawn, 0 to 1, eased towards the sim's (PH2.1, UI-011). */
+  let shown = new Float32Array(0);
   sparks.addChild(leaderGlow, leaderRush, leaderCore, leaderFlash);
   const ensureFollowers = (count: number): void => {
     if (flash.length < count) {
@@ -522,6 +531,9 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
       const crowded = new Float32Array(count);
       crowded.set(crowd);
       crowd = crowded;
+      const lit = new Float32Array(count).fill(1);
+      lit.set(shown);
+      shown = lit;
     }
     if (followers.length >= count) return;
     while (followers.length < count) {
@@ -970,6 +982,14 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
       const waveEase = Math.min(1, seconds * WAVE_EASE);
       const densityEase = Math.min(1, seconds * DENSITY_EASE);
       for (let i = 0; i < count; i++) flash[i] = Math.max(0, (flash[i] ?? 0) - seconds);
+      // Light (PH2.1, UI-011 Shrink): each spark's drawn light eases to the sim's.
+      const lightOf = sparkArrays.light;
+      const lightEase = Math.min(1, seconds * tuning.light.showEase);
+      const { shrinkTo, dimTo } = tuning.light;
+      for (let i = 0; i < count; i++) {
+        const was = shown[i] ?? 1;
+        shown[i] = was + ((lightOf[i] ?? LIGHT_MAX) / LIGHT_MAX - was) * lightEase;
+      }
       const half = Math.max(SPARK_HALF * zoom, SPARK_HALF_FLOOR);
       selection.visible = !lead;
       // The selected groups (PH1.12, DEC-0072): how many sparks they have, for the glow's strength.
@@ -1037,6 +1057,9 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
         if (!spark.visible) continue;
         const x = sx(flock.x(i, alpha));
         const y = sy(flock.y(i, alpha));
+        const lit = clamp01(shown[i] ?? 1);
+        const sizeBy = shrinkTo + (1 - shrinkTo) * lit;
+        const dimBy = dimTo + (1 - dimTo) * lit;
         if (orbitsLook) {
           const near = clamp01(0.5 + 0.5 * (depth[i] ?? 0));
           const size = orbitHalf * (ORBIT_NEAR_SIZE + ORBIT_FAR_SIZE * near);
@@ -1059,18 +1082,19 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
             (ORBIT_FAR_LIGHT + ORBIT_NEAR_LIGHT * near) *
             dim *
             (ORBIT_DENSE_BASE + ORBIT_DENSE_PER * Math.min(ORBIT_DENSE_CAP, ratio));
-          const white = Math.min(
-            1,
-            ORBIT_WHITE_NEAR * near * near +
-              ORBIT_WHITE_DENSE * Math.min(ORBIT_WHITE_CAP, Math.max(0, ratio - 1)),
-          );
+          // Whiter when near and crowded; a spark losing light loses that too (UI-011).
+          const white =
+            Math.min(
+              1,
+              ORBIT_WHITE_NEAR * near * near +
+                ORBIT_WHITE_DENSE * Math.min(ORBIT_WHITE_CAP, Math.max(0, ratio - 1)),
+            ) * lit;
           // Sharp (UI-009, DEC-0075): a dot in its colour and a short glow under it.
           const rushing = clamp01((speed - safe) / Math.max(1, top - safe));
           const tint = sparkTint(white, rushing * SHARP_RUSH_WARM);
-          const r = Math.max(
-            SHARP_CORE_MIN,
-            size * SHARP_CORE * (1 + SHARP_NEAR_BIG * (near - 0.5) * 2),
-          );
+          const r =
+            Math.max(SHARP_CORE_MIN, size * SHARP_CORE * (1 + SHARP_NEAR_BIG * (near - 0.5) * 2)) *
+            sizeBy;
           const along = 1 + (streak - 1) * SHARP_STREAK;
           spark.texture = sharpDot;
           spark.tint = tint;
@@ -1078,15 +1102,15 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
           spark.rotation = headingOf[i] ?? 0;
           spark.width = r * 2 * along;
           spark.height = r * 2;
-          spark.alpha = SHARP_OPACITY;
+          spark.alpha = SHARP_OPACITY * dimBy;
           wave.visible = true;
           wave.texture = sharpGlow;
           wave.tint = tint;
           wave.position.set(x, y);
           wave.rotation = spark.rotation;
-          wave.width = size * SHARP_GLOW * 2 * Math.sqrt(along);
-          wave.height = size * SHARP_GLOW * 2;
-          wave.alpha = Math.min(1, light * SHARP_GLOW_ALPHA);
+          wave.width = size * SHARP_GLOW * 2 * Math.sqrt(along) * sizeBy;
+          wave.height = size * SHARP_GLOW * 2 * sizeBy;
+          wave.alpha = Math.min(1, light * SHARP_GLOW_ALPHA * lit);
         } else {
           spark.texture = sparkTexture;
           spark.tint = 0xffffff;
@@ -1101,14 +1125,14 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
           const packed = (crowd[i] ?? 0) + ((density[i] ?? 0) - (crowd[i] ?? 0)) * densityEase;
           crowd[i] = packed;
           const dim = (1 - STREAM_DIM * s) / (1 + DENSITY_DIM * packed);
-          const along = half * 2 * (1 + WAVE_STRETCH * b);
-          const across = half * 2 * (1 - WAVE_SQUEEZE * b);
+          const along = half * 2 * (1 + WAVE_STRETCH * b) * sizeBy;
+          const across = half * 2 * (1 - WAVE_SQUEEZE * b) * sizeBy;
           const turn = headingOf[i] ?? 0;
           spark.position.set(x, y);
           spark.rotation = turn;
           spark.width = along;
           spark.height = across;
-          spark.alpha = (SPARK_BASE_ALPHA + WAVE_GOLD_ALPHA * (1 - b)) * dim;
+          spark.alpha = (SPARK_BASE_ALPHA + WAVE_GOLD_ALPHA * (1 - b)) * dim * dimBy;
           if (b > WAVE_MIN) {
             wave.visible = true;
             wave.texture = waveTexture;
@@ -1116,7 +1140,7 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
             wave.rotation = turn;
             wave.width = along;
             wave.height = across;
-            wave.alpha = Math.min(1, b * WAVE_ALPHA) * dim;
+            wave.alpha = Math.min(1, b * WAVE_ALPHA) * dim * dimBy;
           }
         }
         // Warmer past the safe speed (FLK-84), as the leader is; Sharp warms its own colour instead.
@@ -1149,14 +1173,18 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
           halo.width = halo.height = half * 2 * SELECT_SCALE;
         }
       }
-      const scale = Math.max(zoom, LEADER_MIN_SCALE);
+      // Your spark shows its light as the others do (UI-011), its glow never quite out.
+      const youLit = li >= 0 ? clamp01(shown[li] ?? 1) : 1;
+      const scale = Math.max(zoom, LEADER_MIN_SCALE) * (shrinkTo + (1 - shrinkTo) * youLit);
       const rush = clamp01((leader.speed - safe) / Math.max(1, top - safe));
       leaderGlow.visible = leaderCore.visible = li >= 0;
       leaderRush.visible = li >= 0 && rush > 0;
       leaderGlow.position.set(lsx, lsy);
       leaderGlow.width = leaderGlow.height = LEADER_HALF * 2 * scale;
+      leaderGlow.alpha = LEADER_ALPHA * (LEADER_GLOW_FLOOR + (1 - LEADER_GLOW_FLOOR) * youLit);
       leaderCore.position.set(lsx, lsy);
       leaderCore.width = leaderCore.height = CORE_HALF * 2 * scale;
+      leaderCore.alpha = CORE_ALPHA * (dimTo + (1 - dimTo) * youLit);
       leaderRush.position.set(lsx, lsy);
       leaderRush.width = leaderRush.height = RUSH_HALF * 2 * scale;
       leaderRush.alpha = rush * RUSH_ALPHA;

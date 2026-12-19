@@ -2,8 +2,8 @@
 title: Simulation
 status: approved
 owner: Lead developer
-last_updated: 2026-12-15
-decisions: [DEC-0003, DEC-0013, DEC-0014, DEC-0016, DEC-0017, DEC-0019, DEC-0020, DEC-0026, DEC-0033, DEC-0035, DEC-0039, DEC-0040, DEC-0042, DEC-0043, DEC-0044, DEC-0045, DEC-0046, DEC-0047, DEC-0054, DEC-0055, DEC-0056, DEC-0057, DEC-0065, DEC-0066, DEC-0068, DEC-0069, DEC-0071, DEC-0073, DEC-0076, DEC-0077, DEC-0078, DEC-0079, DEC-0080, DEC-0082]
+last_updated: 2026-12-19
+decisions: [DEC-0003, DEC-0013, DEC-0014, DEC-0016, DEC-0017, DEC-0019, DEC-0020, DEC-0026, DEC-0033, DEC-0035, DEC-0039, DEC-0040, DEC-0042, DEC-0043, DEC-0044, DEC-0045, DEC-0046, DEC-0047, DEC-0054, DEC-0055, DEC-0056, DEC-0057, DEC-0065, DEC-0066, DEC-0068, DEC-0069, DEC-0071, DEC-0073, DEC-0076, DEC-0077, DEC-0078, DEC-0079, DEC-0080, DEC-0082, DEC-0086]
 ---
 
 # Simulation
@@ -32,7 +32,7 @@ Sparks are stored as a structure of arrays, sized to a capacity and reused.
 | `id` | `Uint32Array` | Stable ID for the spark's whole life (names, histories and saves refer to it) |
 | `posX`, `posY` | `Float32Array` | Position |
 | `velX`, `velY` | `Float32Array` | Velocity |
-| `light` | `Float32Array` | 0 to 100 |
+| `light` | `Float32Array` | 0 to 100, every spark full at the start (`LIGHT_MAX`, DEC-0085); owned by Light (PH2.1, DEC-0086) |
 | `species` | `Uint8Array` | Index into the species registry |
 | `state` | `Uint8Array` | inFlock, scattered, resting, captured, atOutpost, out |
 | `flags` | `Uint16Array` | Veteran, favorite, keeper, newly joined, and so on |
@@ -73,7 +73,7 @@ The step is a pipeline of systems defined in `sim/pipeline.ts`; each system has 
 8. **Flocking:** internal forces from neighbors by the swappable flocking model (`crowd` in PH1.8, `blend` with the stream in PH1.11, `drift` for the `orbits` look, DEC-0056), then the guarantees FLK-20 to FLK-22 (see below). Since PH1.10 each spark's flocking fades by its time to contact with a planet. Since PH1.11 (DEC-0047), before the model it reads last step's `Contact` events (a hit kicks the sparks round it, FLK-36, FLK-65), updates each follower's stream factor (FLK-60), kicks the turns near the leader on a push (FLK-32) and blends the flock's shape (FLK-34): see [The blend model](#the-blend-model-ph111).
 9. **Integrate:** adds Steering's, Avoidance's, the Forces' and Flocking's accelerations to velocity, in that order, clamps to `flock.maxSpeed`, then moves. **Collisions are part of it** (DEC-0044), since Integrate owns velocity (MOD-02): a spark that reaches a planet's surface plus `rock.contactMargin` is put back on it; moving into it, it bounces back with `rock.bounce` (0.35) of that speed and keeps `rock.contactKeep` (0.7) of its velocity (UI-003), and a `Contact` event carries the spark, the planet and the speed into the surface. Rock types (ice slides, springs throw) will change the bounce when they arrive (PH4).
 10. **Impact model:** scatter, or a light-loss request, from each `Contact` (LGT rules, PH2.2).
-11. **Light:** apply light requests, healing, sparks going out.
+11. **Light:** apply light requests, healing, sparks going out. **Built in PH2.1** (DEC-0086): owns `light`; for now it only applies the debug `debugLight` command (the tuning panel's Hit and Heal): every spark within `radius` of the point gains `amount`, `falloff` of it less at the edge, kept within 0 to 100, and a loss never takes your spark below `light.youMin` (LGT-08, DEC-0084). It looks at the sparks only when a command comes, never every step (DEC-0079). Impacts' `LightDelta` requests and sparks going out come with PH2.2, healing with PH2.4.
 12. **Gloom:** contact, capture, freeing, spread (low rate).
 13. **Social:** give/attack from orbit, trust, kin, joining, resettling (low rate where possible).
 14. **Outposts:** leave/recall, growth, pressure (low rate).

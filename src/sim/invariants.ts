@@ -1,4 +1,4 @@
-import type { SimState } from './state';
+import { LIGHT_MAX, type SimState } from './state';
 
 /**
  * Debug invariants (MOD-09): facts that must hold after every system runs. With debug checks
@@ -6,8 +6,8 @@ import type { SimState } from './state';
  * one, naming the system that broke it. The state as loaded is checked too, before the first
  * step.
  *
- * Invariants arrive with the state they protect: light in 0..100, unique IDs and spark counts
- * that change only with an event come with PH2.
+ * Invariants arrive with the state they protect: light in 0..100 since PH2.1 (DEC-0086); unique
+ * IDs and spark counts that change only with an event come later in PH2.
  */
 export interface Invariant<S = SimState> {
   /** Rule ID and a short name, for example `MOD-09 light range`. */
@@ -67,6 +67,19 @@ export const CORE_INVARIANTS: readonly Invariant[] = [
       const { thrust } = state;
       if (!Number.isFinite(thrust.x) || !Number.isFinite(thrust.y)) {
         return "the step's thrust holds a value that is not a finite number";
+      }
+      return undefined;
+    },
+  },
+  {
+    id: 'MOD-09 light range',
+    check: (state) => {
+      const { light } = state;
+      for (let i = 0; i < state.sparkCount; i++) {
+        const value = light[i] ?? 0;
+        // Written so NaN fails too.
+        if (!(value >= 0 && value <= LIGHT_MAX))
+          return `light[${i}] is ${value}, expected 0 to ${LIGHT_MAX}`;
       }
       return undefined;
     },

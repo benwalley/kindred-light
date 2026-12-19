@@ -16,7 +16,7 @@
  * the leader's trail the stream follows (DEC-0047). PH1.11 again (DEC-0056): the leader's path
  * by distance and the plume's state for the `orbits` look, and each spark's depth. PH1.12
  * (DEC-0066 to DEC-0068): which group each spark is in, and the groups you sent elsewhere;
- * from DEC-0072 each group has a name and a colour.
+ * from DEC-0072 each group has a name and a colour. PH2.1 (DEC-0086): each spark's light.
  */
 
 import { createRng } from './rng';
@@ -107,7 +107,18 @@ export interface SimState {
   group: Uint8Array;
   /** The groups you sent elsewhere, each with its own leader spark and order (Groups, PH1.12). */
   groups: Groups;
+  /**
+   * Each spark's light, 0 to `LIGHT_MAX` (Light, PH2.1): its health, drawn as its size and
+   * brightness (UI-011). Every spark starts full.
+   */
+  light: Float32Array;
 }
+
+/**
+ * The most light a spark can hold: 100 for every spark for now (OQ-25, DEC-0085). Species,
+ * age or upgrades may give each spark its own maximum later; the scale stays 0 to 100.
+ */
+export const LIGHT_MAX = 100;
 
 /** Room for groups, yours included (PH1.12, DEC-0068): a capacity, not a feel number. */
 export const MAX_GROUPS = 32;
@@ -312,6 +323,7 @@ export const STATE_FIELDS = {
     saved: true,
     note: 'The groups, each with a leader, order, name and colour (PH1.12, DEC-0072)',
   },
+  light: { saved: true, note: "Each spark's light, 0 to 100 (PH2.1, DEC-0086)" },
 } as const satisfies Record<string, FieldInfo>;
 
 export type StateField = keyof typeof STATE_FIELDS;
@@ -398,6 +410,7 @@ export function createState(options: StateOptions = {}): SimState {
     order: { kind: 'lead', x: 0, y: 0 },
     group: new Uint8Array(capacity),
     groups: createGroups(),
+    light: new Float32Array(capacity).fill(LIGHT_MAX),
   };
   const rng = createRng(seed, 'spawn');
   const radius = options.startRadius ?? 0;

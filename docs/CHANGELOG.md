@@ -13,9 +13,22 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ## Unreleased
 
+### Added
+
+- **Every spark has light** (PH2.1, LGT-08, LGT-09, DEC-0083 to DEC-0086), drawn as chosen in mockup UI-011 (Shrink): a spark with less light is smaller and a little dimmer, and its glow fades, so a nearly spent spark is a small bare dot while a full one glows. Your spark shows its light the same way and never goes out. Nothing in play changes light yet (impacts come in PH2.2): with `?debug`, the tuning panel's new **Try** buttons, **Hit near you** and **Heal all**, take light from a patch round you and fill everyone again.
+- A new **Light** system owns each spark's saved `light`, with a debug-only `debugLight` command, a MOD-09 light range invariant, `light.*` on the tuning panel (`youMin`, `shrinkTo`, `dimTo`, `showEase`) and `window.klDebug.light()`. `npm run screenshot` also captures a hit (`portrait-light-hit.png`).
+
+### Save format
+
+- Sparks gain `light` (0 to 100, full to start). Nothing is saved to disk yet (saves come with PH4.5), so there is nothing to migrate.
+
 ### Docs
 
-- Mockup **UI-011** (how a spark's light shows, PH2.1) is published and waiting for the owner's approval: `prototypes/spark-light-mockup.html`, <https://claude.ai/artifact/XxX3Mq3SYk74LEKHneehvU>. PH2 is in progress.
+- **A spark's light shows as Shrink** (DEC-0083; UI-011 approved): flock-and-light.md (LGT-09), tuning-reference.md, ui-mockups.md, phases.md.
+- **Your own spark never goes out; low on light it is weak** (DEC-0084, full record; closes OQ-30 and opens OQ-35, what weak does, to decide before PH2.2): flock-and-light.md (LGT-04, LGT-08), open-questions.md, tuning-reference.md, phases.md.
+- **Every spark holds up to 100 light, for now** (DEC-0085; closes OQ-25): flock-and-light.md, simulation.md, tuning-reference.md.
+- **The Light system** (DEC-0086): simulation.md (step 11, spark data), modularity.md (contract table).
+- Mockup **UI-011** (how a spark's light shows, PH2.1): `prototypes/spark-light-mockup.html`, <https://claude.ai/artifact/XxX3Mq3SYk74LEKHneehvU>; the owner chose Shrink. PH2 is in progress.
 
 ## 0.1.0 (2026-12-15): PH1 Flock travel
 

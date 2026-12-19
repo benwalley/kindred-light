@@ -34,6 +34,11 @@
  * - `mode`: the player switched (CTL-13). `send` stops the group where it is until it is sent;
  *   `lead` lets it coast on as it was going.
  *
+ * - `debugLight` (debug builds only, PH2.1, DEC-0086): every spark within `radius` px of world
+ *   point `x`, `y` gains `amount` light (negative loses it), `falloff` of it less at the edge
+ *   (0 the same everywhere, 1 nothing at the edge). The tuning panel's Hit and Heal send it, so
+ *   light can be tried on the phone before impacts (PH2.2) and healing (PH2.4) change it.
+ *
  * Which groups are selected is view state, not a command: it never changes what a step does,
  * and each command names its groups (DEC-0068, DEC-0072). The how-many card's `count` on `send`
  * and `join` went with DEC-0072: you split first, then send.
@@ -66,6 +71,15 @@ export type Command =
   | { readonly t: 'colour'; readonly tick: number; readonly group: number; readonly colour: number }
   | { readonly t: 'brake'; readonly tick: number; readonly on: boolean }
   | { readonly t: 'mode'; readonly tick: number; readonly mode: PlayMode }
+  | {
+      readonly t: 'debugLight';
+      readonly tick: number;
+      readonly x: number;
+      readonly y: number;
+      readonly radius: number;
+      readonly amount: number;
+      readonly falloff: number;
+    }
   | { readonly t: 'give'; readonly tick: number; readonly rockId: number; readonly amount: number }
   | { readonly t: 'attack'; readonly tick: number; readonly rockId: number }
   | {

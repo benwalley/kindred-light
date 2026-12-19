@@ -1,3 +1,4 @@
+import type { PendingCommand } from '../app/command-queue';
 import type { Loop } from '../app/loop';
 import type { Tuning } from '../config/tuning';
 import type { Display } from '../render/display';
@@ -31,7 +32,8 @@ export interface DebugTools {
  * `window.klDebug.leader()`, `.timeScale()`, `.tick()` (sim steps so far), `.zoom()`, `.mode()`
  * (Lead or Send, as the screen shows it), `.order()` (what the sim's group is doing), `.groups()`
  * (every group, PH1.12), `.selected()`, `.panels()` (which of the groups' popups are open,
- * DEC-0072) and `.toScreen(x, y)`.
+ * DEC-0072), `.toScreen(x, y)` and `.light()` (your spark's light, the flock's mean and lowest,
+ * PH2.1).
  */
 export interface DebugHook {
   leader(): { x: number; y: number; velX: number; velY: number; speed: number };
@@ -55,7 +57,19 @@ export interface DebugHook {
   selected(): readonly number[];
   panels(): { split: boolean; info: boolean; chooser: boolean; toast: boolean };
   toScreen(x: number, y: number): { x: number; y: number };
+  light(): { you: number; mean: number; lowest: number };
 }
+
+/**
+ * The panel's Hit (PH2.1, DEC-0086): a patch this wide, centred up to this far from your spark
+ * in a random direction, loses up to this much light, this share less at its edge, so some
+ * sparks drop low and the rest only dim. Heal fills everyone. Debug numbers, not gameplay.
+ */
+const HIT_RADIUS = 40;
+const HIT_OFFSET = 30;
+const HIT_AMOUNT = -75;
+const HIT_FALLOFF = 0.6;
+const HEAL_RADIUS = 1e6;
 
 /** What the debug tools read from play (app/play.ts). */
 export interface PlayView {
@@ -64,6 +78,8 @@ export interface PlayView {
   readonly selected: readonly number[];
   readonly panels: { split: boolean; info: boolean; chooser: boolean; toast: boolean };
   toScreen(x: number, y: number): { x: number; y: number };
+  /** Queues a command for the next step (the panel's Hit and Heal). */
+  queue(command: PendingCommand): void;
 }
 
 export function startDebugTools(
@@ -77,14 +93,46 @@ export function startDebugTools(
   const drawCalls = countDrawCalls(display.renderer);
   const displayCheck = addDisplayCheck(display);
   const removeOverlay = addPerfOverlay(loop, drawCalls, () => sim.queries.getSparkCount());
-  const removePanel = addTuningPanel(loop, tuning, [
-    {
-      label: 'Display check',
-      name: 'display-check',
-      get: () => displayCheck.visible,
-      set: (on) => (displayCheck.visible = on),
-    },
-  ]);
+  const removePanel = addTuningPanel(
+    loop,
+    tuning,
+    [
+      {
+        label: 'Display check',
+        name: 'display-check',
+        get: () => displayCheck.visible,
+        set: (on) => (displayCheck.visible = on),
+      },
+    ],
+    [
+      {
+        label: 'Hit near you',
+        name: 'hit',
+        run() {
+          // Outside the sim, so Math.random is fine: the command carries the point (SIM-02).
+          const { x, y } = sim.queries.getLeader(createLeaderSummary());
+          const angle = Math.random() * Math.PI * 2;
+          const off = Math.random() * HIT_OFFSET;
+          play.queue({
+            t: 'debugLight',
+            x: x + Math.cos(angle) * off,
+            y: y + Math.sin(angle) * off,
+            radius: HIT_RADIUS,
+            amount: HIT_AMOUNT,
+            falloff: HIT_FALLOFF,
+          });
+        },
+      },
+      {
+        label: 'Heal all',
+        name: 'heal',
+        run() {
+          const { x, y } = sim.queries.getLeader(createLeaderSummary());
+          play.queue({ t: 'debugLight', x, y, radius: HEAL_RADIUS, amount: 100, falloff: 0 });
+        },
+      },
+    ],
+  );
 
   const hook: DebugHook = {
     leader() {
@@ -117,6 +165,18 @@ export function startDebugTools(
     selected: () => play.selected,
     panels: () => play.panels,
     toScreen: (x, y) => play.toScreen(x, y),
+    light() {
+      const { light } = sim.queries.getSparkArrays();
+      const n = sim.queries.getSparkCount();
+      const you = light[sim.queries.getLeader(createLeaderSummary()).index] ?? 0;
+      let sum = 0;
+      let lowest = Infinity;
+      for (let i = 0; i < n; i++) {
+        sum += light[i] ?? 0;
+        lowest = Math.min(lowest, light[i] ?? 0);
+      }
+      return { you, mean: n > 0 ? sum / n : 0, lowest: n > 0 ? lowest : 0 };
+    },
   };
   Object.assign(window, { klDebug: hook });
 

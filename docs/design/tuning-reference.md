@@ -2,8 +2,8 @@
 title: Starting numbers (tuning reference)
 status: living
 owner: Lead developer
-last_updated: 2026-12-15
-decisions: [DEC-0016, DEC-0017, DEC-0022, DEC-0025, DEC-0032, DEC-0033, DEC-0035, DEC-0038, DEC-0039, DEC-0040, DEC-0042, DEC-0043, DEC-0044, DEC-0046, DEC-0047, DEC-0054, DEC-0055, DEC-0056, DEC-0057, DEC-0058, DEC-0061, DEC-0065, DEC-0068, DEC-0071, DEC-0072, DEC-0073, DEC-0076, DEC-0078, DEC-0080, DEC-0082]
+last_updated: 2026-12-19
+decisions: [DEC-0016, DEC-0017, DEC-0022, DEC-0025, DEC-0032, DEC-0033, DEC-0035, DEC-0038, DEC-0039, DEC-0040, DEC-0042, DEC-0043, DEC-0044, DEC-0046, DEC-0047, DEC-0054, DEC-0055, DEC-0056, DEC-0057, DEC-0058, DEC-0061, DEC-0065, DEC-0068, DEC-0071, DEC-0072, DEC-0073, DEC-0076, DEC-0078, DEC-0080, DEC-0082, DEC-0083, DEC-0084, DEC-0085, DEC-0086]
 ---
 
 # Starting numbers
@@ -207,7 +207,11 @@ All are on the debug tuning panel.
 
 | Key | Meaning | Start | Current |
 |---|---|---|---|
-| `light.max` | Light per spark | 100 | — |
+| `light.max` | Light per spark (`LIGHT_MAX` in `sim/state.ts`, the same for every spark: DEC-0085) | 100 | 100 (PH2.1) |
+| `light.youMin` | Your spark's light never drops below this: it is weak instead of going out (LGT-08, DEC-0084) | 10 | 10 (PH2.1) |
+| `light.shrinkTo` | A spark with no light is drawn this share of its size (LGT-09, UI-011 Shrink, DEC-0083) | 0.4 | 0.4 (PH2.1) |
+| `light.dimTo` | A spark with no light is drawn this share of its brightness (UI-011: 0.6 + 0.4 × its Lowest, 20%) | 0.68 | 0.68 (PH2.1) |
+| `light.showEase` | How fast a spark is redrawn at its new light, per second (LGT-06) | 5 | 5 (PH2.1) |
 | `impact.soft` | Soft limit (scatter above) | about 140 px/s (a third of top speed, DEC-0038; was 55, 70, and 250 before DEC-0016) | 140 (PH1.10: hit flashes only) |
 | `impact.hard` | Hard limit (lose light above) | about 280 px/s (two thirds of top speed, DEC-0038; was 105, 140, and 500 before DEC-0016) | 280 (PH1.10: hit flashes only) |
 | `impact.lossPerOverspeed` | Light lost per px/s over hard limit | TBD in PH2 | — |

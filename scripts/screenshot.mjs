@@ -49,6 +49,23 @@ try {
     console.log(file);
   }
 
+  // Light (PH2.1, UI-011 Shrink): with ?debug, the panel's Hit near you, at the start zoom, then
+  // Heal so the later shots show a full flock.
+  if ((await page.locator('.kl-tune-button').count()) > 0) {
+    await page.setViewportSize(PHONE);
+    await page.locator('.kl-tune-button').click();
+    await page.locator('[data-action="hit"]').click();
+    await page.locator('[data-action="hit"]').click();
+    await page.getByRole('button', { name: 'Close' }).click();
+    await page.waitForTimeout(800);
+    const file = resolve(outDir, 'portrait-light-hit.png');
+    await page.screenshot({ path: file });
+    console.log(file);
+    await page.locator('.kl-tune-button').click();
+    await page.locator('[data-action="heal"]').click();
+    await page.getByRole('button', { name: 'Close' }).click();
+  }
+
   // Lead (PH1.7): flying after two pushes (heading line, speed ring), then mid-swipe (thread,
   // push arrow), in portrait. Then Send (PH1.9).
   await page.setViewportSize(PHONE);

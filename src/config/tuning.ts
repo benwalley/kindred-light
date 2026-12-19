@@ -629,6 +629,40 @@ export const tuningSpec = {
       note: 'A hit faster than this costs light (red); impacts arrive in PH2.2',
     }),
   },
+  light: {
+    youMin: num(10, {
+      min: 1,
+      max: 100,
+      step: 1,
+      unit: 'light',
+      ref: 'OQ-30, DEC-0084',
+      note: 'Your spark never goes out: its light stops here and it is weak instead',
+    }),
+    shrinkTo: num(0.4, {
+      min: 0.1,
+      max: 1,
+      step: 0.05,
+      unit: '×',
+      ref: 'PH2.1, UI-011, DEC-0083',
+      note: 'A spark with no light is drawn this share of its full size (Shrink)',
+    }),
+    dimTo: num(0.68, {
+      min: 0.1,
+      max: 1,
+      step: 0.02,
+      unit: '×',
+      ref: 'PH2.1, UI-011, DEC-0083',
+      note: 'A spark with no light is drawn this share of its full brightness',
+    }),
+    showEase: num(5, {
+      min: 0.5,
+      max: 30,
+      step: 0.5,
+      unit: '/s',
+      ref: 'PH2.1, UI-011, LGT-06',
+      note: 'How fast a spark is redrawn at its new light, so a loss is seen shrinking',
+    }),
+  },
   flock: {
     maxSpeed: num(500, {
       min: 100,
