@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Spark light</title>
+<meta name="claude:search" content="An interactive mockup of how each tiny spark in a flock of a thousand shows how much light it has left, as it follows a bright gold leader across a starry night sky: fading, cooling to grey ash, shrinking, or guttering like a candle. Buttons hit a patch of the flock, heal it, and set how light is spread. An autopilot flies rest, cruise, fast, a U-turn and slow curves. Night-sky flocking toy.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600&display=swap">
+<style>
+/* VOICE  a hushed night toy; the flock is the whole page
+   IDEA   each spark's light, 0 to 100, shown on the game's real Sharp flock: Dim, Ash, Shrink, Gutter
+   PICTURE the game's real sim in PixiJS: stars, planets, the flock, your gold spark
+   COLOUR fixed night palette as UI-004 to UI-010
+   TYPE   Figtree for the few labels */
+:root{color-scheme:dark;--bg:#000;--ink:#e9e6f5;--dim:#8f8ca8;--glass:rgba(20,22,44,.8);--edge:rgba(255,255,255,.12);--gold:#ffd89a;--cool:#bfe6ff}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.4 Figtree,system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none}
+#host{position:fixed;inset:0}
+#host canvas{display:block;touch-action:none}
+.top{position:fixed;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:max(14px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-inset-left));pointer-events:none}
+.ttl{font-weight:600;font-size:17px;opacity:.9}
+.sub{font-size:13px;color:var(--dim);margin-top:2px}
+.chip{font-size:13px;padding:6px 10px;border-radius:12px;background:var(--glass);border:1px solid var(--edge);color:var(--dim);text-align:right;max-width:min(56vw,260px);font-variant-numeric:tabular-nums}
+.chip b{color:var(--ink);font-weight:600}
+.dock{position:fixed;left:50%;transform:translateX(-50%);bottom:max(14px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:6px;padding:6px;border-radius:16px;background:var(--glass);border:1px solid var(--edge);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);width:min(440px,calc(100% - 16px))}
+.seg{display:grid;grid-template-columns:repeat(4,1fr);background:rgba(255,255,255,.06);border-radius:11px;padding:3px}
+.seg.small button{min-height:38px;font-size:14px}
+.acts{display:flex;gap:6px}
+.acts button{flex:1}
+button{font:inherit;color:var(--ink);background:transparent;border:0;min-height:44px;padding:0 10px;border-radius:9px;cursor:pointer;white-space:nowrap;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:2px solid var(--cool);outline-offset:2px}
+.seg button[aria-pressed=true],.tog[aria-pressed=true]{background:rgba(191,230,255,.16);color:var(--cool);font-weight:600}
+.act{background:rgba(255,255,255,.06)}
+.act:active,.seg button:active{transform:scale(.97)}
+#hit{color:#ffb98a}
+#peek{color:var(--gold);-webkit-touch-callout:none}
+#peek.held{background:rgba(255,216,154,.18)}
+.hint{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(max(14px,env(safe-area-inset-bottom)) + 168px);font-size:13px;background:rgba(5,6,15,.65);padding:6px 12px;border-radius:999px;white-space:nowrap;max-width:calc(100% - 24px);overflow:hidden;text-overflow:ellipsis;transition:opacity .8s;pointer-events:none}
+.sheet{position:fixed;left:50%;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 164px);transform:translate(-50%,12px);width:min(440px,calc(100% - 16px));max-height:calc(100% - max(14px,env(safe-area-inset-bottom)) - 236px);overflow-y:auto;background:var(--glass);border:1px solid var(--edge);border-radius:16px;padding:12px 16px 10px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:5}
+.sheet.on{opacity:1;pointer-events:auto;transform:translate(-50%,0)}
+.row{display:grid;grid-template-columns:6.5em minmax(0,1fr) 5.4em;align-items:center;gap:8px;min-height:40px;font-size:14px}
+.row output{font-size:13px;color:var(--dim);text-align:right;font-variant-numeric:tabular-nums}
+.grp{font-size:12px;color:var(--dim);margin:10px 0 0}
+.note{font-size:13px;color:var(--dim);margin:4px 0 6px;line-height:1.45}
+.foot{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:28px;background:transparent}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:4px;background:rgba(255,255,255,.16)}
+input[type=range]::-moz-range-track{height:4px;border-radius:4px;background:rgba(255,255,255,.16)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-9px;border-radius:50%;background:var(--cool);box-shadow:0 0 12px var(--cool)}
+input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radius:50%;background:var(--cool)}
+@media(max-width:380px){.seg button{padding:0 4px;font-size:14px}}
+@media(prefers-reduced-motion:reduce){.sheet,.hint{transition:none}}
+</style>
+</head>
+<body>
+<div id="host" aria-label="A flock of a thousand gold sparks following a bright gold spark across a starry sky; some sparks are fainter than others, showing how much light each has left."></div>
+<div class="top">
+  <div><div class="ttl">Spark light</div><div class="sub" id="sub">Mockup UI-011</div></div>
+  <div class="chip" aria-live="polite"><div id="leg">&nbsp;</div><div>mean light <b id="mean">100</b> · <b id="fps">0</b> fps</div></div>
+</div>
+<div class="hint" id="hint"></div>
+<div class="sheet" id="sheet" role="dialog" aria-label="Options">
+  <p class="note" id="note"></p>
+  <p class="note">In every way a spark’s short glow fades with its light, so a full spark glows and a nearly spent one is a bare dot. Hits ease in over about a fifth of a second. The game never shows light as a number (STD-D05); the chip here is only for the mockup.</p>
+  <div class="grp">How light shows</div>
+  <div class="row"><label for="s-lowest">Lowest</label><input id="s-lowest" type="range" min="0.05" max="0.6" step="0.01"><output id="o-lowest"></output></div>
+  <div class="row"><label for="s-curve">Curve</label><input id="s-curve" type="range" min="0.4" max="2.5" step="0.05"><output id="o-curve"></output></div>
+  <div class="row"><label for="s-ash">Ash</label><input id="s-ash" type="range" min="0" max="1" step="0.05"><output id="o-ash"></output></div>
+  <div class="row"><label for="s-flicker">Flicker</label><input id="s-flicker" type="range" min="0" max="1" step="0.05"><output id="o-flicker"></output></div>
+  <p class="note">Lowest: how bright a spark with almost no light still is. Curve: “late” keeps sparks bright until they are low, then fades them fast; “early” shows the first losses clearly. Ash is for Ash, Flicker for Gutter.</p>
+  <div class="grp">Your spark</div>
+  <div class="row"><label for="s-you">Your light</label><input id="s-you" type="range" min="0" max="100" step="1"><output id="o-you"></output></div>
+  <div class="grp">The spark’s look (the game today: 60%, 60%)</div>
+  <div class="row"><label for="s-opacity">Opacity</label><input id="s-opacity" type="range" min="20" max="100" step="5"><output id="o-opacity"></output></div>
+  <div class="row"><label for="s-edge">Edge</label><input id="s-edge" type="range" min="0.03" max="0.8" step="0.01"><output id="o-edge"></output></div>
+  <div class="grp">View</div>
+  <div class="row"><label for="s-zoom">Zoom</label><input id="s-zoom" type="range" min="0.4" max="4.4" step="0.1"><output id="o-zoom"></output></div>
+  <div class="row"><label for="s-sparks">Sparks</label><input id="s-sparks" type="range" min="100" max="3000" step="100"><output id="o-sparks"></output></div>
+  <div class="foot">
+    <button class="act tog" id="auto" aria-pressed="true">Autopilot</button>
+    <button class="act tog" id="slow" aria-pressed="false">Slow motion</button>
+    <button class="act" id="reset">Reset sliders</button>
+  </div>
+</div>
+<div class="dock">
+  <div class="seg" role="group" aria-label="How light shows">
+    <button data-way="dim">Dim</button><button data-way="ash">Ash</button><button data-way="shrink">Shrink</button><button data-way="gutter">Gutter</button>
+  </div>
+  <div class="seg small" role="group" aria-label="How light is spread" aria-describedby="spreadNote">
+    <button data-spread="full">Full</button><button data-spread="few">Few hurt</button><button data-spread="mixed">Mixed</button><button data-spread="breathe">Breathe</button>
+  </div>
+  <span id="spreadNote" hidden></span>
+  <div class="acts">
+    <button class="act" id="hit">Hit</button>
+    <button class="act" id="heal">Heal</button>
+    <button class="act" id="peek">All full</button>
+    <button class="act" id="opts" aria-expanded="false">More</button>
+  </div>
+</div>
+<script>
+/*BUNDLE*/
+</script>
+</body>
+</html>

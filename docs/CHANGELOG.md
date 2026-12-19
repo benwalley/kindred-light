@@ -2,7 +2,7 @@
 title: Changelog
 status: living
 owner: Lead developer
-last_updated: 2026-12-15
+last_updated: 2026-12-19
 ---
 
 # Changelog
@@ -12,6 +12,10 @@ All notable changes to the game and its docs. Newest first. Builds use semantic 
 Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format**, **Performance**, **Docs**. Reference IDs (`PH1.2`, `LGT-03`, `DEC-0012`).
 
 ## Unreleased
+
+### Docs
+
+- Mockup **UI-011** (how a spark's light shows, PH2.1) is published and waiting for the owner's approval: `prototypes/spark-light-mockup.html`, <https://claude.ai/artifact/XxX3Mq3SYk74LEKHneehvU>. PH2 is in progress.
 
 ## 0.1.0 (2026-12-15): PH1 Flock travel
 
