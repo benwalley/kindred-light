@@ -1,4 +1,5 @@
 import { flockRadius, plumeShape, type PlumeShape } from '../plume';
+import { GONE } from '../state';
 import { len } from '../vec';
 import type { FlockingModel } from './model';
 
@@ -57,7 +58,7 @@ export function createDriftModel(): FlockingModel {
     step(view, ax, ay, ctx) {
       const n = view.sparkCount;
       const li = view.leader;
-      const { posX, posY, velX, velY, heading, turnRate, density, plume } = view;
+      const { posX, posY, velX, velY, heading, turnRate, density, plume, group } = view;
       if (cell.length < n) cell = new Int32Array(posX.length);
       const d = ctx.tuning.drift;
       const o = ctx.tuning.orbit;
@@ -72,7 +73,9 @@ export function createDriftModel(): FlockingModel {
       let maxX = lx;
       let minY = ly;
       let maxY = ly;
+      // Sparks that went out stay where they were (DEC-0089): they are not part of the flock.
       for (let i = 0; i < n; i++) {
+        if (group[i] === GONE) continue;
         const x = posX[i] ?? 0;
         const y = posY[i] ?? 0;
         if (x < minX) minX = x;
@@ -88,6 +91,10 @@ export function createDriftModel(): FlockingModel {
       sumY.fill(0);
       const inv = 1 / size;
       for (let i = 0; i < n; i++) {
+        if (group[i] === GONE) {
+          cell[i] = -1;
+          continue;
+        }
         let cx = ((posX[i] ?? 0) - x0) * inv;
         let cy = ((posY[i] ?? 0) - y0) * inv;
         cx = cx < 1 ? 1 : cx > G - 2 ? G - 2 : cx | 0;
@@ -150,6 +157,11 @@ export function createDriftModel(): FlockingModel {
       }
 
       for (let i = 0; i < n; i++) {
+        if (group[i] === GONE) {
+          density[i] = 0;
+          turnRate[i] = 0;
+          continue;
+        }
         const c = cell[i] ?? 0;
         density[i] = (count[c] ?? 0) / area;
         const vx = velX[i] ?? 0;

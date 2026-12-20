@@ -39,14 +39,29 @@ export class SpatialGrid {
     this.slotOf = new Int32Array(capacity);
   }
 
-  /** Sorts the first `count` sparks into cells of `cellSize` px. */
-  build(posX: Float32Array, posY: Float32Array, count: number, cellSize: number): void {
+  /**
+   * Sorts the first `count` sparks into cells of `cellSize` px, leaving out any whose `group`
+   * is `leaveOut` (the Spatial hash passes `GONE`, DEC-0089: a spark that went out is nobody's
+   * neighbour).
+   */
+  build(
+    posX: Float32Array,
+    posY: Float32Array,
+    count: number,
+    cellSize: number,
+    group?: Uint8Array,
+    leaveOut = -1,
+  ): void {
     if (count > this.order.length) this.grow(count);
     this.cellSize = cellSize;
     const inv = 1 / cellSize;
     const { start, cellX, cellY, slotOf, order, mask } = this;
     start.fill(0);
     for (let i = 0; i < count; i++) {
+      if (group !== undefined && group[i] === leaveOut) {
+        slotOf[i] = -1;
+        continue;
+      }
       const cx = Math.floor((posX[i] ?? 0) * inv);
       const cy = Math.floor((posY[i] ?? 0) * inv);
       cellX[i] = cx;
@@ -60,6 +75,7 @@ export class SpatialGrid {
     for (let s = 0; s < mask + 1; s++) start[s] = start[s + 1] ?? 0;
     for (let i = count - 1; i >= 0; i--) {
       const s = slotOf[i] ?? 0;
+      if (s < 0) continue;
       const at = (start[s] ?? 0) - 1;
       start[s] = at;
       order[at] = i;

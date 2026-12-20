@@ -7,7 +7,7 @@ import {
   type SendSettings,
   type Vec,
 } from '../motion';
-import { GroupKind, LONE, MAX_GROUPS, type Order, type SimState } from '../state';
+import { GroupKind, inGroup, LONE, MAX_GROUPS, type Order, type SimState } from '../state';
 import type { SimSystem } from '../system';
 import { steeringContract } from './contract';
 import { followModel } from './follow';
@@ -145,7 +145,7 @@ export function createSteering(model?: SteeringModel): SimSystem {
       const { group, posX, posY } = state;
       for (let i = 0; i < n; i++) {
         const g = group[i] ?? 0;
-        if (g === 0 || g === LONE) continue;
+        if (g === 0 || !inGroup(g)) continue;
         const gl = groups.leader[g] ?? -1;
         const dx = (posX[i] ?? 0) - (posX[gl] ?? 0);
         const dy = (posY[i] ?? 0) - (posY[gl] ?? 0);

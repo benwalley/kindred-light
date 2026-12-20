@@ -65,11 +65,16 @@ describe('PH2.1 DEC-0086: the debug light command', () => {
 
   it('keeps light within 0 to 100 (MOD-09 light range)', () => {
     const { step, light, sim } = newSim();
-    step([hit(0, 0, 1e5, -500)]);
+    step([hit(0, 0, 1e5, -60)]);
+    step([hit(0, 0, 1e5, 500)]);
     const n = sim.queries.getSparkCount();
+    for (let i = 0; i < n; i++) expect(light()[i]).toBe(LIGHT_MAX);
+    step([hit(0, 0, 1e5, -500)]);
+    // At 0 they go out (PH2.2, LGT-04), and a spark that went out is never lit again.
     for (let i = 1; i < n; i++) expect(light()[i]).toBe(0);
     step([hit(0, 0, 1e5, 500)]);
-    for (let i = 0; i < n; i++) expect(light()[i]).toBe(LIGHT_MAX);
+    for (let i = 1; i < n; i++) expect(light()[i]).toBe(0);
+    expect(light()[0]).toBe(LIGHT_MAX);
   });
 
   it('OQ-30 DEC-0084: your spark never drops below light.youMin', () => {

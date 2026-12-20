@@ -2,8 +2,8 @@
 title: Testing strategy
 status: approved
 owner: Lead developer
-last_updated: 2026-12-15
-decisions: [DEC-0003, DEC-0014, DEC-0016, DEC-0019, DEC-0026, DEC-0028, DEC-0035, DEC-0039, DEC-0042, DEC-0044, DEC-0045, DEC-0047, DEC-0054, DEC-0055, DEC-0056, DEC-0057, DEC-0059, DEC-0060, DEC-0063, DEC-0068, DEC-0071]
+last_updated: 2026-12-19
+decisions: [DEC-0003, DEC-0014, DEC-0016, DEC-0019, DEC-0026, DEC-0028, DEC-0035, DEC-0039, DEC-0042, DEC-0044, DEC-0045, DEC-0047, DEC-0054, DEC-0055, DEC-0056, DEC-0057, DEC-0059, DEC-0060, DEC-0063, DEC-0068, DEC-0071, DEC-0089]
 ---
 
 # Testing strategy
@@ -44,7 +44,7 @@ One shared suite per interface (`tests/contracts/<interface>.contract.ts`), run 
 | `SteeringModel` | At rest the followers settle round the leader; travelling, their centre is behind it and their mean velocity within 5% of its own; never steers harder than `avoid.agility`; leaves the leader's entry alone (FLK-80, FLK-82). Since PH1.12 a model steers only the sparks of its leader's group; groups are checked in `ph1-12-groups.test.ts`: splitting, a sent group's speed, spread and arrival, sending again, calling back, merging only where one stops, a full table, determinism and no hard planet hits (FLK-83) (DEC-0068) |
 | `AvoidanceModel` (run for `flow` and `lookAhead`, DEC-0071) | Nothing ahead, a planet behind or well to the side: no turn; a planet ahead: turns to the side it is not on; looks farther the faster it goes; never harder than `avoid.agility`, and not at all below `avoid.minSpeed` (FLK-82). FLK-83: a spark passing any planet size at any offset below the safe speed never touches it without pull and never faster than a crawl with it; well above, it can hit hard; a group sent across seeded fields always arrives with the leader never touching and no follower hitting; in Lead at the safe speed no follower hits past `impact.soft`, at top speed some do (DEC-0044); a lone planet is passed about `avoid.clearance` clear, and a gap between two planets too narrow for twice that is threaded without stalling (DEC-0057) |
 | `GrabModel` | Removed with the grab (DEC-0035) |
-| `ImpactModel` | Below soft limit never scatters or loses light; outcome monotonic in impact speed; toughness scales limits |
+| `ImpactModel` (`bands`, PH2.2, DEC-0089) | Below soft limit never scatters or loses light; past it scatters, past hard loses light; outcome monotonic in impact speed; toughness scales limits; loss never negative. Unit tests (`ph2-2-impacts`) add the pipeline: the bands, LGT-03's loss, a knocked-loose spark waiting `group.scatterWait`, going out and staying gone, your spark never out (LGT-08), a sent group's new leader, and every light loss in a fast flight coming from a hit past the hard limit (LGT-06) |
 | `TrustModel` | Trust stays in −100..+100; kindness beats greed in the bot comparison (SOC-40) |
 | `StrayChoiceModel` | Pure and seeded: same stray, rock and seed give the same choice; only offers choices that fit the rock (no settling on populated rocks, no Gloom fight without Gloom); never writes state directly |
 | `ChunkGenerator` | Pure; same chunk for same inputs; guarantees in GEN-07 hold |

@@ -7,6 +7,7 @@ import {
   createLeaderSummary,
   createOrderSummary,
   createRockList,
+  GONE,
   LIGHT_MAX,
   MAX_GROUPS,
   START_PLANET_LOOK,
@@ -64,6 +65,9 @@ import {
  *   amber past the safe speed too, so rushing reads on the whole flock (FLK-84).
  * - **Hits** (PH1.10): a spark that hits a planet faster than `impact.soft` flashes amber and
  *   leaves a ring where it hit, red and larger above `impact.hard`. Slower touches show nothing.
+ *   Since PH2.2 such a hit knocks the spark loose and a red one costs light (DEC-0089).
+ * - **Going out** (PH2.2, UI-003, DEC-0089): a spark that went out swells to twice its size in
+ *   amber and fades over a second where it was, then is gone; it is never drawn again.
  * - The **heading line** ends where you would hit a planet, with a cross: pale if the hit
  *   would be gentle, amber past `impact.soft`, red past `impact.hard` (FLK-84).
  * - **Lead:** the camera stays on the leader (FLK-03). The **heading line**: faint dots where you
@@ -168,6 +172,8 @@ export interface PlayScene {
   touched(group: number, stopped: boolean): void;
   /** Spark `spark` just touched a planet going `speed` px/s into it (a `Contact` event). */
   hit(spark: number, speed: number): void;
+  /** Spark `spark` just went out (a `SparkOut` event): it swells amber and fades (UI-003). */
+  wentOut(spark: number): void;
   /** Whether screen point `x`, `y` is on the edge arrow pointing to your leader (Send). */
   onArrow(x: number, y: number): boolean;
   /** Glides the camera to your leader (a tap on the edge arrow). */
@@ -354,6 +360,9 @@ const STAR_PARALLAX = 0.5;
 /** A follower's rush glow: this many times its size, this bright at full rush (UI-003). */
 const FOLLOWER_RUSH_SCALE = 1.3;
 const FOLLOWER_RUSH_ALPHA = 0.8;
+/** A spark going out (UI-003, DEC-0089): its glow's strength as it starts, and smallest size, px. */
+const OUT_ALPHA = 0.5;
+const OUT_MIN_SIZE = 6;
 /** A hit spark flashes amber this long, real s, this many times its size (UI-003). */
 const FLASH_SECONDS = 0.6;
 const FLASH_SCALE = 2.4;
@@ -427,6 +436,7 @@ const BURSTS = {
   stop: { seconds: 0.5, color: INK, width: 1.5 },
   hit: { seconds: 0.6, color: AMBER, width: 1.5 },
   crash: { seconds: 0.9, color: RED, width: 1.5 },
+  out: { seconds: 1, color: AMBER, width: 0 },
   lead: { seconds: 0.7, color: GOLD, width: 2 },
   send: { seconds: 0.7, color: COOL, width: 2 },
 } as const;
@@ -519,7 +529,10 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
   let crowd = new Float32Array(0);
   /** Each spark's light as drawn, 0 to 1, eased towards the sim's (PH2.1, UI-011). */
   let shown = new Float32Array(0);
-  sparks.addChild(leaderGlow, leaderRush, leaderCore, leaderFlash);
+  /** Sparks going out (PH2.2, UI-003): amber glows, reused; as many as are fading at once. */
+  const puffs: Sprite[] = [];
+  const puffLayer = new Container({ label: 'going out' });
+  sparks.addChild(leaderGlow, leaderRush, leaderCore, leaderFlash, puffLayer);
   const ensureFollowers = (count: number): void => {
     if (flash.length < count) {
       const longer = new Float32Array(count);
@@ -551,8 +564,8 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
       glows.push(halo);
       selection.addChild(halo);
     }
-    // The leader is drawn over its followers.
-    sparks.addChild(leaderGlow, leaderRush, leaderCore, leaderFlash);
+    // The leader is drawn over its followers; sparks going out over both.
+    sparks.addChild(leaderGlow, leaderRush, leaderCore, leaderFlash, puffLayer);
   };
 
   // Planets in view (PH1.10): sprites reused frame to frame, outlines redrawn.
@@ -860,6 +873,15 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
       bursts.push({ kind, x: spark.x, y: spark.y, strength: 0, age: 0 });
       if (i >= 0 && i < flash.length) flash[i] = FLASH_SECONDS;
     },
+    wentOut(i) {
+      const { posX, posY } = queries.getSparkArrays();
+      // UI-003: it starts as big as its glow was last drawn, in world px so zooming keeps it.
+      const wave = waves[i];
+      const spark = followers[i];
+      const drawn = wave?.visible ? wave.width : (spark?.width ?? 0);
+      const radius = Math.max(drawn, OUT_MIN_SIZE) / 2 / Math.max(camera.zoom, 1e-3);
+      bursts.push({ kind: 'out', x: posX[i] ?? 0, y: posY[i] ?? 0, strength: 0, age: 0, radius });
+    },
     onArrow(x, y) {
       return mode === 'send' && arrow.on && Math.hypot(x - arrow.x, y - arrow.y) < EDGE_HIT;
     },
@@ -1024,7 +1046,7 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
       if (orbitsLook) {
         let members = 0;
         for (let i = 0; i < count; i++) {
-          if (i === li) continue;
+          if (i === li || sparkGroup[i] === GONE) continue;
           meanDensity += density[i] ?? 0;
           meanVX += velX[i] ?? 0;
           meanVY += velY[i] ?? 0;
@@ -1048,7 +1070,8 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
         const hitFlash = flashes[i];
         const wave = waves[i];
         if (!rush || !hitFlash || !wave) continue;
-        spark.visible = i < count && i !== li;
+        // A spark that went out is never drawn again (DEC-0089).
+        spark.visible = i < count && i !== li && sparkGroup[i] !== GONE;
         const g = sparkGroup[i] ?? 0;
         const inSplit = splitting !== undefined && g === splitting.group;
         const isChosen = inSplit && splitting.chosen[i] === 1;
@@ -1307,6 +1330,7 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
         drawThread(marks, aim, tuning.input.swipeFullLength);
       }
 
+      let puffsUsed = 0;
       for (let k = bursts.length - 1; k >= 0; k--) {
         const burst = bursts[k];
         if (!burst) continue;
@@ -1317,6 +1341,22 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
           continue;
         }
         const f = burst.age / look.seconds;
+        if (burst.kind === 'out') {
+          // UI-003: the spark's glow, in amber, swells to twice its size and fades from half.
+          let puff = puffs[puffsUsed];
+          if (!puff) {
+            puff = new Sprite({ texture: rushTexture, anchor: 0.5, alpha: 0 });
+            puffs.push(puff);
+            puffLayer.addChild(puff);
+          }
+          puffsUsed++;
+          const grow = reduced ? 1 : 1 + f;
+          puff.visible = true;
+          puff.position.set(sx(burst.x), sy(burst.y));
+          puff.width = puff.height = (burst.radius ?? 0) * 2 * zoom * grow;
+          puff.alpha = OUT_ALPHA * (1 - f);
+          continue;
+        }
         const onScreen = burst.kind === 'lead' || burst.kind === 'send';
         const x = onScreen ? burst.x : sx(burst.x);
         const y = onScreen ? burst.y : sy(burst.y);
@@ -1325,6 +1365,10 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
         marks
           .circle(x, y, radius)
           .stroke({ width: look.width, color: look.color, alpha: 0.7 * (1 - f) });
+      }
+      for (let k = puffsUsed; k < puffs.length; k++) {
+        const puff = puffs[k];
+        if (puff) puff.visible = false;
       }
 
       // In Send, a gold arrow at the edge points to you when you are off screen (UI-003).

@@ -13,6 +13,7 @@ import { field } from './field/system';
 import { flocking } from './flocking/system';
 import { forces } from './forces/system';
 import { groupsSystem } from './groups/system';
+import { impact } from './impact/system';
 import { inputApply } from './input-apply/system';
 import { integrate } from './integrate/system';
 import type { Invariant } from './invariants';
@@ -44,7 +45,8 @@ import type { SimSystem, StepContext, SystemContract } from './system';
  * row in modularity.md's contract table. PH1.10: commands, the planets near the flock,
  * neighbours, avoidance, steering, planet pull, flocking, then movement with bounces. PH1.12:
  * groups split, sent and merged right after the commands (DEC-0068). PH2.1: Light, after movement,
- * where impacts' light requests will reach it (DEC-0086).
+ * where impacts' light requests will reach it (DEC-0086). PH2.2: Impact, between them, judging
+ * each hit (DEC-0089).
  */
 const GAME_ORDER = [
   'inputApply',
@@ -56,6 +58,7 @@ const GAME_ORDER = [
   'forces',
   'flocking',
   'integrate',
+  'impact',
   'light',
 ] as const;
 export type GameSystemName = (typeof GAME_ORDER)[number];
@@ -77,6 +80,7 @@ export function gameSystems(swap: Partial<Record<GameSystemName, SimSystem>> = {
     forces,
     flocking,
     integrate,
+    impact,
     light,
     ...swap,
   };

@@ -1,8 +1,9 @@
 import type { Tuning } from '../../config/tuning';
 import { flockRadius } from '../plume';
 import { clearOfRocks, createRockList, RockField } from '../rocks';
-import { GroupKind, LONE, MAX_GROUPS, type SimState } from '../state';
-import type { SimSystem } from '../system';
+import { EventType } from '../events';
+import { GONE, GroupKind, inGroup, LONE, MAX_GROUPS, type SimState } from '../state';
+import type { SimSystem, StepContext } from '../system';
 import { len } from '../vec';
 import { groupsContract } from './contract';
 import {
@@ -49,6 +50,13 @@ export function groupRadius(tuning: Tuning, followers: number): number {
  *    group's leader (never a leader) leaves it and is in no group (`LONE`): Steering slows it to
  *    a stop and it waits there. A waiting spark rejoins the nearest group whose edge comes within
  *    `group.gatherReach` of it.
+ *
+ * Before all that, this step's news from last step's hits (PH2.2, DEC-0089):
+ * - `SparkOut`: the spark is `GONE`, out of play for good (LGT-04). If it led a group you sent,
+ *   the member nearest it leads instead; a group with nobody left frees its slot.
+ * - `Scattered`: the spark is knocked loose (FLK-12): it leaves its group as a left-behind spark
+ *   does, and no group can gather it for `group.scatterWait` seconds. Your spark and a group's
+ *   leader are never knocked loose.
  */
 export function createGroupsSystem(): SimSystem {
   const field = new RockField();
@@ -73,6 +81,7 @@ export function createGroupsSystem(): SimSystem {
       groups.leader[0] = you;
       groups.colour[0] = 0;
       groups.into[0] = -1;
+      hits(state, ctx);
       count(state);
 
       /** The point a send aims at: clear of any planet (DEC-0044). */
@@ -240,8 +249,11 @@ export function createGroupsSystem(): SimSystem {
             ? -1
             : groupRadius(tuning, Math.max(0, (groups.size[g] ?? 1) - 1)) + reach;
       }
+      const dt = ctx.dt;
+      const { loose } = state;
       for (let i = 0; i < n; i++) {
         const g = group[i] ?? 0;
+        if (g === GONE) continue;
         const x = posX[i] ?? 0;
         const y = posY[i] ?? 0;
         if (g !== LONE) {
@@ -252,6 +264,12 @@ export function createGroupsSystem(): SimSystem {
           if (dx * dx + dy * dy <= leave2) continue;
           group[i] = LONE;
           groups.size[g] = (groups.size[g] ?? 1) - 1;
+          continue;
+        }
+        // Knocked loose just now: no group takes it back yet (FLK-12, DEC-0089).
+        const wait = loose[i] ?? 0;
+        if (wait > 0) {
+          loose[i] = Math.max(0, wait - dt);
           continue;
         }
         let best = -1;
@@ -284,6 +302,52 @@ function free(groups: SimState['groups'], g: number): void {
   groups.colour[g] = 0;
 }
 
+/**
+ * Last step's hits (PH2.2, DEC-0089): sparks that went out are gone, sparks knocked loose leave
+ * their group. Looks only at this step's events, never every spark, except to find a new leader
+ * for a sent group whose leader went out (rare: Send never goes past the safe speed).
+ */
+function hits(state: SimState, ctx: StepContext): void {
+  const { group, groups, loose } = state;
+  const n = state.sparkCount;
+  const { events } = ctx;
+  while (events.next()) {
+    const i = events.sparkId;
+    if (i < 0 || i >= n) continue;
+    const g = group[i] ?? 0;
+    if (g === GONE) continue;
+    if (events.type === EventType.SparkOut) {
+      // Your spark never goes out (LGT-08): Light keeps it at `light.youMin`.
+      if (i === state.leader) continue;
+      group[i] = GONE;
+      loose[i] = 0;
+      if (inGroup(g) && groups.leader[g] === i) groups.leader[g] = nearestMember(state, g, i);
+    } else if (events.type === EventType.Scattered) {
+      if (i === state.leader || (inGroup(g) && groups.leader[g] === i)) continue;
+      group[i] = LONE;
+      loose[i] = Math.max(loose[i] ?? 0, ctx.tuning.group.scatterWait);
+    }
+  }
+}
+
+/** The spark of group `g` nearest spark `from`, `from` itself left out, or -1 if none. */
+function nearestMember(state: SimState, g: number, from: number): number {
+  const { group, posX, posY } = state;
+  const x = posX[from] ?? 0;
+  const y = posY[from] ?? 0;
+  let best = -1;
+  let bestD = Infinity;
+  for (let i = 0; i < state.sparkCount; i++) {
+    if (i === from || group[i] !== g) continue;
+    const d = len((posX[i] ?? 0) - x, (posY[i] ?? 0) - y);
+    if (d < bestD) {
+      best = i;
+      bestD = d;
+    }
+  }
+  return best;
+}
+
 /** Counts each group's sparks; frees a sent group's slot once it has none. */
 function count(state: SimState): void {
   const { group, groups } = state;
@@ -291,8 +355,8 @@ function count(state: SimState): void {
   groups.size.fill(0);
   for (let i = 0; i < n; i++) {
     const g = group[i] ?? 0;
-    // A spark left behind is in no group (DEC-0078).
-    if (g === LONE) continue;
+    // A spark left behind is in no group (DEC-0078), nor is one that went out (DEC-0089).
+    if (!inGroup(g)) continue;
     groups.size[g] = (groups.size[g] ?? 0) + 1;
   }
   for (let g = 1; g < MAX_GROUPS; g++) {

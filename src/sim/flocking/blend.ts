@@ -1,4 +1,5 @@
 import { hashName, RngStream } from '../rng';
+import { GONE } from '../state';
 import type { FlockingModel } from './model';
 import { nearest } from './neighbours';
 
@@ -64,6 +65,7 @@ export function createBlendModel(): FlockingModel {
       const n = view.sparkCount;
       const li = view.leader;
       const { posX, posY, velX, velY, placeAngle, grid, heading, turnRate, density } = view;
+      const groupOf = view.group;
       const { streamFactor, smoothVelX, smoothVelY, shape } = view;
       const k = Math.max(1, Math.min(MAX_K, Math.round(mu.k)));
       const rings = Math.max(1, Math.round(mu.searchRings));
@@ -82,7 +84,8 @@ export function createBlendModel(): FlockingModel {
       let mvy = 0;
       let members = 0;
       for (let i = 0; i < n; i++) {
-        if (i === li) continue;
+        // Sparks that went out are not part of the flock (DEC-0089).
+        if (i === li || groupOf[i] === GONE) continue;
         cx += posX[i] ?? 0;
         cy += posY[i] ?? 0;
         mvx += velX[i] ?? 0;
@@ -105,7 +108,7 @@ export function createBlendModel(): FlockingModel {
       }
 
       for (let i = 0; i < n; i++) {
-        if (i === li) continue;
+        if (i === li || groupOf[i] === GONE) continue;
         const s = streamFactor[i] ?? 0;
         const x = posX[i] ?? 0;
         const y = posY[i] ?? 0;

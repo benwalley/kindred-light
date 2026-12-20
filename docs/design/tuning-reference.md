@@ -3,7 +3,7 @@ title: Starting numbers (tuning reference)
 status: living
 owner: Lead developer
 last_updated: 2026-12-19
-decisions: [DEC-0016, DEC-0017, DEC-0022, DEC-0025, DEC-0032, DEC-0033, DEC-0035, DEC-0038, DEC-0039, DEC-0040, DEC-0042, DEC-0043, DEC-0044, DEC-0046, DEC-0047, DEC-0054, DEC-0055, DEC-0056, DEC-0057, DEC-0058, DEC-0061, DEC-0065, DEC-0068, DEC-0071, DEC-0072, DEC-0073, DEC-0076, DEC-0078, DEC-0080, DEC-0082, DEC-0083, DEC-0084, DEC-0085, DEC-0086]
+decisions: [DEC-0016, DEC-0017, DEC-0022, DEC-0025, DEC-0032, DEC-0033, DEC-0035, DEC-0038, DEC-0039, DEC-0040, DEC-0042, DEC-0043, DEC-0044, DEC-0046, DEC-0047, DEC-0054, DEC-0055, DEC-0056, DEC-0057, DEC-0058, DEC-0061, DEC-0065, DEC-0068, DEC-0071, DEC-0072, DEC-0073, DEC-0076, DEC-0078, DEC-0080, DEC-0082, DEC-0083, DEC-0084, DEC-0085, DEC-0086, DEC-0089]
 ---
 
 # Starting numbers
@@ -96,7 +96,7 @@ Built in PH1.10 (DEC-0044) from the approved mockup UI-003 rev 2 (`prototypes/se
 | `rock.pull`, `rock.pullScale`, `rock.pullRadius`, `rock.pullSizeExponent`, `rock.pullRange` | Pull = pull × pullScale × (r / pullRadius)^exponent × (r / d)², fading linearly from the surface to 0 at pullRange radii (WLD-40). UI-003 uses exponent 1, UI-001 rev 4 had 0.5 | 0.45, 180 px/s², 60 px, 1, 4 radii | 0.45, 180 px/s², 60 px, 1, 4 radii |
 | `rock.contactMargin` | A spark touches a planet this far outside its surface (its own size) | 2 px | 2 px |
 | `rock.bounce`, `rock.contactKeep` | A touch sends back this share of the speed into the surface, then the spark keeps this share of its velocity | 0.35, 0.7 | 0.35, 0.7 |
-| `impact.soft`, `impact.hard` | A hit past `soft` shows amber, past `hard` red (flash, ring, the heading line's cross); impacts in PH2.2 | about 140, 280 px/s | 140, 280 px/s |
+| `impact.soft`, `impact.hard` | A hit past `soft` shows amber and knocks the spark loose, past `hard` red and costs light (flash, ring, the heading line's cross; PH2.2, DEC-0089) | about 140, 280 px/s | 140, 280 px/s |
 | `field.tileSize`, `field.firstChance`, `field.secondChance` | The PH1 test field: a planet per 520 px tile by the first chance, a second by the second | 520 px, 0.75, 0.35 | 520 px, 0.75, 0.35 |
 | `field.minRadius`, `field.radiusRange`, `field.gap` | Planet size: min plus up to range (small ones commoner); planets in a tile keep this gap | 20 px, 84 px, 40 px | 20 px, 84 px, 40 px |
 | `field.clearStart` | No tile planet within this (plus its radius) of the start | 300 px | 300 px |
@@ -197,6 +197,7 @@ All are on the debug tuning panel.
 | `group.gatherReach` | A group called back (or merging) joins yours (or the other) this far beyond its edge (FLK-86); groups no longer merge where one stops (DEC-0072) | 60 px |
 | `group.leaveDistance` | A spark this far from its group's leader is left behind: it leaves the group, slows to a stop and waits (FLK-14, DEC-0078) | 1,500 px |
 | `group.waitBrake` | How hard a left-behind spark slows to a stop; it rejoins a group whose edge comes within `group.gatherReach` of it (FLK-11, DEC-0078) | 150 px/s² |
+| `group.scatterWait` | A spark knocked loose by a hit can't be gathered again for this long (FLK-12, DEC-0089) | 2 s |
 | `group.goSpread`, `group.waitSpread` | A sent leader goes at the safe speed while its sparks' rms spread is under the first, × its radius, and waits for them at the second | 1, 1.6 |
 | `send.holdSend` | How long a press lasts before it is a hold that sends (UI-007) | 0.15 s |
 | `send.holdChoose` | How long a hold lasts before the who-goes popup opens (UI-007) | 1.2 s |
@@ -212,9 +213,10 @@ All are on the debug tuning panel.
 | `light.shrinkTo` | A spark with no light is drawn this share of its size (LGT-09, UI-011 Shrink, DEC-0083) | 0.4 | 0.4 (PH2.1) |
 | `light.dimTo` | A spark with no light is drawn this share of its brightness (UI-011: 0.6 + 0.4 × its Lowest, 20%) | 0.68 | 0.68 (PH2.1) |
 | `light.showEase` | How fast a spark is redrawn at its new light, per second (LGT-06) | 5 | 5 (PH2.1) |
-| `impact.soft` | Soft limit (scatter above) | about 140 px/s (a third of top speed, DEC-0038; was 55, 70, and 250 before DEC-0016) | 140 (PH1.10: hit flashes only) |
-| `impact.hard` | Hard limit (lose light above) | about 280 px/s (two thirds of top speed, DEC-0038; was 105, 140, and 500 before DEC-0016) | 280 (PH1.10: hit flashes only) |
-| `impact.lossPerOverspeed` | Light lost per px/s over hard limit | TBD in PH2 | — |
+| `impact.soft` | Soft limit (scatter above) | about 140 px/s (a third of top speed, DEC-0038; was 55, 70, and 250 before DEC-0016) | 140 (PH2.2) |
+| `impact.hard` | Hard limit (lose light above; a hard hit scatters too) | about 280 px/s (two thirds of top speed, DEC-0038; was 105, 140, and 500 before DEC-0016) | 280 (PH2.2) |
+| `impact.lossPerOverspeed` | Light lost per px/s over hard limit (LGT-03): a head-on hit at about 365 px/s puts out a full spark | 1.2, as in UI-003 | 1.2 (PH2.2, DEC-0089) |
+| `impact.model` | The impact rules (MOD-03): 0 `bands` | 0 | 0 (PH2.2) |
 | `scatter.glowTime` | Scattered spark glows before dimming | 60 s | — |
 | `scatter.regatherRadius` | Flock pull-back distance | 60 px | — |
 | `heal.*` | Rates per source (lit region, hearth, home, outpost, Mender) and cap | TBD in PH2 | — |

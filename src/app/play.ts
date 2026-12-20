@@ -99,6 +99,7 @@ export function startPlay(
   const flock = new FlockView(sim.queries);
   const thrusts = sim.createEventReader([EventType.Thrust]);
   const contacts = sim.createEventReader([EventType.Contact]);
+  const outs = sim.createEventReader([EventType.SparkOut]);
   const taps = createTapSorter(tuning.input);
   const point = { x: 0, y: 0 };
   const place = { x: 0, y: 0 };
@@ -531,6 +532,8 @@ export function startPlay(
       // A hit that would hurt flashes (PH1.10, FLK-84).
       contacts.open();
       while (contacts.next()) scene.hit(contacts.sparkId, contacts.value);
+      outs.open();
+      while (outs.next()) scene.wentOut(outs.sparkId);
       // A split just made: its new group is selected (UI-007).
       if (splitBefore) {
         sim.queries.getGroups(groups);

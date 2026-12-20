@@ -17,6 +17,7 @@
  * by distance and the plume's state for the `orbits` look, and each spark's depth. PH1.12
  * (DEC-0066 to DEC-0068): which group each spark is in, and the groups you sent elsewhere;
  * from DEC-0072 each group has a name and a colour. PH2.1 (DEC-0086): each spark's light.
+ * PH2.2 (DEC-0089): sparks that went out (`GONE`) and how long a scattered spark stays loose.
  */
 
 import { createRng } from './rng';
@@ -102,9 +103,15 @@ export interface SimState {
   order: Order;
   /**
    * Which group each spark is in: 0 is yours, led by `leader`; others you sent (Groups, PH1.12);
-   * `LONE` for a spark left behind, waiting where it stopped (FLK-14, DEC-0078).
+   * `LONE` for a spark left behind or knocked loose, waiting where it stopped (FLK-14, DEC-0078,
+   * DEC-0089); `GONE` for a spark that went out (LGT-04, DEC-0089).
    */
   group: Uint8Array;
+  /**
+   * Seconds before a scattered spark can be gathered again (Groups; FLK-12, DEC-0089): 0 for
+   * every spark that wasn't just knocked loose.
+   */
+  loose: Float32Array;
   /** The groups you sent elsewhere, each with its own leader spark and order (Groups, PH1.12). */
   groups: Groups;
   /**
@@ -129,6 +136,17 @@ export const MAX_GROUPS = 32;
  * skips it.
  */
 export const LONE = 255;
+
+/**
+ * The `group` of a spark that went out (LGT-04, DEC-0089): it is gone from play. Every system
+ * skips it; its slot stays so no other spark's index changes. Never a slot.
+ */
+export const GONE = 254;
+
+/** Whether `group` value `g` names a group slot, not `LONE` or `GONE`. */
+export function inGroup(g: number): boolean {
+  return g < MAX_GROUPS;
+}
 
 /** What a group slot holds (DEC-0068). Slot 0 is always yours; its order is `order`. */
 export const GroupKind = {
@@ -317,12 +335,13 @@ export const STATE_FIELDS = {
   order: { saved: true, note: "The group's order: Lead, hold or go to a point (DEC-0043)" },
   group: {
     saved: true,
-    note: 'Which group each spark is in, 0 yours, LONE none (PH1.12, DEC-0068, DEC-0078)',
+    note: 'Which group each spark is in, 0 yours, LONE none, GONE out (DEC-0068, DEC-0078, DEC-0089)',
   },
   groups: {
     saved: true,
     note: 'The groups, each with a leader, order, name and colour (PH1.12, DEC-0072)',
   },
+  loose: { saved: true, note: 'Seconds before a scattered spark can be gathered (DEC-0089)' },
   light: { saved: true, note: "Each spark's light, 0 to 100 (PH2.1, DEC-0086)" },
 } as const satisfies Record<string, FieldInfo>;
 
@@ -410,6 +429,7 @@ export function createState(options: StateOptions = {}): SimState {
     order: { kind: 'lead', x: 0, y: 0 },
     group: new Uint8Array(capacity),
     groups: createGroups(),
+    loose: new Float32Array(capacity),
     light: new Float32Array(capacity).fill(LIGHT_MAX),
   };
   const rng = createRng(seed, 'spawn');

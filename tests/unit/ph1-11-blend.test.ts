@@ -17,12 +17,20 @@ const DOWN = Math.PI / 2;
  * 100 sparks in empty space, as a new world starts. `instant`: the engine spends pushes at
  * once, so the leader reaches a speed straight away, with no thrust on (DEC-0065).
  */
-function newSim(options: { instant?: boolean; systems?: SimSystem[] } = {}) {
+function newSim(
+  options: { instant?: boolean; systems?: SimSystem[]; isEnabled?: (name: string) => boolean } = {},
+) {
   const tuning = emptySpace(createTuning());
   // The blend look (DEC-0047); the default is now `orbits` (DEC-0056).
   setTuningValue(tuning, 'flock.model', 1);
   const state = createState({ sparks: 100, seed: 1, startRadius: 60, startX: -30 });
-  const sim = createSim({ tuning, state, checks: true, systems: options.systems ?? gameSystems() });
+  const sim = createSim({
+    tuning,
+    state,
+    checks: true,
+    systems: options.systems ?? gameSystems(),
+    ...(options.isEnabled ? { isEnabled: options.isEnabled } : {}),
+  });
   const toKicks = kicker(sim, tuning);
   const kicks = (first: Command[]) => ((options.instant ?? true) ? toKicks(first) : first);
   /** Steps `n` times; `first` commands go to the first step, its pushes as kicks (DEC-0065). */
@@ -226,8 +234,11 @@ describe('PH1.11 FLK-36, FLK-65: a hard hit disturbs the sparks round it', () =>
         if (ctx.tick === hitAt) ctx.emit(EventType.Contact, 50, 0, ctx.tuning.impact.soft + 50);
       },
     };
+    // Without Impact: this checks the disturbance alone, not that the hit knocks spark 50 loose
+    // (PH2.2, DEC-0089).
     const { state, sim, run, push, tuning } = newSim({
       systems: gameSystems({ integrate: hitting }),
+      isEnabled: (name) => name !== 'impact',
     });
     run(1, [push(RIGHT), push(RIGHT), push(RIGHT)]);
     run(8 * HZ);

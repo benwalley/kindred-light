@@ -8,7 +8,7 @@ import type { SystemContract } from '../system';
 export const spatialHashContract: SystemContract = {
   name: 'spatialHash',
   summary: 'Sorts sparks into grid cells so neighbours are cheap to find',
-  reads: ['sparkCount', 'posX', 'posY'],
+  reads: ['sparkCount', 'posX', 'posY', 'group'],
   writes: ['grid'],
   commands: [],
   consumes: [],

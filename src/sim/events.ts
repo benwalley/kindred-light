@@ -37,13 +37,16 @@ export const EventType = {
   StraySettled: 9,
   StrayFoughtGloom: 10,
   StrayCaptured: 11,
-  /** Impact model: a landing was hard enough to matter (LGT-01 to LGT-04). */
+  /**
+   * Impact model: a hit was hard enough to matter (LGT-01 to LGT-04). `value` is its speed into
+   * the surface, `rockId` the planet.
+   */
   Impact: 12,
-  /** Impact model: a spark was knocked loose. */
+  /** Impact model: a spark was knocked loose; Groups lets it go (FLK-12, DEC-0089). */
   Scattered: 13,
   /** Request to the Light system to change a spark's light (MOD-02). `value` is the amount. */
   LightDelta: 14,
-  /** Light: a spark's light reached zero. */
+  /** Light: a spark's light reached zero and it went out; Groups takes it out of play (LGT-04). */
   SparkOut: 15,
   Healed: 16,
   /** Gloom: a spark was captured (GLM-14). */

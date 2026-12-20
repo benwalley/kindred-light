@@ -1,0 +1,241 @@
+import { describe, expect, it } from 'vitest';
+import { createTuning } from '../../src/config/tuning';
+import { createLeaderSummary, createSim, EventType, type Command } from '../../src/sim';
+import { integrate } from '../../src/sim/integrate/system';
+import { gameSystems } from '../../src/sim/pipeline';
+import type { createState } from '../../src/sim/state';
+import { GONE, LIGHT_MAX, LONE } from '../../src/sim/state';
+import type { SimSystem } from '../../src/sim/system';
+import { at } from '../support/arrays';
+import { emptySpace, kick } from '../support/space';
+
+/**
+ * PH2.2 (DEC-0089): the three impact bands (LGT-01 to LGT-03), sparks going out (LGT-04) and
+ * every loss shown as an event (LGT-06). Hits are made to order: Integrate is wrapped so it
+ * also reports a `Contact` of a chosen speed for a chosen spark, as a real bounce would.
+ */
+
+type State = ReturnType<typeof createState>;
+/** A command without its tick, kind by kind. */
+type Untimed<C = Command> = C extends unknown ? Omit<C, 'tick'> : never;
+
+function world(sparks = 200) {
+  const tuning = emptySpace(createTuning());
+  const hits: { spark: number; speed: number }[] = [];
+  const hitting: SimSystem = {
+    contract: integrate.contract,
+    step(state, ctx) {
+      integrate.step(state, ctx);
+      for (const h of hits.splice(0)) ctx.emit(EventType.Contact, h.spark, 0, h.speed);
+    },
+  };
+  const sim = createSim({
+    tuning,
+    sparks,
+    seed: 3,
+    checks: true,
+    systems: gameSystems({ integrate: hitting }),
+  });
+  const state = sim.queries.getSparkArrays() as unknown as State;
+  const events = sim.createEventReader([
+    EventType.Impact,
+    EventType.Scattered,
+    EventType.LightDelta,
+    EventType.SparkOut,
+  ]);
+  const step = (commands: Untimed[] = []) =>
+    sim.step(commands.map((c) => ({ ...c, tick: sim.queries.getTick() }) as Command));
+  const run = (seconds: number) => {
+    for (let k = 0; k < Math.round(seconds * tuning.sim.hz); k++) step();
+  };
+  /** Spark `spark` hits a planet at `speed` px/s into it this step, then one more step. */
+  const hit = (spark: number, speed: number) => {
+    hits.push({ spark, speed });
+    step();
+    step();
+  };
+  /** The events of each type since the last call. */
+  const seen = () => {
+    const out = { impact: 0, scattered: 0, loss: 0, out: 0 };
+    events.open();
+    while (events.next()) {
+      if (events.type === EventType.Impact) out.impact++;
+      if (events.type === EventType.Scattered) out.scattered++;
+      if (events.type === EventType.LightDelta) out.loss -= events.value;
+      if (events.type === EventType.SparkOut) out.out++;
+    }
+    return out;
+  };
+  run(2);
+  seen();
+  const you = state.leader;
+  const spark = you === 5 ? 6 : 5;
+  return { tuning, sim, state, step, run, hit, seen, you, spark };
+}
+
+describe('PH2.2 LGT-01 to LGT-03: three impact bands', () => {
+  it('LGT-01: below the soft limit a hit only bounces', () => {
+    const { tuning, state, hit, seen, spark } = world();
+    hit(spark, tuning.impact.soft - 5);
+    expect(at(state.group, spark)).toBe(0);
+    expect(at(state.light, spark)).toBe(LIGHT_MAX);
+    expect(seen()).toEqual({ impact: 0, scattered: 0, loss: 0, out: 0 });
+  });
+
+  it('LGT-01 FLK-12: between the limits the spark is knocked loose and keeps its light', () => {
+    const { tuning, state, hit, seen, spark } = world();
+    const size = at(state.groups.size, 0);
+    hit(spark, (tuning.impact.soft + tuning.impact.hard) / 2);
+    expect(at(state.group, spark)).toBe(LONE);
+    expect(at(state.light, spark)).toBe(LIGHT_MAX);
+    expect(at(state.groups.size, 0)).toBe(size - 1);
+    expect(seen()).toEqual({ impact: 1, scattered: 1, loss: 0, out: 0 });
+  });
+
+  it('LGT-03: past the hard limit it is knocked loose and loses light by its overspeed', () => {
+    const { tuning, state, hit, seen, spark } = world();
+    const over = 40;
+    hit(spark, tuning.impact.hard + over);
+    const loss = over * tuning.impact.lossPerOverspeed;
+    expect(at(state.group, spark)).toBe(LONE);
+    expect(at(state.light, spark)).toBeCloseTo(LIGHT_MAX - loss, 3);
+    const s = seen();
+    expect(s.impact).toBe(1);
+    expect(s.scattered).toBe(1);
+    expect(s.loss).toBeCloseTo(loss, 3);
+    expect(s.out).toBe(0);
+  });
+
+  it('MOD-07: with Impact switched off a hard hit only bounces, as in PH1', () => {
+    const tuning = emptySpace(createTuning());
+    const sim = createSim({ tuning, sparks: 50, checks: true, isEnabled: (n) => n !== 'impact' });
+    expect(sim.queries.getActiveSystems()).not.toContain('impact');
+    for (let k = 0; k < 120; k++) sim.step();
+  });
+});
+
+describe('PH2.2 FLK-12: a spark knocked loose costs time', () => {
+  it('no group gathers it for group.scatterWait, then its own group can', () => {
+    const { tuning, state, hit, run, spark } = world();
+    hit(spark, tuning.impact.soft + 20);
+    expect(at(state.group, spark)).toBe(LONE);
+    // Your flock is at rest round it, well within reach, and still can't take it back yet.
+    run(tuning.group.scatterWait - 0.1);
+    expect(at(state.group, spark)).toBe(LONE);
+    run(0.5);
+    expect(at(state.group, spark)).toBe(0);
+  });
+
+  it('LGT-08: your spark and a sent group’s leader are never knocked loose', () => {
+    const { tuning, state, hit, step, run, you, spark } = world();
+    hit(you, tuning.impact.soft + 20);
+    expect(at(state.group, you)).toBe(0);
+    step([{ t: 'split', group: 0, count: 40, x: 400, y: 0 }]);
+    run(0.1);
+    const lead = at(state.groups.leader, 1);
+    expect(lead).toBeGreaterThanOrEqual(0);
+    hit(lead, tuning.impact.soft + 20);
+    expect(at(state.group, lead)).toBe(1);
+    expect(spark).toBeGreaterThan(0);
+  });
+});
+
+describe('PH2.2 LGT-04: a spark with no light left goes out', () => {
+  it('goes out, is left where it was, belongs to no group and is never lit again', () => {
+    const { tuning, sim, state, hit, seen, run, step, spark } = world();
+    const size = at(state.groups.size, 0);
+    const lit = sim.queries.countLit();
+    hit(spark, tuning.impact.hard + LIGHT_MAX / tuning.impact.lossPerOverspeed + 10);
+    expect(at(state.light, spark)).toBe(0);
+    expect(at(state.group, spark)).toBe(GONE);
+    expect(sim.queries.isOut(spark)).toBe(true);
+    expect(sim.queries.countLit()).toBe(lit - 1);
+    expect(at(state.groups.size, 0)).toBe(size - 1);
+    expect(seen().out).toBe(1);
+    const x = at(state.posX, spark);
+    const y = at(state.posY, spark);
+    // Your flock flies on; the spark that went out stays put, unlit, and is no one's neighbour.
+    kick(sim, tuning, 0, 200);
+    step([{ t: 'debugLight', x, y, radius: 1e5, amount: 100, falloff: 0 }]);
+    run(3);
+    expect(at(state.posX, spark)).toBe(x);
+    expect(at(state.posY, spark)).toBe(y);
+    expect(at(state.light, spark)).toBe(0);
+    expect(at(state.group, spark)).toBe(GONE);
+    expect(seen().out).toBe(0);
+  });
+
+  it('LGT-08: your spark never goes out, however hard it is hit', () => {
+    const { tuning, sim, state, hit, seen, you } = world();
+    hit(you, tuning.impact.hard + 10_000);
+    expect(at(state.light, you)).toBe(tuning.light.youMin);
+    expect(at(state.group, you)).toBe(0);
+    expect(sim.queries.getLeader(createLeaderSummary()).index).toBe(you);
+    expect(seen().out).toBe(0);
+  });
+
+  it('a sent group whose leader goes out is led by the member nearest it', () => {
+    const { tuning, state, step, run, hit, seen } = world();
+    step([{ t: 'split', group: 0, count: 40, x: 400, y: 0 }]);
+    run(0.5);
+    seen();
+    const lead = at(state.groups.leader, 1);
+    const size = at(state.groups.size, 1);
+    hit(lead, tuning.impact.hard + 10_000);
+    expect(at(state.group, lead)).toBe(GONE);
+    const next = at(state.groups.leader, 1);
+    expect(next).not.toBe(lead);
+    expect(at(state.group, next)).toBe(1);
+    expect(at(state.groups.size, 1)).toBe(size - 1);
+    expect(seen().out).toBe(1);
+    // The group carries on to where it was sent.
+    run(10);
+    expect(Math.hypot(at(state.posX, next) - 400, at(state.posY, next))).toBeLessThan(60);
+  });
+
+  it('a group whose last spark goes out frees its slot', () => {
+    const { tuning, state, step, run, hit } = world();
+    step([{ t: 'split', group: 0, count: 1, x: 300, y: 0 }]);
+    run(0.5);
+    const lead = at(state.groups.leader, 1);
+    expect(at(state.groups.size, 1)).toBe(1);
+    hit(lead, tuning.impact.hard + 10_000);
+    step();
+    expect(at(state.group, lead)).toBe(GONE);
+    expect(at(state.groups.kind, 1)).toBe(0);
+  });
+});
+
+describe('PH2.2: flying fast through planets', () => {
+  it('LGT-06: every light loss comes from a hit past the hard limit, and you never go out', () => {
+    const tuning = createTuning();
+    const sim = createSim({ tuning, sparks: 150, seed: 7, checks: true });
+    const contacts = sim.createEventReader([EventType.Contact, EventType.LightDelta]);
+    const hard = new Set<number>();
+    let losses = 0;
+    let lost = 0;
+    for (let s = 0; s < 40; s++) {
+      // Flat out in a new direction every second, through the seeded field.
+      kick(sim, tuning, s * 2.4, tuning.lead.topSpeed);
+      for (let k = 0; k < tuning.sim.hz; k++) {
+        sim.step();
+        contacts.open();
+        while (contacts.next()) {
+          if (contacts.type === EventType.Contact && contacts.value > tuning.impact.hard) {
+            hard.add(contacts.sparkId);
+          }
+          if (contacts.type === EventType.LightDelta) {
+            losses++;
+            expect(hard.has(contacts.sparkId)).toBe(true);
+          }
+        }
+      }
+    }
+    const state = sim.queries.getSparkArrays() as unknown as State;
+    for (let i = 0; i < sim.queries.getSparkCount(); i++) if (sim.queries.isOut(i)) lost++;
+    expect(losses).toBeGreaterThan(0);
+    expect(at(state.light, state.leader)).toBeGreaterThanOrEqual(tuning.light.youMin);
+    expect(sim.queries.isOut(state.leader)).toBe(false);
+    expect(sim.queries.countLit()).toBe(150 - lost);
+  });
+});

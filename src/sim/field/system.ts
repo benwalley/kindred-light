@@ -1,5 +1,5 @@
 import { avoidReach, createRockList, RockField } from '../rocks';
-import type { SimState } from '../state';
+import { GONE, type SimState } from '../state';
 import type { SimSystem } from '../system';
 import { fieldContract } from './contract';
 
@@ -9,6 +9,9 @@ import { fieldContract } from './contract';
  * A technical size, not a feel number: it changes how fast a step is, never what it does.
  */
 export const FIELD_CELL = 512;
+
+/** The `rockSlot` of a spark that went out: no list, so it looks at no planets (DEC-0089). */
+export const NO_LIST = 0xffffffff;
 
 /**
  * Field (PH1.10): the planets near each patch of sparks this step (DEC-0077). Sparks are sorted
@@ -37,7 +40,7 @@ export function createField(): SimSystem {
   return {
     contract: fieldContract,
     step(state: SimState, ctx) {
-      const { posX, posY, rocks, rockSlot } = state;
+      const { posX, posY, rocks, rockSlot, group } = state;
       const n = state.sparkCount;
       for (const list of rocks) list.count = 0;
       if (n === 0) return;
@@ -56,6 +59,11 @@ export function createField(): SimSystem {
       slotOf.fill(-1);
       let lists = 0;
       for (let i = 0; i < n; i++) {
+        // A spark that went out looks at no planets (DEC-0089): no list for where it was.
+        if (group[i] === GONE) {
+          rockSlot[i] = NO_LIST;
+          continue;
+        }
         const x = posX[i] ?? 0;
         const y = posY[i] ?? 0;
         const cx = Math.floor(x / FIELD_CELL) | 0;

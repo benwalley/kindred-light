@@ -57,7 +57,12 @@ try {
     await page.locator('[data-action="hit"]').click();
     await page.locator('[data-action="hit"]').click();
     await page.getByRole('button', { name: 'Close' }).click();
-    await page.waitForTimeout(800);
+    // PH2.2 (DEC-0089): the sparks emptied at its centre go out, swelling amber and fading.
+    await page.waitForTimeout(250);
+    const out = resolve(outDir, 'portrait-spark-out.png');
+    await page.screenshot({ path: out });
+    console.log(out);
+    await page.waitForTimeout(550);
     const file = resolve(outDir, 'portrait-light-hit.png');
     await page.screenshot({ path: file });
     console.log(file);

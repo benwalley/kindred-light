@@ -15,6 +15,9 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Added
 
+- **Hits matter** (PH2.2, LGT-01 to LGT-04, LGT-06, DEC-0089). A spark hitting a planet faster than 140 px/s into it is knocked loose: it leaves its group, slows to a stop and waits, and its group can gather it again after 2 seconds if it comes by. Faster than 280 px/s it also loses light, more the harder it hit; a spark with no light left **goes out**, swelling amber and fading where it was (as in mockup UI-003), and is gone. Your own spark is never knocked loose and never goes out. The tuning panel's **Hit near you** can now put sparks out too.
+- A new optional **Impact** system with a swappable model (`impact.model`, `bands`), its contract tests, and `impact.lossPerOverspeed` and `group.scatterWait` on the tuning panel. Light applies hits' `LightDelta` requests and emits `SparkOut`; Groups takes sparks that went out out of play. `window.klDebug.light()` also counts sparks lit and out; the performance overlay counts only sparks still lit.
+
 - **Every spark has light** (PH2.1, LGT-08, LGT-09, DEC-0083 to DEC-0086), drawn as chosen in mockup UI-011 (Shrink): a spark with less light is smaller and a little dimmer, and its glow fades, so a nearly spent spark is a small bare dot while a full one glows. Your spark shows its light the same way and never goes out. Nothing in play changes light yet (impacts come in PH2.2): with `?debug`, the tuning panel's new **Try** buttons, **Hit near you** and **Heal all**, take light from a patch round you and fill everyone again.
 - A new **Light** system owns each spark's saved `light`, with a debug-only `debugLight` command, a MOD-09 light range invariant, `light.*` on the tuning panel (`youMin`, `shrinkTo`, `dimTo`, `showEase`) and `window.klDebug.light()`. `npm run screenshot` also captures a hit (`portrait-light-hit.png`).
 
@@ -23,6 +26,8 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 - A swipe in Lead no longer brakes for a moment when a frame runs long (over a quarter of a second): holding a finger still brakes only once it was still at the frame before (DEC-0087). This kept CI's smoke tests failing on slower runners.
 
 ### Save format
+
+- Sparks gain `loose` (seconds before a knocked-loose spark can be gathered), and `group` gains a value for sparks that went out (`GONE`), DEC-0089. Nothing is saved to disk yet.
 
 - Sparks gain `light` (0 to 100, full to start). Nothing is saved to disk yet (saves come with PH4.5), so there is nothing to migrate.
 

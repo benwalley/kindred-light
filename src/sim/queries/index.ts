@@ -4,7 +4,7 @@ import { groupRadius } from '../groups/system';
 import { nextGroupColour } from '../groups/names';
 import { pickSpread } from '../groups/pick';
 import { RockField, type RockList } from '../rocks';
-import { GroupKind, LONE, MAX_GROUPS, type OrderKind, type SimState } from '../state';
+import { GONE, GroupKind, inGroup, MAX_GROUPS, type OrderKind, type SimState } from '../state';
 import { len } from '../vec';
 
 /**
@@ -22,8 +22,15 @@ export interface SimQueries {
   getSimSeconds(): number;
   /** Names of the systems that currently run, in step order. */
   getActiveSystems(): readonly string[];
-  /** Sparks in use. */
+  /**
+   * Spark slots in use: the spark arrays are valid up to here. Sparks that went out keep their
+   * slot (DEC-0089); `isOut` tells them apart and `countLit` counts the rest.
+   */
   getSparkCount(): number;
+  /** Whether spark `i` went out (LGT-04, DEC-0089): it is gone from play and not drawn. */
+  isOut(i: number): boolean;
+  /** Sparks still in play, yours included: every slot but those that went out (DEC-0089). */
+  countLit(): number;
   /**
    * The renderer's fast path to the spark arrays (MOD-06): the live arrays, valid up to
    * `getSparkCount()`. Read only; render code reaches them through one adapter
@@ -132,7 +139,7 @@ export interface SparkArrays {
   readonly density: Float32Array;
   /** Each spark's depth, -1 far to 1 near, for size and brightness (DEC-0048, DEC-0056). */
   readonly depth: Float32Array;
-  /** Which group each spark is in: 0 yours (PH1.12). */
+  /** Which group each spark is in: 0 yours (PH1.12); `GONE` once it went out (DEC-0089). */
   readonly group: Uint8Array;
   /** Each spark's light, 0 to 100, drawn as its size and brightness (PH2.1, UI-011). */
   readonly light: Float32Array;
@@ -187,6 +194,12 @@ export function createQueries(
     getSimSeconds: () => state.tick / tuning.sim.hz,
     getActiveSystems: activeSystems,
     getSparkCount: () => state.sparkCount,
+    isOut: (i) => state.group[i] === GONE,
+    countLit() {
+      let lit = 0;
+      for (let i = 0; i < state.sparkCount; i++) if (state.group[i] !== GONE) lit++;
+      return lit;
+    },
     // The state's arrays are replaced only when it grows (not yet), so this stays current.
     getSparkArrays: () => state,
     getLeader(out) {
@@ -230,8 +243,8 @@ export function createQueries(
       sumR.fill(0);
       for (let i = 0; i < n; i++) {
         const g = state.group[i] ?? 0;
-        // A spark left behind is in no group (DEC-0078).
-        if (g === LONE) continue;
+        // A spark left behind is in no group (DEC-0078), nor one that went out (DEC-0089).
+        if (!inGroup(g)) continue;
         sumX[g] = (sumX[g] ?? 0) + (state.posX[i] ?? 0);
         sumY[g] = (sumY[g] ?? 0) + (state.posY[i] ?? 0);
       }
@@ -242,7 +255,7 @@ export function createQueries(
       }
       for (let i = 0; i < n; i++) {
         const g = state.group[i] ?? 0;
-        if (g === LONE) continue;
+        if (!inGroup(g)) continue;
         const dx = (state.posX[i] ?? 0) - (sumX[g] ?? 0);
         const dy = (state.posY[i] ?? 0) - (sumY[g] ?? 0);
         sumR[g] = (sumR[g] ?? 0) + dx * dx + dy * dy;

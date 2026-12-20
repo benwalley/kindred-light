@@ -57,7 +57,7 @@ export interface DebugHook {
   selected(): readonly number[];
   panels(): { split: boolean; info: boolean; chooser: boolean; toast: boolean };
   toScreen(x: number, y: number): { x: number; y: number };
-  light(): { you: number; mean: number; lowest: number };
+  light(): { you: number; mean: number; lowest: number; lit: number; out: number };
 }
 
 /**
@@ -92,7 +92,7 @@ export function startDebugTools(
   // Saved edits were applied at boot, before the sim and play were made (main.ts).
   const drawCalls = countDrawCalls(display.renderer);
   const displayCheck = addDisplayCheck(display);
-  const removeOverlay = addPerfOverlay(loop, drawCalls, () => sim.queries.getSparkCount());
+  const removeOverlay = addPerfOverlay(loop, drawCalls, () => sim.queries.countLit());
   const removePanel = addTuningPanel(
     loop,
     tuning,
@@ -171,11 +171,21 @@ export function startDebugTools(
       const you = light[sim.queries.getLeader(createLeaderSummary()).index] ?? 0;
       let sum = 0;
       let lowest = Infinity;
+      let lit = 0;
+      // Sparks that went out are left out, and counted (DEC-0089).
       for (let i = 0; i < n; i++) {
+        if (sim.queries.isOut(i)) continue;
         sum += light[i] ?? 0;
         lowest = Math.min(lowest, light[i] ?? 0);
+        lit++;
       }
-      return { you, mean: n > 0 ? sum / n : 0, lowest: n > 0 ? lowest : 0 };
+      return {
+        you,
+        mean: lit > 0 ? sum / lit : 0,
+        lowest: lit > 0 ? lowest : 0,
+        lit,
+        out: n - lit,
+      };
     },
   };
   Object.assign(window, { klDebug: hook });

@@ -10,7 +10,7 @@ import type { SystemContract } from '../system';
 export const fieldContract: SystemContract = {
   name: 'field',
   summary: 'Gathers the planets near each patch of sparks from the world seed',
-  reads: ['seed', 'sparkCount', 'posX', 'posY'],
+  reads: ['seed', 'sparkCount', 'posX', 'posY', 'group'],
   writes: ['rocks', 'rockSlot'],
   commands: [],
   consumes: [],

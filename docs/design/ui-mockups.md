@@ -3,7 +3,7 @@ title: UI mockups and approval
 status: living
 owner: Project owner
 last_updated: 2026-12-19
-decisions: [DEC-0015, DEC-0016, DEC-0017, DEC-0032, DEC-0035, DEC-0038, DEC-0041, DEC-0048, DEC-0049, DEC-0050, DEC-0051, DEC-0052, DEC-0053, DEC-0054, DEC-0055, DEC-0058, DEC-0065, DEC-0066, DEC-0067, DEC-0070, DEC-0071, DEC-0072, DEC-0075, DEC-0080, DEC-0082, DEC-0083]
+decisions: [DEC-0015, DEC-0016, DEC-0017, DEC-0032, DEC-0035, DEC-0038, DEC-0041, DEC-0048, DEC-0049, DEC-0050, DEC-0051, DEC-0052, DEC-0053, DEC-0054, DEC-0055, DEC-0058, DEC-0065, DEC-0066, DEC-0067, DEC-0070, DEC-0071, DEC-0072, DEC-0075, DEC-0080, DEC-0082, DEC-0083, DEC-0089]
 ---
 
 # UI mockups and approval
@@ -65,7 +65,7 @@ Status values: `Draft`, `Awaiting approval`, `Approved`, `Changes requested`, `S
 
 | What | Before step |
 |---|---|
-| Danger telegraph for crashes is part of UI-003 (FLK-84, LGT-07) | PH2.2 |
+| Danger telegraph for crashes is part of UI-003 (FLK-84, LGT-07); a spark going out swells amber and fades, as UI-003 showed (built in PH2.2, DEC-0089) | PH2.2 |
 | The four visual styles (the style test is itself a mockup round) | PH3.2 |
 | Map, unfinished business markers, Journal shell and Settings | PH4.6 |
 | "Turn your phone" hint shown in landscape (DEC-0041) | PH9.2 |

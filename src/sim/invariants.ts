@@ -1,4 +1,4 @@
-import { LIGHT_MAX, type SimState } from './state';
+import { GONE, GroupKind, LIGHT_MAX, MAX_GROUPS, type SimState } from './state';
 
 /**
  * Debug invariants (MOD-09): facts that must hold after every system runs. With debug checks
@@ -6,8 +6,8 @@ import { LIGHT_MAX, type SimState } from './state';
  * one, naming the system that broke it. The state as loaded is checked too, before the first
  * step.
  *
- * Invariants arrive with the state they protect: light in 0..100 since PH2.1 (DEC-0086); unique
- * IDs and spark counts that change only with an event come later in PH2.
+ * Invariants arrive with the state they protect: light in 0..100 since PH2.1 (DEC-0086); sparks
+ * that went out since PH2.2 (DEC-0089); unique IDs come later.
  */
 export interface Invariant<S = SimState> {
   /** Rule ID and a short name, for example `MOD-09 light range`. */
@@ -80,6 +80,27 @@ export const CORE_INVARIANTS: readonly Invariant[] = [
         // Written so NaN fails too.
         if (!(value >= 0 && value <= LIGHT_MAX))
           return `light[${i}] is ${value}, expected 0 to ${LIGHT_MAX}`;
+      }
+      return undefined;
+    },
+  },
+  {
+    // LGT-04, LGT-08, DEC-0089: a spark goes out only with no light left, never yours, and no
+    // group is led by one.
+    id: 'MOD-09 gone sparks',
+    check: (state) => {
+      const { group, groups, light } = state;
+      if (group[state.leader] === GONE) return `your spark ${state.leader} went out`;
+      for (let g = 0; g < MAX_GROUPS; g++) {
+        if (groups.kind[g] === GroupKind.free) continue;
+        const lead = groups.leader[g] ?? -1;
+        if (lead >= 0 && group[lead] === GONE)
+          return `group ${g} is led by spark ${lead}, which went out`;
+      }
+      for (let i = 0; i < state.sparkCount; i++) {
+        if (group[i] === GONE && (light[i] ?? 0) !== 0) {
+          return `spark ${i} went out with ${light[i]} light`;
+        }
       }
       return undefined;
     },

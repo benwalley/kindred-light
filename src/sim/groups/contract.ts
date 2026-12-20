@@ -1,3 +1,4 @@
+import { EventType } from '../events';
 import type { SystemContract } from '../system';
 
 /**
@@ -6,15 +7,16 @@ import type { SystemContract } from '../system';
  * one nearest where it goes; `send` and `stop` move or stop a group you sent; `join` calls one
  * back to you; `merge` makes several into one; `name` and `colour` restyle one. A group joining
  * another becomes part of it when it reaches it (FLK-86); groups never merge on their own.
- * Your own group's `send` and `stop` stay Input apply's.
+ * Your own group's `send` and `stop` stay Input apply's. PH2.2 (DEC-0089): a spark knocked loose
+ * by a hit (`Scattered`) leaves its group for a while, and one that went out (`SparkOut`) is gone.
  */
 export const groupsContract: SystemContract = {
   name: 'groups',
   summary: 'Splits, sends, stops, calls back, merges and names groups (CTL-16, FLK-86)',
   reads: ['sparkCount', 'leader', 'seed', 'posX', 'posY', 'lateral'],
-  writes: ['group', 'groups'],
+  writes: ['group', 'groups', 'loose'],
   commands: ['send', 'join', 'split', 'merge', 'stop', 'name', 'colour'],
-  consumes: [],
+  consumes: [EventType.Scattered, EventType.SparkOut],
   emits: [],
   tuning: ['send', 'field', 'group', 'orbit', 'follow', 'flock'],
   content: [],

@@ -13,7 +13,7 @@ test('PH2.1: Hit near you dims a patch, Heal fills the flock', async ({ page }) 
   await expect.poll(() => page.evaluate(() => typeof window.klDebug)).toBe('object');
   const light = () => page.evaluate(() => window.klDebug?.light());
 
-  expect(await light()).toEqual({ you: 100, mean: 100, lowest: 100 });
+  expect(await light()).toEqual({ you: 100, mean: 100, lowest: 100, lit: 100, out: 0 });
 
   await page.getByRole('button', { name: /^Tune/ }).click();
   await page.locator('[data-action="hit"]').click();

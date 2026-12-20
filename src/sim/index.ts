@@ -128,7 +128,7 @@ export {
   type SimQueries,
 } from './queries';
 export type { OrderKind } from './state';
-export { GroupKind, LIGHT_MAX, MAX_GROUPS, YOUR_GROUP_NAME } from './state';
+export { GONE, GroupKind, LIGHT_MAX, MAX_GROUPS, YOUR_GROUP_NAME } from './state';
 export { GROUP_COLOUR_COUNT, GROUP_NAME_MAX } from './groups/names';
 export { createHeadingPath, type HeadingPath } from './heading';
 export { createRockList, START_PLANET_LOOK, type RockList } from './rocks';
