@@ -18,6 +18,10 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 - **Every spark has light** (PH2.1, LGT-08, LGT-09, DEC-0083 to DEC-0086), drawn as chosen in mockup UI-011 (Shrink): a spark with less light is smaller and a little dimmer, and its glow fades, so a nearly spent spark is a small bare dot while a full one glows. Your spark shows its light the same way and never goes out. Nothing in play changes light yet (impacts come in PH2.2): with `?debug`, the tuning panel's new **Try** buttons, **Hit near you** and **Heal all**, take light from a patch round you and fill everyone again.
 - A new **Light** system owns each spark's saved `light`, with a debug-only `debugLight` command, a MOD-09 light range invariant, `light.*` on the tuning panel (`youMin`, `shrinkTo`, `dimTo`, `showEase`) and `window.klDebug.light()`. `npm run screenshot` also captures a hit (`portrait-light-hit.png`).
 
+### Fixed
+
+- A swipe in Lead no longer brakes for a moment when a frame runs long (over a quarter of a second): holding a finger still brakes only once it was still at the frame before (DEC-0087). This kept CI's smoke tests failing on slower runners.
+
 ### Save format
 
 - Sparks gain `light` (0 to 100, full to start). Nothing is saved to disk yet (saves come with PH4.5), so there is nothing to migrate.

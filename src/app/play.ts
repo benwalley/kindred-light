@@ -545,6 +545,7 @@ export function startPlay(
       const now = performance.now();
       // Real time since the last frame, capped so a stall doesn't skip effects.
       const seconds = lastRender === undefined ? 0 : Math.min(0.1, (now - lastRender) / 1000);
+      const lastFrame = lastRender;
       lastRender = now;
       sim.queries.getGroups(groups);
       followGroups();
@@ -571,8 +572,10 @@ export function startPlay(
       }
       // Lead: a finger held still brakes until it lifts or moves (CTL-21, DEC-0082, UI-010).
       let brakeToast = false;
+      // It must have been held past input.brakeHold already at the last frame: after a long frame
+      // the finger's moves are handled only now, so a swipe must not brake first (DEC-0087).
       if (!send && leadPress !== undefined && gesture.active && !gesture.dragging && !braking) {
-        if ((now - leadPress) / 1000 >= tuning.input.brakeHold) {
+        if (lastFrame !== undefined && (lastFrame - leadPress) / 1000 >= tuning.input.brakeHold) {
           braking = true;
           queue.push({ t: 'brake', on: true });
           brakeFrom = Math.max(1, sim.queries.getLeader(leaderNow).speed);

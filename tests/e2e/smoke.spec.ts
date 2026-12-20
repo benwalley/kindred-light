@@ -56,7 +56,9 @@ test.describe("at a phone's 3×", () => {
 
   test('PH0.2: the canvas follows the screen when it rotates', async ({ page }) => {
     const errors = collectErrors(page);
-    await page.goto('./?debug');
+    // The canvas's size, not the flock's cost: CI draws WebGL in software, and a thousand sparks
+    // close in at 2× made its frames too slow for the resize to show in time (DEC-0087).
+    await page.goto('./?debug&sparks=100');
     await expect(page.locator('html')).toHaveAttribute('data-boot', 'ok');
 
     await page.setViewportSize({ width: 844, height: 390 });
