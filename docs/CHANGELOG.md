@@ -31,6 +31,7 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 - **A spark's light shows as Shrink** (DEC-0083; UI-011 approved): flock-and-light.md (LGT-09), tuning-reference.md, ui-mockups.md, phases.md.
 - **Your own spark never goes out; low on light it is weak** (DEC-0084, full record; closes OQ-30 and opens OQ-35, what weak does, to decide before PH2.2): flock-and-light.md (LGT-04, LGT-08), open-questions.md, tuning-reference.md, phases.md.
 - **Every spark holds up to 100 light, for now** (DEC-0085; closes OQ-25): flock-and-light.md, simulation.md, tuning-reference.md.
+- **For now, being weak only makes your spark dimmer** (DEC-0088; OQ-35 stays open for what it does in play): flock-and-light.md (LGT-08), open-questions.md, phases.md. PH2.1 is done.
 - **The Light system** (DEC-0086): simulation.md (step 11, spark data), modularity.md (contract table).
 - Mockup **UI-011** (how a spark's light shows, PH2.1): `prototypes/spark-light-mockup.html`, <https://claude.ai/artifact/XxX3Mq3SYk74LEKHneehvU>; the owner chose Shrink. PH2 is in progress.
 

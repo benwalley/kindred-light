@@ -3,7 +3,7 @@ title: Flock, impacts, light and healing
 status: approved
 owner: Project owner
 last_updated: 2026-12-19
-decisions: [DEC-0013, DEC-0016, DEC-0017, DEC-0019, DEC-0020, DEC-0021, DEC-0032, DEC-0035, DEC-0036, DEC-0038, DEC-0043, DEC-0044, DEC-0047, DEC-0048, DEC-0054, DEC-0055, DEC-0056, DEC-0057, DEC-0064, DEC-0068, DEC-0071, DEC-0072, DEC-0075, DEC-0078, DEC-0083, DEC-0084, DEC-0085, DEC-0086]
+decisions: [DEC-0013, DEC-0016, DEC-0017, DEC-0019, DEC-0020, DEC-0021, DEC-0032, DEC-0035, DEC-0036, DEC-0038, DEC-0043, DEC-0044, DEC-0047, DEC-0048, DEC-0054, DEC-0055, DEC-0056, DEC-0057, DEC-0064, DEC-0068, DEC-0071, DEC-0072, DEC-0075, DEC-0078, DEC-0083, DEC-0084, DEC-0085, DEC-0086, DEC-0088]
 ---
 
 # Flock, impacts, light and healing
@@ -120,7 +120,7 @@ Every spark has light from 0 to 100, and every spark holds up to 100 for now (DE
 | LGT-04 | A spark at 0 light goes out permanently unless it is within Gloom range, in which case it becomes **captured** and is stored on that Gloom rock ([gloom.md](gloom.md)). Your own spark is the exception (LGT-08). |
 | LGT-05 | Judging how fast you can fly through what is ahead, slowing down in time (swiping against your travel) and taking wide turns at speed are the core flying skills (DEC-0035). |
 | LGT-06 | Every light loss is visible as it happens (flash, dimming, a sound in PH8). No silent damage. |
-| LGT-08 | **Your spark never goes out** (DEC-0084, closing [OQ-30](../open-questions.md#oq-30)): its light stops at `light.youMin` (10) however hard it is hit. Low on light it is **weak**; what weak does is decided with PH2.2 ([OQ-35](../open-questions.md#oq-35)). |
+| LGT-08 | **Your spark never goes out** (DEC-0084, closing [OQ-30](../open-questions.md#oq-30)): its light stops at `light.youMin` (10) however hard it is hit. Low on light it is **weak**: for now that only means it is drawn smaller and dimmer, as every spark is (LGT-09, DEC-0088); what weak does in play is decided later ([OQ-35](../open-questions.md#oq-35)). |
 | LGT-09 | **Light shows as size and brightness** (mockup UI-011, Shrink, DEC-0083): a spark losing light is drawn smaller, down to `light.shrinkTo` (0.4) of its size with none, and a little dimmer, down to `light.dimTo` (0.68), and its short glow and whiteness fade with it, so a nearly spent spark is a small bare dot while a full one glows. Your spark shows its light the same way. The drawn light follows the sim's within about 0.2 s, so a loss is seen as it happens (LGT-06). Built in PH2.1 (DEC-0086). Never shown as a number (STD-D05). |
 | LGT-07 | Danger is telegraphed: a group above the safe speed shows it (FLK-84), more strongly the closer it is to hitting something. (Style decided in UI-003 and PH2.2.) |
 
