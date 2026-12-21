@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import './debug-hook';
+import { presetTuning } from './debug-hook';
 
 function collectErrors(page: Page): string[] {
   const errors: string[] = [];
@@ -14,7 +14,14 @@ const leader = (page: Page) => page.evaluate(() => window.klDebug?.leader());
 const timeScale = (page: Page) => page.evaluate(() => window.klDebug?.timeScale() ?? -1);
 const zoom = (page: Page) => page.evaluate(() => window.klDebug?.zoom() ?? -1);
 
+/**
+ * A hold long enough that a slow runner's pause between pressing and the first move (often
+ * over the game's 0.25 s on CI) is never taken for a finger held still to brake (CTL-21).
+ */
+const HOLD = 1;
+
 async function open(page: Page): Promise<void> {
+  await presetTuning(page, { 'input.brakeHold': HOLD });
   await page.goto('./?debug');
   await expect(page.locator('html')).toHaveAttribute('data-boot', 'ok');
   await expect.poll(() => page.evaluate(() => typeof window.klDebug)).toBe('object');
@@ -111,7 +118,7 @@ test('PH1.15 CTL-21, DEC-0082: hold a finger still to brake; lift to coast', asy
   }
   await expect.poll(speed).toBeGreaterThan(10);
 
-  // Hold still: after input.brakeHold (0.25 s) the leader brakes to a stop, and the toast says so.
+  // Hold still: after input.brakeHold (HOLD here) the leader brakes to a stop, and the toast says so.
   await page.mouse.move(195, 600);
   await page.mouse.down();
   await expect(page.locator('.kl-toast')).toBeVisible();
@@ -125,7 +132,7 @@ test('PH1.15 CTL-21, DEC-0082: hold a finger still to brake; lift to coast', asy
   // A hold that moves off becomes a swipe: braking ends and the swipe kicks.
   await page.mouse.move(100, 420);
   await page.mouse.down();
-  await page.waitForTimeout(400);
+  await page.waitForTimeout(HOLD * 1000 + 300);
   await page.mouse.move(200, 420, { steps: 3 });
   await page.mouse.move(300, 420, { steps: 3 });
   await expect(page.locator('.kl-toast')).toBeHidden();

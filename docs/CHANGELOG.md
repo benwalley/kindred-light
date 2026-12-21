@@ -23,6 +23,7 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Fixed
 
+- The Lead swipe and brake browser tests start with a 1 s `input.brakeHold` (a new `presetTuning` test helper), so a slow CI runner pausing over 0.25 s between pressing and the first move no longer counts as a held finger. They had failed or been flaky on CI since 2026-12-19; the game is unchanged.
 - A swipe in Lead no longer brakes for a moment when a frame runs long (over a quarter of a second): holding a finger still brakes only once it was still at the frame before (DEC-0087). This kept CI's smoke tests failing on slower runners.
 
 ### Save format

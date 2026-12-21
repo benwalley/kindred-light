@@ -111,22 +111,27 @@ export async function hold(
 }
 
 /**
- * Starts play at `zoom` (a saved tuning panel edit of `camera.zoomStart`, set before the page
- * loads), for tests that tap world points and were written at zoom 1. Play starts close in
- * since DEC-0080. The key is the one `tuningStorageKey` gives for the build's base path.
+ * Starts the game with these tuning values (saved tuning panel edits, set before the page
+ * loads; with `?debug` only). The key is the one `tuningStorageKey` gives for the build's base
+ * path. It runs before every load, reloads included, and adds a value only where no saved edit
+ * has it, so an edit a test saved survives a reload.
  */
-export async function startAtZoom(page: Page, zoom: number): Promise<void> {
+export async function presetTuning(page: Page, values: Record<string, number>): Promise<void> {
   const base = process.env['BASE_PATH'] ?? '/';
   const key = base === '/' ? 'kindred-light:debug:tuning' : `kindred-light:debug:tuning@${base}`;
-  // Runs before every load, reloads included: it adds the zoom only where no saved edit has it,
-  // so an edit a test saved survives a reload.
   await page.addInitScript(
-    ([k, z]) => {
+    ([k, v]) => {
       const saved = JSON.parse(window.localStorage.getItem(k) ?? '{}') as Record<string, number>;
-      if (!('camera.zoomStart' in saved)) {
-        window.localStorage.setItem(k, JSON.stringify({ ...saved, 'camera.zoomStart': z }));
-      }
+      window.localStorage.setItem(k, JSON.stringify({ ...v, ...saved }));
     },
-    [key, zoom] as const,
+    [key, values] as const,
   );
+}
+
+/**
+ * Starts play at `zoom` (`camera.zoomStart`), for tests that tap world points and were written
+ * at zoom 1. Play starts close in since DEC-0080.
+ */
+export async function startAtZoom(page: Page, zoom: number): Promise<void> {
+  await presetTuning(page, { 'camera.zoomStart': zoom });
 }
