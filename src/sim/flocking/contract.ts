@@ -17,6 +17,7 @@ export const flockingContract: SystemContract = {
     'leader',
     'group',
     'groups',
+    'loose',
     'posX',
     'posY',
     'velX',

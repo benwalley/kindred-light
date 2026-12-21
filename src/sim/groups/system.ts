@@ -54,8 +54,10 @@ export function groupRadius(tuning: Tuning, followers: number): number {
  * Before all that, this step's news from last step's hits (PH2.2, DEC-0089):
  * - `SparkOut`: the spark is `GONE`, out of play for good (LGT-04). If it led a group you sent,
  *   the member nearest it leads instead; a group with nobody left frees its slot.
- * - `Scattered`: the spark is knocked loose (FLK-12): it leaves its group as a left-behind spark
- *   does, and no group can gather it for `group.scatterWait` seconds. Your spark and a group's
+ * - `Scattered`: the spark is knocked loose (FLK-12, DEC-0090): it stays in its group but drifts
+ *   on its own momentum for `group.scatterWait` seconds (`loose`), with no steering and no
+ *   flocking, then flies back to its group like any follower. Knocked too far, past
+ *   `group.leaveDistance`, it is left behind as any spark is (rule 4). Your spark and a group's
  *   leader are never knocked loose.
  */
 export function createGroupsSystem(): SimSystem {
@@ -254,6 +256,9 @@ export function createGroupsSystem(): SimSystem {
       for (let i = 0; i < n; i++) {
         const g = group[i] ?? 0;
         if (g === GONE) continue;
+        // Knocked loose: it drifts until its time is up (FLK-12, DEC-0090).
+        const wait = loose[i] ?? 0;
+        if (wait > 0) loose[i] = Math.max(0, wait - dt);
         const x = posX[i] ?? 0;
         const y = posY[i] ?? 0;
         if (g !== LONE) {
@@ -266,12 +271,8 @@ export function createGroupsSystem(): SimSystem {
           groups.size[g] = (groups.size[g] ?? 1) - 1;
           continue;
         }
-        // Knocked loose just now: no group takes it back yet (FLK-12, DEC-0089).
-        const wait = loose[i] ?? 0;
-        if (wait > 0) {
-          loose[i] = Math.max(0, wait - dt);
-          continue;
-        }
+        // Still drifting after a hit: no group takes it in yet (FLK-12, DEC-0090).
+        if (wait > 0) continue;
         let best = -1;
         let bestD = Infinity;
         for (let k = 0; k < MAX_GROUPS; k++) {
@@ -303,8 +304,8 @@ function free(groups: SimState['groups'], g: number): void {
 }
 
 /**
- * Last step's hits (PH2.2, DEC-0089): sparks that went out are gone, sparks knocked loose leave
- * their group. Looks only at this step's events, never every spark, except to find a new leader
+ * Last step's hits (PH2.2, DEC-0089, DEC-0090): sparks that went out are gone, sparks knocked
+ * loose drift for a while. Looks only at this step's events, never every spark, except to find a new leader
  * for a sent group whose leader went out (rare: Send never goes past the safe speed).
  */
 function hits(state: SimState, ctx: StepContext): void {
@@ -324,7 +325,6 @@ function hits(state: SimState, ctx: StepContext): void {
       if (inGroup(g) && groups.leader[g] === i) groups.leader[g] = nearestMember(state, g, i);
     } else if (events.type === EventType.Scattered) {
       if (i === state.leader || (inGroup(g) && groups.leader[g] === i)) continue;
-      group[i] = LONE;
       loose[i] = Math.max(loose[i] ?? 0, ctx.tuning.group.scatterWait);
     }
   }

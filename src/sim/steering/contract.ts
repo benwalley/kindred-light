@@ -39,6 +39,7 @@ export const steeringContract: SystemContract = {
     'seed',
     'group',
     'groups',
+    'loose',
   ],
   writes: ['steerX', 'steerY', 'orbitFree', 'trail', 'path', 'plume', 'depth'],
   commands: [],

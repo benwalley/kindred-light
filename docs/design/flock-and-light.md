@@ -2,8 +2,8 @@
 title: Flock, impacts, light and healing
 status: approved
 owner: Project owner
-last_updated: 2026-12-19
-decisions: [DEC-0013, DEC-0016, DEC-0017, DEC-0019, DEC-0020, DEC-0021, DEC-0032, DEC-0035, DEC-0036, DEC-0038, DEC-0043, DEC-0044, DEC-0047, DEC-0048, DEC-0054, DEC-0055, DEC-0056, DEC-0057, DEC-0064, DEC-0068, DEC-0071, DEC-0072, DEC-0075, DEC-0078, DEC-0083, DEC-0084, DEC-0085, DEC-0086, DEC-0088, DEC-0089]
+last_updated: 2026-12-21
+decisions: [DEC-0013, DEC-0016, DEC-0017, DEC-0019, DEC-0020, DEC-0021, DEC-0032, DEC-0035, DEC-0036, DEC-0038, DEC-0043, DEC-0044, DEC-0047, DEC-0048, DEC-0054, DEC-0055, DEC-0056, DEC-0057, DEC-0064, DEC-0068, DEC-0071, DEC-0072, DEC-0075, DEC-0078, DEC-0083, DEC-0084, DEC-0085, DEC-0086, DEC-0088, DEC-0089, DEC-0090]
 ---
 
 # Flock, impacts, light and healing
@@ -112,7 +112,7 @@ Every spark has light from 0 to 100, and every spark holds up to 100 for now (DE
 
 > **Changed:** the limits were about 250 and 500 px/s at the old speeds. They keep the same proportions to top speed after the slowdown (DEC-0016).
 
-> **Built in PH2.2** (DEC-0089): the bands add up, so a hit past the hard limit also scatters the spark. A scattered spark leaves its group and waits where it stops, as a left-behind spark does (FLK-14), and no group can gather it for `group.scatterWait` (2 s); its faint glow and slow dimming (FLK-10) come with PH2.3. Light lost is 1.2 per px/s over the hard limit (`impact.lossPerOverspeed`, from UI-003), so a head-on hit at about 365 px/s puts out a full spark. A spark going out swells to twice its size in amber and fades over a second where it was, as in UI-003, and is gone. Your spark and a sent group's leader are never scattered; your spark never goes out (LGT-08).
+> **Built in PH2.2** (DEC-0089): the bands add up, so a hit past the hard limit also scatters the spark. A scattered spark stays in its group and drifts on the momentum the bounce left it for `group.scatterWait` (1 s), unsteered and unbraked, then flies back to its group like any follower (DEC-0090); only one knocked farther than `group.leaveDistance` from its leader is left behind and waits (FLK-14). Its faint glow (FLK-10) comes with PH2.3. Light lost is 1.2 per px/s over the hard limit (`impact.lossPerOverspeed`, from UI-003), so a head-on hit at about 365 px/s puts out a full spark. A spark going out swells to twice its size in amber and fades over a second where it was, as in UI-003, and is gone. Your spark and a sent group's leader are never scattered; your spark never goes out (LGT-08).
 
 | ID | Rule |
 |---|---|
@@ -142,7 +142,7 @@ DEC-0064, as in Auralux but not one for one. The numbers are [OQ-33](../open-que
 |---|---|
 | FLK-10 | Scattered sparks drift and glow faintly for about 60 seconds, then dim slowly. |
 | FLK-11 | Scattered and left-behind sparks rejoin when any group of the flock passes within about 60 px: they follow its leader (FLK-86). |
-| FLK-12 | Scattering costs time; only hard hits cost light. As built (PH2.2, DEC-0089): a knocked-loose spark can't be gathered for `group.scatterWait` (2 s). |
+| FLK-12 | Scattering costs time; only hard hits cost light. As built (PH2.2, DEC-0090): a knocked-loose spark keeps its momentum and drifts off course for `group.scatterWait` (1 s), then flies back to its group if it is within `group.leaveDistance`; it never just stops. |
 | FLK-13 | Rival species may collect your scattered sparks before you can ([species-and-trust.md](species-and-trust.md#rivals)). |
 | FLK-14 | Left-behind sparks (sparks that fall more than about 110 px behind their group, for example after a scatter or a sharp turn at speed) follow the same rules as scattered ones while near: they keep their light, glow, and can be gathered back. Once out of reach, more than `group.leaveDistance` (1,500 px) from their group's leader, they leave the group, slow to a stop (`group.waitBrake`) and **wait where they stopped** until a group comes by (FLK-11; DEC-0078). They no longer drift off as strays. |
 

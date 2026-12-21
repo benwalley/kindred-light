@@ -10,6 +10,8 @@ affects: [docs/design/flock-and-light.md, docs/technical/simulation.md, docs/tec
 
 # DEC-0089: Impacts, scattering and sparks going out (PH2.2 build)
 
+> **Changed by DEC-0090** (2026-12-21, the owner): a spark knocked loose no longer leaves its group to brake and wait. It stays in its group, drifts on its momentum for `group.scatterWait` (1 s), then flies back; only one past `group.leaveDistance` is left behind.
+
 ## Context
 
 PH2.2 makes hits matter: the three bands (bounce, scatter, lose light) and sparks going out (LGT-01 to LGT-04, LGT-06). The design says what each band does but not how the code splits it, what "going out and gone" means for the spark arrays, or what a scattered spark does before PH2.3 adds its glow and gathering rules. Every spark is an index into many typed arrays, owned by different systems (MOD-02), and the renderer and groups refer to sparks by index.

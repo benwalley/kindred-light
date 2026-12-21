@@ -47,7 +47,7 @@ export function keepFlockingGuarantees(
   streamScale = 1,
 ): number {
   const n = view.sparkCount;
-  const { velX, velY, group, groups } = view;
+  const { velX, velY, group, groups, loose } = view;
   weight.fill(0);
   sumX.fill(0);
   sumY.fill(0);
@@ -58,9 +58,9 @@ export function keepFlockingGuarantees(
   for (let i = 0; i < n; i++) {
     const g = group[i] ?? 0;
     // Leaders steer; flocking never moves them (yours, and each sent group's), nor a spark left
-    // behind or knocked loose, which only slows to a stop (DEC-0078), nor one that went out
-    // (DEC-0089).
-    if (!inGroup(g) || i === view.leader || groups.leader[g] === i) {
+    // behind, which only slows to a stop (DEC-0078), nor one that went out (DEC-0089), nor one
+    // knocked loose, drifting on its own momentum (DEC-0090).
+    if (!inGroup(g) || i === view.leader || groups.leader[g] === i || (loose[i] ?? 0) > 0) {
       ax[i] = 0;
       ay[i] = 0;
       continue;
@@ -89,7 +89,9 @@ export function keepFlockingGuarantees(
 
   for (let i = 0; i < n; i++) {
     const g = group[i] ?? 0;
-    if (!inGroup(g) || i === view.leader || groups.leader[g] === i) continue;
+    if (!inGroup(g) || i === view.leader || groups.leader[g] === i || (loose[i] ?? 0) > 0) {
+      continue;
+    }
     const f = fade[i] ?? 1;
     // A spark with no flocking left keeps exactly none (not -0 from the subtraction).
     const x = f === 0 ? 0 : (ax[i] ?? 0) - (sumX[g] ?? 0) * f;
@@ -122,7 +124,7 @@ export function keepFlockingGuarantees(
   if (least < 1) {
     for (let i = 0; i < n; i++) {
       const g = group[i] ?? 0;
-      if (!inGroup(g)) continue;
+      if (!inGroup(g) || (loose[i] ?? 0) > 0) continue;
       const k = scale[g] ?? 1;
       if (k === 1) continue;
       ax[i] = (ax[i] ?? 0) * k;

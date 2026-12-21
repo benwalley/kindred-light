@@ -1461,13 +1461,13 @@ export const tuningSpec = {
       ref: 'FLK-14, DEC-0078',
       note: 'How hard a left-behind spark slows to a stop; it rejoins a group that comes within gatherReach of it',
     }),
-    scatterWait: num(2, {
+    scatterWait: num(1, {
       min: 0,
-      max: 20,
+      max: 10,
       step: 0.25,
       unit: 's',
-      ref: 'FLK-12, DEC-0089',
-      note: 'A spark knocked loose by a hit waits this long before a group can gather it again',
+      ref: 'FLK-12, DEC-0089, DEC-0090',
+      note: 'A spark knocked loose by a hit drifts on its own momentum this long, then flies back to its group',
     }),
   },
   input: {

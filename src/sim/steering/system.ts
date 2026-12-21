@@ -210,6 +210,15 @@ export function createSteering(model?: SteeringModel): SimSystem {
         followers.step(state, motion, steerX, steerY, ctx);
       }
 
+      // A spark knocked loose by a hit drifts on its own momentum, unsteered, until Groups lets
+      // it fly back (FLK-12, DEC-0090).
+      const { loose } = state;
+      for (let i = 0; i < n; i++) {
+        if ((loose[i] ?? 0) <= 0) continue;
+        steerX[i] = 0;
+        steerY[i] = 0;
+      }
+
       // A spark left behind slows to a stop at `group.waitBrake` and waits there (DEC-0078).
       const waitBrake = tuning.group.waitBrake;
       for (let i = 0; i < n; i++) {

@@ -8,7 +8,8 @@ import type { SystemContract } from '../system';
  * back to you; `merge` makes several into one; `name` and `colour` restyle one. A group joining
  * another becomes part of it when it reaches it (FLK-86); groups never merge on their own.
  * Your own group's `send` and `stop` stay Input apply's. PH2.2 (DEC-0089): a spark knocked loose
- * by a hit (`Scattered`) leaves its group for a while, and one that went out (`SparkOut`) is gone.
+ * by a hit (`Scattered`) drifts on its momentum for a while before it flies back (DEC-0090), and
+ * one that went out (`SparkOut`) is gone.
  */
 export const groupsContract: SystemContract = {
   name: 'groups',

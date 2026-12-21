@@ -47,5 +47,6 @@ export type FlockingView = Readonly<
     | 'plume'
     | 'group'
     | 'groups'
+    | 'loose'
   >
 >;

@@ -13,6 +13,10 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ## Unreleased
 
+### Changed
+
+- **A spark knocked loose flies back** (DEC-0090, the owner): it keeps its momentum, drifts off course for a second, then returns to its group, instead of braking to a stop and waiting. Only one knocked more than 1,500 px from its leader is left behind. `group.scatterWait` is now how long it drifts (1 s).
+
 ### Added
 
 - **Hits matter** (PH2.2, LGT-01 to LGT-04, LGT-06, DEC-0089). A spark hitting a planet faster than 140 px/s into it is knocked loose: it leaves its group, slows to a stop and waits, and its group can gather it again after 2 seconds if it comes by. Faster than 280 px/s it also loses light, more the harder it hit; a spark with no light left **goes out**, swelling amber and fading where it was (as in mockup UI-003), and is gone. Your own spark is never knocked loose and never goes out. The tuning panel's **Hit near you** can now put sparks out too.

@@ -10,7 +10,7 @@ import { at } from '../support/arrays';
 import { emptySpace, kick } from '../support/space';
 
 /**
- * PH2.2 (DEC-0089): the three impact bands (LGT-01 to LGT-03), sparks going out (LGT-04) and
+ * PH2.2 (DEC-0089, DEC-0090): the three impact bands (LGT-01 to LGT-03), sparks going out (LGT-04) and
  * every loss shown as an event (LGT-06). Hits are made to order: Integrate is wrapped so it
  * also reports a `Contact` of a chosen speed for a chosen spark, as a real bounce would.
  */
@@ -86,9 +86,11 @@ describe('PH2.2 LGT-01 to LGT-03: three impact bands', () => {
     const { tuning, state, hit, seen, spark } = world();
     const size = at(state.groups.size, 0);
     hit(spark, (tuning.impact.soft + tuning.impact.hard) / 2);
-    expect(at(state.group, spark)).toBe(LONE);
+    // Still in its group (DEC-0090), drifting for a while.
+    expect(at(state.group, spark)).toBe(0);
+    expect(at(state.loose, spark)).toBeGreaterThan(0);
     expect(at(state.light, spark)).toBe(LIGHT_MAX);
-    expect(at(state.groups.size, 0)).toBe(size - 1);
+    expect(at(state.groups.size, 0)).toBe(size);
     expect(seen()).toEqual({ impact: 1, scattered: 1, loss: 0, out: 0 });
   });
 
@@ -97,7 +99,7 @@ describe('PH2.2 LGT-01 to LGT-03: three impact bands', () => {
     const over = 40;
     hit(spark, tuning.impact.hard + over);
     const loss = over * tuning.impact.lossPerOverspeed;
-    expect(at(state.group, spark)).toBe(LONE);
+    expect(at(state.loose, spark)).toBeGreaterThan(0);
     expect(at(state.light, spark)).toBeCloseTo(LIGHT_MAX - loss, 3);
     const s = seen();
     expect(s.impact).toBe(1);
@@ -114,28 +116,52 @@ describe('PH2.2 LGT-01 to LGT-03: three impact bands', () => {
   });
 });
 
-describe('PH2.2 FLK-12: a spark knocked loose costs time', () => {
-  it('no group gathers it for group.scatterWait, then its own group can', () => {
+describe('PH2.2 FLK-12 DEC-0090: a spark knocked loose drifts, then flies back', () => {
+  it('keeps its momentum for group.scatterWait, unsteered, then returns to its group', () => {
     const { tuning, state, hit, run, spark } = world();
     hit(spark, tuning.impact.soft + 20);
-    expect(at(state.group, spark)).toBe(LONE);
-    // Your flock is at rest round it, well within reach, and still can't take it back yet.
-    run(tuning.group.scatterWait - 0.1);
-    expect(at(state.group, spark)).toBe(LONE);
-    run(0.5);
+    // Knocked away at 250 px/s: in empty space nothing slows or turns it while it drifts.
+    state.velX[spark] = 250;
+    state.velY[spark] = 0;
+    run(tuning.group.scatterWait - 0.2);
+    expect(at(state.velX, spark)).toBeCloseTo(250, 3);
+    expect(at(state.velY, spark)).toBeCloseTo(0, 3);
     expect(at(state.group, spark)).toBe(0);
+    const away = () =>
+      Math.hypot(
+        at(state.posX, spark) - at(state.posX, state.leader),
+        at(state.posY, spark) - at(state.posY, state.leader),
+      );
+    const far = away();
+    expect(far).toBeGreaterThan(150);
+    // Then it turns back and rejoins the flock round you, which is at rest.
+    run(6);
+    expect(at(state.loose, spark)).toBe(0);
+    expect(at(state.group, spark)).toBe(0);
+    expect(away()).toBeLessThan(far / 2);
+  });
+
+  it('knocked past group.leaveDistance it is left behind, as any spark is (DEC-0078)', () => {
+    const { tuning, state, hit, step, spark } = world();
+    hit(spark, tuning.impact.soft + 20);
+    state.posX[spark] = at(state.posX, state.leader) + tuning.group.leaveDistance + 200;
+    state.posY[spark] = at(state.posY, state.leader);
+    step();
+    expect(at(state.group, spark)).toBe(LONE);
   });
 
   it('LGT-08: your spark and a sent group’s leader are never knocked loose', () => {
     const { tuning, state, hit, step, run, you, spark } = world();
     hit(you, tuning.impact.soft + 20);
     expect(at(state.group, you)).toBe(0);
+    expect(at(state.loose, you)).toBe(0);
     step([{ t: 'split', group: 0, count: 40, x: 400, y: 0 }]);
     run(0.1);
     const lead = at(state.groups.leader, 1);
     expect(lead).toBeGreaterThanOrEqual(0);
     hit(lead, tuning.impact.soft + 20);
     expect(at(state.group, lead)).toBe(1);
+    expect(at(state.loose, lead)).toBe(0);
     expect(spark).toBeGreaterThan(0);
   });
 });

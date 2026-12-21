@@ -2,8 +2,8 @@
 title: Starting numbers (tuning reference)
 status: living
 owner: Lead developer
-last_updated: 2026-12-19
-decisions: [DEC-0016, DEC-0017, DEC-0022, DEC-0025, DEC-0032, DEC-0033, DEC-0035, DEC-0038, DEC-0039, DEC-0040, DEC-0042, DEC-0043, DEC-0044, DEC-0046, DEC-0047, DEC-0054, DEC-0055, DEC-0056, DEC-0057, DEC-0058, DEC-0061, DEC-0065, DEC-0068, DEC-0071, DEC-0072, DEC-0073, DEC-0076, DEC-0078, DEC-0080, DEC-0082, DEC-0083, DEC-0084, DEC-0085, DEC-0086, DEC-0089]
+last_updated: 2026-12-21
+decisions: [DEC-0016, DEC-0017, DEC-0022, DEC-0025, DEC-0032, DEC-0033, DEC-0035, DEC-0038, DEC-0039, DEC-0040, DEC-0042, DEC-0043, DEC-0044, DEC-0046, DEC-0047, DEC-0054, DEC-0055, DEC-0056, DEC-0057, DEC-0058, DEC-0061, DEC-0065, DEC-0068, DEC-0071, DEC-0072, DEC-0073, DEC-0076, DEC-0078, DEC-0080, DEC-0082, DEC-0083, DEC-0084, DEC-0085, DEC-0086, DEC-0089, DEC-0090]
 ---
 
 # Starting numbers
@@ -197,7 +197,7 @@ All are on the debug tuning panel.
 | `group.gatherReach` | A group called back (or merging) joins yours (or the other) this far beyond its edge (FLK-86); groups no longer merge where one stops (DEC-0072) | 60 px |
 | `group.leaveDistance` | A spark this far from its group's leader is left behind: it leaves the group, slows to a stop and waits (FLK-14, DEC-0078) | 1,500 px |
 | `group.waitBrake` | How hard a left-behind spark slows to a stop; it rejoins a group whose edge comes within `group.gatherReach` of it (FLK-11, DEC-0078) | 150 px/s² |
-| `group.scatterWait` | A spark knocked loose by a hit can't be gathered again for this long (FLK-12, DEC-0089) | 2 s |
+| `group.scatterWait` | A spark knocked loose by a hit drifts on its own momentum this long, then flies back to its group (FLK-12, DEC-0090; was 2 s of waiting, DEC-0089) | 1 s |
 | `group.goSpread`, `group.waitSpread` | A sent leader goes at the safe speed while its sparks' rms spread is under the first, × its radius, and waits for them at the second | 1, 1.6 |
 | `send.holdSend` | How long a press lasts before it is a hold that sends (UI-007) | 0.15 s |
 | `send.holdChoose` | How long a hold lasts before the who-goes popup opens (UI-007) | 1.2 s |
