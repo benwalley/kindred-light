@@ -2,7 +2,7 @@
 title: Changelog
 status: living
 owner: Lead developer
-last_updated: 2026-12-19
+last_updated: 2026-12-22
 ---
 
 # Changelog
@@ -32,12 +32,13 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Save format
 
-- Sparks gain `loose` (seconds before a knocked-loose spark can be gathered), and `group` gains a value for sparks that went out (`GONE`), DEC-0089. Nothing is saved to disk yet.
+- Sparks gain `loose` (seconds a knocked-loose spark drifts on its momentum before flying back, DEC-0090), and `group` gains a value for sparks that went out (`GONE`), DEC-0089. Nothing is saved to disk yet.
 
 - Sparks gain `light` (0 to 100, full to start). Nothing is saved to disk yet (saves come with PH4.5), so there is nothing to migrate.
 
 ### Docs
 
+- PH2.2 (impacts and sparks going out) is done: the owner confirmed it. phases.md.
 - **A spark's light shows as Shrink** (DEC-0083; UI-011 approved): flock-and-light.md (LGT-09), tuning-reference.md, ui-mockups.md, phases.md.
 - **Your own spark never goes out; low on light it is weak** (DEC-0084, full record; closes OQ-30 and opens OQ-35, what weak does, to decide before PH2.2): flock-and-light.md (LGT-04, LGT-08), open-questions.md, tuning-reference.md, phases.md.
 - **Every spark holds up to 100 light, for now** (DEC-0085; closes OQ-25): flock-and-light.md, simulation.md, tuning-reference.md.
