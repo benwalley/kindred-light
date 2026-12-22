@@ -2,8 +2,8 @@
 title: The Gloom
 status: approved
 owner: Project owner
-last_updated: 2026-12-13
-decisions: [DEC-0019, DEC-0020, DEC-0034, DEC-0064]
+last_updated: 2026-12-22
+decisions: [DEC-0019, DEC-0020, DEC-0034, DEC-0064, DEC-0091]
 ---
 
 # The Gloom
@@ -57,7 +57,7 @@ DEC-0064. These rules sit over the earlier behavior above; PH5 is re-planned wit
 
 | ID | Rule |
 |---|---|
-| GLM-20 | Sparks touching a Gloom cloud lose light slowly. |
+| GLM-20 | Sparks touching a Gloom cloud lose light slowly. This includes sparks left waiting on their own: nothing else takes their light (FLK-10, DEC-0091). |
 | GLM-21 | Sparks that go out next to the Gloom are captured instead of lost, and can be freed later ("rescue as redemption"). |
 | GLM-22 | The Gloom is readable at a glance against the dark background at every quality tier (VIS-R01). |
 | GLM-23 | No fighting animation: the interaction is always light pushing back dark. |
