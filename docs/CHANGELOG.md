@@ -13,6 +13,8 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ## Unreleased
 
+## 0.2.0 (2026-12-23): PH2 Light, impacts and healing
+
 ### Changed
 
 - The numbers for how light shows (Shrink, the Glimmer while healing, the pool's Halo, the rush past the safe speed) are worked out in a new `src/render/light-look.ts`, pulled out of the play scene so they have unit tests (PH2 gate, LGT-06, LGT-09, LGT-12, LGT-14, FLK-84, LGT-07). Nothing changes on screen.
@@ -51,6 +53,7 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Docs
 
+- **PH2 done** (the owner confirmed it on the phone, 2026-12-23): phases.md (status board). Version 0.2.0.
 - **PH2 at gate** (all five steps done): phases.md (status board, gate report). Every LGT and FLK rule built so far now has a unit test that names it: new tests for FLK-10 (a waiting spark keeps its light) and FLK-53, the light-look tests, and rule IDs added to the tests that already covered FLK-06, FLK-11, FLK-14, FLK-84, FLK-86 and LGT-11. Feel and look rules with no number to test (FLK-02, FLK-05, FLK-07, FLK-35, FLK-51, FLK-63, LGT-05) are checked on the phone.
 - PH2.5 (loose light motes and the light pool) is done: the owner confirmed it. phases.md.
 - **Loose light built** (DEC-0098): simulation.md (step 12, Motes; Light's pool; state; the `motes` stream), modularity.md (contract table), testing-strategy.md (`SpendModel`), save-system.md, flock-and-light.md (Collected light), world.md (Loose light), tuning-reference.md (`motes.*`), phases.md (PH2.5).
