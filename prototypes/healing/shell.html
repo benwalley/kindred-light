@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Healing</title>
+<meta name="claude:search" content="An interactive mockup of a flock of a thousand tiny gold sparks in a starry night sky healing after a hard landing: slowly inside a warm lit zone, quickly while orbiting a hearth planet. Switches for how the lit zone shows (a warm wash, a thin edge, drifting dust), how the hearth shows (a glow from within, a corona ring, a small flame) and how a healing spark shows (growing back, a glimmer, motes of light from the hearth). Night-sky flocking toy.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600&display=swap">
+<style>
+/* VOICE  a hushed night toy; the flock is the whole page
+   IDEA   healing (PH2.4): a lit zone that heals slowly and a hearth that heals fast, on the game's real Sharp flock
+   PICTURE the game's real sim in PixiJS: stars, planets, the lit zone, the hearth, the flock, your gold spark
+   COLOUR fixed night palette as UI-004 to UI-012; warm gold for light that heals
+   TYPE   Figtree for the few labels */
+:root{color-scheme:dark;--bg:#000;--ink:#e9e6f5;--dim:#8f8ca8;--glass:rgba(20,22,44,.8);--edge:rgba(255,255,255,.12);--gold:#ffd89a;--cool:#bfe6ff}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.4 Figtree,system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none}
+#host{position:fixed;inset:0}
+#host canvas{display:block;touch-action:none}
+.top{position:fixed;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:max(14px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-inset-left));pointer-events:none}
+.ttl{font-weight:600;font-size:17px;opacity:.9}
+.sub{font-size:13px;color:var(--dim);margin-top:2px}
+.chip{font-size:13px;padding:6px 10px;border-radius:12px;background:var(--glass);border:1px solid var(--edge);color:var(--dim);text-align:right;max-width:min(56vw,260px);font-variant-numeric:tabular-nums}
+.chip b{color:var(--ink);font-weight:600}
+.dock{position:fixed;left:50%;transform:translateX(-50%);bottom:max(14px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:5px;padding:6px;border-radius:16px;background:var(--glass);border:1px solid var(--edge);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);width:min(440px,calc(100% - 16px))}
+.seg{display:grid;grid-template-columns:4.6em repeat(4,1fr);align-items:center;background:rgba(255,255,255,.06);border-radius:11px;padding:3px}
+.seg.three{grid-template-columns:4.6em repeat(3,1fr)}
+.seg span{font-size:12px;color:var(--dim);padding-left:7px}
+.seg button{min-height:36px;font-size:14px}
+.acts{display:flex;gap:6px}
+.acts button{flex:1}
+.acts .z{flex:0 0 48px;font-size:20px}
+button{font:inherit;color:var(--ink);background:transparent;border:0;min-height:44px;padding:0 10px;border-radius:9px;cursor:pointer;white-space:nowrap;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:2px solid var(--cool);outline-offset:2px}
+.seg button[aria-pressed=true],.tog[aria-pressed=true]{background:rgba(255,216,154,.16);color:var(--gold);font-weight:600}
+.act{background:rgba(255,255,255,.06)}
+.act:active,.seg button:active{transform:scale(.97)}
+#hurt{color:#ffb08a}
+.hint{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(max(14px,env(safe-area-inset-bottom)) + 192px);font-size:13px;background:rgba(5,6,15,.65);padding:6px 12px;border-radius:999px;white-space:nowrap;max-width:calc(100% - 24px);overflow:hidden;text-overflow:ellipsis;transition:opacity .8s;pointer-events:none}
+.sheet{position:fixed;left:50%;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 188px);transform:translate(-50%,12px);width:min(440px,calc(100% - 16px));max-height:calc(100% - max(14px,env(safe-area-inset-bottom)) - 260px);overflow-y:auto;background:var(--glass);border:1px solid var(--edge);border-radius:16px;padding:12px 16px 10px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:5}
+.sheet.on{opacity:1;pointer-events:auto;transform:translate(-50%,0)}
+.row{display:grid;grid-template-columns:6.5em minmax(0,1fr) 6.6em;align-items:center;gap:8px;min-height:40px;font-size:14px}
+.row output{font-size:13px;color:var(--dim);text-align:right;font-variant-numeric:tabular-nums}
+.grp{font-size:12px;color:var(--dim);margin:10px 0 0}
+.note{font-size:13px;color:var(--dim);margin:4px 0 6px;line-height:1.45}
+.foot{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:28px;background:transparent}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:4px;background:rgba(255,255,255,.16)}
+input[type=range]::-moz-range-track{height:4px;border-radius:4px;background:rgba(255,255,255,.16)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-9px;border-radius:50%;background:var(--gold);box-shadow:0 0 12px var(--gold)}
+input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radius:50%;background:var(--gold)}
+@media(max-width:380px){.seg button{padding:0 3px;font-size:13px}.seg{grid-template-columns:3.9em repeat(4,1fr)}.seg.three{grid-template-columns:3.9em repeat(3,1fr)}}
+@media(prefers-reduced-motion:reduce){.sheet,.hint{transition:none}}
+</style>
+</head>
+<body>
+<div id="host" aria-label="A flock of a thousand gold sparks follows a bright gold spark out into the dark, where a hard landing dims and shrinks most of them; it then orbits a warm hearth planet, where they grow back fast, and laps a softly lit zone, where they grow back slowly."></div>
+<div class="top">
+  <div><div class="ttl">Healing</div><div class="sub" id="sub">Mockup UI-013</div></div>
+  <div class="chip" aria-live="polite"><div id="leg">&nbsp;</div><div>light <b id="mean">100%</b> · <b id="rate">all full</b> · <b id="fps">0</b> fps</div></div>
+</div>
+<div class="hint" id="hint"></div>
+<div class="sheet" id="sheet" role="dialog" aria-label="Options">
+  <p class="note" id="note-zone"></p>
+  <p class="note" id="note-hearth"></p>
+  <p class="note" id="note-cue"></p>
+  <div class="grp">How fast (light a second, per spark; after it, seconds from empty to full)</div>
+  <div class="row"><label for="s-zoneRate">Lit zone</label><input id="s-zoneRate" type="range" min="0.5" max="10" step="0.5"><output id="o-zoneRate"></output></div>
+  <div class="row"><label for="s-hearthRate">Hearth</label><input id="s-hearthRate" type="range" min="2" max="30" step="1"><output id="o-hearthRate"></output></div>
+  <div class="row"><label for="s-cap">Most</label><input id="s-cap" type="range" min="2" max="40" step="1"><output id="o-cap"></output></div>
+  <p class="note">Where both reach, the zone and the hearth add up, but never past Most (LGT-10), so nothing heals at once. The chip’s numbers are only for the mockup: in play there are none (NO-09). Here the staged hits never put a spark out.</p>
+  <div class="grp">Where</div>
+  <div class="row"><label for="s-zoneR">Zone size</label><input id="s-zoneR" type="range" min="300" max="1200" step="50"><output id="o-zoneR"></output></div>
+  <div class="row"><label for="s-reach">Hearth reach</label><input id="s-reach" type="range" min="60" max="400" step="10"><output id="o-reach"></output></div>
+  <p class="note">The lit zone is a circle round the warm planet by the start, where home goes in PH4.4. The hearth is a planet about 1,500 px away. Hearth reach: how far past its surface it heals, enough for a flock orbiting it (your spark orbits about 24 px up, the flock round you).</p>
+  <div class="grp">View</div>
+  <div class="row"><label for="s-look">Strength</label><input id="s-look" type="range" min="0.2" max="1.5" step="0.05"><output id="o-look"></output></div>
+  <div class="row"><label for="s-zoom">Zoom</label><input id="s-zoom" type="range" min="0.2" max="4.4" step="0.1"><output id="o-zoom"></output></div>
+  <div class="row"><label for="s-sparks">Sparks</label><input id="s-sparks" type="range" min="100" max="3000" step="100"><output id="o-sparks"></output></div>
+  <p class="note">Strength: how strongly the zone and the hearth show, whichever look. The game starts zoomed in at 4.4×; here 0.5× shows the zone’s edge and the hearth together.</p>
+  <div class="foot">
+    <button class="act tog" id="auto" aria-pressed="true">Autopilot</button>
+    <button class="act tog" id="slow" aria-pressed="false">Slow motion</button>
+    <button class="act" id="reset">Reset sliders</button>
+  </div>
+</div>
+<div class="dock">
+  <div class="seg" role="group" aria-label="How the lit zone shows">
+    <span>Zone</span><button data-zone="wash">Wash</button><button data-zone="edge">Edge</button><button data-zone="dust">Dust</button><button data-zone="none">None</button>
+  </div>
+  <div class="seg three" role="group" aria-label="How the hearth shows">
+    <span>Hearth</span><button data-hearth="glow">Glow</button><button data-hearth="corona">Corona</button><button data-hearth="flame">Flame</button>
+  </div>
+  <div class="seg three" role="group" aria-label="How a healing spark shows">
+    <span>Healing</span><button data-cue="grow">Grow</button><button data-cue="glimmer">Glimmer</button><button data-cue="motes">Motes</button>
+  </div>
+  <div class="acts">
+    <button class="act" id="hurt">Hurt</button>
+    <button class="act z" id="zout" aria-label="Zoom out">−</button>
+    <button class="act z" id="zin" aria-label="Zoom in">+</button>
+    <button class="act" id="opts" aria-expanded="false">More</button>
+  </div>
+</div>
+<script>
+/*BUNDLE*/
+</script>
+</body>
+</html>
