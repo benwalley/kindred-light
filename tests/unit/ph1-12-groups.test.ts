@@ -236,7 +236,7 @@ describe('PH1.12 DEC-0072: groups merge only when called back or by Merge', () =
     ]);
   });
 
-  it('Merge: the others fly to the biggest and become one, named after them all', () => {
+  it('FLK-86 Merge: the others fly to the biggest and become one, named after them all', () => {
     const { sim, run, sizes, find } = newSim();
     run(1, [split(120, 600, 0)]);
     run(1, [split(60, -500, 300)]);

@@ -175,7 +175,7 @@ describe('PH0.3: game loop', () => {
     );
   });
 
-  it('TEC-10 / NO-06: a hidden page runs nothing, and time away is not caught up', () => {
+  it('TEC-10 / NO-06 / LGT-11: a hidden page runs nothing, and time away is not caught up', () => {
     const { fake, loop, ticks, frames, runFrames, skip } = setup();
     loop.start();
     runFrames(10);

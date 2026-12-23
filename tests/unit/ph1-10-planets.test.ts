@@ -302,7 +302,7 @@ describe('PH1.10 UI-003: the heading line with planets', () => {
     }
   });
 
-  it('ends on the planet, with how fast it would hit', () => {
+  it('FLK-84: ends on the planet, with how fast it would hit', () => {
     const { sim, run, tuning } = flyAt(Math.atan2(150, -150), 420);
     run(2);
     const path = createHeadingPath(4, HZ);

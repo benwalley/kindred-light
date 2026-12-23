@@ -34,6 +34,7 @@ import {
 import type { Display } from './display';
 import type { FlockView } from './flock-view';
 import { groupColour } from './group-colours';
+import { easeShownLight, lightDim, lightSize, poolFill, rushOf } from './light-look';
 import { createHud } from './hud';
 import {
   CORE_WHITE,
@@ -420,18 +421,15 @@ const HEARTH_OUTLINE_WIDTH = 1.6;
 const HEARTH_OUTLINE_ALPHA = 0.85;
 /**
  * Glimmer (PH2.4, UI-013, DEC-0094): while a spark heals (its drawn light still rising to the
- * sim's by more than `GLIMMER_RISE`), it twinkles up to this much whiter, its dot this much and
- * its glow this much brighter, at this pace (twinkles a second), each spark at its own phase;
- * steady at `GLIMMER_STEADY` with reduced motion. It eases in and out at these rates a second.
+ * sim's, as light-look.ts decides, LGT-12), it twinkles up to this much whiter, its dot this
+ * much and its glow this much brighter, at this pace (twinkles a second), each spark at its own
+ * phase; steady at `GLIMMER_STEADY` with reduced motion.
  */
-const GLIMMER_RISE = 0.0005;
 const GLIMMER_WHITE = 0.45;
 const GLIMMER_DOT = 0.35;
 const GLIMMER_GLOW = 0.8;
 const GLIMMER_PACE = 1.2;
 const GLIMMER_STEADY = 0.6;
-const GLIMMER_IN = 2;
-const GLIMMER_OUT = 1.2;
 /** Your spark's glow brightens this much more at a full glimmer. */
 const LEADER_GLIMMER = 0.3;
 /** Spreads sparks' glimmer phases evenly (the golden ratio). */
@@ -1292,20 +1290,19 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
       const densityEase = Math.min(1, seconds * DENSITY_EASE);
       for (let i = 0; i < count; i++) flash[i] = Math.max(0, (flash[i] ?? 0) - seconds);
       // Light (PH2.1, UI-011 Shrink): each spark's drawn light eases to the sim's.
-      const lightOf = sparkArrays.light;
-      const lightEase = Math.min(1, seconds * tuning.light.showEase);
-      const { shrinkTo, dimTo } = tuning.light;
       // Glimmer (PH2.4, UI-013): a spark whose drawn light is still rising to the sim's is healing.
-      const glimIn = Math.min(1, seconds * GLIMMER_IN);
-      const glimOut = Math.min(1, seconds * GLIMMER_OUT);
-      for (let i = 0; i < count; i++) {
-        const was = shown[i] ?? 1;
-        const target = (lightOf[i] ?? LIGHT_MAX) / LIGHT_MAX;
-        shown[i] = was + (target - was) * lightEase;
-        const g = glim[i] ?? 0;
-        glim[i] = target - was > GLIMMER_RISE ? g + (1 - g) * glimIn : g - g * glimOut;
+      easeShownLight(
+        shown,
+        glim,
+        sparkArrays.light,
+        count,
+        seconds,
+        tuning.light.showEase,
+        LIGHT_MAX,
+      );
+      const { shrinkTo, dimTo } = tuning.light;
+      for (let i = 0; i < count; i++)
         gleam[i] = Math.max(0, (gleam[i] ?? 0) - seconds * GLEAM_FADE);
-      }
       /** How much spark `i` twinkles now, 0 to 1: its glimmer at its own phase (steady if reduced). */
       const twinkle = (i: number): number => {
         const g = glim[i] ?? 0;
@@ -1383,8 +1380,8 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
         const x = sx(flock.x(i, alpha));
         const y = sy(flock.y(i, alpha));
         const lit = clamp01(shown[i] ?? 1);
-        const sizeBy = shrinkTo + (1 - shrinkTo) * lit;
-        const dimBy = dimTo + (1 - dimTo) * lit;
+        const sizeBy = lightSize(lit, shrinkTo);
+        const dimBy = lightDim(lit, dimTo);
         if (orbitsLook) {
           const near = clamp01(0.5 + 0.5 * (depth[i] ?? 0));
           const size = orbitHalf * (ORBIT_NEAR_SIZE + ORBIT_FAR_SIZE * near);
@@ -1424,7 +1421,7 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
               GLEAM_WHITE * gl,
           );
           // Sharp (UI-009, DEC-0075): a dot in its colour and a short glow under it.
-          const rushing = clamp01((speed - safe) / Math.max(1, top - safe));
+          const rushing = rushOf(speed, safe, top);
           const tint = sparkTint(white, rushing * SHARP_RUSH_WARM);
           const r =
             Math.max(SHARP_CORE_MIN, size * SHARP_CORE * (1 + SHARP_NEAR_BIG * (near - 0.5) * 2)) *
@@ -1489,9 +1486,7 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
           }
         }
         // Warmer past the safe speed (FLK-84), as the leader is; Sharp warms its own colour instead.
-        const over = orbitsLook
-          ? 0
-          : clamp01((Math.hypot(velX[i] ?? 0, velY[i] ?? 0) - safe) / Math.max(1, top - safe));
+        const over = orbitsLook ? 0 : rushOf(Math.hypot(velX[i] ?? 0, velY[i] ?? 0), safe, top);
         if (over > 0) {
           rush.visible = true;
           rush.position.set(x, y);
@@ -1520,8 +1515,8 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
       }
       // Your spark shows its light as the others do (UI-011), its glow never quite out.
       const youLit = li >= 0 ? clamp01(shown[li] ?? 1) : 1;
-      const scale = Math.max(zoom, LEADER_MIN_SCALE) * (shrinkTo + (1 - shrinkTo) * youLit);
-      const rush = clamp01((leader.speed - safe) / Math.max(1, top - safe));
+      const scale = Math.max(zoom, LEADER_MIN_SCALE) * lightSize(youLit, shrinkTo);
+      const rush = rushOf(leader.speed, safe, top);
       leaderGlow.visible = leaderCore.visible = li >= 0;
       leaderRush.visible = li >= 0 && rush > 0;
       leaderGlow.position.set(lsx, lsy);
@@ -1532,10 +1527,10 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
         (1 + LEADER_GLIMMER * (li >= 0 ? twinkle(li) : 0));
       leaderCore.position.set(lsx, lsy);
       leaderCore.width = leaderCore.height = CORE_HALF * 2 * scale;
-      leaderCore.alpha = CORE_ALPHA * (dimTo + (1 - dimTo) * youLit);
+      leaderCore.alpha = CORE_ALPHA * lightDim(youLit, dimTo);
       // The pool as a faint warm Halo round your spark (PH2.5, LGT-14, UI-014).
       poolShown += (queries.getLightPool() - poolShown) * Math.min(1, seconds * POOL_EASE);
-      const fill = Math.sqrt(clamp01(poolShown / Math.max(1, tuning.motes.fullLook)));
+      const fill = poolFill(poolShown, tuning.motes.fullLook);
       poolHalo.visible = li >= 0 && poolShown > 1;
       if (poolHalo.visible) {
         const base = LEADER_HALF * Math.max(zoom, LEADER_MIN_SCALE);

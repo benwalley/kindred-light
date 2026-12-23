@@ -61,6 +61,46 @@ describe('PH2.3: a waiting spark found again is announced', () => {
   });
 });
 
+describe('PH2.3 FLK-10: a waiting spark keeps its light (DEC-0091)', () => {
+  /** A small flock in empty space, one hurt spark of it sent off on its own to wait. */
+  function waiting(isEnabled?: (name: string) => boolean) {
+    const tuning = createTuning();
+    setTuningValue(tuning, 'field.firstChance', 0);
+    setTuningValue(tuning, 'field.secondChance', 0);
+    setTuningValue(tuning, 'field.startPlanetRadius', 0);
+    setTuningValue(tuning, 'field.hearthRadius', 0);
+    const sim = createSim({ tuning, sparks: 40, seed: 5, ...(isEnabled ? { isEnabled } : {}) });
+    for (let k = 0; k < 240; k++) sim.step();
+    const state = sim.queries.getSparkArrays() as unknown as State;
+    const spark = state.leader === 5 ? 6 : 5;
+    state.posX[spark] = at(state.posX, state.leader) - tuning.group.leaveDistance - 500;
+    state.posY[spark] = at(state.posY, state.leader);
+    state.light[spark] = 40;
+    sim.step();
+    expect(at(state.group, spark)).toBe(LONE);
+    return { tuning, sim, state, spark };
+  }
+
+  it('FLK-10: nothing takes its light over time: five minutes on, it has just what it had', () => {
+    // Healing and the light pool only ever give light; with them off, nothing may change it.
+    const { tuning, sim, state, spark } = waiting((n) => n !== 'healing' && n !== 'motes');
+    for (let k = 0; k < 5 * 60 * tuning.sim.hz; k++) sim.step();
+    expect(at(state.group, spark)).toBe(LONE);
+    expect(at(state.light, spark)).toBe(40);
+  });
+
+  it('FLK-10 FLK-53: with every system on it never loses light, and the flock leaves it be', () => {
+    const { tuning, sim, state, spark } = waiting();
+    for (let k = 0; k < 60 * tuning.sim.hz; k++) {
+      sim.step();
+      expect(at(state.light, spark)).toBeGreaterThanOrEqual(40);
+    }
+    // Flocking never moved it: left alone it has drifted to a stop where it was.
+    expect(at(state.group, spark)).toBe(LONE);
+    expect(Math.hypot(at(state.velX, spark), at(state.velY, spark))).toBeLessThan(1);
+  });
+});
+
 describe('PH2.3: debugLeave (the tuning panel’s Leave some behind)', () => {
   it('DEC-0093: leaves the count sparks of yours nearest the point, never you', () => {
     const { tuning, sim, state } = world();

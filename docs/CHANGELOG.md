@@ -15,6 +15,8 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Changed
 
+- The numbers for how light shows (Shrink, the Glimmer while healing, the pool's Halo, the rush past the safe speed) are worked out in a new `src/render/light-look.ts`, pulled out of the play scene so they have unit tests (PH2 gate, LGT-06, LGT-09, LGT-12, LGT-14, FLK-84, LGT-07). Nothing changes on screen.
+
 - **A spark knocked loose flies back** (DEC-0090, the owner): it keeps its momentum, drifts off course for a second, then returns to its group, instead of braking to a stop and waiting. Only one knocked more than 1,500 px from its leader is left behind. `group.scatterWait` is now how long it drifts (1 s).
 
 ### Added
@@ -35,6 +37,10 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 - The Lead swipe and brake browser tests start with a 1 s `input.brakeHold` (a new `presetTuning` test helper), so a slow CI runner pausing over 0.25 s between pressing and the first move no longer counts as a held finger. They had failed or been flaky on CI since 2026-12-19; the game is unchanged.
 - A swipe in Lead no longer brakes for a moment when a frame runs long (over a quarter of a second): holding a finger still brakes only once it was still at the frame before (DEC-0087). This kept CI's smoke tests failing on slower runners.
 
+### Performance
+
+- PH2 gate check (PERF-01, DEC-0079): 300 sparks take about 0.2 ms per sim step on a desktop (about 0.4 ms of the 4 ms frame budget at 120 Hz). Spread wide over 20 sim minutes (four groups of 50 sent 40,000 px apart, 8 sparks left waiting, you flying out one way, the pool filling) the step stays at 0.19 to 0.21 ms, with no growth over time or distance.
+
 ### Save format
 
 - The sim gains `pool` (the light gathered) and `motesTaken` (the IDs of the motes gathered), DEC-0098. Nothing is saved to disk yet.
@@ -45,6 +51,7 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Docs
 
+- **PH2 at gate** (all five steps done): phases.md (status board, gate report). Every LGT and FLK rule built so far now has a unit test that names it: new tests for FLK-10 (a waiting spark keeps its light) and FLK-53, the light-look tests, and rule IDs added to the tests that already covered FLK-06, FLK-11, FLK-14, FLK-84, FLK-86 and LGT-11. Feel and look rules with no number to test (FLK-02, FLK-05, FLK-07, FLK-35, FLK-51, FLK-63, LGT-05) are checked on the phone.
 - PH2.5 (loose light motes and the light pool) is done: the owner confirmed it. phases.md.
 - **Loose light built** (DEC-0098): simulation.md (step 12, Motes; Light's pool; state; the `motes` stream), modularity.md (contract table), testing-strategy.md (`SpendModel`), save-system.md, flock-and-light.md (Collected light), world.md (Loose light), tuning-reference.md (`motes.*`), phases.md (PH2.5).
 - **UI-014 approved: Ember, Absorb, Halo, Auto** (DEC-0097): flock-and-light.md (Collected light, LGT-13 to LGT-15; closes its open item on showing the pool), ui-mockups.md, phases.md (PH2.5, PH4.3), open-questions.md (new OQ-36, whether motes come back; OQ-37, two kinds of mote).

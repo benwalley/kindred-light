@@ -47,7 +47,7 @@ describe('DEC-0078: sparks left far behind stop and wait', () => {
     expect(at(state.groups.size, 0)).toBe(before - 1);
   });
 
-  it('DEC-0078: a spark left behind slows to a stop and stays where it stopped', () => {
+  it('DEC-0078 FLK-14 FLK-53: a spark left behind slows to a stop and stays where it stopped', () => {
     const { tuning, sim, state, spark } = world();
     const hz = tuning.sim.hz;
     state.posX[spark] = at(state.posX, state.leader) - tuning.group.leaveDistance - 500;
@@ -66,7 +66,7 @@ describe('DEC-0078: sparks left far behind stop and wait', () => {
     expect(Math.hypot(at(state.posX, spark) - x, at(state.posY, spark) - y)).toBeLessThan(2);
   });
 
-  it('DEC-0078: a waiting spark rejoins a group that comes within gatherReach of it', () => {
+  it('DEC-0078 FLK-11 FLK-86: a waiting spark rejoins a group that comes within gatherReach of it', () => {
     const { tuning, sim, state, spark } = world();
     state.posX[spark] = at(state.posX, state.leader) - tuning.group.leaveDistance - 500;
     state.posY[spark] = at(state.posY, state.leader);

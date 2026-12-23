@@ -18,7 +18,7 @@ Update this table as work moves. Estimates are rough guesses for one developer w
 |---|---|---|---|---|---|
 | PH0 Setup | M0 | Done | 2–4 days | 1 day | Owner confirmed 2026-12-06 on the iPhone 17: preview opens, overlay and tuning panel work, 60 fps |
 | PH1 Flock travel | M1 | Done | 2–3 weeks | 10 days | Owner confirmed 2026-12-15 on the phone: Lead with small kicks and hold to brake, Send and groups, planets, the Orbits flock; PH1.13 skipped (DEC-0081). Released as 0.1.0 |
-| PH2 Light, impacts and healing | M1 | In progress | 1–2 weeks | | |
+| PH2 Light, impacts and healing | M1 | At gate | 1–2 weeks | 8 days | Steps PH2.1 to PH2.5 done. Exit checklist met 2026-12-23: every LGT and FLK rule built has a unit test (feel and look rules with no number are checked on the phone); 300 sparks about 0.2 ms a sim step, flat over 20 minutes spread 40,000 px wide (PERF-01, DEC-0079). Waiting for the owner's play check on the phone |
 | PH3 Visual style tests | M2 | Not started | 1–2 weeks | | |
 | PH4 The world | M3 | Not started | 2–4 weeks | | |
 | PH5 The Gloom | M3 | Not started | 1–3 weeks | | |

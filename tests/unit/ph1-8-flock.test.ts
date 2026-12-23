@@ -85,7 +85,7 @@ describe('PH1.8: the spatial hash', () => {
     return pairs;
   }
 
-  it('finds exactly the neighbours a search of every pair finds, each once', () => {
+  it('FLK-06: finds exactly the neighbours a search of every pair finds, each once', () => {
     const rng = createRng(3, 'grid-test');
     const n = 400;
     const x = new Float32Array(n);
