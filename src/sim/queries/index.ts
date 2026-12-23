@@ -3,6 +3,7 @@ import { createHeadingPredictor, type HeadingPath } from '../heading';
 import { groupRadius } from '../groups/system';
 import { nextGroupColour } from '../groups/names';
 import { pickSpread } from '../groups/pick';
+import { MoteField, type MoteList } from '../motes/field';
 import { RockField, type RockList } from '../rocks';
 import { GONE, GroupKind, inGroup, MAX_GROUPS, type OrderKind, type SimState } from '../state';
 import { len } from '../vec';
@@ -56,6 +57,21 @@ export interface SimQueries {
     padRadii: number,
     out: RockList,
   ): RockList;
+  /**
+   * The loose light motes not yet gathered that are inside the box from (`minX`, `minY`) to
+   * (`maxX`, `maxY`) at sim time `seconds` (PH2.5, LGT-13), written into `out`. Motes come from
+   * the world seed, so this works anywhere. Allocates only to grow `out`.
+   */
+  getMotes(
+    minX: number,
+    minY: number,
+    maxX: number,
+    maxY: number,
+    seconds: number,
+    out: MoteList,
+  ): MoteList;
+  /** The pool of gathered light (PH2.5, LGT-13): shown as the Halo (LGT-14), never as a number. */
+  getLightPool(): number;
   /** Every group in use, yours first, written into `out` (PH1.12, DEC-0068). */
   getGroups(out: GroupList): GroupList;
   /** Group `group`'s name, or '' for a free slot (DEC-0072). */
@@ -185,6 +201,7 @@ export function createQueries(
 ): SimQueries {
   const heading = createHeadingPredictor(state, tuning);
   const field = new RockField();
+  const motes = new MoteField();
   let picked = new Int32Array(0);
   const sumX = new Float64Array(MAX_GROUPS);
   const sumY = new Float64Array(MAX_GROUPS);
@@ -235,6 +252,20 @@ export function createQueries(
     },
     getRocks: (minX, minY, maxX, maxY, padRadii, out) =>
       field.gather(state.seed, tuning.field, minX, minY, maxX, maxY, 0, padRadii, out),
+    getMotes: (minX, minY, maxX, maxY, seconds, out) =>
+      motes.gather(
+        state.seed,
+        tuning.motes,
+        tuning.field,
+        seconds,
+        state.motesTaken,
+        minX,
+        minY,
+        maxX,
+        maxY,
+        out,
+      ),
+    getLightPool: () => state.pool,
     getGroups(out) {
       const { groups, order } = state;
       const n = state.sparkCount;

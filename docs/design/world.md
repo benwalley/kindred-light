@@ -3,7 +3,7 @@ title: The world
 status: approved
 owner: Project owner
 last_updated: 2026-12-23
-decisions: [DEC-0011, DEC-0017, DEC-0019, DEC-0020, DEC-0022, DEC-0035, DEC-0037, DEC-0044, DEC-0061, DEC-0064, DEC-0079, DEC-0094]
+decisions: [DEC-0011, DEC-0017, DEC-0019, DEC-0020, DEC-0022, DEC-0035, DEC-0037, DEC-0044, DEC-0061, DEC-0064, DEC-0079, DEC-0094, DEC-0098]
 ---
 
 # The world
@@ -43,7 +43,7 @@ Names are working names ([OQ-01](../open-questions.md)). Distances are starting 
 | **Settlements** | Rocks with a hearth and a species living on them. Each has a hearth light level and a trust level toward you. You meet them from orbit; you can't land on them. See [species-and-trust.md](species-and-trust.md). |
 | **Gloom rocks** | Settlements the Gloom has latched onto. They show how much shadow covers them. See [gloom.md](gloom.md). |
 | **Beacons** | Dead lights. Feed one enough light and it lights its whole region for good: the Gloom can't grow there, your flock heals there, and hidden things appear. |
-| **Loose light** | Drifting motes that the flock collects by passing through them. |
+| **Loose light** | Drifting motes that the flock collects by passing through them (LGT-13). As built (PH2.5, DEC-0098): out in the dark, beyond about 900 px of the start, in drifts of about 20 and alone, never close to a planet; placed from the seed, and once gathered gone, for now ([OQ-36](../open-questions.md#oq-36)). |
 | **Home** | Your first rock. It grows as species settle there, and makes sparks like any planet you hold (DEC-0064). |
 | **Outposts** | Rocks where you left part of your flock. They make sparks up to a limit and level up when fed (DEC-0064). See [outposts.md](outposts.md). |
 

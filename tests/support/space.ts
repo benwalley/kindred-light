@@ -3,7 +3,7 @@ import { setTuningValue } from '../../src/config/tuning-paths';
 import { createLeaderSummary, type Command, type Sim } from '../../src/sim';
 
 /**
- * Empty space (PH1.10): no planets at all, for tests of flying, sending and following that
+ * Empty space (PH1.10): no planets at all, and no loose light motes (PH2.5), for tests of flying, sending and following that
  * planets would only get in the way of. Returns the same tuning.
  */
 export function emptySpace(tuning: Tuning): Tuning {
@@ -11,6 +11,9 @@ export function emptySpace(tuning: Tuning): Tuning {
   setTuningValue(tuning, 'field.secondChance', 0);
   setTuningValue(tuning, 'field.startPlanetRadius', 0);
   setTuningValue(tuning, 'field.hearthRadius', 0);
+  // No loose light either (PH2.5): gathering it would heal hurt sparks (LGT-15).
+  setTuningValue(tuning, 'motes.driftChance', 0);
+  setTuningValue(tuning, 'motes.loneChance', 0);
   return tuning;
 }
 

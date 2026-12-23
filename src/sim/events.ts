@@ -75,6 +75,12 @@ export const EventType = {
    * (FLK-11, DEC-0078). The renderer glints where it was found (UI-012, DEC-0093).
    */
   Gathered: 31,
+  /**
+   * Motes: spark `sparkId` passed close to a loose light mote and gathered it (LGT-13,
+   * DEC-0098). `rockId` is the mote's ID, `value` the light it adds to the pool; Light adds it,
+   * and the renderer draws the mote drawn into the spark (Absorb, UI-014).
+   */
+  MoteTaken: 32,
 } as const;
 
 export type EventTypeName = keyof typeof EventType;

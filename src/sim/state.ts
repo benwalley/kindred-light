@@ -18,9 +18,11 @@
  * (DEC-0066 to DEC-0068): which group each spark is in, and the groups you sent elsewhere;
  * from DEC-0072 each group has a name and a colour. PH2.1 (DEC-0086): each spark's light.
  * PH2.2 (DEC-0089): sparks that went out (`GONE`) and how long a scattered spark stays loose.
+ * PH2.5 (DEC-0098): the motes already gathered, and the pool of gathered light.
  */
 
 import { createRng } from './rng';
+import { IdSet } from './motes/taken';
 import { createRockList, type RockList } from './rocks';
 import { SpatialGrid } from './spatial-grid';
 
@@ -119,6 +121,16 @@ export interface SimState {
    * brightness (UI-011). Every spark starts full.
    */
   light: Float32Array;
+  /**
+   * The loose light motes already gathered, by ID (Motes, PH2.5, DEC-0098): motes come from the
+   * seed, so only which are gone is kept, as the world's deltas will be (GEN-04).
+   */
+  motesTaken: IdSet;
+  /**
+   * The pool of gathered light, shared by the whole flock, not any spark's (Light, PH2.5,
+   * LGT-13, DEC-0098): spent on hurt sparks (LGT-15), later on beacons and hearths.
+   */
+  pool: number;
 }
 
 /**
@@ -346,6 +358,8 @@ export const STATE_FIELDS = {
     note: 'Seconds a knocked-loose spark drifts before flying back (DEC-0090)',
   },
   light: { saved: true, note: "Each spark's light, 0 to 100 (PH2.1, DEC-0086)" },
+  motesTaken: { saved: true, note: 'The loose light motes already gathered (PH2.5, DEC-0098)' },
+  pool: { saved: true, note: 'The pool of gathered light (PH2.5, LGT-13, DEC-0098)' },
 } as const satisfies Record<string, FieldInfo>;
 
 export type StateField = keyof typeof STATE_FIELDS;
@@ -434,6 +448,8 @@ export function createState(options: StateOptions = {}): SimState {
     groups: createGroups(),
     loose: new Float32Array(capacity),
     light: new Float32Array(capacity).fill(LIGHT_MAX),
+    motesTaken: new IdSet(),
+    pool: 0,
   };
   const rng = createRng(seed, 'spawn');
   const radius = options.startRadius ?? 0;

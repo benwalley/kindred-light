@@ -7,17 +7,19 @@ import type { SystemContract } from '../system';
  * changes it; your spark never drops below `light.youMin` (OQ-30, DEC-0084). PH2.2 (DEC-0089):
  * it applies Impact's `LightDelta` requests, and a spark whose light reaches 0 goes out
  * (`SparkOut`); sparks already gone are left alone. PH2.4 (DEC-0095): Healing's `LightDelta`
- * requests heal sparks the same way.
+ * requests heal sparks the same way. PH2.5 (DEC-0098): it owns the pool of gathered light,
+ * adds each mote Motes gathered (`MoteTaken`, LGT-13) and spends it on hurt sparks as the
+ * spending model `motes.spend` says (LGT-15).
  */
 export const lightContract: SystemContract = {
   name: 'light',
   summary: "Owns each spark's light: its health, drawn as its size and brightness",
-  reads: ['sparkCount', 'leader', 'posX', 'posY', 'group'],
-  writes: ['light'],
+  reads: ['tick', 'sparkCount', 'leader', 'posX', 'posY', 'group'],
+  writes: ['light', 'pool'],
   commands: ['debugLight'],
-  consumes: [EventType.LightDelta],
+  consumes: [EventType.LightDelta, EventType.MoteTaken],
   emits: [EventType.SparkOut],
-  tuning: ['light'],
+  tuning: ['light', 'motes'],
   content: [],
   optional: false,
 };

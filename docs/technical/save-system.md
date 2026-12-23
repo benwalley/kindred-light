@@ -2,8 +2,8 @@
 title: Save system
 status: approved
 owner: Lead developer
-last_updated: 2026-12-06
-decisions: [DEC-0004, DEC-0014, DEC-0016, DEC-0028]
+last_updated: 2026-12-23
+decisions: [DEC-0004, DEC-0014, DEC-0016, DEC-0028, DEC-0098]
 ---
 
 # Save system
@@ -50,7 +50,8 @@ Each simulation system owns its part of the save (MOD-10). The save is a set of 
 | Store | Key | Contents |
 |---|---|---|
 | `meta` | `"world"` | `schemaVersion`, `generatorVersion`, seed, created/last played (for display only, never for game logic), play time |
-| `flock` | `"flock"` | Packed spark arrays (as `ArrayBuffer`s), including each spark's own pull (`gravX/Y`) and stream factor (DEC-0016); veteran table, collected light. Groups and `held` are rebuilt, not saved |
+| `flock` | `"flock"` | Packed spark arrays (as `ArrayBuffer`s), including each spark's own pull (`gravX/Y`) and stream factor (DEC-0016); veteran table, collected light (`pool`, PH2.5, DEC-0098). Groups and `held` are rebuilt, not saved |
+| `chunks` (motes) | `"cx,cy"` | The loose light motes gathered (PH2.5, DEC-0098): until chunks exist the sim keeps their IDs in one set, `motesTaken`; at PH4.5 each chunk's delta holds those gathered in it. The motes themselves are never saved: the seed places them |
 | `chunks` | `"cx,cy"` | Delta for that chunk |
 | `social` | `"kin"` / settlement ID | Kin reputation, per-settlement trust and history |
 | `memory` | veteran ID | Lost veterans and their stories |

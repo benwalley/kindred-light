@@ -19,6 +19,8 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Added
 
+- **Loose light** (PH2.5, LGT-13 to LGT-15, DEC-0097, DEC-0098, mockup UI-014): out in the dark, beyond about 900 px from the start, warm motes of light drift in drifts of about 20 and alone (Ember). Fly through them and each is drawn into the spark that passed, which flashes whiter (Absorb). Their light goes into a pool shared by the flock, shown as a faint warm halo round your spark that grows as it fills (Halo), and flows on its own into hurt sparks, 20 light a second each, until they are full (Auto). Gathered motes stay gone, for now (OQ-36).
+- A new optional **Motes** system places motes from the seed and keeps those gathered, with a `MoteTaken` event; Light keeps the pool and spends it by a swappable spend model (`motes.spend`: `auto`, `none`), with its contract tests and `motes.*` on the tuning panel. `npm run screenshot` adds a loose light view.
 - **Healing** (PH2.4, LGT-10, DEC-0094, DEC-0095, mockup UI-013): a lit zone round the warm planet by the start, a soft warm pool of light, heals every spark in it slowly (2 light a second); a hearth, a planet about 1,500 px away lit warm from within, heals sparks orbiting it fast (10 a second); together at most 15. A healing spark grows back and glimmers until it is full.
 - A new optional **Healing** system with a swappable model (`heal.model`, `places`), its contract tests, and `heal.*` and `field.hearth*` on the tuning panel. Light applies its requests.
 - **A spark found again glints** (PH2.3, FLK-11, DEC-0093, mockup UI-012): when your flock, or any group, passes a spark that was left waiting and takes it back, a quick pale gold ring spreads from it and fades. A waiting spark looks like any other while it waits, and keeps its light (DEC-0091). With `?debug`, the tuning panel's new **Leave some behind** leaves the 8 sparks nearest you waiting: rest and they are taken back after a second, or fly off and come back for them. Groups emits a new `Gathered` event; `npm run screenshot` also captures it (`portrait-found.png`).
@@ -35,12 +37,15 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Save format
 
+- The sim gains `pool` (the light gathered) and `motesTaken` (the IDs of the motes gathered), DEC-0098. Nothing is saved to disk yet.
+
 - Sparks gain `loose` (seconds a knocked-loose spark drifts on its momentum before flying back, DEC-0090), and `group` gains a value for sparks that went out (`GONE`), DEC-0089. Nothing is saved to disk yet.
 
 - Sparks gain `light` (0 to 100, full to start). Nothing is saved to disk yet (saves come with PH4.5), so there is nothing to migrate.
 
 ### Docs
 
+- **Loose light built** (DEC-0098): simulation.md (step 12, Motes; Light's pool; state; the `motes` stream), modularity.md (contract table), testing-strategy.md (`SpendModel`), save-system.md, flock-and-light.md (Collected light), world.md (Loose light), tuning-reference.md (`motes.*`), phases.md (PH2.5).
 - **UI-014 approved: Ember, Absorb, Halo, Auto** (DEC-0097): flock-and-light.md (Collected light, LGT-13 to LGT-15; closes its open item on showing the pool), ui-mockups.md, phases.md (PH2.5, PH4.3), open-questions.md (new OQ-36, whether motes come back; OQ-37, two kinds of mote).
 - Mockup **UI-014**, loose light motes and the collected-light pool (PH2.5): Motes Seed, Ember, Star; Gather Absorb, To you, Pop; Pool None, Halo, Orbit, Corner; Spend Not yet, Button, Auto; on the real sim. ui-mockups.md, phases.md.
 - PH2.4 (healing in a lit zone and at a hearth) is done: the owner confirmed it. phases.md.

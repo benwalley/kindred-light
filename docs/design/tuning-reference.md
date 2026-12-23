@@ -3,7 +3,7 @@ title: Starting numbers (tuning reference)
 status: living
 owner: Lead developer
 last_updated: 2026-12-23
-decisions: [DEC-0016, DEC-0017, DEC-0022, DEC-0025, DEC-0032, DEC-0033, DEC-0035, DEC-0038, DEC-0039, DEC-0040, DEC-0042, DEC-0043, DEC-0044, DEC-0046, DEC-0047, DEC-0054, DEC-0055, DEC-0056, DEC-0057, DEC-0058, DEC-0061, DEC-0065, DEC-0068, DEC-0071, DEC-0072, DEC-0073, DEC-0076, DEC-0078, DEC-0080, DEC-0082, DEC-0083, DEC-0084, DEC-0085, DEC-0086, DEC-0089, DEC-0090, DEC-0094, DEC-0095]
+decisions: [DEC-0016, DEC-0017, DEC-0022, DEC-0025, DEC-0032, DEC-0033, DEC-0035, DEC-0038, DEC-0039, DEC-0040, DEC-0042, DEC-0043, DEC-0044, DEC-0046, DEC-0047, DEC-0054, DEC-0055, DEC-0056, DEC-0057, DEC-0058, DEC-0061, DEC-0065, DEC-0068, DEC-0071, DEC-0072, DEC-0073, DEC-0076, DEC-0078, DEC-0080, DEC-0082, DEC-0083, DEC-0084, DEC-0085, DEC-0086, DEC-0089, DEC-0090, DEC-0094, DEC-0095, DEC-0098]
 ---
 
 # Starting numbers
@@ -221,6 +221,16 @@ All are on the debug tuning panel.
 | `scatter.regatherRadius` | Flock pull-back distance | 60 px | — |
 | `heal.*` | Rates per source and cap (PH2.4, LGT-10, UI-013, DEC-0094): `zoneRate` (lit zone), `hearthRate` (hearth), `cap`; `zoneRadius` (the lit zone round the start planet), `hearthReach` (past the hearth's surface); `model` (0 `places`). Home, outposts and Menders come later | 2 light/s, 10 light/s, 15 light/s; 700 px, 160 px | — |
 | `field.hearthX`, `field.hearthY`, `field.hearthRadius` | The hearth planet in the PH1 test field (PH2.4, DEC-0095) | 1,000 px, −900 px, 60 px | — |
+| `motes.tileSize` | Loose light is placed tile by tile from the seed, each tile this wide (DEC-0098) | 1,000 px | 1,000 (PH2.5) |
+| `motes.driftChance`, `motes.driftSize`, `motes.driftRadius` | Chance a tile holds a drift, motes in it, how wide it spreads (LGT-13, UI-014) | 0.45, 20, 140 px | 0.45, 20, 140 (PH2.5) |
+| `motes.loneChance` | Chance of each of 8 lone motes in a tile | 0.3 | 0.3 (PH2.5) |
+| `motes.clearStart`, `motes.rockGap` | No motes this close to the start planet, or to a planet's surface | 900 px, 40 px | 900, 40 (PH2.5) |
+| `motes.wander`, `motes.wanderPace` | How wide a circle each mote drifts round its place, and how fast at most | 28 px, 0.4 | 28, 0.4 (PH2.5) |
+| `motes.reach` | A spark this close to a mote gathers it (LGT-13) | 16 px | 16 (PH2.5) |
+| `motes.worth` | Light one mote adds to the pool (one spark's full light) | 100 | 100 (PH2.5, DEC-0097) |
+| `motes.spend` | How the pool is spent (MOD-03): 0 `auto` (flows into hurt sparks, LGT-15), 1 `none` (only gathers) | 0 | 0 (PH2.5, DEC-0098) |
+| `motes.autoRate` | Auto: light each hurt spark gets from the pool a second, past `heal.cap` (LGT-15) | 20 | 20 (PH2.5, DEC-0097) |
+| `motes.fullLook` | The Halo round your spark looks fullest at this much light in the pool (LGT-14) | 3,000 | 3,000 (PH2.5, DEC-0097) |
 | `species.<id>.toughness` | Multiplier on limits | Medium 1.0, High, Very high, Low, Very low TBD | — |
 
 ## World

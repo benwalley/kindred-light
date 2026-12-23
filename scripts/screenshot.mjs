@@ -294,6 +294,46 @@ try {
     await page.evaluate((k) => localStorage.removeItem(k), key);
   }
 
+  // Loose light (PH2.5, UI-014 Ember, Absorb, Halo): a fresh page with drifts tuned in round the
+  // start, zoomed out to 1; then a few swipes fly the flock through them, and the pool's Halo
+  // shows round your spark.
+  if ((await page.locator('.kl-tune-button').count()) > 0) {
+    const key = `kindred-light:debug:tuning${base === '/' ? '' : `@${base}`}`;
+    const near = {
+      'motes.clearStart': 0,
+      'motes.tileSize': 400,
+      'motes.driftChance': 1,
+      'motes.driftRadius': 90,
+    };
+    await page.evaluate(([k, v]) => localStorage.setItem(k, v), [key, JSON.stringify(near)]);
+    await page.reload();
+    await page.waitForSelector('html[data-boot]');
+    await page.setViewportSize(PHONE);
+    await page.mouse.move(195, 420);
+    for (let i = 0; i < 20; i++) {
+      const zoomNow = await page.evaluate(() => window.klDebug?.zoom() ?? 1);
+      if (zoomNow <= 1.02) break;
+      await page.mouse.wheel(0, Math.min(240, Math.log(zoomNow) / 0.0015));
+      await page.waitForTimeout(40);
+    }
+    await page.waitForTimeout(800);
+    const motes = resolve(outDir, 'portrait-motes.png');
+    await page.screenshot({ path: motes });
+    console.log(motes);
+    for (let i = 0; i < 40; i++) {
+      await page.mouse.move(150, 500);
+      await page.mouse.down();
+      await page.mouse.move(250, 380, { steps: 4 });
+      await page.mouse.up();
+      await page.waitForTimeout(60);
+    }
+    await page.waitForTimeout(5000);
+    const gathered = resolve(outDir, 'portrait-motes-gathered.png');
+    await page.screenshot({ path: gathered });
+    console.log(gathered);
+    await page.evaluate((k) => localStorage.removeItem(k), key);
+  }
+
   console.log(`boot: ${boot}`);
   if (errors.length > 0) console.log(`page errors:\n  ${errors.join('\n  ')}`);
 } finally {

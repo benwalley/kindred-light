@@ -3,7 +3,7 @@ title: Decision records
 status: living
 owner: Project owner
 last_updated: 2026-12-23
-decisions: [DEC-0030, DEC-0034, DEC-0035, DEC-0036, DEC-0037, DEC-0067, DEC-0072, DEC-0079, DEC-0080, DEC-0084, DEC-0089, DEC-0095]
+decisions: [DEC-0030, DEC-0034, DEC-0035, DEC-0036, DEC-0037, DEC-0067, DEC-0072, DEC-0079, DEC-0080, DEC-0084, DEC-0089, DEC-0095, DEC-0098]
 ---
 
 # Decision records
@@ -40,3 +40,4 @@ Full records for decisions big enough to need context, options and consequences.
 | [DEC-0084 Your own spark never goes out](DEC-0084-your-spark-never-goes-out.md) | Accepted |
 | [DEC-0089 Impacts, scattering and sparks going out](DEC-0089-impacts-and-sparks-going-out.md) | Accepted |
 | [DEC-0095 Healing in a lit zone and at a hearth](DEC-0095-healing.md) | Accepted |
+| [DEC-0098 Loose light motes and the light pool](DEC-0098-loose-light.md) | Accepted |

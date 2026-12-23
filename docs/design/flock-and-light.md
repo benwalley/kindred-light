@@ -3,7 +3,7 @@ title: Flock, impacts, light and healing
 status: approved
 owner: Project owner
 last_updated: 2026-12-23
-decisions: [DEC-0013, DEC-0016, DEC-0017, DEC-0019, DEC-0020, DEC-0021, DEC-0032, DEC-0035, DEC-0036, DEC-0038, DEC-0043, DEC-0044, DEC-0047, DEC-0048, DEC-0054, DEC-0055, DEC-0056, DEC-0057, DEC-0064, DEC-0068, DEC-0071, DEC-0072, DEC-0075, DEC-0078, DEC-0083, DEC-0084, DEC-0085, DEC-0086, DEC-0088, DEC-0089, DEC-0090, DEC-0091, DEC-0092, DEC-0093, DEC-0094, DEC-0095, DEC-0096, DEC-0097]
+decisions: [DEC-0013, DEC-0016, DEC-0017, DEC-0019, DEC-0020, DEC-0021, DEC-0032, DEC-0035, DEC-0036, DEC-0038, DEC-0043, DEC-0044, DEC-0047, DEC-0048, DEC-0054, DEC-0055, DEC-0056, DEC-0057, DEC-0064, DEC-0068, DEC-0071, DEC-0072, DEC-0075, DEC-0078, DEC-0083, DEC-0084, DEC-0085, DEC-0086, DEC-0088, DEC-0089, DEC-0090, DEC-0091, DEC-0092, DEC-0093, DEC-0094, DEC-0095, DEC-0096, DEC-0097, DEC-0098]
 ---
 
 # Flock, impacts, light and healing
@@ -186,6 +186,8 @@ Loose light motes drift in the world; the flock collects them by passing through
 | LGT-13 | **Gathering** (mockup UI-014, DEC-0097): a loose mote drifts slowly where it lies, alone or in a drift of about 20. A spark of yours passing within `motes.reach` (16 px) gathers it: the mote is drawn into that spark in a quick streak and the spark flashes whiter for a moment (Absorb). Its light, `motes.worth` (100, one spark's full light), goes into the pool, not into that spark. A mote looks like a soft warm orb with a small bright heart that breathes slowly (Ember), steady with reduced motion. |
 | LGT-14 | **The pool shows as Halo** (UI-014, DEC-0097): a faint warm halo round your spark grows wider and brighter as the pool fills, fullest at `motes.fullLook` (3,000). Never a number in play (NO-09). (Was open: shown in play or only in the Journal.) |
 | LGT-15 | **Spending heals on its own, for now** (Auto, UI-014, DEC-0097): while the pool holds light, it flows into every hurt spark of yours at `motes.autoRate` (20 light a second each) until they are full or the pool is empty. It is the exception to LGT-10's cap. Revisit at PH4.3, when beacons and hearths also take light. |
+
+As built (PH2.5, DEC-0098): motes lie in tiles of `motes.tileSize` (1,000 px), a drift in about half of them (`motes.driftChance`) and a few lone motes, none within `motes.clearStart` (900 px) of the start; any spark in play gathers, sent or waiting on its own; spending can be switched to `none` (`motes.spend`) so the pool only fills.
 
 Whether gathered motes ever come back, and where new loose light appears, is [OQ-36](../open-questions.md#oq-36).
 

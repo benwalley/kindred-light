@@ -4,6 +4,7 @@ import { EventType, NO_ID } from '../events';
 import { GONE, LIGHT_MAX, type SimState } from '../state';
 import type { SimSystem, StepContext } from '../system';
 import { lightContract } from './contract';
+import { spendModelFor, type SpendModel } from './spend';
 
 type LightCommand = Extract<Command, { t: 'debugLight' }>;
 
@@ -58,26 +59,61 @@ export function applyLightCommand(
 }
 
 /**
- * Light (PH2.1, PH2.2, PH2.4): each spark's light. It applies the `LightDelta` requests of this
- * step's hits (Impact, LGT-03) and healing (Healing, LGT-10) and the debug `debugLight` command,
- * and puts out a spark whose light reaches 0 (LGT-04). Its cost grows with requests, never with
- * the world (DEC-0079).
+ * Each spark is offered the pool once in this many seconds, a share of the sparks each step, as
+ * Healing slices them (`HEAL_EVERY`). A technical size, not a feel number.
  */
-export function createLight(): SimSystem {
+export const SPEND_EVERY = 0.25;
+
+/**
+ * Light (PH2.1, PH2.2, PH2.4, PH2.5): each spark's light and the pool of gathered light. It
+ * applies the `LightDelta` requests of this step's hits (Impact, LGT-03) and healing (Healing,
+ * LGT-10) and the debug `debugLight` command, and puts out a spark whose light reaches 0
+ * (LGT-04). It adds each gathered mote's light to the pool (`MoteTaken`, LGT-13), then, while the
+ * pool holds light, offers it to one slice of the sparks (each has a turn every `SPEND_EVERY`):
+ * the spending model (`motes.spend`, MOD-03) says how much each hurt spark gets (LGT-15).
+ *
+ * How it scales (DEC-0079): requests and gathered motes as they come, and with light in the pool
+ * a share of the spark count a step; never the world's size.
+ */
+export function createLight(chosen?: SpendModel): SimSystem {
   return {
     contract: lightContract,
     step(state, ctx) {
       const light = ctx.tuning.light;
       const { events } = ctx;
       while (events.next()) {
+        if (events.type === EventType.MoteTaken) {
+          if (events.value > 0) state.pool += events.value;
+          continue;
+        }
         if (events.type !== EventType.LightDelta) continue;
         change(state, events.sparkId, events.value, light, ctx, events.rockId);
       }
       for (const command of ctx.commands) {
         if (command.t === 'debugLight') applyLightCommand(state, command, light, ctx);
       }
+      if (state.pool > 0) spend(state, chosen ?? spendModelFor(ctx.tuning.motes), ctx);
     },
   };
+}
+
+/** Offers the pool to this step's slice of the sparks (LGT-15). Nothing is lost or made. */
+function spend(state: SimState, model: SpendModel, ctx: StepContext): void {
+  const slices = Math.max(1, Math.round(SPEND_EVERY / ctx.dt));
+  const stretch = slices * ctx.dt;
+  const { motes } = ctx.tuning;
+  const { group, light } = state;
+  const n = state.sparkCount;
+  for (let i = state.tick % slices; i < n && state.pool > 0; i += slices) {
+    if (group[i] === GONE) continue;
+    const now = light[i] ?? LIGHT_MAX;
+    const missing = LIGHT_MAX - now;
+    if (!(missing > 0)) continue;
+    const give = Math.min(model.give(missing, state.pool, motes, stretch), missing, state.pool);
+    if (!(give > 0)) continue;
+    light[i] = now + give;
+    state.pool = Math.max(0, state.pool - give);
+  }
 }
 
 export const light: SimSystem = createLight();

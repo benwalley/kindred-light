@@ -101,6 +101,7 @@ export function startPlay(
   const contacts = sim.createEventReader([EventType.Contact]);
   const outs = sim.createEventReader([EventType.SparkOut]);
   const gathered = sim.createEventReader([EventType.Gathered]);
+  const motesTaken = sim.createEventReader([EventType.MoteTaken]);
   const taps = createTapSorter(tuning.input);
   const point = { x: 0, y: 0 };
   const place = { x: 0, y: 0 };
@@ -538,6 +539,9 @@ export function startPlay(
       // A spark that was waiting on its own is found again: a glint (UI-012, DEC-0093).
       gathered.open();
       while (gathered.next()) scene.found(gathered.sparkId);
+      // A loose light mote gathered: drawn into the spark that touched it (Absorb, UI-014).
+      motesTaken.open();
+      while (motesTaken.next()) scene.gathered(motesTaken.sparkId, motesTaken.rockId);
       // A split just made: its new group is selected (UI-007).
       if (splitBefore) {
         sim.queries.getGroups(groups);

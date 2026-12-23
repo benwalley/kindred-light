@@ -5,6 +5,7 @@ import {
   createGroupList,
   createHeadingPath,
   createLeaderSummary,
+  createMoteList,
   createOrderSummary,
   createRockList,
   GONE,
@@ -182,6 +183,8 @@ export interface PlayScene {
   wentOut(spark: number): void;
   /** Spark `spark` was waiting on its own and a group just took it back: a glint (UI-012). */
   found(spark: number): void;
+  /** Spark `spark` just gathered loose light mote `mote` (a `MoteTaken` event): Absorb (UI-014). */
+  gathered(spark: number, mote: number): void;
   /** Whether screen point `x`, `y` is on the edge arrow pointing to your leader (Send). */
   onArrow(x: number, y: number): boolean;
   /** Glides the camera to your leader (a tap on the edge arrow). */
@@ -433,6 +436,51 @@ const GLIMMER_OUT = 1.2;
 const LEADER_GLIMMER = 0.3;
 /** Spreads sparks' glimmer phases evenly (the golden ratio). */
 const PHASE_STEP = 0.618034;
+/**
+ * Loose light motes as Ember (PH2.5, UI-014 rev 1, DEC-0097): a small bright heart (a crisp dot,
+ * `MOTE_HEART` of the mote's size across) in a soft warm orb (`MOTE_ORB` across) that breathes
+ * by `MOTE_BREATHE` at `MOTE_BREATHE_PACE` rad/s, each at its own phase (still with reduced
+ * motion). A mote is `MOTE_HALF` world px, never drawn smaller than at zoom `MOTE_ZOOM_FLOOR`,
+ * at `MOTE_ALPHA`, in the mockup's colours at Warmth 35%; it fades out zoomed out to the map.
+ */
+const MOTE_HALF = 3.2;
+const MOTE_ZOOM_FLOOR = 0.6;
+const MOTE_ALPHA = 0.85;
+const MOTE_HEART = 1.3;
+const MOTE_HEART_ALPHA = 0.95;
+const MOTE_ORB = 10;
+const MOTE_ORB_ALPHA = 0.55;
+const MOTE_BREATHE = 0.16;
+const MOTE_BREATHE_PACE = 1.1;
+const MOTE_HEART_EDGE = 0.8;
+const MOTE_TINT = [248, 243, 226] as const;
+const MOTE_ORB_TINT = [251, 230, 188] as const;
+/** Motes are looked up this far past the screen's edge, screen px, so none pops in. */
+const MOTE_MARGIN = 40;
+/**
+ * Absorb (UI-014): a gathered mote is drawn into the spark that touched it over `ABSORB_TIME` s,
+ * shrinking to half, and the spark flashes whiter (`GLEAM_WHITE`, its dot and glow this much
+ * bigger and brighter), fading at `GLEAM_FADE` a second. At most `ABSORB_MAX` at once.
+ */
+const ABSORB_TIME = 0.3;
+const ABSORB_MAX = 64;
+const GLEAM_WHITE = 0.7;
+const GLEAM_SIZE = 0.5;
+const GLEAM_DOT = 0.6;
+const GLEAM_GLOW = 0.5;
+const GLEAM_FADE = 3.5;
+/**
+ * Halo (PH2.5, UI-014, DEC-0097, LGT-14): the pool shows as a faint warm halo round your spark,
+ * from `POOL_HALO_MIN` to `POOL_HALO_MIN + POOL_HALO_GROW` of your glow's size across and from
+ * `POOL_HALO_ALPHA` to that plus `POOL_HALO_MORE`, by the square root of how full it is
+ * (`motes.fullLook`). The drawn pool eases to the sim's at `POOL_EASE` a second.
+ */
+const POOL_HALO_MIN = 1.4;
+const POOL_HALO_GROW = 2.2;
+const POOL_HALO_ALPHA = 0.1;
+const POOL_HALO_MORE = 0.35;
+const POOL_HALO_TINT = [251, 228, 184] as const;
+const POOL_EASE = 3;
 /** Heading line's cross where it hits: half-size, screen px at zoom 1, never under 0.6 × (UI-003). */
 const CROSS_HALF = 6;
 
@@ -581,6 +629,26 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
   const leaderRush = glow(rushTexture, 0);
   const leaderFlash = glow(rushTexture, 0);
   const marks = new Graphics({ label: 'marks' });
+  // Loose light motes (PH2.5, UI-014 Ember): orbs, then hearts over them, under the sparks.
+  const moteOrbs = new Container({ label: 'mote orbs', blendMode: 'add' });
+  const moteHearts = new Container({ label: 'motes', blendMode: 'add' });
+  const moteHeartTexture = sparkDotTexture(MOTE_HEART_EDGE);
+  const moteOrbTexture = softGlowTexture();
+  const orbSprites: Sprite[] = [];
+  const heartSprites: Sprite[] = [];
+  const motes = createMoteList();
+  /** The motes drawn last frame, so a gathered one is drawn from where it was (Absorb). */
+  let seenId = new Uint32Array(64);
+  let seenX = new Float64Array(64);
+  let seenY = new Float64Array(64);
+  let seenCount = 0;
+  /** Motes being drawn into the spark that gathered them (Absorb, UI-014). */
+  const absorbs: { x: number; y: number; spark: number; age: number; phase: number }[] = [];
+  // The pool's Halo round your spark (LGT-14), under your glow.
+  const poolHalo = glow(coreTexture, 0);
+  poolHalo.tint = rgbHex(POOL_HALO_TINT);
+  /** The pool as drawn, eased to the sim's. */
+  let poolShown = 0;
   const root = new Container({ label: 'play' });
   root.addChild(
     stars,
@@ -590,6 +658,8 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
     startGlows,
     outlines,
     under,
+    moteOrbs,
+    moteHearts,
     selection,
     sparks,
     marks,
@@ -611,10 +681,12 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
   let shown = new Float32Array(0);
   /** How much each spark glimmers as it heals, 0 to 1, eased (PH2.4, UI-013). */
   let glim = new Float32Array(0);
+  /** Each spark's flash as it gathers a mote, 0 to 1 (Absorb, UI-014). */
+  let gleam = new Float32Array(0);
   /** Sparks going out (PH2.2, UI-003): amber glows, reused; as many as are fading at once. */
   const puffs: Sprite[] = [];
   const puffLayer = new Container({ label: 'going out' });
-  sparks.addChild(leaderGlow, leaderRush, leaderCore, leaderFlash, puffLayer);
+  sparks.addChild(poolHalo, leaderGlow, leaderRush, leaderCore, leaderFlash, puffLayer);
   const ensureFollowers = (count: number): void => {
     if (flash.length < count) {
       const longer = new Float32Array(count);
@@ -632,6 +704,9 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
       const glimmers = new Float32Array(count);
       glimmers.set(glim);
       glim = glimmers;
+      const gleams = new Float32Array(count);
+      gleams.set(gleam);
+      gleam = gleams;
     }
     if (followers.length >= count) return;
     while (followers.length < count) {
@@ -650,7 +725,7 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
       selection.addChild(halo);
     }
     // The leader is drawn over its followers; sparks going out over both.
-    sparks.addChild(leaderGlow, leaderRush, leaderCore, leaderFlash, puffLayer);
+    sparks.addChild(poolHalo, leaderGlow, leaderRush, leaderCore, leaderFlash, puffLayer);
   };
 
   // Planets in view (PH1.10): sprites reused frame to frame, outlines redrawn.
@@ -674,6 +749,97 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
       const sprite = pool[i];
       if (sprite) sprite.visible = false;
     }
+  };
+
+  /** One mote as Ember (UI-014) in slot `k`, at screen (`x`, `y`), `half` px, `fade` 0 to 1. */
+  const drawMote = (
+    k: number,
+    x: number,
+    y: number,
+    half: number,
+    fade: number,
+    breathe: number,
+  ) => {
+    const orb = pooled(orbSprites, moteOrbs, k, moteOrbTexture);
+    orb.tint = rgbHex(MOTE_ORB_TINT);
+    orb.position.set(x, y);
+    orb.width = orb.height = half * MOTE_ORB * breathe;
+    orb.alpha = Math.min(1, MOTE_ALPHA * MOTE_ORB_ALPHA * breathe) * fade;
+    const heart = pooled(heartSprites, moteHearts, k, moteHeartTexture);
+    heart.tint = rgbHex(MOTE_TINT);
+    heart.position.set(x, y);
+    heart.width = heart.height = half * MOTE_HEART;
+    heart.alpha = Math.min(1, MOTE_ALPHA * MOTE_HEART_ALPHA) * fade;
+  };
+
+  /**
+   * Loose light motes in view (PH2.5, LGT-13, UI-014): each as Ember, where the sim says it is
+   * between the last two steps; they fade out zoomed out to the map. Then the gathered ones
+   * being drawn into their sparks (Absorb), which flash as each arrives.
+   */
+  const drawMotes = (
+    w: number,
+    h: number,
+    zoom: number,
+    sx: (x: number) => number,
+    sy: (y: number) => number,
+    alpha: number,
+    seconds: number,
+    reduced: boolean,
+  ): void => {
+    const fade = 1 - clamp01((MAP_ZOOM - zoom) / MAP_SPAN);
+    const half = MOTE_HALF * Math.max(zoom, MOTE_ZOOM_FLOOR);
+    let used = 0;
+    seenCount = 0;
+    if (fade > 0) {
+      const halfW = (w / 2 + MOTE_MARGIN) / zoom;
+      const halfH = (h / 2 + MOTE_MARGIN) / zoom;
+      const t = queries.getSimSeconds() + alpha / tuning.sim.hz;
+      queries.getMotes(
+        camera.x - halfW,
+        camera.y - halfH,
+        camera.x + halfW,
+        camera.y + halfH,
+        t,
+        motes,
+      );
+      if (seenId.length < motes.count) {
+        seenId = new Uint32Array(motes.count * 2);
+        seenX = new Float64Array(motes.count * 2);
+        seenY = new Float64Array(motes.count * 2);
+      }
+      for (let k = 0; k < motes.count; k++) {
+        const x = motes.x[k] ?? 0;
+        const y = motes.y[k] ?? 0;
+        seenId[k] = motes.id[k] ?? 0;
+        seenX[k] = x;
+        seenY[k] = y;
+        const phase = (motes.phase[k] ?? 0) * Math.PI * 2;
+        const breathe = reduced
+          ? 1
+          : 1 + MOTE_BREATHE * Math.sin(clock * MOTE_BREATHE_PACE + phase);
+        drawMote(used++, sx(x), sy(y), half, fade, breathe);
+      }
+      seenCount = motes.count;
+    }
+    for (let k = absorbs.length - 1; k >= 0; k--) {
+      const a = absorbs[k];
+      if (!a) continue;
+      a.age += seconds;
+      const f = a.age / ABSORB_TIME;
+      const live = a.spark < flock.count && !queries.isOut(a.spark);
+      if (f >= 1 || !live) {
+        if (live) gleam[a.spark] = 1;
+        absorbs.splice(k, 1);
+        continue;
+      }
+      const e = 1 - (1 - f) * (1 - f);
+      const x = a.x + (flock.x(a.spark, alpha) - a.x) * e;
+      const y = a.y + (flock.y(a.spark, alpha) - a.y) * e;
+      drawMote(used++, sx(x), sy(y), half * (1 - 0.5 * e), Math.max(fade, 0.6), 1);
+    }
+    hideFrom(orbSprites, used);
+    hideFrom(heartSprites, used);
   };
 
   const layout = (): void => {
@@ -986,6 +1152,15 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
       const { posX, posY } = queries.getSparkArrays();
       bursts.push({ kind: 'found', x: posX[i] ?? 0, y: posY[i] ?? 0, strength: 0, age: 0 });
     },
+    gathered(spark, mote) {
+      // Drawn from where it was last frame; one gathered off screen just goes.
+      for (let k = 0; k < seenCount; k++) {
+        if (seenId[k] !== mote) continue;
+        if (absorbs.length >= ABSORB_MAX) absorbs.shift();
+        absorbs.push({ x: seenX[k] ?? 0, y: seenY[k] ?? 0, spark, age: 0, phase: k * PHASE_STEP });
+        return;
+      }
+    },
     onArrow(x, y) {
       return mode === 'send' && arrow.on && Math.hypot(x - arrow.x, y - arrow.y) < EDGE_HIT;
     },
@@ -1102,6 +1277,7 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
       wash.width = wash.height = zone.r * zoom * ZONE_WASH_ACROSS;
 
       drawPlanets(w, h, zoom, sx, sy, reduced ? 0 : Math.sin(clock * HEARTH_BREATHE_PACE));
+      drawMotes(w, h, zoom, sx, sy, alpha, seconds, reduced);
 
       // Followers, then the leader. In Send the selected group glows cool under its sparks.
       const count = flock.count;
@@ -1128,6 +1304,7 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
         shown[i] = was + (target - was) * lightEase;
         const g = glim[i] ?? 0;
         glim[i] = target - was > GLIMMER_RISE ? g + (1 - g) * glimIn : g - g * glimOut;
+        gleam[i] = Math.max(0, (gleam[i] ?? 0) - seconds * GLEAM_FADE);
       }
       /** How much spark `i` twinkles now, 0 to 1: its glimmer at its own phase (steady if reduced). */
       const twinkle = (i: number): number => {
@@ -1233,6 +1410,8 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
           // Whiter when near and crowded; a spark losing light loses that too (UI-011); whiter
           // still as it twinkles while healing (UI-013 Glimmer).
           const tw = twinkle(i);
+          // Absorb (UI-014): a spark that just gathered a mote flashes whiter.
+          const gl = gleam[i] ?? 0;
           const white = Math.min(
             1,
             Math.min(
@@ -1241,14 +1420,16 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
                 ORBIT_WHITE_DENSE * Math.min(ORBIT_WHITE_CAP, Math.max(0, ratio - 1)),
             ) *
               lit +
-              GLIMMER_WHITE * tw,
+              GLIMMER_WHITE * tw +
+              GLEAM_WHITE * gl,
           );
           // Sharp (UI-009, DEC-0075): a dot in its colour and a short glow under it.
           const rushing = clamp01((speed - safe) / Math.max(1, top - safe));
           const tint = sparkTint(white, rushing * SHARP_RUSH_WARM);
           const r =
             Math.max(SHARP_CORE_MIN, size * SHARP_CORE * (1 + SHARP_NEAR_BIG * (near - 0.5) * 2)) *
-            sizeBy;
+            sizeBy *
+            (1 + GLEAM_SIZE * gl);
           const along = 1 + (streak - 1) * SHARP_STREAK;
           spark.texture = sharpDot;
           spark.tint = tint;
@@ -1256,15 +1437,21 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
           spark.rotation = headingOf[i] ?? 0;
           spark.width = r * 2 * along;
           spark.height = r * 2;
-          spark.alpha = Math.min(1, SHARP_OPACITY * dimBy * (1 + GLIMMER_DOT * tw));
+          spark.alpha = Math.min(
+            1,
+            SHARP_OPACITY * dimBy * (1 + GLIMMER_DOT * tw + GLEAM_DOT * gl),
+          );
           wave.visible = true;
           wave.texture = sharpGlow;
           wave.tint = tint;
           wave.position.set(x, y);
           wave.rotation = spark.rotation;
-          wave.width = size * SHARP_GLOW * 2 * Math.sqrt(along) * sizeBy;
-          wave.height = size * SHARP_GLOW * 2 * sizeBy;
-          wave.alpha = Math.min(1, light * SHARP_GLOW_ALPHA * (lit + GLIMMER_GLOW * tw));
+          wave.width = size * SHARP_GLOW * 2 * Math.sqrt(along) * sizeBy * (1 + GLEAM_DOT * gl);
+          wave.height = size * SHARP_GLOW * 2 * sizeBy * (1 + GLEAM_DOT * gl);
+          wave.alpha = Math.min(
+            1,
+            light * SHARP_GLOW_ALPHA * (lit + GLIMMER_GLOW * tw) + GLEAM_GLOW * gl,
+          );
         } else {
           spark.texture = sparkTexture;
           spark.tint = 0xffffff;
@@ -1286,7 +1473,11 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
           spark.rotation = turn;
           spark.width = along;
           spark.height = across;
-          spark.alpha = (SPARK_BASE_ALPHA + WAVE_GOLD_ALPHA * (1 - b)) * dim * dimBy;
+          spark.alpha =
+            (SPARK_BASE_ALPHA + WAVE_GOLD_ALPHA * (1 - b)) *
+            dim *
+            dimBy *
+            (1 + GLEAM_DOT * (gleam[i] ?? 0));
           if (b > WAVE_MIN) {
             wave.visible = true;
             wave.texture = waveTexture;
@@ -1342,6 +1533,16 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
       leaderCore.position.set(lsx, lsy);
       leaderCore.width = leaderCore.height = CORE_HALF * 2 * scale;
       leaderCore.alpha = CORE_ALPHA * (dimTo + (1 - dimTo) * youLit);
+      // The pool as a faint warm Halo round your spark (PH2.5, LGT-14, UI-014).
+      poolShown += (queries.getLightPool() - poolShown) * Math.min(1, seconds * POOL_EASE);
+      const fill = Math.sqrt(clamp01(poolShown / Math.max(1, tuning.motes.fullLook)));
+      poolHalo.visible = li >= 0 && poolShown > 1;
+      if (poolHalo.visible) {
+        const base = LEADER_HALF * Math.max(zoom, LEADER_MIN_SCALE);
+        poolHalo.position.set(lsx, lsy);
+        poolHalo.width = poolHalo.height = base * 2 * (POOL_HALO_MIN + POOL_HALO_GROW * fill);
+        poolHalo.alpha = Math.min(1, POOL_HALO_ALPHA + POOL_HALO_MORE * fill);
+      }
       leaderRush.position.set(lsx, lsy);
       leaderRush.width = leaderRush.height = RUSH_HALF * 2 * scale;
       leaderRush.alpha = rush * RUSH_ALPHA;

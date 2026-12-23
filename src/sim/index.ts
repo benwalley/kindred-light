@@ -133,3 +133,4 @@ export { GROUP_COLOUR_COUNT, GROUP_NAME_MAX } from './groups/names';
 export { createHeadingPath, type HeadingPath } from './heading';
 export { createRockList, HEARTH_LOOK, START_PLANET_LOOK, type RockList } from './rocks';
 export { hearthReach, litZone, type HealPlace } from './healing/model';
+export { createMoteList, type MoteList } from './motes/field';
