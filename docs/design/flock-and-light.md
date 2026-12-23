@@ -3,7 +3,7 @@ title: Flock, impacts, light and healing
 status: approved
 owner: Project owner
 last_updated: 2026-12-23
-decisions: [DEC-0013, DEC-0016, DEC-0017, DEC-0019, DEC-0020, DEC-0021, DEC-0032, DEC-0035, DEC-0036, DEC-0038, DEC-0043, DEC-0044, DEC-0047, DEC-0048, DEC-0054, DEC-0055, DEC-0056, DEC-0057, DEC-0064, DEC-0068, DEC-0071, DEC-0072, DEC-0075, DEC-0078, DEC-0083, DEC-0084, DEC-0085, DEC-0086, DEC-0088, DEC-0089, DEC-0090, DEC-0091, DEC-0092, DEC-0093, DEC-0094, DEC-0095, DEC-0096]
+decisions: [DEC-0013, DEC-0016, DEC-0017, DEC-0019, DEC-0020, DEC-0021, DEC-0032, DEC-0035, DEC-0036, DEC-0038, DEC-0043, DEC-0044, DEC-0047, DEC-0048, DEC-0054, DEC-0055, DEC-0056, DEC-0057, DEC-0064, DEC-0068, DEC-0071, DEC-0072, DEC-0075, DEC-0078, DEC-0083, DEC-0084, DEC-0085, DEC-0086, DEC-0088, DEC-0089, DEC-0090, DEC-0091, DEC-0092, DEC-0093, DEC-0094, DEC-0095, DEC-0096, DEC-0097]
 ---
 
 # Flock, impacts, light and healing
@@ -181,7 +181,13 @@ Sparks that leave the flock live their own stories (DEC-0019). The player never 
 
 Loose light motes drift in the world; the flock collects them by passing through. Collected light is a shared pool (not per spark) that you can spend to heal instantly, give to hearths, or feed beacons. See [world.md](world.md#what-sits-in-the-world).
 
-> **Open:** whether collected light is shown anywhere during play (for example as a faint glow at the flock's center) or only in the Journal. Decide in PH2 playtests.
+| ID | Rule |
+|---|---|
+| LGT-13 | **Gathering** (mockup UI-014, DEC-0097): a loose mote drifts slowly where it lies, alone or in a drift of about 20. A spark of yours passing within `motes.reach` (16 px) gathers it: the mote is drawn into that spark in a quick streak and the spark flashes whiter for a moment (Absorb). Its light, `motes.worth` (100, one spark's full light), goes into the pool, not into that spark. A mote looks like a soft warm orb with a small bright heart that breathes slowly (Ember), steady with reduced motion. |
+| LGT-14 | **The pool shows as Halo** (UI-014, DEC-0097): a faint warm halo round your spark grows wider and brighter as the pool fills, fullest at `motes.fullLook` (3,000). Never a number in play (NO-09). (Was open: shown in play or only in the Journal.) |
+| LGT-15 | **Spending heals on its own, for now** (Auto, UI-014, DEC-0097): while the pool holds light, it flows into every hurt spark of yours at `motes.autoRate` (20 light a second each) until they are full or the pool is empty. It is the exception to LGT-10's cap. Revisit at PH4.3, when beacons and hearths also take light. |
+
+Whether gathered motes ever come back, and where new loose light appears, is [OQ-36](../open-questions.md#oq-36).
 
 ## Future extensions
 

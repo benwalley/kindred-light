@@ -41,6 +41,7 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Docs
 
+- **UI-014 approved: Ember, Absorb, Halo, Auto** (DEC-0097): flock-and-light.md (Collected light, LGT-13 to LGT-15; closes its open item on showing the pool), ui-mockups.md, phases.md (PH2.5, PH4.3), open-questions.md (new OQ-36, whether motes come back; OQ-37, two kinds of mote).
 - Mockup **UI-014**, loose light motes and the collected-light pool (PH2.5): Motes Seed, Ember, Star; Gather Absorb, To you, Pop; Pool None, Halo, Orbit, Corner; Spend Not yet, Button, Auto; on the real sim. ui-mockups.md, phases.md.
 - PH2.4 (healing in a lit zone and at a hearth) is done: the owner confirmed it. phases.md.
 - **No wisps from the hearth, for now** (DEC-0096, the owner): UI-013 approved at rev 1. flock-and-light.md (LGT-12), ui-mockups.md, phases.md.

@@ -2,7 +2,7 @@
 title: Open questions
 status: living
 owner: Project owner
-last_updated: 2026-12-19
+last_updated: 2026-12-23
 ---
 
 # Open questions
@@ -46,3 +46,5 @@ Things not yet decided. Each has a "decide by" point so it never blocks work by 
 | <a id="oq-33"></a>OQ-33 | **Fight numbers** (DEC-0064). How a spark's light, species, age and veteran status, and upgrades combine into its worth against dark motes. Does a spark lose light in a trade and dim, or go out at once? Does one that goes out near the Gloom still become Captured (GLM-21)? | Fights must read clearly (PRG-06); balance between growth and the Gloom | Before PH5 | Owner (feel), lead developer (proposal) | Open |
 | <a id="oq-34"></a>OQ-34 | **Sending sparks into a planet** (DEC-0064). With Lead and Send unchanged, how do you send a group into a planet (to claim it, feed it or attack a Gloom planet) rather than to orbit beside it? And how do you take the sparks waiting at your planet? Decided in a mockup. A small card on the planet is now allowed in Send (DEC-0067). | P1: no permanent buttons (small cards in Send are allowed, DEC-0067); Send's tap on a planet already means "go beside it" | Before PH5 | Owner | Open |
 | <a id="oq-35"></a>OQ-35 | **What being weak does** (DEC-0084). Your spark never goes out; low on light it is weak. Does weak mean a lower top speed, smaller kicks, slower braking, a looser flock that follows less well, or only how it looks? From what light does it start, and does it grow gradually? | Stakes of crashing (PH2 gate), LGT-08 | Later (the owner) | Owner | Open; for now weak only means dimmer (DEC-0088) |
+| <a id="oq-36"></a>OQ-36 | **Do loose motes come back?** Once gathered, is a mote gone for good, does it slowly come back, or does new loose light appear elsewhere (for example in newly lit regions, WLD-11)? | Months-long saves (DEC-0079): if motes never return, light near home runs out; if they return everywhere, gathering becomes grinding (NO-05) | PH4.2 | Owner | Open |
+| <a id="oq-37"></a>OQ-37 | **Two kinds of "mote".** Loose light motes (LGT-13) and the Gloom's dark motes (GLM-30, a working name) share a word. Keep both, or rename one? | Clear words in play and in the docs | Before PH5 | Owner | Open |
