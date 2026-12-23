@@ -39,6 +39,7 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Docs
 
+- PH2.3 (scattering and gathering: waiting sparks keep their light and glint when found) is done: the owner confirmed it. phases.md.
 - **UI-012 approved: Same, with Glint when found** (DEC-0093): flock-and-light.md (FLK-10, FLK-11), ui-mockups.md, phases.md (PH2.3), simulation.md, modularity.md.
 - Mockup **UI-012**, how a spark left waiting shows (PH2.3, FLK-10): Same, Ring, Beacon, Cool, on the real sim. ui-mockups.md, phases.md.
 - **A spark left waiting keeps its light** (DEC-0091, the owner): FLK-10 no longer dims scattered and left-behind sparks over time; only the Gloom can take their light. **Strays move to PH5.3** (DEC-0092, the owner), with leaderless groups (FLK-85). flock-and-light.md (FLK-10, FLK-70, FLK-85), gloom.md (GLM-20), phases.md (PH2.3, PH5.3).
