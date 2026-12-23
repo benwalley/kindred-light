@@ -3,7 +3,7 @@ title: Flock, impacts, light and healing
 status: approved
 owner: Project owner
 last_updated: 2026-12-22
-decisions: [DEC-0013, DEC-0016, DEC-0017, DEC-0019, DEC-0020, DEC-0021, DEC-0032, DEC-0035, DEC-0036, DEC-0038, DEC-0043, DEC-0044, DEC-0047, DEC-0048, DEC-0054, DEC-0055, DEC-0056, DEC-0057, DEC-0064, DEC-0068, DEC-0071, DEC-0072, DEC-0075, DEC-0078, DEC-0083, DEC-0084, DEC-0085, DEC-0086, DEC-0088, DEC-0089, DEC-0090, DEC-0091, DEC-0092]
+decisions: [DEC-0013, DEC-0016, DEC-0017, DEC-0019, DEC-0020, DEC-0021, DEC-0032, DEC-0035, DEC-0036, DEC-0038, DEC-0043, DEC-0044, DEC-0047, DEC-0048, DEC-0054, DEC-0055, DEC-0056, DEC-0057, DEC-0064, DEC-0068, DEC-0071, DEC-0072, DEC-0075, DEC-0078, DEC-0083, DEC-0084, DEC-0085, DEC-0086, DEC-0088, DEC-0089, DEC-0090, DEC-0091, DEC-0092, DEC-0093]
 ---
 
 # Flock, impacts, light and healing
@@ -140,8 +140,8 @@ DEC-0064, as in Auralux but not one for one. The numbers are [OQ-33](../open-que
 
 | ID | Rule |
 |---|---|
-| FLK-10 | Scattered and left-behind sparks **keep their light** however long they wait; nothing takes it over time, only the Gloom (GLM-20, PH5; DEC-0091). Whether they look different while they wait, so you can tell they are alone, is mockup UI-012 (PH2.3). (Was: they glow faintly for about 60 seconds, then dim slowly.) |
-| FLK-11 | Scattered and left-behind sparks rejoin when any group of the flock passes within about 60 px: they follow its leader (FLK-86). |
+| FLK-10 | Scattered and left-behind sparks **keep their light** however long they wait; nothing takes it over time, only the Gloom (GLM-20, PH5; DEC-0091). They look like any spark while they wait (mockup UI-012, DEC-0093). (Was: they glow faintly for about 60 seconds, then dim slowly.) |
+| FLK-11 | Scattered and left-behind sparks rejoin when any group of the flock passes within about 60 px: they follow its leader (FLK-86). A spark found this way glints: a quick pale gold ring spreads from it and fades (UI-012, DEC-0093). |
 | FLK-12 | Scattering costs time; only hard hits cost light. As built (PH2.2, DEC-0090): a knocked-loose spark keeps its momentum and drifts off course for `group.scatterWait` (1 s), then flies back to its group if it is within `group.leaveDistance`; it never just stops. |
 | FLK-13 | Rival species may collect your scattered sparks before you can ([species-and-trust.md](species-and-trust.md#rivals)). |
 | FLK-14 | Left-behind sparks (sparks that fall more than about 110 px behind their group, for example after a scatter or a sharp turn at speed) follow the same rules as scattered ones while near: they keep their light, glow, and can be gathered back. Once out of reach, more than `group.leaveDistance` (1,500 px) from their group's leader, they leave the group, slow to a stop (`group.waitBrake`) and **wait where they stopped** until a group comes by (FLK-11; DEC-0078). They no longer drift off as strays. |

@@ -43,13 +43,16 @@ export function groupRadius(tuning: Tuning, followers: number): number {
  *    - `stop`: the group stops where it is, its send or call back cancelled. Yours is Input
  *      apply's.
  *    - `name`, `colour`: rename or recolour a group. Yours stays gold.
+ *    - `debugLeave` (debug only, DEC-0093): the `count` sparks of yours nearest a point are left
+ *      behind where they are (rule 4), drifting `group.scatterWait` before any group can take
+ *      them back.
  * 3. **Joining** (FLK-86): a group joining another follows that group's leader and becomes
  *    part of it once its own leader is within `group.gatherReach` of the other's edge. If the
  *    other is gone, it stops where it is. Groups never merge on their own (DEC-0072).
  * 4. **Left behind** (FLK-11, FLK-14, DEC-0078): a spark more than `group.leaveDistance` from its
  *    group's leader (never a leader) leaves it and is in no group (`LONE`): Steering slows it to
  *    a stop and it waits there. A waiting spark rejoins the nearest group whose edge comes within
- *    `group.gatherReach` of it.
+ *    `group.gatherReach` of it, and says so with `Gathered` (the glint when found, UI-012).
  *
  * Before all that, this step's news from last step's hits (PH2.2, DEC-0089):
  * - `SparkOut`: the spark is `GONE`, out of play for good (LGT-04). If it led a group you sent,
@@ -196,6 +199,9 @@ export function createGroupsSystem(): SimSystem {
             if (inUse(command.group) && name) groups.name[command.group] = name;
             break;
           }
+          case 'debugLeave':
+            leaveNear(state, command.x, command.y, command.count, tuning.group.scatterWait);
+            break;
           case 'colour': {
             const { group: g, colour } = command;
             if (g === 0 || !inUse(g)) break;
@@ -288,6 +294,7 @@ export function createGroupsSystem(): SimSystem {
         if (best < 0) continue;
         group[i] = best;
         groups.size[best] = (groups.size[best] ?? 0) + 1;
+        ctx.emit(EventType.Gathered, i, undefined, best);
       }
     },
   };
@@ -327,6 +334,34 @@ function hits(state: SimState, ctx: StepContext): void {
       if (i === state.leader || (inGroup(g) && groups.leader[g] === i)) continue;
       loose[i] = Math.max(loose[i] ?? 0, ctx.tuning.group.scatterWait);
     }
+  }
+}
+
+/**
+ * `debugLeave` (DEC-0093): the `count` sparks of your group nearest (`x`, `y`), never you, are
+ * left behind where they are and drift `drift` seconds before a group can take them back. A
+ * debug press, so it may look at every spark once per chosen spark (DEC-0079's per-step rule is
+ * for play).
+ */
+function leaveNear(state: SimState, x: number, y: number, count: number, drift: number): void {
+  const { group, groups, loose, posX, posY } = state;
+  if (!Number.isFinite(x) || !Number.isFinite(y) || !(count >= 1)) return;
+  const most = Math.min(Math.floor(count), state.sparkCount);
+  for (let k = 0; k < most; k++) {
+    let best = -1;
+    let bestD = Infinity;
+    for (let i = 0; i < state.sparkCount; i++) {
+      if (i === state.leader || group[i] !== 0) continue;
+      const d = ((posX[i] ?? 0) - x) ** 2 + ((posY[i] ?? 0) - y) ** 2;
+      if (d < bestD) {
+        best = i;
+        bestD = d;
+      }
+    }
+    if (best < 0) return;
+    group[best] = LONE;
+    loose[best] = Math.max(loose[best] ?? 0, drift);
+    groups.size[0] = (groups.size[0] ?? 1) - 1;
   }
 }
 

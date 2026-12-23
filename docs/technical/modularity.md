@@ -2,8 +2,8 @@
 title: Systems, contracts and safe change
 status: approved
 owner: Lead developer
-last_updated: 2026-12-21
-decisions: [DEC-0003, DEC-0011, DEC-0014, DEC-0016, DEC-0019, DEC-0020, DEC-0026, DEC-0033, DEC-0035, DEC-0039, DEC-0042, DEC-0043, DEC-0044, DEC-0046, DEC-0047, DEC-0054, DEC-0055, DEC-0056, DEC-0068, DEC-0071, DEC-0076, DEC-0077, DEC-0080, DEC-0082, DEC-0086, DEC-0089, DEC-0090]
+last_updated: 2026-12-22
+decisions: [DEC-0003, DEC-0011, DEC-0014, DEC-0016, DEC-0019, DEC-0020, DEC-0026, DEC-0033, DEC-0035, DEC-0039, DEC-0042, DEC-0043, DEC-0044, DEC-0046, DEC-0047, DEC-0054, DEC-0055, DEC-0056, DEC-0068, DEC-0071, DEC-0076, DEC-0077, DEC-0080, DEC-0082, DEC-0086, DEC-0089, DEC-0090, DEC-0093]
 ---
 
 # Systems, contracts and safe change
@@ -67,7 +67,7 @@ Update this table whenever a system is added or its contract changes. **Built so
 | System | Reads | Writes (owns) | Consumes | Emits | Swappable via |
 |---|---|---|---|---|---|
 | Input apply | commands, `leader`, `seed` | `thrust` (the step's pushes), `braking` (DEC-0082), `order` | `thrust`, `brake`, `send` (your whole group), `stop`, `mode` | `Thrust` | Gesture mapper (outside sim) |
-| Groups (PH1.12) | commands, `leader`, `seed`, positions, `lateral`, `order` | `group` (`LONE` waiting, `GONE` out, DEC-0089), `groups`, `loose` (seconds a knocked-loose spark drifts; Steering and Flocking leave it alone meanwhile, DEC-0090) | `send` (with a group or count), `join`; `Scattered`, `SparkOut` (PH2.2) | — (later `GroupSplit`, `GroupJoined`) | — |
+| Groups (PH1.12) | commands, `leader`, `seed`, positions, `lateral`, `order` | `group` (`LONE` waiting, `GONE` out, DEC-0089), `groups`, `loose` (seconds a knocked-loose spark drifts; Steering and Flocking leave it alone meanwhile, DEC-0090) | `send` (with a group or count), `join`, `debugLeave` (debug only, DEC-0093); `Scattered`, `SparkOut` (PH2.2) | `Gathered` (a waiting spark taken back, PH2.3, DEC-0093); later `GroupSplit`, `GroupJoined` | — |
 | Field | `seed`, positions | `rocks` (the planets near each patch of sparks, one list per 512 px square with sparks in it) and `rockSlot` (which list each spark uses); both rebuilt every step (DEC-0077) | — | — | Chunks of a generated world (PH4) |
 | Spatial hash | positions, `group` (leaves out sparks that went out) | `grid` (rebuilt every step) | — | — | — |
 | Avoidance | positions, velocities, `rocks`, `leader`, `order` | `avoidX/Y` | — | — | Avoidance model (`flow`, the default, or `lookAhead`, by `avoid.model`, DEC-0071) |

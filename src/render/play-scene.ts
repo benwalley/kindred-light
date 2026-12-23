@@ -174,6 +174,8 @@ export interface PlayScene {
   hit(spark: number, speed: number): void;
   /** Spark `spark` just went out (a `SparkOut` event): it swells amber and fades (UI-003). */
   wentOut(spark: number): void;
+  /** Spark `spark` was waiting on its own and a group just took it back: a glint (UI-012). */
+  found(spark: number): void;
   /** Whether screen point `x`, `y` is on the edge arrow pointing to your leader (Send). */
   onArrow(x: number, y: number): boolean;
   /** Glides the camera to your leader (a tap on the edge arrow). */
@@ -209,6 +211,8 @@ const WHITE = [255, 255, 255] as const;
 const INK = 0xe9e6f5;
 const GOLD = 0xffd89a;
 const COOL = 0xbfe6ff;
+/** A waiting spark found again glints pale gold, between the sparks' gold and white (UI-012). */
+const FOUND = 0xffebc8;
 const AMBER = 0xffb070;
 /** A hit past the hard limit (UI-003). */
 const RED = 0xff785a;
@@ -439,6 +443,7 @@ const BURSTS = {
   out: { seconds: 1, color: AMBER, width: 0 },
   lead: { seconds: 0.7, color: GOLD, width: 2 },
   send: { seconds: 0.7, color: COOL, width: 2 },
+  found: { seconds: 0.6, color: FOUND, width: 1.2 },
 } as const;
 type BurstKind = keyof typeof BURSTS;
 
@@ -467,6 +472,9 @@ function burstRadius(burst: Burst, f: number): number {
     case 'touch':
     case 'stop':
       return 6 + 18 * f;
+    case 'found':
+      // UI-012: quick out, then slowing, as the mockup's glint.
+      return 4 + 14 * (1 - (1 - f) * (1 - f));
     default:
       return 20 + 60 * f;
   }
@@ -881,6 +889,10 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
       const drawn = wave?.visible ? wave.width : (spark?.width ?? 0);
       const radius = Math.max(drawn, OUT_MIN_SIZE) / 2 / Math.max(camera.zoom, 1e-3);
       bursts.push({ kind: 'out', x: posX[i] ?? 0, y: posY[i] ?? 0, strength: 0, age: 0, radius });
+    },
+    found(i) {
+      const { posX, posY } = queries.getSparkArrays();
+      bursts.push({ kind: 'found', x: posX[i] ?? 0, y: posY[i] ?? 0, strength: 0, age: 0 });
     },
     onArrow(x, y) {
       return mode === 'send' && arrow.on && Math.hypot(x - arrow.x, y - arrow.y) < EDGE_HIT;

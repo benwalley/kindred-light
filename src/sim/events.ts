@@ -70,6 +70,11 @@ export const EventType = {
   BeaconLit: 29,
   /** Input apply: the leader was pushed (CTL-14). `value` is the push's strength, 0 to 1. */
   Thrust: 30,
+  /**
+   * Groups: a spark that was waiting on its own was taken back into group `value` as it passed
+   * (FLK-11, DEC-0078). The renderer glints where it was found (UI-012, DEC-0093).
+   */
+  Gathered: 31,
 } as const;
 
 export type EventTypeName = keyof typeof EventType;

@@ -19,6 +19,7 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Added
 
+- **A spark found again glints** (PH2.3, FLK-11, DEC-0093, mockup UI-012): when your flock, or any group, passes a spark that was left waiting and takes it back, a quick pale gold ring spreads from it and fades. A waiting spark looks like any other while it waits, and keeps its light (DEC-0091). With `?debug`, the tuning panel's new **Leave some behind** leaves the 8 sparks nearest you waiting: rest and they are taken back after a second, or fly off and come back for them. Groups emits a new `Gathered` event; `npm run screenshot` also captures it (`portrait-found.png`).
 - **Hits matter** (PH2.2, LGT-01 to LGT-04, LGT-06, DEC-0089). A spark hitting a planet faster than 140 px/s into it is knocked loose: it leaves its group, slows to a stop and waits, and its group can gather it again after 2 seconds if it comes by. Faster than 280 px/s it also loses light, more the harder it hit; a spark with no light left **goes out**, swelling amber and fading where it was (as in mockup UI-003), and is gone. Your own spark is never knocked loose and never goes out. The tuning panel's **Hit near you** can now put sparks out too.
 - A new optional **Impact** system with a swappable model (`impact.model`, `bands`), its contract tests, and `impact.lossPerOverspeed` and `group.scatterWait` on the tuning panel. Light applies hits' `LightDelta` requests and emits `SparkOut`; Groups takes sparks that went out out of play. `window.klDebug.light()` also counts sparks lit and out; the performance overlay counts only sparks still lit.
 
@@ -38,6 +39,7 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Docs
 
+- **UI-012 approved: Same, with Glint when found** (DEC-0093): flock-and-light.md (FLK-10, FLK-11), ui-mockups.md, phases.md (PH2.3), simulation.md, modularity.md.
 - Mockup **UI-012**, how a spark left waiting shows (PH2.3, FLK-10): Same, Ring, Beacon, Cool, on the real sim. ui-mockups.md, phases.md.
 - **A spark left waiting keeps its light** (DEC-0091, the owner): FLK-10 no longer dims scattered and left-behind sparks over time; only the Gloom can take their light. **Strays move to PH5.3** (DEC-0092, the owner), with leaderless groups (FLK-85). flock-and-light.md (FLK-10, FLK-70, FLK-85), gloom.md (GLM-20), phases.md (PH2.3, PH5.3).
 - PH2.2 (impacts and sparks going out) is done: the owner confirmed it. phases.md.

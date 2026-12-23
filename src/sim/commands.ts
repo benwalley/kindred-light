@@ -38,6 +38,10 @@
  *   point `x`, `y` gains `amount` light (negative loses it), `falloff` of it less at the edge
  *   (0 the same everywhere, 1 nothing at the edge). The tuning panel's Hit and Heal send it, so
  *   light can be tried on the phone before impacts (PH2.2) and healing (PH2.4) change it.
+ * - `debugLeave` (debug builds only, PH2.3, DEC-0093): the `count` sparks of your group nearest
+ *   world point `x`, `y` (never you) are left behind where they are, as if they had fallen
+ *   `group.leaveDistance` behind (FLK-14). The tuning panel's Leave some behind sends it, so the
+ *   glint when found (UI-012) can be tried on the phone without flying 1,500 px away.
  *
  * Which groups are selected is view state, not a command: it never changes what a step does,
  * and each command names its groups (DEC-0068, DEC-0072). The how-many card's `count` on `send`
@@ -79,6 +83,13 @@ export type Command =
       readonly radius: number;
       readonly amount: number;
       readonly falloff: number;
+    }
+  | {
+      readonly t: 'debugLeave';
+      readonly tick: number;
+      readonly x: number;
+      readonly y: number;
+      readonly count: number;
     }
   | { readonly t: 'give'; readonly tick: number; readonly rockId: number; readonly amount: number }
   | { readonly t: 'attack'; readonly tick: number; readonly rockId: number }

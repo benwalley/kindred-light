@@ -70,6 +70,8 @@ const HIT_OFFSET = 30;
 const HIT_AMOUNT = -75;
 const HIT_FALLOFF = 0.6;
 const HEAL_RADIUS = 1e6;
+/** Leave some behind (PH2.3, DEC-0093): this many of your sparks nearest you wait on their own. */
+const LEAVE_COUNT = 8;
 
 /** What the debug tools read from play (app/play.ts). */
 export interface PlayView {
@@ -121,6 +123,15 @@ export function startDebugTools(
             amount: HIT_AMOUNT,
             falloff: HIT_FALLOFF,
           });
+        },
+      },
+      {
+        label: 'Leave some behind',
+        name: 'leave',
+        run() {
+          // They wait where they are; fly away and back, or rest, and a glint shows each found.
+          const { x, y } = sim.queries.getLeader(createLeaderSummary());
+          play.queue({ t: 'debugLeave', x, y, count: LEAVE_COUNT });
         },
       },
       {

@@ -69,6 +69,15 @@ try {
     await page.locator('.kl-tune-button').click();
     await page.locator('[data-action="heal"]').click();
     await page.getByRole('button', { name: 'Close' }).click();
+    // PH2.3 (UI-012, DEC-0093): Leave some behind. At rest your flock takes them back once
+    // their `group.scatterWait` (1 s) is up, each with a glint where it was found.
+    await page.locator('.kl-tune-button').click();
+    await page.locator('[data-action="leave"]').click();
+    await page.getByRole('button', { name: 'Close' }).click();
+    await page.waitForTimeout(1150);
+    const found = resolve(outDir, 'portrait-found.png');
+    await page.screenshot({ path: found });
+    console.log(found);
   }
 
   // Lead (PH1.7): flying after two pushes (heading line, speed ring), then mid-swipe (thread,
