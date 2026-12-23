@@ -9,7 +9,8 @@
  * - Hearth: how the hearth shows. Glow (lit from within), Corona (a crisp ring at its reach),
  *   Flame (a small flickering light on its surface).
  * - Healing: what a healing spark does besides growing back. Grow (nothing more), Glimmer (it
- *   twinkles a little brighter while it heals), Motes (at the hearth, motes of light fly to it).
+ *   twinkles a little brighter while it heals), Wisps (rev 2: Glimmer, and at the hearth thin
+ *   wisps of light drift from it to the sparks it heals; rev 1 had Motes, dots, there).
  * Runs the game's real simulation (src/sim, the Orbits flock, planets, impacts) and draws it as
  * play-scene.ts does (Sharp, UI-009 rev 4; Shrink, UI-011). Healing is the mockup's own, written
  * into the sim's light; the hearth is the field planet nearest 1,500 px from the start. The
@@ -43,10 +44,10 @@ import {
 
 type ZoneId = 'wash' | 'edge' | 'dust' | 'none';
 type HearthId = 'glow' | 'corona' | 'flame';
-type CueId = 'grow' | 'glimmer' | 'motes';
+type CueId = 'grow' | 'glimmer' | 'wisps';
 const ZONE_IDS: ZoneId[] = ['wash', 'edge', 'dust', 'none'];
 const HEARTH_IDS: HearthId[] = ['glow', 'corona', 'flame'];
-const CUE_IDS: CueId[] = ['grow', 'glimmer', 'motes'];
+const CUE_IDS: CueId[] = ['grow', 'glimmer', 'wisps'];
 const $ = (id: string) => document.getElementById(id) as HTMLElement;
 const SEED = 20261222;
 const KEY = 'ui013';
@@ -54,7 +55,10 @@ const KEY = 'ui013';
 const DEF = {
   zone: 'wash' as ZoneId,
   hearth: 'glow' as HearthId,
-  cue: 'glimmer' as CueId,
+  cue: 'wisps' as CueId,
+  /** Wisps: how many (× the default), and how long each one's tail is, a share of its path. */
+  wisps: 1,
+  wispLen: 0.35,
   /** Light a second, per spark: in the lit zone, near the hearth, and the most from both (LGT-10). */
   zoneRate: 2,
   hearthRate: 10,
@@ -128,9 +132,9 @@ const CUES: Record<CueId, { name: string; note: string }> = {
     name: 'Glimmer',
     note: 'Healing: Glimmer. While it heals, a spark twinkles a little brighter and whiter, each at its own pace, and stops once it is full. A steady brightening with reduced motion.',
   },
-  motes: {
-    name: 'Motes',
-    note: 'Healing: Motes. At the hearth, small motes of light fly from it to the sparks it is healing. In the zone, Grow only. Glimmer instead with reduced motion.',
+  wisps: {
+    name: 'Wisps',
+    note: 'Healing: Wisps (rev 2). Glimmer, and at the hearth thin wisps of light drift from the planet to the sparks it is healing, each a curving streak with a fading tail. In the zone, Glimmer only. Glimmer alone with reduced motion.',
   },
 };
 
@@ -187,9 +191,12 @@ const ZONE_WARM = [255, 214, 160] as const;
 const GLIMMER_WHITE = 0.45;
 const GLIMMER_GLOW = 0.8;
 const GLIMMER_PACE = 2.4;
-/** Motes: how long one flies, s, and the most alive at once. */
-const MOTE_SECONDS = 0.9;
-const MOTE_MAX = 160;
+/** Wisps: how long one lives, s; the most alive at once and set off a second; per healing spark; segments drawn. */
+const WISP_SECONDS = 1.7;
+const WISP_MAX = 70;
+const WISP_RATE_CAP = 40;
+const WISP_PER_SPARK = 0.08;
+const WISP_SEGMENTS = 10;
 /** Dust in the zone: motes per 10,000 px² of zone, and the most. */
 const DUST_DENSITY = 2.6;
 const DUST_MAX = 1400;
@@ -461,17 +468,20 @@ function stepOnce(dt: number): void {
 }
 
 /* ============ motes and dust ============ */
-interface Mote {
+interface Wisp {
   /** The spark it flies to. */
   i: number;
   /** Where it set off, on the hearth's surface. */
   x0: number;
   y0: number;
-  /** How far it has flown, 0 to 1, and how much it bends. */
+  /** How far through its life it is, 0 to 1; how much it bows; its ripple and phase; its life, s. */
   t: number;
   bend: number;
+  wave: number;
+  ph: number;
+  life: number;
 }
-const motes: Mote[] = [];
+const motes: Wisp[] = [];
 let moteDebt = 0;
 
 interface Dust {
@@ -732,7 +742,7 @@ function render(alpha: number, seconds: number, clock: number): void {
   const safe = tuning.send.safeSpeed;
   const top = tuning.lead.topSpeed;
   const { shrinkTo, dimTo } = tuning.light;
-  const glimmerOn = P.cue === 'glimmer' || (P.cue === 'motes' && still);
+  const glimmerOn = P.cue === 'glimmer' || P.cue === 'wisps';
 
   for (let i = 0; i < n; i++) {
     const target = clamp01((a.light[i] ?? 100) / 100);
@@ -792,39 +802,67 @@ function render(alpha: number, seconds: number, clock: number): void {
     glow.visible = glow.alpha > 0.003;
   }
 
-  // Motes from the hearth to the sparks it heals.
+  // Wisps from the hearth to the sparks it heals (rev 2): thin curving streaks with fading tails.
   moteLayer.clear();
-  if (P.cue === 'motes' && !still) {
+  if (P.cue === 'wisps' && !still) {
     let atHearth = 0;
     for (let i = 0; i < n; i++) if (healing[i] === 2) atHearth++;
-    moteDebt += seconds * Math.min(90, atHearth * 0.25);
-    while (moteDebt >= 1 && motes.length < MOTE_MAX && atHearth > 0) {
+    moteDebt += seconds * Math.min(WISP_RATE_CAP, atHearth * WISP_PER_SPARK) * P.wisps;
+    while (moteDebt >= 1 && motes.length < WISP_MAX * P.wisps && atHearth > 0) {
       moteDebt -= 1;
       // A random spark the hearth is healing.
       let pick = Math.floor(rnd() * n);
       for (let tries = 0; tries < n && healing[pick] !== 2; tries++) pick = (pick + 1) % n;
-      const ang = Math.atan2((a.posY[pick] ?? 0) - hearth.y, (a.posX[pick] ?? 0) - hearth.x) + (rnd() - 0.5) * 0.8;
-      motes.push({ i: pick, x0: hearth.x + Math.cos(ang) * hearth.r, y0: hearth.y + Math.sin(ang) * hearth.r, t: 0, bend: (rnd() - 0.5) * 0.6 });
+      const ang = Math.atan2((a.posY[pick] ?? 0) - hearth.y, (a.posX[pick] ?? 0) - hearth.x) + (rnd() - 0.5) * 1.4;
+      motes.push({
+        i: pick,
+        x0: hearth.x + Math.cos(ang) * hearth.r * 0.92,
+        y0: hearth.y + Math.sin(ang) * hearth.r * 0.92,
+        t: 0,
+        bend: (rnd() - 0.5) * 0.9,
+        wave: 0.03 + rnd() * 0.05,
+        ph: rnd() * 6.28,
+        life: WISP_SECONDS * (0.8 + rnd() * 0.5),
+      });
     }
     if (atHearth === 0) moteDebt = 0;
   } else motes.length = 0;
-  const moteTint = mix(HEARTH, ORBIT_WHITE, 0.4);
+  const wispTint = mix(HEARTH, ORBIT_WHITE, 0.35);
+  const wispWidth = Math.max(0.8, 1.6 * Math.min(1.6, zoom * 1.4));
   for (let k = motes.length - 1; k >= 0; k--) {
     const m = motes[k]!;
-    m.t += seconds / MOTE_SECONDS;
+    m.t += seconds / m.life;
     if (m.t >= 1) {
       motes.splice(k, 1);
       continue;
     }
     const tx = lerpX(m.i);
     const ty = lerpY(m.i);
-    const e = 1 - (1 - m.t) * (1 - m.t);
     const dx = tx - m.x0;
     const dy = ty - m.y0;
-    const bx = m.x0 + dx * e - dy * m.bend * Math.sin(Math.PI * e);
-    const by = m.y0 + dy * e + dx * m.bend * Math.sin(Math.PI * e);
-    const fade = Math.min(1, m.t * 5) * (1 - m.t * m.t);
-    moteLayer.circle(sx(bx), sy(by), Math.max(0.9, 1.3 * Math.min(1.5, zoom * 1.3))).fill({ color: moteTint, alpha: 0.85 * fade });
+    // A point along its path: a bow to one side and a slow ripple, so it drifts like smoke.
+    const at = (e: number, out: number[]) => {
+      const side = m.bend * Math.sin(Math.PI * e) + m.wave * Math.sin(e * 9 + m.ph + clock * 2) * Math.sin(Math.PI * e);
+      out[0] = sx(m.x0 + dx * e - dy * side);
+      out[1] = sy(m.y0 + dy * e + dx * side);
+      return out;
+    };
+    const head = 1 - (1 - m.t) ** 2.2;
+    const tail = Math.max(0, head - P.wispLen);
+    const fade = Math.min(1, m.t * 6) * (1 - m.t ** 3);
+    const p0 = [0, 0];
+    const p1 = [0, 0];
+    at(tail, p0);
+    for (let s2 = 1; s2 <= WISP_SEGMENTS; s2++) {
+      const f = s2 / WISP_SEGMENTS;
+      at(tail + (head - tail) * f, p1);
+      moteLayer
+        .moveTo(p0[0]!, p0[1]!)
+        .lineTo(p1[0]!, p1[1]!)
+        .stroke({ width: wispWidth * (0.3 + 0.7 * f), color: wispTint, alpha: 0.7 * fade * f * f, cap: 'round' });
+      p0[0] = p1[0]!;
+      p0[1] = p1[1]!;
+    }
   }
 
   // Your spark, as the game draws it: it shows its light too.
@@ -877,7 +915,7 @@ function frame(now: number): void {
   requestAnimationFrame(frame);
 }
 
-const SLIDERS = ['zoneRate', 'hearthRate', 'cap', 'zoneR', 'reach', 'look', 'zoom', 'sparks'] as const;
+const SLIDERS = ['zoneRate', 'hearthRate', 'cap', 'zoneR', 'reach', 'wisps', 'wispLen', 'look', 'zoom', 'sparks'] as const;
 type SliderKey = (typeof SLIDERS)[number];
 function fmt(k: SliderKey, v: number): string {
   if (k === 'sparks') return String(v);
@@ -886,7 +924,8 @@ function fmt(k: SliderKey, v: number): string {
     return `${v % 1 ? v.toFixed(1) : v}/s${full}`;
   }
   if (k === 'zoneR' || k === 'reach') return `${v} px`;
-  if (k === 'look') return `${Math.round(v * 100)}%`;
+  if (k === 'look' || k === 'wispLen') return `${Math.round(v * 100)}%`;
+  if (k === 'wisps') return `${v.toFixed(1)}×`;
   return `${v.toFixed(1)}×`;
 }
 function syncUI(): void {
@@ -905,7 +944,7 @@ function syncUI(): void {
   $('note-zone').textContent = ZONES[P.zone].note;
   $('note-hearth').textContent = HEARTHS[P.hearth].note;
   $('note-cue').textContent = CUES[P.cue].note;
-  $('sub').textContent = `Mockup UI-013 · ${ZONES[P.zone].name} · ${HEARTHS[P.hearth].name} · ${CUES[P.cue].name}`;
+  $('sub').textContent = `Mockup UI-013 rev 2 · ${ZONES[P.zone].name} · ${HEARTHS[P.hearth].name} · ${CUES[P.cue].name}`;
 }
 let hintT = 0;
 function say(s: string): void {

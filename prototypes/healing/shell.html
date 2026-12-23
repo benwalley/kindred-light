@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Healing</title>
-<meta name="claude:search" content="An interactive mockup of a flock of a thousand tiny gold sparks in a starry night sky healing after a hard landing: slowly inside a warm lit zone, quickly while orbiting a hearth planet. Switches for how the lit zone shows (a warm wash, a thin edge, drifting dust), how the hearth shows (a glow from within, a corona ring, a small flame) and how a healing spark shows (growing back, a glimmer, motes of light from the hearth). Night-sky flocking toy.">
+<meta name="claude:search" content="An interactive mockup of a flock of a thousand tiny gold sparks in a starry night sky healing after a hard landing: slowly inside a warm lit zone, quickly while orbiting a hearth planet. Switches for how the lit zone shows (a warm wash, a thin edge, drifting dust), how the hearth shows (a glow from within, a corona ring, a small flame) and how a healing spark shows (growing back, a glimmer, wisps of light drifting from the hearth). Night-sky flocking toy.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600&display=swap">
 <style>
@@ -75,6 +75,10 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radiu
   <div class="row"><label for="s-zoneR">Zone size</label><input id="s-zoneR" type="range" min="300" max="1200" step="50"><output id="o-zoneR"></output></div>
   <div class="row"><label for="s-reach">Hearth reach</label><input id="s-reach" type="range" min="60" max="400" step="10"><output id="o-reach"></output></div>
   <p class="note">The lit zone is a circle round the warm planet by the start, where home goes in PH4.4. The hearth is a planet about 1,500 px away. Hearth reach: how far past its surface it heals, enough for a flock orbiting it (your spark orbits about 24 px up, the flock round you).</p>
+  <div class="grp">Wisps</div>
+  <div class="row"><label for="s-wisps">How many</label><input id="s-wisps" type="range" min="0.3" max="2.5" step="0.1"><output id="o-wisps"></output></div>
+  <div class="row"><label for="s-wispLen">Tail</label><input id="s-wispLen" type="range" min="0.1" max="0.7" step="0.05"><output id="o-wispLen"></output></div>
+  <p class="note">Wisps only show with Healing: Wisps, while the hearth is healing someone. Tail: how much of its path a wisp’s tail covers.</p>
   <div class="grp">View</div>
   <div class="row"><label for="s-look">Strength</label><input id="s-look" type="range" min="0.2" max="1.5" step="0.05"><output id="o-look"></output></div>
   <div class="row"><label for="s-zoom">Zoom</label><input id="s-zoom" type="range" min="0.2" max="4.4" step="0.1"><output id="o-zoom"></output></div>
@@ -94,7 +98,7 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radiu
     <span>Hearth</span><button data-hearth="glow">Glow</button><button data-hearth="corona">Corona</button><button data-hearth="flame">Flame</button>
   </div>
   <div class="seg three" role="group" aria-label="How a healing spark shows">
-    <span>Healing</span><button data-cue="grow">Grow</button><button data-cue="glimmer">Glimmer</button><button data-cue="motes">Motes</button>
+    <span>Healing</span><button data-cue="grow">Grow</button><button data-cue="glimmer">Glimmer</button><button data-cue="wisps">Wisps</button>
   </div>
   <div class="acts">
     <button class="act" id="hurt">Hurt</button>
