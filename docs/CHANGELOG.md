@@ -45,6 +45,7 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Docs
 
+- PH2.5 (loose light motes and the light pool) is done: the owner confirmed it. phases.md.
 - **Loose light built** (DEC-0098): simulation.md (step 12, Motes; Light's pool; state; the `motes` stream), modularity.md (contract table), testing-strategy.md (`SpendModel`), save-system.md, flock-and-light.md (Collected light), world.md (Loose light), tuning-reference.md (`motes.*`), phases.md (PH2.5).
 - **UI-014 approved: Ember, Absorb, Halo, Auto** (DEC-0097): flock-and-light.md (Collected light, LGT-13 to LGT-15; closes its open item on showing the pool), ui-mockups.md, phases.md (PH2.5, PH4.3), open-questions.md (new OQ-36, whether motes come back; OQ-37, two kinds of mote).
 - Mockup **UI-014**, loose light motes and the collected-light pool (PH2.5): Motes Seed, Ember, Star; Gather Absorb, To you, Pop; Pool None, Halo, Orbit, Corner; Spend Not yet, Button, Auto; on the real sim. ui-mockups.md, phases.md.
