@@ -131,4 +131,5 @@ export type { OrderKind } from './state';
 export { GONE, GroupKind, LIGHT_MAX, MAX_GROUPS, YOUR_GROUP_NAME } from './state';
 export { GROUP_COLOUR_COUNT, GROUP_NAME_MAX } from './groups/names';
 export { createHeadingPath, type HeadingPath } from './heading';
-export { createRockList, START_PLANET_LOOK, type RockList } from './rocks';
+export { createRockList, HEARTH_LOOK, START_PLANET_LOOK, type RockList } from './rocks';
+export { hearthReach, litZone, type HealPlace } from './healing/model';

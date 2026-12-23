@@ -13,6 +13,7 @@ import { field } from './field/system';
 import { flocking } from './flocking/system';
 import { forces } from './forces/system';
 import { groupsSystem } from './groups/system';
+import { healing } from './healing/system';
 import { impact } from './impact/system';
 import { inputApply } from './input-apply/system';
 import { integrate } from './integrate/system';
@@ -46,7 +47,8 @@ import type { SimSystem, StepContext, SystemContract } from './system';
  * neighbours, avoidance, steering, planet pull, flocking, then movement with bounces. PH1.12:
  * groups split, sent and merged right after the commands (DEC-0068). PH2.1: Light, after movement,
  * where impacts' light requests will reach it (DEC-0086). PH2.2: Impact, between them, judging
- * each hit (DEC-0089).
+ * each hit (DEC-0089). PH2.4: Healing, just before Light, asking it for the light the lit zone and
+ * the hearth give (DEC-0095).
  */
 const GAME_ORDER = [
   'inputApply',
@@ -59,6 +61,7 @@ const GAME_ORDER = [
   'flocking',
   'integrate',
   'impact',
+  'healing',
   'light',
 ] as const;
 export type GameSystemName = (typeof GAME_ORDER)[number];
@@ -81,6 +84,7 @@ export function gameSystems(swap: Partial<Record<GameSystemName, SimSystem>> = {
     flocking,
     integrate,
     impact,
+    healing,
     light,
     ...swap,
   };

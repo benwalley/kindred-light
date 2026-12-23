@@ -10,6 +10,7 @@ export function emptySpace(tuning: Tuning): Tuning {
   setTuningValue(tuning, 'field.firstChance', 0);
   setTuningValue(tuning, 'field.secondChance', 0);
   setTuningValue(tuning, 'field.startPlanetRadius', 0);
+  setTuningValue(tuning, 'field.hearthRadius', 0);
   return tuning;
 }
 

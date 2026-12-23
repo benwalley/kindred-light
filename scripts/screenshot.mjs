@@ -20,6 +20,8 @@ await mkdir(outDir, { recursive: true });
 const server = await preview({ preview: { port: 0, host: '127.0.0.1' }, logLevel: 'silent' });
 const url = server.resolvedUrls?.local[0];
 if (!url) throw new Error('Preview server did not report a URL');
+/** The build's base path, which keys the tuning panel's saved edits (src/debug/tuning-overrides.ts). */
+const base = process.env['BASE_PATH'] ?? '/';
 
 const browser = await chromium.launch();
 try {
@@ -66,6 +68,12 @@ try {
     const file = resolve(outDir, 'portrait-light-hit.png');
     await page.screenshot({ path: file });
     console.log(file);
+    // PH2.4 (UI-013, DEC-0094): the flock starts in the lit zone (the warm Wash), so the hurt
+    // sparks heal slowly, growing back and glimmering.
+    await page.waitForTimeout(1500);
+    const healing = resolve(outDir, 'portrait-healing.png');
+    await page.screenshot({ path: healing });
+    console.log(healing);
     await page.locator('.kl-tune-button').click();
     await page.locator('[data-action="heal"]').click();
     await page.getByRole('button', { name: 'Close' }).click();
@@ -257,6 +265,33 @@ try {
     const file = resolve(outDir, 'portrait-tuning.png');
     await page.screenshot({ path: file });
     console.log(file);
+  }
+
+  // The hearth (PH2.4, UI-013 Glow): a fresh page with the hearth tuned in beside the start,
+  // after a hit, so it heals the flock (Glimmer), zoomed out to 1 to show it.
+  if ((await page.locator('.kl-tune-button').count()) > 0) {
+    const key = `kindred-light:debug:tuning${base === '/' ? '' : `@${base}`}`;
+    const near = { 'field.hearthX': 0, 'field.hearthY': -260, 'heal.hearthReach': 320 };
+    await page.evaluate(([k, v]) => localStorage.setItem(k, v), [key, JSON.stringify(near)]);
+    await page.reload();
+    await page.waitForSelector('html[data-boot]');
+    await page.setViewportSize(PHONE);
+    await page.locator('.kl-tune-button').click();
+    await page.locator('[data-action="hit"]').click();
+    await page.getByRole('button', { name: 'Close' }).click();
+    await page.waitForTimeout(300);
+    await page.mouse.move(195, 420);
+    for (let i = 0; i < 20; i++) {
+      const zoomNow = await page.evaluate(() => window.klDebug?.zoom() ?? 1);
+      if (zoomNow <= 1.02) break;
+      await page.mouse.wheel(0, Math.min(240, Math.log(zoomNow) / 0.0015));
+      await page.waitForTimeout(40);
+    }
+    await page.waitForTimeout(1500);
+    const hearth = resolve(outDir, 'portrait-hearth.png');
+    await page.screenshot({ path: hearth });
+    console.log(hearth);
+    await page.evaluate((k) => localStorage.removeItem(k), key);
   }
 
   console.log(`boot: ${boot}`);

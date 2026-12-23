@@ -6,7 +6,8 @@ import type { SystemContract } from '../system';
  * (MOD-02). PH2.1 (DEC-0086): every spark starts full and only the debug `debugLight` command
  * changes it; your spark never drops below `light.youMin` (OQ-30, DEC-0084). PH2.2 (DEC-0089):
  * it applies Impact's `LightDelta` requests, and a spark whose light reaches 0 goes out
- * (`SparkOut`); sparks already gone are left alone. Healing arrives with PH2.4.
+ * (`SparkOut`); sparks already gone are left alone. PH2.4 (DEC-0095): Healing's `LightDelta`
+ * requests heal sparks the same way.
  */
 export const lightContract: SystemContract = {
   name: 'light',

@@ -134,6 +134,10 @@ export const PLANET_HUES = [
 ] as const;
 /** The warm start planet, where home goes in PH4.4 (UI-003's home). */
 export const START_PLANET_HUE = [255, 190, 120] as const;
+/** The hearth (PH2.4, UI-013 Glow): a planet lit warm from within. */
+export const HEARTH_HUE = [255, 196, 120] as const;
+/** The lit zone's warm light (PH2.4, UI-013 Wash). */
+export const ZONE_WARM = [255, 214, 160] as const;
 /** The faint halo showing how far a planet's pull reaches (WLD-43, UI-003). */
 export const HALO_LILAC = [150, 140, 220] as const;
 /** A halo reaches this many radii from the centre (UI-003). */
@@ -183,6 +187,28 @@ export function haloTexture(rgb: readonly [number, number, number]): Texture {
     gradient.addColorStop(1, `rgba(${r},${g},${b},0)`);
     ctx.fillStyle = gradient;
     ctx.fillRect(0, 0, PLANET_SIZE, PLANET_SIZE);
+  }
+  return Texture.from(canvas);
+}
+
+/**
+ * A pool of light (PH2.4, UI-013 Wash), white to tint: flat in the middle, fading out over its
+ * outer third. Drawn about 2.1 times the zone's radius across, so the zone's edge is in the fade.
+ */
+export function poolTexture(): Texture {
+  const size = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    const c = size / 2;
+    const gradient = ctx.createRadialGradient(c, c, 0, c, c, c);
+    gradient.addColorStop(0, 'rgba(255,255,255,1)');
+    gradient.addColorStop(0.55, 'rgba(255,255,255,0.85)');
+    gradient.addColorStop(0.8, 'rgba(255,255,255,0.35)');
+    gradient.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, size, size);
   }
   return Texture.from(canvas);
 }

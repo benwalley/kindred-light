@@ -2,8 +2,8 @@
 title: Flock, impacts, light and healing
 status: approved
 owner: Project owner
-last_updated: 2026-12-22
-decisions: [DEC-0013, DEC-0016, DEC-0017, DEC-0019, DEC-0020, DEC-0021, DEC-0032, DEC-0035, DEC-0036, DEC-0038, DEC-0043, DEC-0044, DEC-0047, DEC-0048, DEC-0054, DEC-0055, DEC-0056, DEC-0057, DEC-0064, DEC-0068, DEC-0071, DEC-0072, DEC-0075, DEC-0078, DEC-0083, DEC-0084, DEC-0085, DEC-0086, DEC-0088, DEC-0089, DEC-0090, DEC-0091, DEC-0092, DEC-0093]
+last_updated: 2026-12-23
+decisions: [DEC-0013, DEC-0016, DEC-0017, DEC-0019, DEC-0020, DEC-0021, DEC-0032, DEC-0035, DEC-0036, DEC-0038, DEC-0043, DEC-0044, DEC-0047, DEC-0048, DEC-0054, DEC-0055, DEC-0056, DEC-0057, DEC-0064, DEC-0068, DEC-0071, DEC-0072, DEC-0075, DEC-0078, DEC-0083, DEC-0084, DEC-0085, DEC-0086, DEC-0088, DEC-0089, DEC-0090, DEC-0091, DEC-0092, DEC-0093, DEC-0094, DEC-0095, DEC-0096]
 ---
 
 # Flock, impacts, light and healing
@@ -173,7 +173,8 @@ Sparks that leave the flock live their own stories (DEC-0019). The player never 
 
 | ID | Rule |
 |---|---|
-| LGT-10 | Healing sources stack additively up to a per-second cap (tuning value) so no combination is instant except spending light. |
+| LGT-10 | Healing sources stack additively up to a per-second cap (tuning value) so no combination is instant except spending light. As built (PH2.4, DEC-0094, DEC-0095): a lit zone heals `heal.zoneRate` (2 light a second, empty to full in 50 s), the hearth `heal.hearthRate` (10 a second) within `heal.hearthReach` (160 px) of its surface, added up to `heal.cap` (15). For now the lit zone is a circle round the warm start planet and the hearth a planet about 1,500 px away. |
+| LGT-12 | **Healing shows** (mockup UI-013, DEC-0094): a lit zone is a soft warm pool of light fading at its edge (Wash); a hearth is lit warm from within and breathes slowly (Glow); a healing spark grows back (LGT-09) and twinkles a little brighter and whiter until it is full (Glimmer), steady with reduced motion. Wisps of light from the hearth were tried and turned down for now (UI-013 revs 2 and 3, DEC-0096). |
 | LGT-11 | Healing never happens while the app is closed (NO-06). |
 
 ## Collected light

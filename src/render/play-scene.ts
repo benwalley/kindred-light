@@ -8,9 +8,12 @@ import {
   createOrderSummary,
   createRockList,
   GONE,
+  HEARTH_LOOK,
   LIGHT_MAX,
+  litZone,
   MAX_GROUPS,
   START_PLANET_LOOK,
+  type HealPlace,
   type GroupList,
   type PlayMode,
   type SimQueries,
@@ -38,9 +41,11 @@ import {
   HALO_LILAC,
   HALO_RADII,
   haloTexture,
+  HEARTH_HUE,
   LEADER_GOLD,
   PLANET_HUES,
   planetTexture,
+  poolTexture,
   RUSH_AMBER,
   softGlowTexture,
   SPARK_GOLD,
@@ -50,6 +55,7 @@ import {
   STAR_TILE,
   STAR_TINT,
   starTile,
+  ZONE_WARM,
 } from './textures';
 
 /**
@@ -289,6 +295,11 @@ const SHARP_GLOW_ALPHA = 0.32;
 const SHARP_STREAK = 0.5;
 const SHARP_RUSH_WARM = 0.6;
 
+/** A colour as 0xRRGGBB. */
+function rgbHex([r, g, b]: readonly [number, number, number]): number {
+  return (r << 16) | (g << 8) | b;
+}
+
 /** A Sharp spark's colour: gold mixed `white` of the way to warm white, then `warm` to amber. */
 function sparkTint(white: number, warm: number): number {
   let r = SPARK_GOLD[0] + (ORBIT_WHITE[0] - SPARK_GOLD[0]) * white;
@@ -385,6 +396,43 @@ const MAP_SPAN = 0.18;
 /** The start planet's warm glow: half-size in radii, brightness (UI-003's home). */
 const START_GLOW_RADII = 1.4;
 const START_GLOW_ALPHA = 0.3;
+/**
+ * The lit zone's Wash (PH2.4, UI-013, DEC-0094): a warm pool drawn this many of the zone's radii
+ * across (its edge in the fade), this bright, added over the stars.
+ */
+const ZONE_WASH_ACROSS = 2.1;
+const ZONE_WASH_ALPHA = 0.11;
+/**
+ * The hearth's Glow (UI-013, DEC-0094): a warm light round it and a bright core, each this many
+ * radii across and this bright, breathing by this share at this pace (rad/s; still with reduced
+ * motion); its outline wider and brighter than other planets'.
+ */
+const HEARTH_AURA_ACROSS = 6.4;
+const HEARTH_AURA_ALPHA = 0.5;
+const HEARTH_CORE_ACROSS = 2.6;
+const HEARTH_CORE_ALPHA = 0.95;
+const HEARTH_BREATHE = 0.12;
+const HEARTH_BREATHE_PACE = 1.3;
+const HEARTH_OUTLINE_WIDTH = 1.6;
+const HEARTH_OUTLINE_ALPHA = 0.85;
+/**
+ * Glimmer (PH2.4, UI-013, DEC-0094): while a spark heals (its drawn light still rising to the
+ * sim's by more than `GLIMMER_RISE`), it twinkles up to this much whiter, its dot this much and
+ * its glow this much brighter, at this pace (twinkles a second), each spark at its own phase;
+ * steady at `GLIMMER_STEADY` with reduced motion. It eases in and out at these rates a second.
+ */
+const GLIMMER_RISE = 0.0005;
+const GLIMMER_WHITE = 0.45;
+const GLIMMER_DOT = 0.35;
+const GLIMMER_GLOW = 0.8;
+const GLIMMER_PACE = 1.2;
+const GLIMMER_STEADY = 0.6;
+const GLIMMER_IN = 2;
+const GLIMMER_OUT = 1.2;
+/** Your spark's glow brightens this much more at a full glimmer. */
+const LEADER_GLIMMER = 0.3;
+/** Spreads sparks' glimmer phases evenly (the golden ratio). */
+const PHASE_STEP = 0.618034;
 /** Heading line's cross where it hits: half-size, screen px at zoom 1, never under 0.6 × (UI-003). */
 const CROSS_HALF = 6;
 
@@ -494,10 +542,15 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
   const sharpDot = sparkDotTexture(SHARP_EDGE);
   const sharpGlow = softGlowTexture();
   const startGlowTexture = glowTexture(LEADER_GOLD);
-  const planetTextures = [...PLANET_HUES, START_PLANET_HUE].map((hue) => planetTexture(hue));
+  // By look: the three hues, the start planet, the hearth (PH2.4).
+  const planetTextures = [...PLANET_HUES, START_PLANET_HUE, HEARTH_HUE].map((hue) =>
+    planetTexture(hue),
+  );
+  const hearthAuraTexture = glowTexture(HEARTH_HUE);
+  const hearthCoreTexture = glowTexture(LEADER_GOLD);
   const halo = haloTexture(HALO_LILAC);
   /** Outline colour of each look (the hues, then the start planet). */
-  const planetColors = [...PLANET_HUES, START_PLANET_HUE].map(
+  const planetColors = [...PLANET_HUES, START_PLANET_HUE, HEARTH_HUE].map(
     ([r, g, b]) => (r << 16) | (g << 8) | b,
   );
   const glow = (texture: Texture, alpha: number): Sprite =>
@@ -511,6 +564,14 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
   const halos = new Container({ label: 'halos' });
   const bodies = new Container({ label: 'planets' });
   const startGlows = new Container({ label: 'start glow', blendMode: 'add' });
+  // The lit zone's Wash (PH2.4, UI-013): one warm pool over the stars, under the planets.
+  const zoneLayer = new Container({ label: 'lit zone', blendMode: 'add' });
+  const wash = new Sprite({ texture: poolTexture(), anchor: 0.5, tint: rgbHex(ZONE_WARM) });
+  wash.alpha = ZONE_WASH_ALPHA;
+  zoneLayer.addChild(wash);
+  const zone: HealPlace = { x: 0, y: 0, r: 0 };
+  /** Seconds drawn so far, for the hearth's breathing and the glimmer (UI-013). */
+  let clock = 0;
   const outlines = new Graphics({ label: 'outlines' });
   const under = new Graphics({ label: 'lines' });
   const selection = new Container({ label: 'selection', blendMode: 'add' });
@@ -521,7 +582,18 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
   const leaderFlash = glow(rushTexture, 0);
   const marks = new Graphics({ label: 'marks' });
   const root = new Container({ label: 'play' });
-  root.addChild(stars, halos, bodies, startGlows, outlines, under, selection, sparks, marks);
+  root.addChild(
+    stars,
+    zoneLayer,
+    halos,
+    bodies,
+    startGlows,
+    outlines,
+    under,
+    selection,
+    sparks,
+    marks,
+  );
   display.stage.addChildAt(root, 0);
   const hud = createHud(options.host);
 
@@ -537,6 +609,8 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
   let crowd = new Float32Array(0);
   /** Each spark's light as drawn, 0 to 1, eased towards the sim's (PH2.1, UI-011). */
   let shown = new Float32Array(0);
+  /** How much each spark glimmers as it heals, 0 to 1, eased (PH2.4, UI-013). */
+  let glim = new Float32Array(0);
   /** Sparks going out (PH2.2, UI-003): amber glows, reused; as many as are fading at once. */
   const puffs: Sprite[] = [];
   const puffLayer = new Container({ label: 'going out' });
@@ -555,6 +629,9 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
       const lit = new Float32Array(count).fill(1);
       lit.set(shown);
       shown = lit;
+      const glimmers = new Float32Array(count);
+      glimmers.set(glim);
+      glim = glimmers;
     }
     if (followers.length >= count) return;
     while (followers.length < count) {
@@ -766,6 +843,8 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
     zoom: number,
     sx: (x: number) => number,
     sy: (y: number) => number,
+    /** The hearth's breathing, -1 to 1 (0 with reduced motion). */
+    breath: number,
   ): void => {
     const halfW = w / 2 / zoom;
     const halfH = h / 2 / zoom;
@@ -802,10 +881,23 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
         warm.width = warm.height = r * 2 * START_GLOW_RADII;
         warm.alpha = START_GLOW_ALPHA;
       }
+      const isHearth = look === HEARTH_LOOK;
+      if (isHearth) {
+        // The hearth's Glow (PH2.4, UI-013): lit warm from within, breathing slowly.
+        const breathe = 1 + HEARTH_BREATHE * breath;
+        const aura = pooled(startSprites, startGlows, starts++, hearthAuraTexture);
+        aura.position.set(x, y);
+        aura.width = aura.height = r * HEARTH_AURA_ACROSS;
+        aura.alpha = Math.min(1, HEARTH_AURA_ALPHA * breathe);
+        const core = pooled(startSprites, startGlows, starts++, hearthCoreTexture);
+        core.position.set(x, y);
+        core.width = core.height = r * HEARTH_CORE_ACROSS * breathe;
+        core.alpha = HEARTH_CORE_ALPHA;
+      }
       outlines.circle(x, y, r).stroke({
-        width: OUTLINE_WIDTH + map,
+        width: (isHearth ? HEARTH_OUTLINE_WIDTH : OUTLINE_WIDTH) + map,
         color: planetColors[look] ?? INK,
-        alpha: OUTLINE_ALPHA + map * OUTLINE_MAP_ALPHA,
+        alpha: isHearth ? HEARTH_OUTLINE_ALPHA : OUTLINE_ALPHA + map * OUTLINE_MAP_ALPHA,
       });
     }
     hideFrom(haloSprites, haloCount);
@@ -1002,7 +1094,14 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
         wrapTile(-camera.y * STAR_PARALLAX * zoom),
       );
 
-      drawPlanets(w, h, zoom, sx, sy);
+      clock += seconds;
+      // The lit zone's Wash (PH2.4, UI-013): where the sim heals (`litZone`), its edge in the fade.
+      litZone(tuning.heal, tuning.field, zone);
+      wash.visible = zone.r > 0;
+      wash.position.set(sx(zone.x), sy(zone.y));
+      wash.width = wash.height = zone.r * zoom * ZONE_WASH_ACROSS;
+
+      drawPlanets(w, h, zoom, sx, sy, reduced ? 0 : Math.sin(clock * HEARTH_BREATHE_PACE));
 
       // Followers, then the leader. In Send the selected group glows cool under its sparks.
       const count = flock.count;
@@ -1020,10 +1119,24 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
       const lightOf = sparkArrays.light;
       const lightEase = Math.min(1, seconds * tuning.light.showEase);
       const { shrinkTo, dimTo } = tuning.light;
+      // Glimmer (PH2.4, UI-013): a spark whose drawn light is still rising to the sim's is healing.
+      const glimIn = Math.min(1, seconds * GLIMMER_IN);
+      const glimOut = Math.min(1, seconds * GLIMMER_OUT);
       for (let i = 0; i < count; i++) {
         const was = shown[i] ?? 1;
-        shown[i] = was + ((lightOf[i] ?? LIGHT_MAX) / LIGHT_MAX - was) * lightEase;
+        const target = (lightOf[i] ?? LIGHT_MAX) / LIGHT_MAX;
+        shown[i] = was + (target - was) * lightEase;
+        const g = glim[i] ?? 0;
+        glim[i] = target - was > GLIMMER_RISE ? g + (1 - g) * glimIn : g - g * glimOut;
       }
+      /** How much spark `i` twinkles now, 0 to 1: its glimmer at its own phase (steady if reduced). */
+      const twinkle = (i: number): number => {
+        const g = glim[i] ?? 0;
+        if (g < 0.003) return 0;
+        if (reduced) return g * GLIMMER_STEADY;
+        const phase = (i * PHASE_STEP) % 1;
+        return g * (0.5 + 0.5 * Math.sin((clock * GLIMMER_PACE + phase) * Math.PI * 2));
+      };
       const half = Math.max(SPARK_HALF * zoom, SPARK_HALF_FLOOR);
       selection.visible = !lead;
       // The selected groups (PH1.12, DEC-0072): how many sparks they have, for the glow's strength.
@@ -1117,13 +1230,19 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
             (ORBIT_FAR_LIGHT + ORBIT_NEAR_LIGHT * near) *
             dim *
             (ORBIT_DENSE_BASE + ORBIT_DENSE_PER * Math.min(ORBIT_DENSE_CAP, ratio));
-          // Whiter when near and crowded; a spark losing light loses that too (UI-011).
-          const white =
+          // Whiter when near and crowded; a spark losing light loses that too (UI-011); whiter
+          // still as it twinkles while healing (UI-013 Glimmer).
+          const tw = twinkle(i);
+          const white = Math.min(
+            1,
             Math.min(
               1,
               ORBIT_WHITE_NEAR * near * near +
                 ORBIT_WHITE_DENSE * Math.min(ORBIT_WHITE_CAP, Math.max(0, ratio - 1)),
-            ) * lit;
+            ) *
+              lit +
+              GLIMMER_WHITE * tw,
+          );
           // Sharp (UI-009, DEC-0075): a dot in its colour and a short glow under it.
           const rushing = clamp01((speed - safe) / Math.max(1, top - safe));
           const tint = sparkTint(white, rushing * SHARP_RUSH_WARM);
@@ -1137,7 +1256,7 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
           spark.rotation = headingOf[i] ?? 0;
           spark.width = r * 2 * along;
           spark.height = r * 2;
-          spark.alpha = SHARP_OPACITY * dimBy;
+          spark.alpha = Math.min(1, SHARP_OPACITY * dimBy * (1 + GLIMMER_DOT * tw));
           wave.visible = true;
           wave.texture = sharpGlow;
           wave.tint = tint;
@@ -1145,7 +1264,7 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
           wave.rotation = spark.rotation;
           wave.width = size * SHARP_GLOW * 2 * Math.sqrt(along) * sizeBy;
           wave.height = size * SHARP_GLOW * 2 * sizeBy;
-          wave.alpha = Math.min(1, light * SHARP_GLOW_ALPHA * lit);
+          wave.alpha = Math.min(1, light * SHARP_GLOW_ALPHA * (lit + GLIMMER_GLOW * tw));
         } else {
           spark.texture = sparkTexture;
           spark.tint = 0xffffff;
@@ -1216,7 +1335,10 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
       leaderRush.visible = li >= 0 && rush > 0;
       leaderGlow.position.set(lsx, lsy);
       leaderGlow.width = leaderGlow.height = LEADER_HALF * 2 * scale;
-      leaderGlow.alpha = LEADER_ALPHA * (LEADER_GLOW_FLOOR + (1 - LEADER_GLOW_FLOOR) * youLit);
+      leaderGlow.alpha =
+        LEADER_ALPHA *
+        (LEADER_GLOW_FLOOR + (1 - LEADER_GLOW_FLOOR) * youLit) *
+        (1 + LEADER_GLIMMER * (li >= 0 ? twinkle(li) : 0));
       leaderCore.position.set(lsx, lsy);
       leaderCore.width = leaderCore.height = CORE_HALF * 2 * scale;
       leaderCore.alpha = CORE_ALPHA * (dimTo + (1 - dimTo) * youLit);

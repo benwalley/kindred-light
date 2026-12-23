@@ -2,8 +2,8 @@
 title: The world
 status: approved
 owner: Project owner
-last_updated: 2026-12-15
-decisions: [DEC-0011, DEC-0017, DEC-0019, DEC-0020, DEC-0022, DEC-0035, DEC-0037, DEC-0044, DEC-0061, DEC-0064, DEC-0079]
+last_updated: 2026-12-23
+decisions: [DEC-0011, DEC-0017, DEC-0019, DEC-0020, DEC-0022, DEC-0035, DEC-0037, DEC-0044, DEC-0061, DEC-0064, DEC-0079, DEC-0094]
 ---
 
 # The world
@@ -76,7 +76,7 @@ Every rock draws sparks in a little, so a flock can land on it, be caught in orb
 | ID | Rule |
 |---|---|
 | WLD-10 | Each region has one beacon. Feeding it enough collected light lights the region permanently. |
-| WLD-11 | A lit region: the Gloom cannot grow there, your flock heals slowly there, and hidden things appear (paths, settlements, loose light). |
+| WLD-11 | A lit region: the Gloom cannot grow there, your flock heals slowly there, and hidden things appear (paths, settlements, loose light). Until beacons (PH4.3), one lit zone round the warm start planet heals (PH2.4, LGT-10, DEC-0094), shown as a soft warm pool of light (UI-013). |
 | WLD-12 | A half-fed beacon keeps its progress forever and shows as unfinished business on the map. |
 | WLD-13 | Lighting a beacon is a big moment: strongest light, a short slow-down, a swell of sound ([progression.md](progression.md#the-big-moments)). |
 

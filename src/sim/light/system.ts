@@ -58,9 +58,10 @@ export function applyLightCommand(
 }
 
 /**
- * Light (PH2.1, PH2.2): each spark's light. It applies the `LightDelta` requests of this step's
- * hits (Impact, LGT-03) and the debug `debugLight` command, and puts out a spark whose light
- * reaches 0 (LGT-04). Its cost grows with requests, never with the world (DEC-0079).
+ * Light (PH2.1, PH2.2, PH2.4): each spark's light. It applies the `LightDelta` requests of this
+ * step's hits (Impact, LGT-03) and healing (Healing, LGT-10) and the debug `debugLight` command,
+ * and puts out a spark whose light reaches 0 (LGT-04). Its cost grows with requests, never with
+ * the world (DEC-0079).
  */
 export function createLight(): SimSystem {
   return {

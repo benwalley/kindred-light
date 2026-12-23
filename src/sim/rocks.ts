@@ -10,7 +10,9 @@ import { len } from './vec';
  * a second by `field.secondChance`, `field.minRadius` plus up to `field.radiusRange` wide
  * (small ones commoner), centred in the middle 60% of the tile. None comes within
  * `field.clearStart` (plus its radius) of where the flock starts, and a warm planet sits near
- * the start (`field.startPlanet*`, where home goes in PH4.4). Nothing about planets is saved:
+ * the start (`field.startPlanet*`, where home goes in PH4.4). The hearth (`field.hearth*`,
+ * PH2.4, DEC-0095) sits about 1,500 px away; tile planets keep `field.startPlanetGap` clear of
+ * both. Nothing about planets is saved:
  * the same seed and tuning always give the same field. PH4.2 replaces this with chunks.
  *
  * Code that needs planets gathers the ones near a box into a `RockList`, a reused structure of
@@ -25,16 +27,18 @@ export interface RockList {
   r: Float64Array;
   /** Stable ID (from its tile), for events. */
   id: Uint32Array;
-  /** How it looks: 0 to 2 a hue (`ROCK_HUES`), 3 the warm start planet. */
+  /** How it looks: 0 to 2 a hue (`ROCK_HUES`), 3 the warm start planet, 4 the hearth. */
   look: Uint8Array;
   count: number;
 }
 
-/** Looks a planet can have: three cool hues, and the warm start planet (UI-003). */
+/** Looks a planet can have: three cool hues, the warm start planet (UI-003) and the hearth (UI-013). */
 export const ROCK_HUES = 3;
 export const START_PLANET_LOOK = 3;
-/** The start planet's ID; tile planets' IDs come from their tile. */
+export const HEARTH_LOOK = 4;
+/** The start planet's and the hearth's IDs; tile planets' IDs come from their tile. */
 export const START_PLANET_ID = 0xfffffffe;
+export const HEARTH_ID = 0xfffffffd;
 
 /** A list with no planets, for a group slot with none (read-only: never write to it). */
 export const NO_ROCKS: Readonly<RockList> = createRockList(0);
@@ -101,6 +105,9 @@ const FIELD_KEYS = [
   'startPlanetY',
   'startPlanetRadius',
   'startPlanetGap',
+  'hearthX',
+  'hearthY',
+  'hearthRadius',
 ] as const;
 
 /**
@@ -148,6 +155,15 @@ export class RockField {
       const sy = field.startPlanetY;
       if (sx + pad >= minX && sx - pad <= maxX && sy + pad >= minY && sy - pad <= maxY) {
         push(out, sx, sy, startR, START_PLANET_ID, START_PLANET_LOOK);
+      }
+    }
+    const hearthR = field.hearthRadius;
+    if (hearthR > 0) {
+      const pad = padPx + hearthR * (1 + padRadii);
+      const hx = field.hearthX;
+      const hy = field.hearthY;
+      if (hx + pad >= minX && hx - pad <= maxX && hy + pad >= minY && hy - pad <= maxY) {
+        push(out, hx, hy, hearthR, HEARTH_ID, HEARTH_LOOK);
       }
     }
     const size = field.tileSize;
@@ -225,6 +241,9 @@ export class RockField {
       const startR = field.startPlanetRadius;
       const startGap = startR + r + field.startPlanetGap;
       if (startR > 0 && closer(x, y, field.startPlanetX, field.startPlanetY, startGap)) continue;
+      const hearthR = field.hearthRadius;
+      const hearthGap = hearthR + r + field.startPlanetGap;
+      if (hearthR > 0 && closer(x, y, field.hearthX, field.hearthY, hearthGap)) continue;
       let apart = true;
       for (let j = 0; j < made; j++) {
         const gap = (this.cacheR[base + j] ?? 0) + r + field.gap;

@@ -19,6 +19,8 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Added
 
+- **Healing** (PH2.4, LGT-10, DEC-0094, DEC-0095, mockup UI-013): a lit zone round the warm planet by the start, a soft warm pool of light, heals every spark in it slowly (2 light a second); a hearth, a planet about 1,500 px away lit warm from within, heals sparks orbiting it fast (10 a second); together at most 15. A healing spark grows back and glimmers until it is full.
+- A new optional **Healing** system with a swappable model (`heal.model`, `places`), its contract tests, and `heal.*` and `field.hearth*` on the tuning panel. Light applies its requests.
 - **A spark found again glints** (PH2.3, FLK-11, DEC-0093, mockup UI-012): when your flock, or any group, passes a spark that was left waiting and takes it back, a quick pale gold ring spreads from it and fades. A waiting spark looks like any other while it waits, and keeps its light (DEC-0091). With `?debug`, the tuning panel's new **Leave some behind** leaves the 8 sparks nearest you waiting: rest and they are taken back after a second, or fly off and come back for them. Groups emits a new `Gathered` event; `npm run screenshot` also captures it (`portrait-found.png`).
 - **Hits matter** (PH2.2, LGT-01 to LGT-04, LGT-06, DEC-0089). A spark hitting a planet faster than 140 px/s into it is knocked loose: it leaves its group, slows to a stop and waits, and its group can gather it again after 2 seconds if it comes by. Faster than 280 px/s it also loses light, more the harder it hit; a spark with no light left **goes out**, swelling amber and fading where it was (as in mockup UI-003), and is gone. Your own spark is never knocked loose and never goes out. The tuning panel's **Hit near you** can now put sparks out too.
 - A new optional **Impact** system with a swappable model (`impact.model`, `bands`), its contract tests, and `impact.lossPerOverspeed` and `group.scatterWait` on the tuning panel. Light applies hits' `LightDelta` requests and emits `SparkOut`; Groups takes sparks that went out out of play. `window.klDebug.light()` also counts sparks lit and out; the performance overlay counts only sparks still lit.
@@ -39,6 +41,8 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Docs
 
+- **No wisps from the hearth, for now** (DEC-0096, the owner): UI-013 approved at rev 1. flock-and-light.md (LGT-12), ui-mockups.md, phases.md.
+- **Healing built** (DEC-0095): simulation.md (step 11, Healing), modularity.md (contract table), flock-and-light.md (LGT-10, LGT-12), world.md (WLD-11), tuning-reference.md, phases.md (PH2.4).
 - **UI-013 rev 1 approved: Wash, Glow and Glimmer, healing 2, 10 and at most 15 light a second** (DEC-0094). Mockup **UI-013 revs 2 and 3** add Wisps: faint wisps of light, like smoke, from the hearth to the sparks it heals. ui-mockups.md, phases.md.
 - Mockup **UI-013**, healing in a lit zone and at a hearth (PH2.4, LGT-10): Zone Wash, Edge, Dust, None; Hearth Glow, Corona, Flame; Healing Grow, Glimmer, Motes; healing-rate sliders, on the real sim. ui-mockups.md, phases.md.
 - PH2.3 (scattering and gathering: waiting sparks keep their light and glint when found) is done: the owner confirmed it. phases.md.
