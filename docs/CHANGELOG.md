@@ -41,6 +41,7 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Docs
 
+- Mockup **UI-014**, loose light motes and the collected-light pool (PH2.5): Motes Seed, Ember, Star; Gather Absorb, To you, Pop; Pool None, Halo, Orbit, Corner; Spend Not yet, Button, Auto; on the real sim. ui-mockups.md, phases.md.
 - PH2.4 (healing in a lit zone and at a hearth) is done: the owner confirmed it. phases.md.
 - **No wisps from the hearth, for now** (DEC-0096, the owner): UI-013 approved at rev 1. flock-and-light.md (LGT-12), ui-mockups.md, phases.md.
 - **Healing built** (DEC-0095): simulation.md (step 11, Healing), modularity.md (contract table), flock-and-light.md (LGT-10, LGT-12), world.md (WLD-11), tuning-reference.md, phases.md (PH2.4).
