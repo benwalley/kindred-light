@@ -1,0 +1,8 @@
+{
+  "branch": "main",
+  "target": "main",
+  "sha": "f0a680e0704978934af609a45ef794514b802f86",
+  "subject": "ci: re-run CI for 5b1c4f9 (the loop-rate smoke test missed 100 steps a second on a slow runner)",
+  "time": "2026-12-23T19:37:53.658Z",
+  "run": "https://github.com/benwalley/kindred-light/actions/runs/51420155866"
+}
