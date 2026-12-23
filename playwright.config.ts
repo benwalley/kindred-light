@@ -13,6 +13,9 @@ export default defineConfig({
   testDir: 'tests/e2e',
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
+  // One test at a time on CI (DEC-0099): each draws WebGL in software, and two at once on the
+  // runner's few cores starved the tests that time frames (the loop's pace, holds, taps).
+  ...(process.env.CI ? { workers: 1 } : {}),
   reporter: process.env.CI ? 'github' : 'list',
   use: {
     baseURL: `http://localhost:${PORT}${BASE_PATH}`,

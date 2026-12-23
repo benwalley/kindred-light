@@ -13,6 +13,14 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ## Unreleased
 
+### Fixed
+
+- CI runs the browser tests one at a time (DEC-0099), so the tests that time frames (the loop's 120 steps a second, hold to brake, groups) no longer fail on its slow software WebGL, and pushes deploy a preview again.
+
+### Docs
+
+- **Browser tests one at a time on CI** (DEC-0099): testing-strategy.md.
+
 ## 0.2.0 (2026-12-23): PH2 Light, impacts and healing
 
 ### Changed
