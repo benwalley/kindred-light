@@ -41,6 +41,7 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Docs
 
+- PH2.4 (healing in a lit zone and at a hearth) is done: the owner confirmed it. phases.md.
 - **No wisps from the hearth, for now** (DEC-0096, the owner): UI-013 approved at rev 1. flock-and-light.md (LGT-12), ui-mockups.md, phases.md.
 - **Healing built** (DEC-0095): simulation.md (step 11, Healing), modularity.md (contract table), flock-and-light.md (LGT-10, LGT-12), world.md (WLD-11), tuning-reference.md, phases.md (PH2.4).
 - **UI-013 rev 1 approved: Wash, Glow and Glimmer, healing 2, 10 and at most 15 light a second** (DEC-0094). Mockup **UI-013 revs 2 and 3** add Wisps: faint wisps of light, like smoke, from the hearth to the sparks it heals. ui-mockups.md, phases.md.
