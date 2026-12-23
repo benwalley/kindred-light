@@ -58,7 +58,10 @@ const DEF = {
   cue: 'wisps' as CueId,
   /** Wisps: how many (× the default), and how long each one's tail is, a share of its path. */
   wisps: 1,
-  wispLen: 0.35,
+  wispLen: 0.5,
+  /** Wisps: how bright at most (rev 3: faint, like smoke), and how wide their haze is. */
+  wispAlpha: 0.11,
+  wispWide: 2,
   /** Light a second, per spark: in the lit zone, near the hearth, and the most from both (LGT-10). */
   zoneRate: 2,
   hearthRate: 10,
@@ -134,7 +137,7 @@ const CUES: Record<CueId, { name: string; note: string }> = {
   },
   wisps: {
     name: 'Wisps',
-    note: 'Healing: Wisps (rev 2). Glimmer, and at the hearth thin wisps of light drift from the planet to the sparks it is healing, each a curving streak with a fading tail. In the zone, Glimmer only. Glimmer alone with reduced motion.',
+    note: 'Healing: Wisps (rev 3). Glimmer, and at the hearth faint wisps of light drift like smoke from the planet to the sparks it is healing: barely there, but you notice them if you look. In the zone, Glimmer only. Glimmer alone with reduced motion.',
   },
 };
 
@@ -192,10 +195,10 @@ const GLIMMER_WHITE = 0.45;
 const GLIMMER_GLOW = 0.8;
 const GLIMMER_PACE = 2.4;
 /** Wisps: how long one lives, s; the most alive at once and set off a second; per healing spark; segments drawn. */
-const WISP_SECONDS = 1.7;
-const WISP_MAX = 70;
+const WISP_SECONDS = 2.8;
+const WISP_MAX = 45;
 const WISP_RATE_CAP = 40;
-const WISP_PER_SPARK = 0.08;
+const WISP_PER_SPARK = 0.05;
 const WISP_SEGMENTS = 10;
 /** Dust in the zone: motes per 10,000 px² of zone, and the most. */
 const DUST_DENSITY = 2.6;
@@ -819,8 +822,8 @@ function render(alpha: number, seconds: number, clock: number): void {
         x0: hearth.x + Math.cos(ang) * hearth.r * 0.92,
         y0: hearth.y + Math.sin(ang) * hearth.r * 0.92,
         t: 0,
-        bend: (rnd() - 0.5) * 0.9,
-        wave: 0.03 + rnd() * 0.05,
+        bend: (rnd() - 0.5) * 1.1,
+        wave: 0.05 + rnd() * 0.08,
         ph: rnd() * 6.28,
         life: WISP_SECONDS * (0.8 + rnd() * 0.5),
       });
@@ -828,7 +831,7 @@ function render(alpha: number, seconds: number, clock: number): void {
     if (atHearth === 0) moteDebt = 0;
   } else motes.length = 0;
   const wispTint = mix(HEARTH, ORBIT_WHITE, 0.35);
-  const wispWidth = Math.max(0.8, 1.6 * Math.min(1.6, zoom * 1.4));
+  const wispWidth = Math.max(1, 1.4 * Math.min(1.6, zoom * 1.4));
   for (let k = motes.length - 1; k >= 0; k--) {
     const m = motes[k]!;
     m.t += seconds / m.life;
@@ -842,7 +845,7 @@ function render(alpha: number, seconds: number, clock: number): void {
     const dy = ty - m.y0;
     // A point along its path: a bow to one side and a slow ripple, so it drifts like smoke.
     const at = (e: number, out: number[]) => {
-      const side = m.bend * Math.sin(Math.PI * e) + m.wave * Math.sin(e * 9 + m.ph + clock * 2) * Math.sin(Math.PI * e);
+      const side = m.bend * Math.sin(Math.PI * e) + m.wave * Math.sin(e * 7 + m.ph + clock * 1.2) * Math.sin(Math.PI * e);
       out[0] = sx(m.x0 + dx * e - dy * side);
       out[1] = sy(m.y0 + dy * e + dx * side);
       return out;
@@ -859,7 +862,10 @@ function render(alpha: number, seconds: number, clock: number): void {
       moteLayer
         .moveTo(p0[0]!, p0[1]!)
         .lineTo(p1[0]!, p1[1]!)
-        .stroke({ width: wispWidth * (0.3 + 0.7 * f), color: wispTint, alpha: 0.7 * fade * f * f, cap: 'round' });
+        .stroke({ width: wispWidth * P.wispWide * (1.5 + 2 * m.t), color: wispTint, alpha: P.wispAlpha * 0.35 * fade * f, cap: 'round' })
+        .moveTo(p0[0]!, p0[1]!)
+        .lineTo(p1[0]!, p1[1]!)
+        .stroke({ width: wispWidth * (0.5 + 0.5 * f), color: wispTint, alpha: P.wispAlpha * fade * f, cap: 'round' });
       p0[0] = p1[0]!;
       p0[1] = p1[1]!;
     }
@@ -915,7 +921,7 @@ function frame(now: number): void {
   requestAnimationFrame(frame);
 }
 
-const SLIDERS = ['zoneRate', 'hearthRate', 'cap', 'zoneR', 'reach', 'wisps', 'wispLen', 'look', 'zoom', 'sparks'] as const;
+const SLIDERS = ['zoneRate', 'hearthRate', 'cap', 'zoneR', 'reach', 'wisps', 'wispLen', 'wispAlpha', 'wispWide', 'look', 'zoom', 'sparks'] as const;
 type SliderKey = (typeof SLIDERS)[number];
 function fmt(k: SliderKey, v: number): string {
   if (k === 'sparks') return String(v);
@@ -924,8 +930,8 @@ function fmt(k: SliderKey, v: number): string {
     return `${v % 1 ? v.toFixed(1) : v}/s${full}`;
   }
   if (k === 'zoneR' || k === 'reach') return `${v} px`;
-  if (k === 'look' || k === 'wispLen') return `${Math.round(v * 100)}%`;
-  if (k === 'wisps') return `${v.toFixed(1)}×`;
+  if (k === 'look' || k === 'wispLen' || k === 'wispAlpha') return `${Math.round(v * 100)}%`;
+  if (k === 'wisps' || k === 'wispWide') return `${v.toFixed(1)}×`;
   return `${v.toFixed(1)}×`;
 }
 function syncUI(): void {
@@ -944,7 +950,7 @@ function syncUI(): void {
   $('note-zone').textContent = ZONES[P.zone].note;
   $('note-hearth').textContent = HEARTHS[P.hearth].note;
   $('note-cue').textContent = CUES[P.cue].note;
-  $('sub').textContent = `Mockup UI-013 rev 2 · ${ZONES[P.zone].name} · ${HEARTHS[P.hearth].name} · ${CUES[P.cue].name}`;
+  $('sub').textContent = `Mockup UI-013 rev 3 · ${ZONES[P.zone].name} · ${HEARTHS[P.hearth].name} · ${CUES[P.cue].name}`;
 }
 let hintT = 0;
 function say(s: string): void {

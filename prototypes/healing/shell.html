@@ -78,7 +78,9 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radiu
   <div class="grp">Wisps</div>
   <div class="row"><label for="s-wisps">How many</label><input id="s-wisps" type="range" min="0.3" max="2.5" step="0.1"><output id="o-wisps"></output></div>
   <div class="row"><label for="s-wispLen">Tail</label><input id="s-wispLen" type="range" min="0.1" max="0.7" step="0.05"><output id="o-wispLen"></output></div>
-  <p class="note">Wisps only show with Healing: Wisps, while the hearth is healing someone. Tail: how much of its path a wisp’s tail covers.</p>
+  <div class="row"><label for="s-wispAlpha">Opacity</label><input id="s-wispAlpha" type="range" min="0.03" max="0.8" step="0.01"><output id="o-wispAlpha"></output></div>
+  <div class="row"><label for="s-wispWide">Haze</label><input id="s-wispWide" type="range" min="0.5" max="5" step="0.1"><output id="o-wispWide"></output></div>
+  <p class="note">Opacity: how bright a wisp is at most (rev 2 was 70%). Haze: how wide the smoky haze round each one spreads. Wisps only show with Healing: Wisps, while the hearth is healing someone. Tail: how much of its path a wisp’s tail covers.</p>
   <div class="grp">View</div>
   <div class="row"><label for="s-look">Strength</label><input id="s-look" type="range" min="0.2" max="1.5" step="0.05"><output id="o-look"></output></div>
   <div class="row"><label for="s-zoom">Zoom</label><input id="s-zoom" type="range" min="0.2" max="4.4" step="0.1"><output id="o-zoom"></output></div>
