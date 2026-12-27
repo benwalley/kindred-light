@@ -2,8 +2,8 @@
 title: Development phases
 status: approved
 owner: Project owner
-last_updated: 2026-12-23
-decisions: [DEC-0006, DEC-0012, DEC-0013, DEC-0014, DEC-0015, DEC-0016, DEC-0017, DEC-0018, DEC-0019, DEC-0020, DEC-0021, DEC-0022, DEC-0023, DEC-0024, DEC-0025, DEC-0026, DEC-0027, DEC-0028, DEC-0029, DEC-0030, DEC-0031, DEC-0032, DEC-0033, DEC-0034, DEC-0035, DEC-0036, DEC-0037, DEC-0038, DEC-0039, DEC-0040, DEC-0041, DEC-0042, DEC-0043, DEC-0044, DEC-0047, DEC-0054, DEC-0055, DEC-0056, DEC-0058, DEC-0061, DEC-0064, DEC-0065, DEC-0066, DEC-0067, DEC-0068, DEC-0070, DEC-0072, DEC-0073, DEC-0080, DEC-0081, DEC-0082, DEC-0083, DEC-0084, DEC-0085, DEC-0086, DEC-0088, DEC-0089, DEC-0090, DEC-0091, DEC-0092, DEC-0093, DEC-0094, DEC-0095, DEC-0096, DEC-0097, DEC-0098]
+last_updated: 2026-12-26
+decisions: [DEC-0006, DEC-0012, DEC-0013, DEC-0014, DEC-0015, DEC-0016, DEC-0017, DEC-0018, DEC-0019, DEC-0020, DEC-0021, DEC-0022, DEC-0023, DEC-0024, DEC-0025, DEC-0026, DEC-0027, DEC-0028, DEC-0029, DEC-0030, DEC-0031, DEC-0032, DEC-0033, DEC-0034, DEC-0035, DEC-0036, DEC-0037, DEC-0038, DEC-0039, DEC-0040, DEC-0041, DEC-0042, DEC-0043, DEC-0044, DEC-0047, DEC-0054, DEC-0055, DEC-0056, DEC-0058, DEC-0061, DEC-0064, DEC-0065, DEC-0066, DEC-0067, DEC-0068, DEC-0070, DEC-0072, DEC-0073, DEC-0080, DEC-0081, DEC-0082, DEC-0083, DEC-0084, DEC-0085, DEC-0086, DEC-0088, DEC-0089, DEC-0090, DEC-0091, DEC-0092, DEC-0093, DEC-0094, DEC-0095, DEC-0096, DEC-0097, DEC-0098, DEC-0100]
 ---
 
 # Development phases
@@ -19,7 +19,7 @@ Update this table as work moves. Estimates are rough guesses for one developer w
 | PH0 Setup | M0 | Done | 2–4 days | 1 day | Owner confirmed 2026-12-06 on the iPhone 17: preview opens, overlay and tuning panel work, 60 fps |
 | PH1 Flock travel | M1 | Done | 2–3 weeks | 10 days | Owner confirmed 2026-12-15 on the phone: Lead with small kicks and hold to brake, Send and groups, planets, the Orbits flock; PH1.13 skipped (DEC-0081). Released as 0.1.0 |
 | PH2 Light, impacts and healing | M1 | Done | 1–2 weeks | 8 days | Owner confirmed 2026-12-23 on the phone: risky landings, losses you cause, sparks going out, waiting sparks that glint when found, healing at the lit zone and the hearth, loose motes and the pool. Exit checklist: every LGT and FLK rule built has a unit test (feel and look rules with no number checked on the phone); 300 sparks about 0.2 ms a sim step, flat over 20 minutes spread 40,000 px wide (PERF-01, DEC-0079). Released as 0.2.0 |
-| PH3 Visual style tests | M2 | Not started | 1–2 weeks | | |
+| PH3 Visual style tests | M2 | In progress | 1–2 weeks | | |
 | PH4 The world | M3 | Not started | 2–4 weeks | | |
 | PH5 The Gloom | M3 | Not started | 1–3 weeks | | |
 | PH6 Species and trust | M4 | Not started | 3–4 weeks | | |
@@ -107,7 +107,7 @@ Status values: Not started, In progress, At gate, Done.
 
 | Step | Work |
 |---|---|
-| PH3.1 | Build the shader pipeline: nebula background, parallax stars, additive spark sprites, trails, light map, bloom ([rendering.md](../technical/rendering.md)). |
+| PH3.1 | Build the shader pipeline: nebula background, parallax stars, additive spark sprites, trails, light map, bloom ([rendering.md](../technical/rendering.md)). **Built 2026-12-26** (DEC-0100): a new `render/effects/` with the nebula, far and near star layers, the light map, trails and bloom, shaders in `render/shaders/`, colours from `render/styles/` (one style, Plain, the game's colours); sparks were already additive sprites. Each pass is its own switch under `fx.*` on the tuning panel, **all off**, so nothing on screen changes until the style round (DEC-0075's crisp sparks stay as approved); spark lights and trails are capped (DEC-0079). |
 | PH3.2 | **(mockup first: the style test is the mockup round)** Build the four styles (Nebula, Ember, Aurora, Abyss) as switchable palettes on the same scene. |
 | PH3.3 | Add automatic quality tiers driven by measured frame time. |
 | PH3.4 | The owner scores the styles on a real phone and picks one ([scoring sheet](../process/playtesting.md#style-test-scoring)). |

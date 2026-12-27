@@ -36,6 +36,8 @@ import type { FlockView } from './flock-view';
 import { groupColour } from './group-colours';
 import { easeShownLight, lightDim, lightSize, poolFill, rushOf } from './light-look';
 import { createHud } from './hud';
+import { createEffects } from './effects/effects';
+import { PLAIN } from './styles';
 import {
   CORE_WHITE,
   dotTexture,
@@ -479,6 +481,21 @@ const POOL_HALO_ALPHA = 0.1;
 const POOL_HALO_MORE = 0.35;
 const POOL_HALO_TINT = [251, 228, 184] as const;
 const POOL_EASE = 3;
+/**
+ * Light on the light map (PH3.1, VIS-03; off unless `fx.lightMap`): the start planet's and
+ * the hearth's reach in their radii and strength, the lit zone's in its radius, your spark's
+ * reach in `fx.lightReach` and strength (times your light), and your trail's half-width in
+ * your core's.
+ */
+const START_LIGHT_RADII = 4;
+const START_LIGHT = 0.8;
+const HEARTH_LIGHT_RADII = 6;
+const HEARTH_LIGHT = 1;
+const ZONE_LIGHT_RADII = 1.8;
+const ZONE_LIGHT = 0.6;
+const LEADER_LIGHT_REACH = 2.5;
+const LEADER_LIGHT = 0.9;
+const LEADER_TRAIL_HALF = 0.5;
 /** Heading line's cross where it hits: half-size, screen px at zoom 1, never under 0.6 × (UI-003). */
 const CROSS_HALF = 6;
 
@@ -599,8 +616,10 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
   const planetColors = [...PLANET_HUES, START_PLANET_HUE, HEARTH_HUE].map(
     ([r, g, b]) => (r << 16) | (g << 8) | b,
   );
+  // Additive on their own, not only through their layer: bloom draws the sparks layer as a
+  // render group, whose children don't take its blend mode (PH3.1, DEC-0100).
   const glow = (texture: Texture, alpha: number): Sprite =>
-    new Sprite({ texture, anchor: 0.5, alpha });
+    new Sprite({ texture, anchor: 0.5, alpha, blendMode: 'add' });
 
   // Stars are small sprites, one tile repeated to cover the screen and moved as a whole: a few
   // thousand pixels to fill per frame instead of the whole screen (phones are fill-bound).
@@ -647,19 +666,34 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
   poolHalo.tint = rgbHex(POOL_HALO_TINT);
   /** The pool as drawn, eased to the sim's. */
   let poolShown = 0;
+  // The PH3.1 passes (nebula, star layers, light map, trails, bloom), all off by default.
+  const fx = createEffects({
+    renderer: display.renderer,
+    tuning,
+    style: PLAIN,
+    sparks,
+    starTexture,
+    glowTexture: sharpGlow,
+    reducedMotion: options.reducedMotion,
+  });
   const root = new Container({ label: 'play' });
   root.addChild(
+    fx.back,
     stars,
+    fx.nearStars,
     zoneLayer,
     halos,
     bodies,
     startGlows,
     outlines,
+    fx.darkness,
     under,
     moteOrbs,
     moteHearts,
+    fx.trails,
     selection,
     sparks,
+    fx.glow,
     marks,
   );
   display.stage.addChildAt(root, 0);
@@ -683,7 +717,7 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
   let gleam = new Float32Array(0);
   /** Sparks going out (PH2.2, UI-003): amber glows, reused; as many as are fading at once. */
   const puffs: Sprite[] = [];
-  const puffLayer = new Container({ label: 'going out' });
+  const puffLayer = new Container({ label: 'going out', blendMode: 'add' });
   sparks.addChild(poolHalo, leaderGlow, leaderRush, leaderCore, leaderFlash, puffLayer);
   const ensureFollowers = (count: number): void => {
     if (flash.length < count) {
@@ -1044,6 +1078,7 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
         warm.position.set(x, y);
         warm.width = warm.height = r * 2 * START_GLOW_RADII;
         warm.alpha = START_GLOW_ALPHA;
+        fx.light(x, y, r * START_LIGHT_RADII, START_LIGHT);
       }
       const isHearth = look === HEARTH_LOOK;
       if (isHearth) {
@@ -1057,6 +1092,7 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
         core.position.set(x, y);
         core.width = core.height = r * HEARTH_CORE_ACROSS * breathe;
         core.alpha = HEARTH_CORE_ALPHA;
+        fx.light(x, y, r * HEARTH_LIGHT_RADII * breathe, HEARTH_LIGHT);
       }
       outlines.circle(x, y, r).stroke({
         width: (isHearth ? HEARTH_OUTLINE_WIDTH : OUTLINE_WIDTH) + map,
@@ -1267,12 +1303,15 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
         wrapTile(-camera.y * STAR_PARALLAX * zoom),
       );
 
+      fx.begin(camera.x, camera.y, zoom, w, h, seconds);
       clock += seconds;
       // The lit zone's Wash (PH2.4, UI-013): where the sim heals (`litZone`), its edge in the fade.
       litZone(tuning.heal, tuning.field, zone);
       wash.visible = zone.r > 0;
       wash.position.set(sx(zone.x), sy(zone.y));
       wash.width = wash.height = zone.r * zoom * ZONE_WASH_ACROSS;
+      if (zone.r > 0)
+        fx.light(sx(zone.x), sy(zone.y), zone.r * zoom * ZONE_LIGHT_RADII, ZONE_LIGHT);
 
       drawPlanets(w, h, zoom, sx, sy, reduced ? 0 : Math.sin(clock * HEARTH_BREATHE_PACE));
       drawMotes(w, h, zoom, sx, sy, alpha, seconds, reduced);
@@ -1377,10 +1416,14 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
         halo.visible = spark.visible && !lead && (isSelected[g] === 1 || inSplit);
         rush.visible = hitFlash.visible = wave.visible = false;
         if (!spark.visible) continue;
-        const x = sx(flock.x(i, alpha));
-        const y = sy(flock.y(i, alpha));
+        const wx = flock.x(i, alpha);
+        const wy = flock.y(i, alpha);
+        const x = sx(wx);
+        const y = sy(wy);
         const lit = clamp01(shown[i] ?? 1);
         const sizeBy = lightSize(lit, shrinkTo);
+        /** The dot's half-size on screen, for its light and trail (PH3.1). */
+        let dotHalf = half * sizeBy;
         const dimBy = lightDim(lit, dimTo);
         if (orbitsLook) {
           const near = clamp01(0.5 + 0.5 * (depth[i] ?? 0));
@@ -1428,6 +1471,7 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
             sizeBy *
             (1 + GLEAM_SIZE * gl);
           const along = 1 + (streak - 1) * SHARP_STREAK;
+          dotHalf = r;
           spark.texture = sharpDot;
           spark.tint = tint;
           spark.position.set(x, y);
@@ -1500,6 +1544,7 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
           hitFlash.width = hitFlash.height = half * 2 * FLASH_SCALE;
           hitFlash.alpha = Math.min(1, flashLeft * FLASH_ALPHA);
         }
+        if (fx.wantsSparks) fx.spark(i, wx, wy, x, y, dotHalf, lit);
         if (inSplit && !isChosen) {
           // The split card is open: the ones that would stay dim a little (UI-007).
           spark.alpha *= UNCHOSEN_LIGHT;
@@ -1528,6 +1573,10 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
       leaderCore.position.set(lsx, lsy);
       leaderCore.width = leaderCore.height = CORE_HALF * 2 * scale;
       leaderCore.alpha = CORE_ALPHA * lightDim(youLit, dimTo);
+      if (li >= 0 && fx.wantsSparks) {
+        fx.light(lsx, lsy, tuning.fx.lightReach * LEADER_LIGHT_REACH * zoom, LEADER_LIGHT * youLit);
+        fx.spark(li, lx, ly, lsx, lsy, CORE_HALF * scale * LEADER_TRAIL_HALF, youLit);
+      }
       // The pool as a faint warm Halo round your spark (PH2.5, LGT-14, UI-014).
       poolShown += (queries.getLightPool() - poolShown) * Math.min(1, seconds * POOL_EASE);
       const fill = poolFill(poolShown, tuning.motes.fullLook);
@@ -1675,7 +1724,7 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
           // UI-003: the spark's glow, in amber, swells to twice its size and fades from half.
           let puff = puffs[puffsUsed];
           if (!puff) {
-            puff = new Sprite({ texture: rushTexture, anchor: 0.5, alpha: 0 });
+            puff = new Sprite({ texture: rushTexture, anchor: 0.5, alpha: 0, blendMode: 'add' });
             puffs.push(puff);
             puffLayer.addChild(puff);
           }
@@ -1709,11 +1758,13 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
         drawEdgeArrow(marks, arrow.x, arrow.y, Math.atan2(lsy - arrow.y, lsx - arrow.x));
       }
 
+      fx.end();
       hud.update(leader.speed, safe, selectedCount);
     },
     destroy() {
       unsubscribeResize();
       hud.destroy();
+      fx.destroy();
       root.destroy({ children: true });
       for (const texture of [
         sparkTexture,

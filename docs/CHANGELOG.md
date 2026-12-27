@@ -2,7 +2,7 @@
 title: Changelog
 status: living
 owner: Lead developer
-last_updated: 2026-12-23
+last_updated: 2026-12-26
 ---
 
 # Changelog
@@ -13,6 +13,10 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ## Unreleased
 
+### Added
+
+- **The render passes, off until the style round** (PH3.1, DEC-0100): a nebula (VIS-04), two more parallax star layers, the light map with its darkness (VIS-03), spark trails (VIS-07) and bloom (VIS-02), each its own switch under `fx.*` on the tuning panel (with `?debug`), every number tunable there. All are off, so the game looks as it did; turn one on to see it and its cost on the overlay. Spark lights and trails are capped so the cost stays fixed with thousands of sparks (DEC-0079). `npm run screenshot -- "?debug" test-results/screenshots fx` shoots each pass on its own.
+
 ### Fixed
 
 - CI runs the browser tests one at a time, the loop-pace tests catch up to 12 steps a frame, and the Lead tests open a world of 100 sparks (DEC-0099), so the tests that time frames (the loop's 120 steps a second, hold to brake, groups) no longer fail on CI's slow software WebGL, and pushes deploy a preview again.
@@ -20,6 +24,7 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 ### Docs
 
 - **Browser tests one at a time on CI** (DEC-0099): testing-strategy.md.
+- **The render passes** (PH3.1, DEC-0100): rendering.md (a new section, how each pass scales), visual-direction.md, phases.md.
 
 ## 0.2.0 (2026-12-23): PH2 Light, impacts and healing
 

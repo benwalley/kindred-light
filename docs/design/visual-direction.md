@@ -2,8 +2,8 @@
 title: Visual direction
 status: approved
 owner: Project owner
-last_updated: 2026-12-06
-decisions: []
+last_updated: 2026-12-26
+decisions: [DEC-0075, DEC-0100]
 ---
 
 # Visual direction
@@ -36,7 +36,7 @@ The game should look like living light drifting through deep space: soft glowing
 
 ## UI style tests (PH3)
 
-Once the flock moves well and light matters in play, build four switchable styles on the same scene and compare them on a real phone.
+Once the flock moves well and light matters in play, build four switchable styles on the same scene and compare them on a real phone. The passes they use (nebula, star layers, light map, trails, bloom) are built in PH3.1, each its own switch and all off until then (DEC-0100), because the approved sparks are crisp, not soft (DEC-0075, UI-009): each style says which passes it turns on and how strongly.
 
 | Style | Palette and mood | What to watch |
 |---|---|---|

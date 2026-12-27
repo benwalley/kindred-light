@@ -94,13 +94,15 @@ export interface Star {
   readonly alpha: number;
 }
 
-/** One tile of faint stars (the mockups' star field), the same every time. */
-export function starTile(): readonly Star[] {
+/**
+ * One tile of faint stars (the mockups' star field), the same every time. The parallax star
+ * layers (PH3.1, VIS-04) ask for other tiles with their own `seed` and `count`.
+ */
+export function starTile(seed = STAR_SEED, count = STAR_COUNT): readonly Star[] {
   // A tiny seeded generator: the same sky on every visit. Render-only, so not the sim's rng.
-  let seed = STAR_SEED;
   const rnd = (): number => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const stars: Star[] = [];
-  for (let i = 0; i < STAR_COUNT; i++) {
+  for (let i = 0; i < count; i++) {
     const alpha = 0.15 + rnd() * 0.45;
     const radius = rnd() * 1.1 + 0.2;
     stars.push({ x: rnd() * STAR_TILE, y: rnd() * STAR_TILE, radius, alpha });
