@@ -34,6 +34,7 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Docs
 
+- PH3.2 (the space behind the flock) is done: the owner confirmed it; PH3.1 closes with it. phases.md.
 - **The space behind the flock** (PH3.2, DEC-0102): UI-015 approved (rev 7) in ui-mockups.md; a new decision record; rendering.md (the sky pass, how it scales, tiers), visual-direction.md (VIS-04, the style round), phases.md (PH3.2), open-questions.md (OQ-06 partly answered).
 - **Browser tests and the sky** (DEC-0103): testing-strategy.md.
 - **Browser tests one at a time on CI** (DEC-0099): testing-strategy.md.
