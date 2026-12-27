@@ -15,6 +15,7 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Added
 
+- **A search box on the tuning panel** (DEC-0101): type part of a value's name, note or rule ID and only the matching values show; Escape clears it.
 - **The render passes, off until the style round** (PH3.1, DEC-0100): a nebula (VIS-04), two more parallax star layers, the light map with its darkness (VIS-03), spark trails (VIS-07) and bloom (VIS-02), each its own switch under `fx.*` on the tuning panel (with `?debug`), every number tunable there. All are off, so the game looks as it did; turn one on to see it and its cost on the overlay. Spark lights and trails are capped so the cost stays fixed with thousands of sparks (DEC-0079). `npm run screenshot -- "?debug" test-results/screenshots fx` shoots each pass on its own.
 
 ### Fixed

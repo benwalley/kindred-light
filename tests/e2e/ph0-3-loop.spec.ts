@@ -132,3 +132,30 @@ test('PH0.3: pause stops the simulation but the screen keeps drawing (TEC-12)', 
   expect(Number(await fps.textContent())).toBeGreaterThan(0);
   expect(errors).toEqual([]);
 });
+
+test("DEC-0101: the tuning panel's search filters the values as you type", async ({ page }) => {
+  await page.goto('./?debug&sparks=100');
+  await expect(page.locator('html')).toHaveAttribute('data-boot', 'ok');
+  await page.getByRole('button', { name: /^Tune/ }).click();
+  const search = page.getByRole('searchbox', { name: 'Search tuning values' });
+  const shown = page.locator('.kl-entry:visible');
+  const all = await shown.count();
+
+  await search.fill('bloom strength');
+  await expect(shown).toHaveCount(1);
+  await expect(page.locator('[data-entry="fx.bloomStrength"]')).toBeVisible();
+  // Only its group's heading shows, and the loop switches hide while searching.
+  await expect(page.locator('.kl-panel h3:visible')).toHaveText(['fx']);
+  await expect(page.locator('[data-switch="pause"]')).toBeHidden();
+
+  await search.fill('xyzzy');
+  await expect(shown).toHaveCount(0);
+  await expect(page.getByText('No values match.')).toBeVisible();
+
+  // Escape clears the search first, then a second one closes the panel.
+  await search.press('Escape');
+  await expect(search).toHaveValue('');
+  await expect(shown).toHaveCount(all);
+  await search.press('Escape');
+  await expect(page.locator('#kl-tuning-panel')).toBeHidden();
+});

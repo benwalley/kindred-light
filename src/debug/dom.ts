@@ -98,6 +98,28 @@ html .kl-gui { --kl-hud-top: calc(env(safe-area-inset-top) + 118px); }
   border-bottom: 1px solid var(--kl-line);
 }
 .kl-panel-title { font-weight: 700; flex: 1; }
+.kl-panel-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--kl-line);
+}
+.kl-search {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  padding: 0 10px;
+  color: var(--kl-text);
+  background: #0b1424;
+  border: 1px solid var(--kl-line);
+  border-radius: 8px;
+  font: inherit;
+  font-size: 16px; /* 16 px stops iOS zooming in on focus */
+}
+.kl-search-count { color: var(--kl-dim); font-size: 11px; white-space: nowrap; }
+.kl-search-none { color: var(--kl-dim); margin: 14px 0; }
+.kl-panel [hidden] { display: none; }
 .kl-panel-body { overflow-y: auto; overscroll-behavior: contain; padding: 4px 12px 12px; }
 .kl-panel button {
   min-height: 44px;
