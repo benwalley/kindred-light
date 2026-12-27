@@ -26,6 +26,7 @@ uniform float uSharp;    // 0 soft to 1 crisp cloud edges
 uniform float uDust;     // how dark the dense insides are
 uniform float uRims;     // how strongly clouds shade themselves: lit faces against dark insides
 uniform float uGas;      // how full of clouds each nebula is
+uniform float uGlow;     // the light round the hot stars and in the hollows
 uniform float uHaze;     // the faint texture behind everything
 uniform float uArea;
 uniform float uHue;
@@ -223,7 +224,7 @@ void main() {
       vec3 colr = mix(uWarm, cA, smoothstep(0.4, 0.8, dh));
       colr = mix(colr, cC, smoothstep(0.8, 1.2, dh) * 0.8);
       // Thin hot gas glows all through the nebula, brightest near the stars.
-      float thin = env * (1.0 - lens) * 0.055 / (0.4 + dh * dh * 5.0);
+      float thin = env * (1.0 - lens) * 0.055 * uGlow / (0.4 + dh * dh * 5.0);
       // Shaded gas is deep blue, lit faintly from all round, never black or murky.
       vec3 shade = mix(uCool, cC, 0.25);
       // The brightest fronts run toward cyan-white.
@@ -238,7 +239,7 @@ void main() {
     }
     // The stars' own light scattered round the heart, seen through whatever is in front.
     vec3 starLight = mix(uColorD, vec3(0.85, 0.92, 1.0), 0.6);
-    light += starLight * b.x * tHeart * (exp(-n2 * 120.0) * 0.5 + exp(-n2 * 18.0) * 0.12);
+    light += starLight * b.x * tHeart * uGlow * (exp(-n2 * 120.0) * 0.5 + exp(-n2 * 18.0) * 0.12);
   }
 
   // Behind it all, rev 5's faint texture over the whole sky, so it is never empty.

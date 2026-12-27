@@ -26,6 +26,9 @@ uniform float uDustBright;
 uniform float uClouds;     // star clouds, 0 to 2
 uniform vec3 uWarm;        // the glow of star clouds (gold)
 uniform vec3 uCool;        // the deep blue tint of space
+uniform float uSkyBright;  // everything behind the flock
+uniform float uTint;       // how much deep blue
+uniform float uTexAmt;     // how mottled empty space is
 
 vec2 turn(vec2 v, float a) {
   float c = cos(a);
@@ -47,14 +50,20 @@ void main() {
     // Star clouds: two turned samples of smooth noise, so the pattern never repeats in view.
     float m = texture(uNoise, p / 15.0).r * 0.6 + texture(uNoise, turn(p, 0.9) / 8.7 + 0.31).r * 0.4;
     float lanes = texture(uNoise, turn(p, 2.1) / 6.1 + 0.57).g;
-    float sc = smoothstep(0.52, 0.66, m) * uClouds;
+    // Rev 7: every edge fades gently (the owner: they stopped too suddenly).
+    float sc = smoothstep(0.44, 0.74, m);
+    sc = sc * sc * uClouds;
     // Dark lanes cut the clouds, and thin the stars behind them.
-    float dark = smoothstep(0.54, 0.62, lanes) * smoothstep(0.45, 0.56, m);
-    sc *= 1.0 - 0.95 * dark;
-    float seen = vis * (1.0 - 0.75 * dark);
+    float dark = smoothstep(0.49, 0.67, lanes) * smoothstep(0.4, 0.62, m);
+    sc *= 1.0 - 0.9 * dark;
+    float seen = vis * (1.0 - 0.6 * dark);
+    // A finer mottling over all of space, so no part of it is flat (rev 7: more texture).
+    float tx = texture(uNoise, turn(p, 1.3) / 3.3 + 0.77).g;
+    float tw = texture(uNoise, turn(p, 2.6) / 7.7 + 0.41).r;
+    float mott = mix(1.0, 0.45 + 1.1 * tx, clamp(uTexAmt, 0.0, 1.5) / 1.5);
     // Space is never flat black: broad soft areas of deep blue (the owner's references).
     float blue = smoothstep(0.38, 0.66, texture(uNoise, turn(p, 0.4) / 23.0 + 0.13).b);
-    col += uCool * (0.035 + 0.075 * blue) * seen;
+    col += uCool * (0.035 + 0.075 * blue) * uTint * seen * mott;
     vec3 a = texture(uStars, p / (tile * 1.6)).rgb;
     vec3 b = texture(uStars, turn(p, 1.1) / (tile * 1.13) + 0.37).rgb * clamp(uDust, 0.0, 2.0);
     vec3 c = texture(uStars, turn(p, 2.3) / (tile * 0.79) + 0.71).rgb * cluster * 0.6;
@@ -62,10 +71,12 @@ void main() {
     vec3 fine = texture(uStars, turn(p, 0.6) / (tile * 0.5) + 0.21).rgb;
     vec3 finer = texture(uStars, turn(p, 1.7) / (tile * 0.26) + 0.53).rgb;
     // Many tiny stars everywhere, few bright; far more in the star clouds, which glow gold.
-    col += (a * 0.75 + b * 0.3 + c + fine * 0.22) * seen * uDustBright;
+    col += (a * 0.75 + b * 0.3 + c + fine * 0.22 * mott) * seen * uDustBright;
     vec3 gold = mix(uWarm, vec3(1.0, 0.86, 0.62), 0.5);
     col += (fine * 0.9 + finer * 0.55) * sc * vis * uDustBright;
     col += gold * (sc * 0.018 + sc * sc * 0.04) * vis;
+    // Faint warm dust drifting through empty space.
+    col += gold * 0.014 * smoothstep(0.42, 0.78, tw) * smoothstep(0.35, 0.8, tx) * uTexAmt * seen;
   }
-  finalColor = vec4(col, 1.0);
+  finalColor = vec4(col * uSkyBright, 1.0);
 }

@@ -47,6 +47,10 @@
  * deep blue shade and cyan glow; navy and gold areas of sky; many tiny stars; small detailed
  * shells and knots): colours by distance from the stars (warm, main, cool), deep blue shade, small
  * nebulae between the great ones, and a blue tint and golden star clouds over space.
+ * Rev 7, after the owner's notes on rev 6 (close; the clouds look right; keep the small ones; a
+ * little more texture in the sky, edges that fade rather than stop; a few controls to adjust):
+ * softer star-cloud and lane edges, a fine mottling over empty space, and an Adjust group at the
+ * top of More (Brightness, Glow, Sky texture and Blue tint are new).
  * ?sky=x,y&fix holds the sky at a point, for checking the look.
  * Runs the game's real simulation (src/sim: the Orbits flock, planets) drawn as play-scene.ts
  * draws it (Sharp). The autopilot circles the start planet, cruising and fast, while the zoom
@@ -161,7 +165,7 @@ const PALETTES: Record<PaletteId, Palette> = {
 };
 const $ = (id: string) => document.getElementById(id) as HTMLElement;
 const SEED = 20261226;
-const KEY = 'ui015r6';
+const KEY = 'ui015r7';
 
 const DEF = {
   nebula: 'clouds' as NebulaId,
@@ -203,6 +207,12 @@ const DEF = {
   starDustBright: 1,
   /** Star clouds: patches dense with faint stars, cut by dark lanes (rev 6). */
   starClouds: 1,
+  /** Rev 7, the owner's Adjust dials: everything behind the flock, the glow round the hot stars,
+   * how mottled empty space is, and its deep blue tint. */
+  skyBright: 1,
+  glow: 1,
+  texture: 1,
+  tint: 1,
   zoom: 1.4,
   sparks: 1000,
   auto: true,
@@ -533,6 +543,9 @@ const skyUniforms = new UniformGroup({
   uClouds: f1(1),
   uWarm: v3(),
   uCool: v3(),
+  uSkyBright: f1(1),
+  uTint: f1(1),
+  uTexAmt: f1(1),
 });
 
 /* ---- rev 6: the nebulae as gas, drawn into a cache ---- */
@@ -552,6 +565,7 @@ const cloudUniforms = new UniformGroup({
   uDust: f1(0.8),
   uRims: f1(1),
   uGas: f1(1),
+  uGlow: f1(1),
   uHaze: f1(0.5),
   uArea: f1(0.35),
   uHue: f1(0),
@@ -728,7 +742,7 @@ const cache = {
 const nebList: Neb[] = [];
 
 function cacheKey(): string {
-  return [P.palette, P.strength, P.sharp, P.size, P.width, P.dust, P.rims, P.gas, P.haze, P.area, P.hue, P.sat, P.res, P.steps].join();
+  return [P.palette, P.strength, P.sharp, P.size, P.width, P.dust, P.rims, P.gas, P.haze, P.area, P.hue, P.sat, P.res, P.steps, P.glow].join();
 }
 function takeTexture(w: number, h: number): RenderTexture {
   const i = cache.free.findIndex((t) => t.width === w && t.height === h);
@@ -770,6 +784,7 @@ function setCloudUniforms(job: Drawn & { list: Neb[] }): void {
   u.uDust = P.dust;
   u.uRims = P.rims;
   u.uGas = P.gas;
+  u.uGlow = P.glow;
   u.uHaze = P.haze;
   u.uArea = P.area;
   u.uHue = (P.hue * Math.PI) / 180;
@@ -993,6 +1008,9 @@ function drawNebula(camX: number, camY: number, zoom: number, seconds: number): 
   su.uDustSize = P.starDustSize;
   su.uDustBright = P.starDustBright;
   su.uClouds = P.starClouds;
+  su.uSkyBright = P.skyBright;
+  su.uTint = P.tint;
+  su.uTexAmt = P.texture;
   unitOf(PALETTES[P.palette].warm, su.uWarm as Float32Array);
   unitOf(PALETTES[P.palette].cool, su.uCool as Float32Array);
   skyPass.draw(renderer, sky);
@@ -1585,6 +1603,10 @@ const SLIDERS = [
   'starDustSize',
   'starDustBright',
   'starClouds',
+  'skyBright',
+  'glow',
+  'texture',
+  'tint',
   'sparks',
 ] as const;
 type SliderKey = (typeof SLIDERS)[number];
@@ -1611,7 +1633,7 @@ function syncUI(): void {
   $('note-nebula').textContent = NEBULAE[P.nebula].note;
   $('note-stars').textContent = STARS[P.stars].note;
   $('note-palette').textContent = PALETTES[P.palette].note;
-  $('sub').textContent = `Mockup UI-015 rev 6 · ${NEBULAE[P.nebula].name} · ${STARS[P.stars].name} · ${PALETTES[P.palette].name}`;
+  $('sub').textContent = `Mockup UI-015 rev 7 · ${NEBULAE[P.nebula].name} · ${STARS[P.stars].name} · ${PALETTES[P.palette].name}`;
 }
 let hintT = 0;
 function say(s: string): void {
