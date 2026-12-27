@@ -22,7 +22,8 @@ const HOLD = 1;
 
 async function open(page: Page): Promise<void> {
   await presetTuning(page, { 'input.brakeHold': HOLD });
-  await page.goto('./?debug');
+  // A world of 100, as every control test (DEC-0059, DEC-0099): CI can't draw the thousand fast.
+  await page.goto('./?debug&sparks=100');
   await expect(page.locator('html')).toHaveAttribute('data-boot', 'ok');
   await expect.poll(() => page.evaluate(() => typeof window.klDebug)).toBe('object');
 }

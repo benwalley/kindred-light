@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { stepsPerSecond } from './debug-hook';
+import { presetTuning, stepsPerSecond } from './debug-hook';
 
 function collectErrors(page: Page): string[] {
   const errors: string[] = [];
@@ -21,6 +21,10 @@ async function openDebug(page: Page): Promise<void> {
   // Close in (DEC-0080) planets and glows fill far more of the screen, and CI draws WebGL in
   // software, where filling pixels is what slows frames (DEC-0063).
   // Zoomed out with the wheel, not a saved edit, which the panel would count.
+  // Catch-up up to 12 steps a frame, not 4 (DEC-0099): the pace is SIM-04's, kept down to 10 fps,
+  // since CI's software WebGL draws under 30 fps; the cap itself is TEC-11's unit test. This one
+  // is a saved edit, so the panel counts it.
+  await presetTuning(page, { 'sim.maxStepsPerFrame': 12 });
   await page.goto('./?debug&sparks=100');
   await expect(page.locator('html')).toHaveAttribute('data-boot', 'ok');
   await expect.poll(() => page.evaluate(() => typeof window.klDebug)).toBe('object');
@@ -101,8 +105,8 @@ test('PH0.3: the tuning panel edits a live value (slow time at tuning.time.slowF
   await expect(panel.locator('[data-entry="time.slowFactor"]')).toHaveAttribute('data-changed');
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-boot', 'ok');
-  await expect(page.getByRole('button', { name: 'Tune · 1' })).toBeVisible();
-  await page.getByRole('button', { name: 'Tune · 1' }).click();
+  await expect(page.getByRole('button', { name: 'Tune · 2' })).toBeVisible();
+  await page.getByRole('button', { name: 'Tune · 2' }).click();
   await expect(panel.getByRole('spinbutton', { name: 'time.slowFactor' })).toHaveValue('0.5');
   await panel.getByRole('button', { name: 'Reset all' }).click();
   await expect(panel.getByRole('spinbutton', { name: 'time.slowFactor' })).toHaveValue('1');

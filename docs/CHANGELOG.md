@@ -15,7 +15,7 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Fixed
 
-- CI runs the browser tests one at a time (DEC-0099), so the tests that time frames (the loop's 120 steps a second, hold to brake, groups) no longer fail on its slow software WebGL, and pushes deploy a preview again.
+- CI runs the browser tests one at a time, the loop-pace tests catch up to 12 steps a frame, and the Lead tests open a world of 100 sparks (DEC-0099), so the tests that time frames (the loop's 120 steps a second, hold to brake, groups) no longer fail on CI's slow software WebGL, and pushes deploy a preview again.
 
 ### Docs
 
