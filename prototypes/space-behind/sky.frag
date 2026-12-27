@@ -22,20 +22,23 @@ float hash(vec2 p) {
   return fract((p3.x + p3.y) * p3.z);
 }
 
-// One level of dust: `cells` cells per noise cell; a cell holds a star if its hash is under `crowd`.
+// One level of dust: `cells` cells per noise cell; a cell holds a star if its hash is under
+// `crowd`, fading in over a margin rather than popping on, so a star near the edge of a crowd
+// never flickers as the picture shifts by a fraction of a pixel.
 vec3 dustLevel(vec2 px, float cells, float crowd, float fade) {
   vec2 g = ((px - 0.5 * uSize) / uS0.z + uS0.xy) * cells;
   vec2 c = floor(g);
   vec2 salt = vec2(cells * 0.731, cells * 1.37);
   float h = hash(c + salt);
-  if (h > crowd) return vec3(0.0);
+  float there = clamp((crowd - h) / 0.12, 0.0, 1.0);
+  if (there <= 0.0) return vec3(0.0);
   vec2 at = c + 0.3 + 0.4 * vec2(hash(c + salt + 3.1), hash(c + salt + 7.7));
   float cellPx = uS0.z / cells;
   vec2 d = (g - at) * cellPx;
   float b = hash(c + salt + 11.3);
   // Kept well inside its cell, so no star is ever cut off at the cell's edge.
   float r = min((0.42 + 0.6 * b * b) * uDustSize, 0.15 * cellPx);
-  float light = (0.2 + 0.8 * b * b * b) * exp(-dot(d, d) / (r * r)) * fade;
+  float light = (0.2 + 0.8 * b * b * b) * exp(-dot(d, d) / (r * r)) * fade * there;
   // Mostly white; some faintly blue, some faintly gold.
   float t = hash(c + salt + 19.9);
   vec3 tint = t < 0.6 ? vec3(0.9, 0.93, 1.0) : (t < 0.85 ? vec3(0.75, 0.85, 1.0) : vec3(1.0, 0.88, 0.72));

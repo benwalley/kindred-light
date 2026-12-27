@@ -15,6 +15,14 @@
  *   about the screen's middle and keep an even number of stars at every zoom, and never repeat.
  *   Glow (rev 2) adds big blue-white stars in front of the world that streak at speed.
  * - Colour (rev 2): Plain (the game's style now), Violet, Aurora.
+ * Rev 3, after the owner's answers (Veins liked best, but too many layers; everything but the
+ * planets should be background you fly past, moving little; zoomed out it should be distinct
+ * galaxies and nebulae in chunks, not noise; like real space shots, more interesting; Depth
+ * stars; Aurora colours, perhaps changing by area; dust stars must not come and go): Sky:
+ * Objects (new: far galaxies, nebulae, clusters and rings in cells, with a faint near veil),
+ * Veins, Band, Wisps, Off. Everything sits back by distance (depthScale), and the dust stars crowd
+ * only by the layer they move with, fading at the edge. Stars: Depth (now behind the world),
+ * Deep, Glow, Off. Colour adds Mixed.
  * Runs the game's real simulation (src/sim: the Orbits flock, planets) drawn as play-scene.ts
  * draws it (Sharp). The autopilot circles the start planet, cruising and fast, while the zoom
  * eases in and out. Built by build.mjs.
@@ -49,13 +57,14 @@ import {
 import spaceFrag from './space.frag?raw';
 import skyFrag from './sky.frag?raw';
 
-type NebulaId = 'now' | 'wisps' | 'veins' | 'dust' | 'lit' | 'band' | 'off';
-type StarsId = 'now' | 'fixed' | 'depth' | 'deep' | 'glow';
-type PaletteId = 'plain' | 'violet' | 'aurora';
-const NEBULA_IDS: NebulaId[] = ['now', 'wisps', 'veins', 'dust', 'lit', 'band', 'off'];
-const STARS_IDS: StarsId[] = ['now', 'fixed', 'depth', 'deep', 'glow'];
-const PALETTE_IDS: PaletteId[] = ['plain', 'violet', 'aurora'];
-const NEBULA_MODE: Record<NebulaId, number> = { now: 0, wisps: 1, veins: 2, dust: 3, lit: 4, band: 5, off: -1 };
+type NebulaId = 'now' | 'wisps' | 'veins' | 'dust' | 'lit' | 'band' | 'objects' | 'off';
+type StarsId = 'now' | 'fixed' | 'depth' | 'deep' | 'glow' | 'off';
+type PaletteId = 'plain' | 'violet' | 'aurora' | 'mixed';
+/** What the dock offers in rev 3 (the others stay in the code for the record). */
+const NEBULA_IDS: NebulaId[] = ['objects', 'veins', 'band', 'wisps', 'off'];
+const STARS_IDS: StarsId[] = ['depth', 'deep', 'glow', 'off'];
+const PALETTE_IDS: PaletteId[] = ['aurora', 'violet', 'plain', 'mixed'];
+const NEBULA_MODE: Record<NebulaId, number> = { now: 0, wisps: 1, veins: 2, dust: 3, lit: 4, band: 5, objects: 6, off: -1 };
 type Rgb = readonly [number, number, number];
 /** Space, three gas colours, a band's hot core and the gas's cool edge, 0 to 255. */
 interface Palette {
@@ -99,23 +108,35 @@ const PALETTES: Record<PaletteId, Palette> = {
     core: [255, 196, 150],
     edge: [20, 200, 170],
   },
+  mixed: {
+    name: 'Mixed',
+    note: 'Colour: Mixed. Aurora’s colours, but each nebula turns them round the wheel by its own amount, so one is teal, the next rose, the next gold: a taste of colour that changes from place to place.',
+    space: [4, 6, 16],
+    gas: [
+      [210, 60, 182],
+      [28, 170, 160],
+      [70, 96, 240],
+    ],
+    core: [255, 196, 150],
+    edge: [20, 200, 170],
+  },
 };
 const $ = (id: string) => document.getElementById(id) as HTMLElement;
 const SEED = 20261226;
-const KEY = 'ui015';
+const KEY = 'ui015r3';
 
 const DEF = {
-  nebula: 'band' as NebulaId,
-  stars: 'glow' as StarsId,
-  palette: 'violet' as PaletteId,
+  nebula: 'objects' as NebulaId,
+  stars: 'depth' as StarsId,
+  palette: 'aurora' as PaletteId,
   /** Nebula: brightness, crispness (0 to 1), cloud size at zoom 1 (screen px per noise cell). */
-  strength: 1.4,
+  strength: 1.2,
   sharp: 0.6,
   size: 260,
   /** Slices of gas, and how much the nearest and farthest move with the camera (1: as the planets). */
-  slices: 3,
-  near: 0.85,
-  far: 0.2,
+  slices: 2,
+  near: 0.3,
+  far: 0.08,
   /** The nebula is drawn this many times smaller than the screen, then scaled up. */
   res: 2,
   hue: 0,
@@ -124,14 +145,22 @@ const DEF = {
   lit: 1.3,
   /** How much of the sky has gas, 0 to 1. */
   cover: 0.65,
-  /** How fast the gas drifts on its own, px/s. */
-  drift: 8,
+  /** How fast the gas drifts on its own, px/s (0: still, so no gas ever slides across the stars). */
+  drift: 0,
   /** Stars: how many, how big, how bright, how much they twinkle; Depth's farthest field. */
   count: 1,
   starSize: 1,
   starBright: 1,
   twinkle: 0,
-  deep: 0.45,
+  /** Depth: how far back the star fields sit (times their own distances), so they move less than the planets. */
+  deep: 1,
+  /** Objects: the share of places that hold one (0 to 1), the size of a place (world px), how far
+   * back they sit (0: in the world; more: they zoom and move less), the near veil's strength and distance. */
+  objMany: 0.6,
+  objSize: 3200,
+  objDist: 8,
+  veil: 0.35,
+  veilDist: 3,
   /** Glow: big near stars; how far near stars streak at speed (0 to 1). */
   streak: 0.5,
   /** Star dust drawn in the gas: how much, how big, how bright. */
@@ -186,6 +215,10 @@ const NEBULAE: Record<NebulaId, { name: string; note: string }> = {
     name: 'Band',
     note: 'Nebula: Band. A river of light winding across the sky, like the Milky Way seen from inside: a hot core, cooler gas out to a glowing edge, dark dust lanes along it, and thousands of fine stars crowded into it. Thin veils of gas at nearer depths slide over it as you fly.',
   },
+  objects: {
+    name: 'Objects',
+    note: 'Sky: Objects. Things far away in dark space, which you pass one by one: emission nebulae of glowing veins round young stars, cut by dust; spiral galaxies, tilted, with warm hearts and blue arms; smooth elliptical galaxies; balls of thousands of old stars; small ring nebulae; and tiny galaxies farther still. They sit far back, so they hardly grow or shrink as you zoom and drift slowly as you fly; a faint veil of veins sits a little nearer. Zoom out and you see several at once with stars between.',
+  },
   off: { name: 'Off', note: 'Nebula: Off. Plain dark space.' },
 };
 const STARS: Record<StarsId, { name: string; note: string }> = {
@@ -199,7 +232,7 @@ const STARS: Record<StarsId, { name: string; note: string }> = {
   },
   depth: {
     name: 'Depth',
-    note: 'Stars: Depth. Three fields, from fixed in space to far away (Farthest), each moving and zooming by its depth about the middle of the screen, so nearer stars pass faster and nothing jumps.',
+    note: 'Stars: Depth. Three fields behind the world at different distances, each moving and zooming by its distance about the middle of the screen: all move less than the planets, the nearer faster, and nothing jumps. The brightest few have crisp spikes. Distance sets how far back they sit.',
   },
   deep: {
     name: 'Deep',
@@ -209,6 +242,7 @@ const STARS: Record<StarsId, { name: string; note: string }> = {
     name: 'Glow',
     note: 'Stars: Glow. Depth, plus big glowing blue-white stars in front of the world: they pass faster than the planets and stretch into streaks when you fly fast (Streaks), for a strong sense of speed.',
   },
+  off: { name: 'Off', note: 'Stars: Off. Only the star dust drawn into the sky.' },
 };
 
 /* ============ the game's numbers (play-scene.ts) ============ */
@@ -416,6 +450,8 @@ const nebulaUniforms = new UniformGroup({
   uSat: { value: 1, type: 'f32' },
   uStarsLit: { value: 1, type: 'f32' },
   uCover: { value: 0.5, type: 'f32' },
+  uObjMany: { value: 0.5, type: 'f32' },
+  uMixed: { value: 0, type: 'f32' },
   uSpace: { value: new Float32Array(3), type: 'vec3<f32>' },
   uColorA: { value: new Float32Array(3), type: 'vec3<f32>' },
   uColorB: { value: new Float32Array(3), type: 'vec3<f32>' },
@@ -438,6 +474,27 @@ const skyUniforms = new UniformGroup({
 let driftX = 0;
 let driftY = 0;
 
+/**
+ * Depth by distance (rev 3): the game's zoom is a camera moving up and down, so a layer `k` back
+ * (in units of the camera's height at zoom 1) shows at scale zoom / (1 + zoom × k): far layers
+ * hardly grow or shrink as you zoom and drift slowly as you fly; at k 0 a layer is in the world.
+ */
+const depthScale = (zoom: number, k: number) => zoom / (1 + zoom * k);
+
+/** Objects: the far things (slice 0), a near veil of veins (1), tiny far galaxies (2). */
+function drawObjects(camX: number, camY: number, zoom: number, u: Record<string, unknown>): void {
+  const C = Math.max(1000, P.objSize);
+  const far = depthScale(zoom, P.objDist);
+  (u.uS0 as Float32Array).set([wrapPeriod(camX / C, NOISE_PERIOD), wrapPeriod(camY / C, NOISE_PERIOD), C * far, 1]);
+  const V = Math.max(20, P.size) * 4;
+  const near = depthScale(zoom, P.veilDist);
+  (u.uS1 as Float32Array).set([wrapPeriod(camX / V, NOISE_PERIOD), wrapPeriod(camY / V, NOISE_PERIOD), V * near, P.veil]);
+  const T2 = C * 0.3;
+  const tiny = depthScale(zoom, P.objDist * 3);
+  (u.uS2 as Float32Array).set([wrapPeriod(camX / T2, NOISE_PERIOD), wrapPeriod(camY / T2, NOISE_PERIOD), T2 * tiny, 1]);
+  (u.uS3 as Float32Array)[3] = 0;
+}
+
 function drawNebula(camX: number, camY: number, zoom: number, seconds: number, still: boolean): void {
   const mode = NEBULA_MODE[P.nebula];
   nebulaSprite.visible = mode >= 0;
@@ -454,10 +511,12 @@ function drawNebula(camX: number, camY: number, zoom: number, seconds: number, s
   }
   (u.uDrift as Float32Array).set([driftX, driftY]);
   // Now is one sheet as PH3.1 built it: it barely moves and never zooms.
+  if (P.nebula === 'objects') drawObjects(camX, camY, zoom, u);
   const now = P.nebula === 'now';
-  const k = now ? 1 : Math.max(1, Math.min(4, Math.round(P.slices)));
+  const k = P.nebula === 'objects' ? 0 : now ? 1 : Math.max(1, Math.min(4, Math.round(P.slices)));
   for (let s = 0; s < 4; s++) {
     const v = u['uS' + s] as Float32Array;
+    if (P.nebula === 'objects') break;
     if (s >= k) {
       v[3] = 0;
       continue;
@@ -483,6 +542,8 @@ function drawNebula(camX: number, camY: number, zoom: number, seconds: number, s
   u.uSat = P.sat;
   u.uStarsLit = P.lit;
   u.uCover = P.cover;
+  u.uObjMany = P.objMany;
+  u.uMixed = P.palette === 'mixed' ? 1 : 0;
   const pal = PALETTES[P.palette];
   unitOf(pal.space, u.uSpace as Float32Array);
   unitOf(pal.gas[0], u.uColorA as Float32Array);
@@ -507,6 +568,33 @@ function drawNebula(camX: number, camY: number, zoom: number, seconds: number, s
 }
 
 /* ============ the stars ============ */
+/** Four thin crisp rays and a bright point, white, for the brightest stars. */
+function spikeTexture(): Texture {
+  const n = 128;
+  const c = document.createElement('canvas');
+  c.width = c.height = n;
+  const g = c.getContext('2d')!;
+  const m = n / 2;
+  for (const [dx, dy] of [
+    [1, 0],
+    [0, 1],
+  ] as const) {
+    const grad = g.createLinearGradient(m - dx * m, m - dy * m, m + dx * m, m + dy * m);
+    grad.addColorStop(0, 'rgba(255,255,255,0)');
+    grad.addColorStop(0.5, 'rgba(255,255,255,0.9)');
+    grad.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = grad;
+    if (dx) g.fillRect(0, m - 0.75, n, 1.5);
+    else g.fillRect(m - 0.75, 0, 1.5, n);
+  }
+  const core = g.createRadialGradient(m, m, 0, m, m, 6);
+  core.addColorStop(0, 'rgba(255,255,255,1)');
+  core.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = core;
+  g.fillRect(m - 6, m - 6, 12, 12);
+  return Texture.from(c);
+}
+
 /**
  * A star field at depth `p` (1: fixed in space like the planets; under 1 farther, over 1 nearer):
  * a star at world (x, y) shows at the screen's middle plus (x - camera) × zoom × p, so it moves
@@ -516,7 +604,10 @@ function drawNebula(camX: number, camY: number, zoom: number, seconds: number, s
  * the work stays fixed (DEC-0079).
  */
 interface Field {
+  /** Either a share of the camera's motion (p, linear in zoom), or a distance back (k, depthScale). */
   p: number;
+  k?: number;
+  spikes?: boolean;
   seed: number;
   /** Stars per cell, size and brightness (times the sliders), and the base spacing, screen px. */
   per: number;
@@ -580,7 +671,8 @@ function placeStar(s: Sprite, x: number, y: number, size: number, alpha: number,
 }
 
 function drawField(f: Field, camX: number, camY: number, zoom: number, clock: number, still: boolean): void {
-  const scale = zoom * f.p;
+  const scale = f.k === undefined ? zoom * f.p : depthScale(zoom, f.k);
+  const pe = scale / zoom;
   const spacing = f.spacing / Math.sqrt(Math.max(0.05, P.count));
   const halfW = W / 2 / scale;
   const halfH = H / 2 / scale;
@@ -613,15 +705,22 @@ function drawField(f: Field, camX: number, camY: number, zoom: number, clock: nu
           if (f.glow) {
             // A wide blue halo round a crisp core.
             const halo = starSprite(T['glow']!);
-            placeStar(halo, x, y, r * 8, alpha * 0.9, f.p);
+            placeStar(halo, x, y, r * 8, alpha * 0.9, pe);
             halo.tint = hex(GLOW_BLUE);
             const core = starSprite(T['star']!);
-            placeStar(core, x, y, Math.max(1.6, r * 2.6), alpha, f.p);
+            placeStar(core, x, y, Math.max(1.6, r * 2.6), alpha, pe);
             core.tint = hex(GLOW_CORE);
             continue;
           }
           const s = starSprite(T['star']!);
-          placeStar(s, x, y, Math.max(0.6, r * 2), alpha, f.p);
+          placeStar(s, x, y, Math.max(0.6, r * 2), alpha, pe);
+          if (f.spikes && b > 0.95) {
+            // The brightest few get crisp four-point spikes, as a camera sees a bright star.
+            const sp = starSprite(T['spike']!);
+            placeStar(sp, x, y, r * 16, Math.min(1, alpha * 1.2), 0);
+            sp.rotation = 0.35;
+            sp.tint = hex(GLOW_CORE);
+          }
           const hue = f.dust ? STAR_COLOURS[0] : STAR_COLOURS[Math.floor(hash3(cx, cy, salt + 23) * 4)] ?? STAR_COLOURS[0];
           s.tint = hex(hue);
         }
@@ -656,12 +755,13 @@ function drawStars(camX: number, camY: number, zoom: number, clock: number, stil
   if (!now) {
     const fields: Field[] = [];
     if (P.stars === 'fixed') fields.push({ p: 1, seed: 1, per: 2, size: 1, bright: 1, spacing: 120, dust: false });
-    else {
-      const mid = (1 + P.deep) / 2;
+    else if (P.stars !== 'off') {
+      // Three fields back behind the world, farthest first: all move less than the planets.
+      const d = Math.max(0.05, P.deep);
       fields.push(
-        { p: P.deep, seed: 2, per: 2, size: 0.75, bright: 0.65, spacing: 90, dust: false },
-        { p: mid, seed: 3, per: 2, size: 0.9, bright: 0.85, spacing: 150, dust: false },
-        { p: 1, seed: 4, per: 1, size: 1.15, bright: 1, spacing: 200, dust: false },
+        { p: 0, k: 6 * d, seed: 2, per: 2, size: 0.75, bright: 0.65, spacing: 90, dust: false },
+        { p: 0, k: 2 * d, seed: 3, per: 2, size: 0.9, bright: 0.85, spacing: 150, dust: false },
+        { p: 0, k: 0.6 * d, seed: 4, per: 1, size: 1.15, bright: 1, spacing: 200, dust: false, spikes: true },
       );
       if (P.stars === 'deep') fields.push({ p: 1.8, seed: 5, per: 1, size: 0.8, bright: 0.35, spacing: 110, dust: true });
       if (P.stars === 'glow')
@@ -916,7 +1016,6 @@ const SLIDERS = [
   'res',
   'hue',
   'sat',
-  'lit',
   'cover',
   'drift',
   'count',
@@ -925,6 +1024,11 @@ const SLIDERS = [
   'twinkle',
   'deep',
   'streak',
+  'objMany',
+  'objSize',
+  'objDist',
+  'veil',
+  'veilDist',
   'dust',
   'dustSize',
   'dustBright',
@@ -932,7 +1036,8 @@ const SLIDERS = [
 ] as const;
 type SliderKey = (typeof SLIDERS)[number];
 function fmt(k: SliderKey, v: number): string {
-  if (k === 'size') return `${v} px`;
+  if (k === 'size' || k === 'objSize') return `${v} px`;
+  if (k === 'objMany' || k === 'veil') return `${Math.round(v * 100)}%`;
   if (k === 'slices') return v === 1 ? '1 slice' : `${v} slices`;
   if (k === 'res') return v === 1 ? 'full' : `÷${v}`;
   if (k === 'hue') return `${v > 0 ? '+' : ''}${v}°`;
@@ -955,7 +1060,7 @@ function syncUI(): void {
   $('note-nebula').textContent = NEBULAE[P.nebula].note;
   $('note-stars').textContent = STARS[P.stars].note;
   $('note-palette').textContent = PALETTES[P.palette].note;
-  $('sub').textContent = `Mockup UI-015 rev 2 · ${NEBULAE[P.nebula].name} · ${STARS[P.stars].name} · ${PALETTES[P.palette].name}`;
+  $('sub').textContent = `Mockup UI-015 rev 3 · ${NEBULAE[P.nebula].name} · ${STARS[P.stars].name} · ${PALETTES[P.palette].name}`;
 }
 let hintT = 0;
 function say(s: string): void {
@@ -999,6 +1104,7 @@ async function main(): Promise<void> {
     glow: softGlowTexture(),
     dot: sparkDotTexture(SHARP_EDGE),
     star: dotTexture(),
+    spike: spikeTexture(),
     halo: haloTexture(HALO_LILAC),
     startGlow: glowTexture(LEADER_GOLD),
     hearthAura: glowTexture(HEARTH_HUE),
@@ -1131,7 +1237,7 @@ async function main(): Promise<void> {
 
   build();
   syncUI();
-  say('The flock circles home; the zoom eases in and out. Try each nebula and stars');
+  say('The flock circles home past far galaxies and nebulae; the zoom eases in and out');
   requestAnimationFrame((t) => {
     last = t;
     frame(t);

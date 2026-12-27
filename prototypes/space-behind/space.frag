@@ -16,13 +16,15 @@ uniform vec4 uS1;
 uniform vec4 uS2;
 uniform vec4 uS3;
 uniform vec2 uDrift;    // slow drift, noise cells, wrapped
-uniform float uMode;    // 0 Now, 1 Wisps, 2 Veins, 3 Dust, 4 Lit, 5 Band
+uniform float uMode;    // 0 Now, 1 Wisps, 2 Veins, 3 Dust, 4 Lit, 5 Band, 6 Objects
 uniform float uStrength;
 uniform float uSharp;   // 0 soft to 1 crisp
 uniform float uHue;     // radians round the colour wheel
 uniform float uSat;     // 0 grey to 1.5 vivid
 uniform float uStarsLit; // how strongly embedded stars light the gas (Lit)
 uniform float uCover;   // how much of the sky has gas, 0 to 1
+uniform float uObjMany; // Objects: the share of cells that hold one, 0 to 1
+uniform float uMixed;   // 1: each nebula takes its own hue
 uniform vec3 uSpace;
 uniform vec3 uColorA;
 uniform vec3 uColorB;
@@ -140,6 +142,135 @@ vec4 band(vec2 p, float oct, float soft) {
   return vec4(light, 0.0);
 }
 
+// ---------- Objects (rev 3): distinct things far away, in dark space with stars between ----------
+// Each takes `d`, its own space (-1 to 1 across it), `h`, its own random number, and `px`, screen
+// px per unit of d (for detail). They add to gCrowd where stars should crowd.
+
+vec3 rot(vec3 c, float a) {
+  vec3 k = vec3(0.57735);
+  float cs = cos(a);
+  return max(vec3(0.0), c * cs + cross(k, c) * sin(a) + k * dot(k, c) * (1.0 - cs));
+}
+float octFor(float px) {
+  return clamp(log(max(px, 1.0) / 3.0) / log(LACUNARITY), 1.0, 6.0);
+}
+vec2 turn(vec2 d, float a) {
+  float c = cos(a);
+  float s = sin(a);
+  return vec2(c * d.x - s * d.y, s * d.x + c * d.y);
+}
+
+// An emission nebula: veins of glowing gas round young stars, ragged at its edge, cut by dust.
+vec3 nebulaObj(vec2 d, float h, float px) {
+  float r = length(d);
+  float edge = r + (fbm(d * 1.8 + h * 50.0, 3.0) - 0.5) * 0.9;
+  float env = (1.0 - smoothstep(0.2, 0.95, edge)) * (1.0 - smoothstep(1.0, 1.25, r));
+  if (env <= 0.0) return vec3(0.0);
+  float o = octFor(px / 3.0);
+  vec2 q = vec2(fbm(d * 1.5 + h * 20.0, 3.0), fbm(d * 1.5 + h * 31.0 + 4.0, 3.0));
+  float f = ridged(d * 3.0 + 1.6 * q + h * 70.0, o);
+  float thin = pow(f, mix(2.0, 6.0, uSharp));
+  float glow = fbm(d * 2.0 + 2.0 * q + h * 9.0, o);
+  float lanes = smoothstep(0.5, 0.85, ridged(d * 2.2 + 2.2 * q + h * 13.0, o));
+  vec3 hue = mix(uColorA, uColorB, smoothstep(0.35, 0.65, q.x));
+  hue = mix(hue, uColorC, smoothstep(0.5, 0.8, q.y));
+  if (uMixed > 0.5) hue = rot(hue, (h - 0.5) * 5.0);
+  float heart = smoothstep(0.55, 0.0, r);
+  hue = mix(hue, uColorD, heart * 0.5);
+  gCrowd += env * (0.2 + 0.6 * heart) * (1.0 - lanes * 0.8);
+  return hue * env * (glow * glow * 0.6 + thin * 1.9 + heart * 0.25) * (1.0 - lanes * 0.85);
+}
+
+// A spiral galaxy, tilted: a warm bulge, blue arms with pink knots of new stars, dust along them.
+vec3 spiralObj(vec2 d, float h, float px) {
+  d = turn(d, h * 6.283);
+  d.y /= 0.28 + 0.72 * fract(h * 7.31);
+  float r = length(d);
+  if (r > 1.0) return vec3(0.0);
+  float th = atan(d.y, d.x);
+  float twist = 2.5 + 2.5 * fract(h * 3.7);
+  float wind = 2.0 * (th - log(r + 0.02) * twist);
+  float arm = 0.5 + 0.5 * cos(wind);
+  float clump = fbm(d * 7.0 + h * 40.0, octFor(px / 7.0));
+  float fade = 1.0 - smoothstep(0.55, 1.0, r);
+  float disk = exp(-r * 4.0) * fade;
+  float bulge = exp(-r * r * 60.0);
+  float arms = pow(arm, 2.2) * (0.35 + 1.3 * clump);
+  float lane = pow(0.5 + 0.5 * cos(wind - 0.75), 10.0) * smoothstep(0.04, 0.2, r);
+  vec3 knot = vec3(1.0, 0.42, 0.72) * smoothstep(0.62, 0.8, clump) * arm;
+  vec3 light = vec3(1.0, 0.84, 0.62) * (bulge * 1.7 + disk * 0.3);
+  light += (vec3(0.6, 0.74, 1.0) * arms + knot * 1.6) * disk * 1.7;
+  light *= 1.0 - lane * 0.65;
+  gCrowd += disk * 0.5;
+  return light * (0.7 + 0.6 * fract(h * 13.1));
+}
+
+// An elliptical galaxy: a smooth warm glow, brightest at its heart.
+vec3 ellipticalObj(vec2 d, float h) {
+  d = turn(d, h * 6.283);
+  d.y /= 0.45 + 0.55 * fract(h * 5.3);
+  float r2 = dot(d, d);
+  float fade = 1.0 - smoothstep(0.5, 1.0, r2);
+  return vec3(1.0, 0.84, 0.66) * (exp(-r2 * 8.0) * 0.45 + exp(-r2 * 90.0) * 0.9) * fade;
+}
+
+// A globular cluster: a ball of thousands of old stars (drawn by sky.frag) round a faint glow.
+vec3 clusterObj(vec2 d) {
+  float r2 = dot(d, d);
+  gCrowd += exp(-r2 * 4.0) * 1.8 * (1.0 - smoothstep(0.7, 1.0, r2));
+  return vec3(1.0, 0.9, 0.76) * exp(-r2 * 12.0) * 0.4;
+}
+
+// A ring nebula: a shell of gas thrown off by a dying star, white dwarf at its heart.
+vec3 ringObj(vec2 d, float h, float px) {
+  d = turn(d, h * 6.283);
+  d.y /= 0.7 + 0.3 * fract(h * 2.9);
+  float r = length(d);
+  if (r > 1.0) return vec3(0.0);
+  float n = fbm(d * 4.0 + h * 30.0, octFor(px / 4.0));
+  float ring = exp(-pow((r - 0.55 - (n - 0.5) * 0.3) / 0.14, 2.0));
+  vec3 col = mix(uColorB, uColorA, smoothstep(0.35, 0.75, r));
+  if (uMixed > 0.5) col = rot(col, (h - 0.5) * 5.0);
+  return col * (ring * (0.5 + 1.4 * n) + exp(-r * r * 6.0) * 0.3) + vec3(0.9, 0.95, 1.0) * exp(-r * r * 700.0) * 1.6;
+}
+
+// One layer of objects in cells: each cell holds at most one, kept within a cell and a half of
+// its centre, so each pixel looks at only its own cell and the eight round it (DEC-0079).
+vec3 objects(vec2 g, float cellPx, float seed, bool tiny) {
+  vec2 cell = floor(g);
+  vec3 light = vec3(0.0);
+  for (int y = -1; y <= 1; y++) {
+    for (int x = -1; x <= 1; x++) {
+      vec2 c = cell + vec2(float(x), float(y));
+      vec2 salt = vec2(seed * 17.0, seed * 29.0);
+      if (hash(c + salt) > (tiny ? 0.7 : uObjMany)) continue;
+      vec2 at = c + 0.5 + (vec2(hash(c + salt + 3.7), hash(c + salt + 9.1)) - 0.5) * 0.4;
+      float kind = hash(c + salt + 5.3);
+      float hh = hash(c + salt + 21.7);
+      float R;
+      if (tiny) R = 0.1 + 0.18 * hh * hh;
+      else if (kind < 0.38) R = 0.42 + 0.18 * hh;
+      else if (kind < 0.62) R = 0.2 + 0.25 * hh;
+      else if (kind < 0.72) R = 0.12 + 0.15 * hh;
+      else if (kind < 0.86) R = 0.1 + 0.1 * hh;
+      else R = 0.07 + 0.08 * hh;
+      vec2 d = (g - at) / R;
+      if (dot(d, d) > 1.6) continue;
+      float px = R * cellPx;
+      if (tiny) {
+        float keep = gCrowd;
+        light += (kind < 0.6 ? spiralObj(d, hh, px) : ellipticalObj(d, hh)) * (0.25 + 0.4 * hh);
+        gCrowd = keep;
+      } else if (kind < 0.38) light += nebulaObj(d, hh, px);
+      else if (kind < 0.62) light += spiralObj(d, hh, px);
+      else if (kind < 0.72) light += ellipticalObj(d, hh);
+      else if (kind < 0.86) light += clusterObj(d);
+      else light += ringObj(d, hh, px);
+    }
+  }
+  return light;
+}
+
 // One slice of gas at noise point `p`, with `oct` octaves; `seed` keeps slices different.
 // rgb is light it adds; a is how much it darkens what is behind it (Dust).
 vec4 slice(vec2 p, float oct, float seed) {
@@ -154,8 +285,9 @@ vec4 slice(vec2 p, float oct, float seed) {
     hue = mix(hue, uColorC, smoothstep(0.55, 0.9, n * mixer * 1.6));
     return vec4(hue * cloud, 0.0);
   }
-  if (uMode > 4.5 && seed < 0.5) return band(p, oct, soft);
-  if (uMode < 1.5 || uMode > 3.5) {
+  if (uMode > 4.5 && uMode < 5.5 && seed < 0.5) return band(p, oct, soft);
+  bool veins = (uMode > 1.5 && uMode < 2.5) || uMode > 5.5;
+  if (!veins && (uMode < 1.5 || uMode > 3.5)) {
     // Wisps (and Lit's gas): gas folded over itself twice.
     float o = max(2.0, oct - 1.0);
     vec2 q = vec2(fbm(p + uDrift, 3.0), fbm(p + vec2(5.0, 9.0) - uDrift, 3.0));
@@ -175,8 +307,8 @@ vec4 slice(vec2 p, float oct, float seed) {
     // In Band, these are thin veils at nearer depths that slide over the band.
     return vec4(hue * gas * (uMode > 4.5 ? 0.55 : 1.4), 0.0);
   }
-  if (uMode < 2.5) {
-    // Veins: thin bright filaments where a slow, wide cloud gathers them.
+  if (veins) {
+    // Veins (and Objects' near veil): thin bright filaments where a slow, wide cloud gathers them.
     vec2 q = vec2(fbm(p * 0.5 + uDrift, 3.0), fbm(p * 0.5 + vec2(7.0, 2.0) - uDrift, 3.0));
     float f = ridged(p + 1.4 * q, oct);
     float thin = pow(f, mix(2.0, 7.0, uSharp));
@@ -197,6 +329,7 @@ vec4 slice(vec2 p, float oct, float seed) {
 vec3 addSlice(vec3 col, vec4 s, float seed) {
   if (s.w <= 0.0) return col;
   vec2 p = (vUV * uSize - 0.5 * uSize) / s.z + s.xy;
+  if (uMode > 5.5 && seed != 1.0) return col + objects(p, s.z, seed, seed > 1.5) * s.w;
   // Detail to about 3 px on screen, at most 8 layers.
   float oct = clamp(log(s.z / 3.0) / log(LACUNARITY), 2.0, 8.0);
   vec4 g = slice(p, oct, seed);
@@ -206,8 +339,10 @@ vec3 addSlice(vec3 col, vec4 s, float seed) {
     float c = 0.6 - uCover * 0.24;
     g *= smoothstep(c - 0.1, c + 0.06, wide);
   }
-  // Stars crowd where the gas glows, and thin out behind dust.
-  if (!(uMode > 4.5 && seed < 0.5)) gCrowd = gCrowd * (1.0 - g.a * s.w) + dot(g.rgb, vec3(0.3, 0.5, 0.2)) * 0.7 * s.w;
+  // Stars crowd where the gas glows, and thin out behind dust. Only the far slice counts: the
+  // dust stars live in its space and move with it, so no cloud slides across them and makes
+  // them come and go.
+  if (seed < 0.5 && !(uMode > 4.5 && uMode < 5.5)) gCrowd = gCrowd * (1.0 - g.a * s.w) + dot(g.rgb, vec3(0.3, 0.5, 0.2)) * 0.7 * s.w;
   return col * (1.0 - g.a * s.w) + g.rgb * s.w;
 }
 
