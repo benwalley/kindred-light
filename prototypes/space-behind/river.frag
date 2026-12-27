@@ -1,8 +1,10 @@
-// VIS-04: mockup UI-015 rev 4, the sky started over. One great structure, not things scattered
-// on a field: a river of glowing gas winding across space, many screens long, lit from its hot
-// heart, so the gas has bright rims where it faces the light and dark pillars of dust stand
-// against it, pointing at the light. Its colour drifts slowly from area to area. It sits far
-// back, so it moves and zooms little (main.ts: depthScale). A faint veil sits a little nearer.
+// VIS-04: mockup UI-015 rev 5, the sky. Great nebula complexes, each many screens across,
+// cover about half the sky, with faint detailed gas everywhere between, as in real Hubble and
+// Webb pictures: gas carved by hot stars inside, bright fronts on the sides that face them,
+// dark dense dust in silhouette with lit edges, fine filaments at every scale, and colour layered
+// by distance from the stars (cool blue-green near them, the main colour further out). Colour
+// drifts slowly from area to area. It sits far back, so it moves and zooms little (main.ts:
+// depthScale); a faint veil sits a little nearer.
 // Value noise whose lattice repeats every 289 cells (the game wraps offsets there, DEC-0079).
 precision highp float;
 
@@ -12,10 +14,10 @@ out vec4 finalColor;
 uniform vec2 uSize;     // the screen, CSS px
 uniform vec4 uR;        // the river: noise point at the screen's middle (xy), screen px per unit (z)
 uniform vec4 uV;        // the near veil: the same, and how much it shows (w)
-uniform float uMode;    // 0 River, 1 Veil (a river of fine strands)
+uniform float uMode;    // unused since rev 5 (rev 4: 0 River, 1 Veil)
 uniform float uStrength;
 uniform float uSharp;   // 0 soft to 1 crisp
-uniform float uWidth;   // how wide the river is
+uniform float uWidth;   // how much of the sky the complexes cover
 uniform float uDust;    // dark dust, 0 to 1.5
 uniform float uRims;    // bright edges where gas faces the light, 0 to 2
 uniform float uHaze;    // faint glow over the whole sky
@@ -87,105 +89,89 @@ vec3 turnHue(vec3 c, float a) {
   return max(vec3(0.0), c * cs + cross(k, c) * sin(a) + k * dot(k, c) * (1.0 - cs));
 }
 
-// The river's course: where a slow, wide field crosses one half. Returns how far from the middle
-// of the river, in river widths (signed), and the direction to its middle (where the light is).
-float course(vec2 p, out vec2 toMiddle) {
-  vec2 q = vec2(fbm(p * 0.05, 3.0), fbm(p * 0.05 + vec2(5.2, 1.3), 3.0));
-  vec2 w = p * 0.1 + 0.9 * q;
-  float n = fbm(w, 3.0);
-  float e = 0.25;
-  float nx = fbm(w + vec2(e, 0.0), 3.0);
-  float ny = fbm(w + vec2(0.0, e), 3.0);
-  vec2 g = vec2(nx - n, ny - n);
-  toMiddle = -sign(n - 0.5) * g / max(length(g), 1e-5);
-  return (n - 0.5) / uWidth;
-}
-
-// Gas density at p: billowing clouds, most of the sky's clouds lit in the river, only the
-// highest wisps out in the dark, with dark gaps between clouds even in its heart.
-float gasAt(vec2 p, vec2 r, float body, float oct) {
-  float g = fbm(p * 0.7 + 2.6 * r, oct);
-  float c = mix(0.66, 0.36, body);
-  float soft = mix(0.3, 0.12, uSharp);
-  return smoothstep(c, c + soft, g);
-}
-
-// Dust density at p: folded ridges that stand as dark lanes and pillars in the river.
-float dustAt(vec2 p, vec2 r, float oct) {
-  float soft = mix(0.16, 0.04, uSharp);
-  return smoothstep(0.46 - soft, 0.72, ridged(p * 0.9 + 1.6 * r + vec2(13.0, 1.0), oct));
+// The complexes: where a slow, warped field rises above a level (uWidth sets how much of the sky
+// they cover). Returns how far inside (0 at the edge) and the direction to their hearts, where
+// the hot stars are; the direction is the field's rise, so it never flips.
+float complexAt(vec2 p, out vec2 toHeart) {
+  vec2 q = vec2(fbm(p * 0.04, 3.0), fbm(p * 0.04 + vec2(5.2, 1.3), 3.0));
+  vec2 w = p * 0.08 + 1.2 * q;
+  float n = fbm(w, 4.0);
+  float e = 0.2;
+  vec2 g = vec2(fbm(w + vec2(e, 0.0), 4.0) - n, fbm(w + vec2(0.0, e), 4.0) - n);
+  toHeart = g / max(length(g), 1e-5);
+  return n - (0.62 - uWidth * 2.0);
 }
 
 void main() {
   vec2 px = vUV * uSize - 0.5 * uSize;
   vec2 p = px / uR.z + uR.xy;
-  // Detail down to about 2 px on screen.
-  float oct = clamp(log(uR.z * 0.7 / 2.0) / log(LACUNARITY), 2.0, 7.0);
+  // Detail down to about 1.5 px on screen.
+  float oct = clamp(log(uR.z * 2.2 / 1.5) / log(LACUNARITY), 3.0, 8.0);
+  float soft = mix(0.45, 0.18, uSharp);
 
   vec2 L;
-  float d = course(p, L);
-  float body = exp(-d * d);
-  float heart = exp(-d * d * 4.0);
-  float outer = exp(-d * d * 0.15);
-  // Gas folded over itself: a slow warp, then a finer one warped by it (as rev 2's wisps).
+  float cn = complexAt(p, L);
+  float inside = smoothstep(-0.03, 0.1, cn);
+  float heart = smoothstep(0.06, 0.2, cn);
+  // Gas folded over itself: a slow warp, then a finer one warped by it.
   vec2 r0 = vec2(fbm(p * 0.3 + vec2(1.0, 7.0), 3.0), fbm(p * 0.3 + vec2(8.0, 3.0), 3.0));
-  vec2 r = vec2(fbm(p * 0.6 + 2.0 * r0 + vec2(2.0, 14.0), max(2.0, oct - 2.0)),
-                fbm(p * 0.6 + 2.0 * r0 + vec2(11.0, 3.0), max(2.0, oct - 2.0)));
+  vec2 r = vec2(fbm(p * 0.6 + 2.0 * r0 + vec2(2.0, 14.0), 4.0), fbm(p * 0.6 + 2.0 * r0 + vec2(11.0, 3.0), 4.0));
 
-  vec3 light;
-  float crowd;
-  float eps = 0.18;
-  if (uMode < 0.5) {
-    // River: glowing gas, lit from its heart.
-    // The light comes from the river's middle; right on the middle line it has no one side, so
-    // the lit edges fade out there rather than flip.
-    float sided = smoothstep(0.05, 0.45, abs(d));
-    float gas = gasAt(p, r, body, oct);
-    float toward = gasAt(p + L * eps, r, body, max(2.0, oct - 2.0));
-    float rim = clamp((gas - toward) * 4.0, 0.0, 1.0) * uRims * sided;
-    float inRiver = smoothstep(0.03, 0.5, body) * uDust;
-    float dust = dustAt(p, r, oct) * inRiver;
-    float dustToward = dustAt(p + L * eps * 0.6, r, max(2.0, oct - 2.0)) * inRiver;
-    float front = clamp((dust - dustToward) * 3.0, 0.0, 1.0) * uRims * sided;
-    float detail = fbm(p * 2.4 + 2.5 * r, oct);
-    detail = smoothstep(0.25, 0.8, detail);
-    // Colour by how hot: the edge's colour far out, the cool colour, the main, the hot heart.
-    float t = clamp(body * 0.75 + gas * 0.25 + rim * 0.35, 0.0, 1.0);
-    vec3 hue = mix(uColorE, uColorB, smoothstep(0.05, 0.3, t));
-    hue = mix(hue, uColorC, smoothstep(0.25, 0.55, t) * smoothstep(0.35, 0.65, r.x));
-    hue = mix(hue, uColorA, smoothstep(0.45, 0.8, t) * smoothstep(0.3, 0.6, r.y + 0.1));
-    hue = mix(hue, uColorD, smoothstep(0.75, 1.0, t) * heart * 0.6);
-    float glow = gas * (0.04 + 0.85 * body) * (0.2 + 1.3 * detail) + heart * gas * detail * 0.25;
-    vec3 rimColour = mix(uColorD, vec3(1.0), 0.35);
-    light = hue * glow + rimColour * (rim * gas * 0.5 + front * 0.9) * (0.15 + body);
-    light *= 1.0 - dust * 0.93;
-    // A faint glow round the river, in its cool colour, fading out into the dark.
-    light += uColorB * exp(-d * d * 0.4) * uHaze * 0.06;
-    crowd = (0.1 + body * 0.75 + gas * 0.3) * (1.0 - dust * 0.95) + front * 0.4;
-  } else {
-    // Veil: thin bright filaments (rev 2's Veins), gathered along the river in clumps, over a
-    // faint glow of gas, one side the cool colour and the other the main.
-    float f = ridged(p * 1.1 + 1.4 * r0, oct);
-    float thin = pow(f, mix(2.0, 6.0, uSharp)) * 1.5;
-    float clumps = smoothstep(0.3, 0.65, fbm(p * 0.4 + vec2(31.0, 5.0), 3.0));
-    float within = exp(-d * d * 0.5);
-    float gas = gasAt(p, r, body, max(2.0, oct - 1.0));
-    float side = smoothstep(-0.8, 0.8, d + (r.x - 0.5) * 1.5);
-    vec3 hue = mix(uColorB, uColorA, side);
-    hue = mix(hue, uColorC, smoothstep(0.55, 0.8, r.y) * 0.6);
-    hue = mix(hue, uColorD, heart * 0.4);
-    light = hue * (thin * within * clumps * 2.2 + gas * body * 0.2);
-    light += uColorB * exp(-d * d * 0.4) * uHaze * 0.05;
-    crowd = 0.1 + body * 0.55 + thin * within * clumps * 0.4;
-  }
+  // Glowing gas: thick in the complexes, carved into clouds with dark gaps, crisp at its edges,
+  // and hollowed out at the hearts, where the hot stars have blown the gas away (a cavity with
+  // bright walls, as in Carina or the Rosette).
+  float eps = 0.12;
+  float thr = mix(0.68, 0.38, inside) + heart * 0.2;
+  float g0 = fbm(p * 0.8 + 1.5 * r, oct);
+  float em = smoothstep(thr, thr + soft, g0);
+  float gT = fbm((p + L * eps) * 0.8 + 1.5 * r, max(3.0, oct - 2.0));
+  float front = pow(clamp((em - smoothstep(thr, thr + soft, gT)) * 3.0, 0.0, 1.0), 1.5) * inside;
+  // Fine filaments over all of it, the hair-fine detail of a real nebula.
+  float fil = pow(ridged(p * 2.4 + 0.8 * r + vec2(4.0, 9.0), oct), mix(2.5, 6.0, uSharp));
+  float grain = fbm(p * 3.0 + 0.8 * r, oct);
+
+  // Dark dust: dense clouds with crisp edges, most at the complexes' rims and between; their
+  // edges that face the hot stars glow.
+  float dustIn = smoothstep(-0.08, 0.03, cn) * (1.0 - heart * 0.75) * uDust;
+  float dn = fbm(p * 0.55 + 1.8 * r + vec2(13.0, 1.0), oct);
+  float dust = smoothstep(0.56, 0.56 + soft * 0.5, dn) * dustIn;
+  float dT = fbm((p + L * eps * 0.8) * 0.55 + 1.8 * r + vec2(13.0, 1.0), max(3.0, oct - 2.0));
+  float dustRim = clamp((dust - smoothstep(0.56, 0.56 + soft * 0.5, dT) * dustIn) * 4.0, 0.0, 1.0);
+
+  // Colour layered by distance from the hot stars: the main colour outside, the third between,
+  // the cool colour near the stars, the hot colour on the fronts.
+  float hot = heart + (r.x - 0.5) * 0.5;
+  vec3 hue = mix(uColorA, uColorC, smoothstep(0.05, 0.5, hot));
+  hue = mix(hue, uColorB, smoothstep(0.45, 0.95, hot + (r.y - 0.5) * 0.3));
+  vec3 rimColour = mix(uColorD, vec3(1.0), 0.15);
+
+  // Gas is see-through: its glow follows its density smoothly, with strong structure inside, and
+  // the crisp detail comes from the filaments, which also trail out past its edges as wisps.
+  float body = em * em;
+  vec3 light = hue * body * (0.05 + 0.55 * inside) * (0.15 + 1.6 * grain * grain);
+  light += hue * fil * (em + (1.0 - em) * 0.25) * (0.1 + 0.9 * inside) * 1.1;
+  light += rimColour * front * em * uRims * 0.6;
+  // The cavity itself glows faintly with the hot stars' light.
+  light += mix(uColorB, vec3(1.0), 0.3) * heart * (0.03 + 0.06 * grain);
+  light *= 1.0 - dust * 0.95;
+  light += rimColour * dustRim * uRims * (0.25 + 0.75 * inside) * 0.8;
+  // Faint gas everywhere between, so the sky is never empty.
+  float cirrus = smoothstep(0.42, 0.85, fbm(p * 0.5 + 1.6 * r, oct)) * (0.4 + fil);
+  light += mix(uColorC, uColorA, r.y) * cirrus * uHaze * 0.1 * (1.0 - dust);
+  light += uColorE * inside * 0.015;
+
+  // How visible stars are here (dust hides the ones behind it), and a cluster in the hearts:
+  // alpha 0 to 0.6 is how visible, above 0.6 how thick the cluster (sky.frag).
+  float vis = 1.0 - dust * 0.92;
+  float crowd = vis * (0.6 + 0.4 * heart);
 
   // The colour drifts from area to area across the sky.
   if (uArea > 0.0) light = turnHue(light, (fbm(p * 0.012 + vec2(40.0, 9.0), 3.0) - 0.5) * 7.0 * uArea);
 
-  // The near veil: faint wisps a little nearer, which slide over the river as you fly.
+  // The near veil: faint wisps a little nearer, which slide over the rest as you fly.
   if (uV.w > 0.0) {
     vec2 v = px / uV.z + uV.xy;
-    float vo = clamp(log(uV.z / 2.0) / log(LACUNARITY), 2.0, 6.0);
+    float vo = clamp(log(uV.z / 1.5) / log(LACUNARITY), 3.0, 7.0);
     vec2 vq = vec2(fbm(v * 0.4, 3.0), fbm(v * 0.4 + vec2(7.0, 2.0), 3.0));
     float f = pow(ridged(v + 1.5 * vq, vo), mix(3.0, 8.0, uSharp));
     float where = smoothstep(0.45, 0.75, fbm(v * 0.15 + vec2(31.0, 5.0), 3.0));

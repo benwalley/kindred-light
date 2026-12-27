@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Space you fly through</title>
-<meta name="claude:search" content="An interactive mockup of a flock of a thousand tiny gold sparks flying through deep space, comparing ways to draw the space behind them: one great river of glowing gas lit from its heart, with dark dust lanes and fine stars crowded into it, or a Milky Way band, nebulae of folded wisps, thin bright filaments, glowing clouds cut by dark dust lanes, or gas lit from within by hidden stars, each in slices at different depths that open around you as you fly and zoom; star fields fixed in space, at several depths, with dust drifting past or big glowing near stars that streak at speed; and three palettes, plain, violet and aurora. Sliders for brightness, sharpness, colour and depth. Night-sky flocking toy.">
+<meta name="claude:search" content="An interactive mockup of a flock of a thousand tiny gold sparks flying through deep space, comparing ways to draw the space behind them: great nebula complexes carved by the hot stars inside them, with glowing fronts, dark dust and fine filaments over a sky full of stars, or a Milky Way band, nebulae of folded wisps, thin bright filaments, glowing clouds cut by dark dust lanes, or gas lit from within by hidden stars, each in slices at different depths that open around you as you fly and zoom; star fields fixed in space, at several depths, with dust drifting past or big glowing near stars that streak at speed; and three palettes, plain, violet and aurora. Sliders for brightness, sharpness, colour and depth. Night-sky flocking toy.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600&display=swap">
 <style>
@@ -70,7 +70,7 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radiu
   <div class="row"><label for="s-sharp">Sharpness</label><input id="s-sharp" type="range" min="0" max="1" step="0.05"><output id="o-sharp"></output></div>
   <div class="row"><label for="s-size">Scale</label><input id="s-size" type="range" min="300" max="3000" step="50"><output id="o-size"></output></div>
   <div class="row"><label for="s-riverDist">Distance</label><input id="s-riverDist" type="range" min="0.5" max="12" step="0.1"><output id="o-riverDist"></output></div>
-  <div class="row"><label for="s-width">Width</label><input id="s-width" type="range" min="0.02" max="0.16" step="0.005"><output id="o-width"></output></div>
+  <div class="row"><label for="s-width">Coverage</label><input id="s-width" type="range" min="0.02" max="0.16" step="0.005"><output id="o-width"></output></div>
   <div class="row"><label for="s-dust">Dark dust</label><input id="s-dust" type="range" min="0" max="1.5" step="0.05"><output id="o-dust"></output></div>
   <div class="row"><label for="s-rims">Lit edges</label><input id="s-rims" type="range" min="0" max="2.5" step="0.05"><output id="o-rims"></output></div>
   <div class="row"><label for="s-haze">Haze</label><input id="s-haze" type="range" min="0" max="2" step="0.05"><output id="o-haze"></output></div>
@@ -80,7 +80,7 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radiu
   <div class="row"><label for="s-hue">Hue</label><input id="s-hue" type="range" min="-180" max="180" step="5"><output id="o-hue"></output></div>
   <div class="row"><label for="s-sat">Colour</label><input id="s-sat" type="range" min="0" max="1.8" step="0.05"><output id="o-sat"></output></div>
   <div class="row"><label for="s-res">Detail</label><input id="s-res" type="range" min="1" max="4" step="1"><output id="o-res"></output></div>
-  <p class="note">Scale: how big the river and its clouds are. Distance: how far back it sits; farther, it moves and zooms less (the zoom is a camera moving up and down). Width: how wide the river is. Dark dust: the pillars and lanes. Lit edges: the bright rims where gas and dust face the light. Haze: a faint glow over the sky near the river. Area colour: how far the colour drifts from place to place. Near veil: faint wisps a little nearer. Detail: the sky at full size or smaller and scaled up; smaller is cheaper on the phone but softer. Watch the fps. Band (rev 2) ignores most of these.</p>
+  <p class="note">Scale: how big the nebulae and their clouds are. Distance: how far back it sits; farther, it moves and zooms less (the zoom is a camera moving up and down). Coverage: how much of the sky the nebulae cover. Dark dust: the dark clouds that hide what is behind them. Lit edges: the bright fronts where gas and dust face the hot stars. Haze: the faint gas everywhere between. Area colour: how far the colour drifts from place to place. Near veil: faint wisps a little nearer. Detail: the sky at full size or smaller and scaled up; smaller is cheaper on the phone but softer. Watch the fps. Band (rev 2) ignores most of these.</p>
   <div class="grp">Stars</div>
   <div class="row"><label for="s-count">How many</label><input id="s-count" type="range" min="0.25" max="3" step="0.05"><output id="o-count"></output></div>
   <div class="row"><label for="s-starSize">Size</label><input id="s-starSize" type="range" min="0.4" max="2.5" step="0.05"><output id="o-starSize"></output></div>
@@ -92,7 +92,7 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radiu
   <div class="row"><label for="s-starDust">How many</label><input id="s-starDust" type="range" min="0" max="2" step="0.05"><output id="o-starDust"></output></div>
   <div class="row"><label for="s-starDustSize">Size</label><input id="s-starDustSize" type="range" min="0.6" max="5" step="0.1"><output id="o-starDustSize"></output></div>
   <div class="row"><label for="s-starDustBright">Brightness</label><input id="s-starDustBright" type="range" min="0" max="2.5" step="0.05"><output id="o-starDustBright"></output></div>
-  <p class="note">Stars: three fields behind the world at different distances, the brightest with crisp spikes; Glow adds big blue-white stars in front that streak at speed. Star dust: fine stars placed at random and laid over the sky, crowding into the gas and thinning in the dark and behind dust; they move with the river, so none comes and goes.</p>
+  <p class="note">Stars: three fields behind the world at different distances, the brightest with crisp spikes; Glow adds big blue-white stars in front that streak at speed. Star dust: fine stars placed at random and laid over the whole sky, as bright in dark space as anywhere, hidden behind dark dust and clustered in the hearts of the nebulae; they move with the sky, so none comes and goes.</p>
   <div class="grp">View</div>
   <div class="row"><label for="s-zoom">Zoom</label><input id="s-zoom" type="range" min="0.22" max="4.4" step="0.01"><output id="o-zoom"></output></div>
   <div class="row"><label for="s-sparks">Sparks</label><input id="s-sparks" type="range" min="100" max="3000" step="100"><output id="o-sparks"></output></div>
@@ -105,7 +105,7 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radiu
 </div>
 <div class="dock" id="dock">
   <div class="seg n3" role="group" aria-label="What fills the sky">
-    <span>Sky</span><button data-nebula="river">River</button><button data-nebula="band">Band</button><button data-nebula="off">Off</button>
+    <span>Sky</span><button data-nebula="river">Nebulae</button><button data-nebula="band">Band</button><button data-nebula="off">Off</button>
   </div>
   <div class="seg n3" role="group" aria-label="How the stars behave">
     <span>Stars</span><button data-stars="depth">Depth</button><button data-stars="glow">Glow</button><button data-stars="off">Off</button>

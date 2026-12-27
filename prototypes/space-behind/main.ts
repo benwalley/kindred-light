@@ -29,6 +29,13 @@
  * with lit rims and dark dust pillars, colour drifting by area, river.frag), Veil (the river as
  * fine strands), Band (rev 2, for comparison), Off. Star dust is a random tile (no grid) laid
  * over it three times (sky.frag). Stars: Depth, Glow, Off. Colour: Aurora, Violet, Plain.
+ * Rev 5, after the owner's notes on rev 4 (likes the placing and how still it stays; stars should
+ * show most in dark space, not the reverse; real nebulae have fine detail, not blurry blobs; Band
+ * had gas everywhere and bigger, more complete things; the river about half the time; look at
+ * real stars): great nebula complexes over about half the sky, with faint gas everywhere between,
+ * carved by hot stars inside (cavities, lit fronts, dark dust with lit edges, fine filaments,
+ * colour layered by distance from the stars); stars everywhere, brightest in dark space, hidden
+ * behind dust, clustered in the hearts, coloured by temperature with smooth cores and halos.
  * Runs the game's real simulation (src/sim: the Orbits flock, planets) drawn as play-scene.ts
  * draws it (Sharp). The autopilot circles the start planet, cruising and fast, while the zoom
  * eases in and out. Built by build.mjs.
@@ -108,11 +115,11 @@ const PALETTES: Record<PaletteId, Palette> = {
     space: [4, 6, 16],
     gas: [
       [210, 60, 182],
-      [28, 170, 160],
+      [36, 160, 200],
       [70, 96, 240],
     ],
     core: [255, 196, 150],
-    edge: [20, 200, 170],
+    edge: [30, 150, 190],
   },
   mixed: {
     name: 'Mixed',
@@ -191,8 +198,8 @@ const save = () => {
 
 const NEBULAE: Record<NebulaId, { name: string; note: string }> = {
   river: {
-    name: 'River',
-    note: 'Sky: River. One great river of glowing gas winding across space, many screens long, with dark space and sparse stars either side. It is lit from its hot heart: the gas glows brightest in the middle, its edges catch the light, and dark pillars of dust stand against it, pointing at the light, with bright rims where the light strikes them. Fine stars crowd into it. Its colour drifts slowly from area to area. It sits far back, so it moves and zooms little; a faint veil a little nearer slides over it.',
+    name: 'Nebulae',
+    note: 'Sky: Nebulae. Great nebula complexes, each many screens across, over about half the sky, with faint gas everywhere between. Like real Hubble and Webb pictures, each is carved by hot stars inside it: a hollow at its heart with glowing walls, bright fronts where the gas faces those stars, dark dust clouds with lit edges, fine filaments, and colour layered by distance from the stars. Stars everywhere, brightest in dark space, hidden behind dust, clustered at the hearts. It sits far back, so it moves and zooms little; a faint veil a little nearer slides over it.',
   },
   veil: {
     name: 'Veil',
@@ -571,27 +578,48 @@ function starDustTile(): Texture {
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
-  const tints = ['255,255,255', '214,228,255', '190,210,255', '255,236,214', '255,214,180'];
-  for (let i = 0; i < 1500; i++) {
-    const x = rnd() * n;
-    const y = rnd() * n;
-    const b = rnd() ** 3;
-    const r = 0.8 + 2.2 * b;
-    const a = 0.25 + 0.75 * b;
-    const tint = tints[Math.floor(rnd() * tints.length)] ?? tints[0];
+  // Star colours by temperature, and how common each is: mostly white and pale yellow, a few
+  // blue-white and orange, faint red ones; the colour is subtle, as in a photograph.
+  const temps: [string, number][] = [
+    ['200,215,255', 0.08],
+    ['235,240,255', 0.32],
+    ['255,248,235', 0.3],
+    ['255,228,196', 0.18],
+    ['255,200,160', 0.12],
+  ];
+  const pick = () => {
+    let u = rnd();
+    for (const [rgb, share] of temps) {
+      if (u < share) return rgb;
+      u -= share;
+    }
+    return temps[1]![0];
+  };
+  const dab = (x: number, y: number, r: number, inner: string, outer: string, a: number) => {
     for (const ox of [-n, 0, n]) {
       for (const oy of [-n, 0, n]) {
         const cx = x + ox;
         const cy = y + oy;
-        if (cx < -8 || cy < -8 || cx > n + 8 || cy > n + 8) continue;
-        const grad = g.createRadialGradient(cx, cy, 0, cx, cy, r * 2);
-        grad.addColorStop(0, `rgba(${tint},${a})`);
-        grad.addColorStop(0.35, `rgba(${tint},${a * 0.45})`);
-        grad.addColorStop(1, `rgba(${tint},0)`);
+        if (cx < -r * 3 || cy < -r * 3 || cx > n + r * 3 || cy > n + r * 3) continue;
+        const grad = g.createRadialGradient(cx, cy, 0, cx, cy, r);
+        grad.addColorStop(0, `rgba(${inner},${a})`);
+        grad.addColorStop(0.4, `rgba(${outer},${a * 0.5})`);
+        grad.addColorStop(1, `rgba(${outer},0)`);
         g.fillStyle = grad;
-        g.fillRect(cx - r * 2, cy - r * 2, r * 4, r * 4);
+        g.fillRect(cx - r, cy - r, r * 2, r * 2);
       }
     }
+  };
+  for (let i = 0; i < 2400; i++) {
+    const x = rnd() * n;
+    const y = rnd() * n;
+    // Many faint, few bright (brightness falls off as a power, like star counts by magnitude).
+    const b = rnd() ** 4;
+    const tint = pick();
+    // A smooth falloff from the core; a bright star's core is white with its colour round it,
+    // and the brightest have a faint wide glow.
+    dab(x, y, 1.1 + 2.4 * b, b > 0.25 ? '255,255,255' : tint, tint, 0.35 + 0.65 * Math.sqrt(b));
+    if (b > 0.35) dab(x, y, 6 + 10 * b, tint, tint, 0.06 + 0.12 * b);
   }
   const source = new CanvasSource({ resource: c, autoGenerateMipmaps: true, addressMode: 'repeat', scaleMode: 'linear' });
   return new Texture({ source });
@@ -649,11 +677,14 @@ interface Field {
 }
 const LEVELS = 12;
 const TOP_CELL = 65536;
+/** By temperature, weighted as real stars are: mostly white and pale yellow, some blue-white and orange. */
 const STAR_COLOURS = [
-  [220, 228, 255],
-  [255, 244, 228],
-  [190, 210, 255],
-  [255, 214, 170],
+  [236, 240, 255],
+  [255, 248, 236],
+  [236, 240, 255],
+  [255, 248, 236],
+  [205, 218, 255],
+  [255, 226, 194],
 ] as const;
 const GLOW_BLUE = [120, 165, 255] as const;
 const GLOW_CORE = [225, 236, 255] as const;
@@ -751,8 +782,14 @@ function drawField(f: Field, camX: number, camY: number, zoom: number, clock: nu
             sp.rotation = 0.35;
             sp.tint = hex(GLOW_CORE);
           }
-          const hue = f.dust ? STAR_COLOURS[0] : STAR_COLOURS[Math.floor(hash3(cx, cy, salt + 23) * 4)] ?? STAR_COLOURS[0];
+          const hue = f.dust ? STAR_COLOURS[0] : STAR_COLOURS[Math.floor(hash3(cx, cy, salt + 23) * STAR_COLOURS.length)] ?? STAR_COLOURS[0];
           s.tint = hex(hue);
+          if (b > 0.8 && !f.dust) {
+            // A bright star's soft glow, in its own colour, round its white core.
+            const halo = starSprite(T['glow']!);
+            placeStar(halo, x, y, r * 9, alpha * 0.3, pe);
+            halo.tint = hex(hue);
+          }
         }
       }
     }
@@ -789,9 +826,9 @@ function drawStars(camX: number, camY: number, zoom: number, clock: number, stil
       // Three fields back behind the world, farthest first: all move less than the planets.
       const d = Math.max(0.05, P.deep);
       fields.push(
-        { p: 0, k: 6 * d, seed: 2, per: 2, size: 0.75, bright: 0.65, spacing: 90, dust: false },
-        { p: 0, k: 2 * d, seed: 3, per: 2, size: 0.9, bright: 0.85, spacing: 150, dust: false },
-        { p: 0, k: 0.6 * d, seed: 4, per: 1, size: 1.15, bright: 1, spacing: 200, dust: false, spikes: true },
+        { p: 0, k: 6 * d, seed: 2, per: 2, size: 0.8, bright: 0.95, spacing: 90, dust: false },
+        { p: 0, k: 2 * d, seed: 3, per: 2, size: 0.95, bright: 1.1, spacing: 150, dust: false },
+        { p: 0, k: 0.6 * d, seed: 4, per: 1, size: 1.2, bright: 1.3, spacing: 200, dust: false, spikes: true },
       );
       if (P.stars === 'deep') fields.push({ p: 1.8, seed: 5, per: 1, size: 0.8, bright: 0.35, spacing: 110, dust: true });
       if (P.stars === 'glow')
@@ -1086,7 +1123,7 @@ function syncUI(): void {
   $('note-nebula').textContent = NEBULAE[P.nebula].note;
   $('note-stars').textContent = STARS[P.stars].note;
   $('note-palette').textContent = PALETTES[P.palette].note;
-  $('sub').textContent = `Mockup UI-015 rev 4 · ${NEBULAE[P.nebula].name} · ${STARS[P.stars].name} · ${PALETTES[P.palette].name}`;
+  $('sub').textContent = `Mockup UI-015 rev 5 · ${NEBULAE[P.nebula].name} · ${STARS[P.stars].name} · ${PALETTES[P.palette].name}`;
 }
 let hintT = 0;
 function say(s: string): void {
