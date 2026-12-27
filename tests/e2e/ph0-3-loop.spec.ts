@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { presetTuning, stepsPerSecond } from './debug-hook';
+import { presetTuning, stepsPerSecond, withoutSky } from './debug-hook';
 
 function collectErrors(page: Page): string[] {
   const errors: string[] = [];
@@ -25,6 +25,8 @@ async function openDebug(page: Page): Promise<void> {
   // since CI's software WebGL draws under 30 fps; the cap itself is TEC-11's unit test. This one
   // is a saved edit, so the panel counts it.
   await presetTuning(page, { 'sim.maxStepsPerFrame': 12 });
+  // The sky off (DEC-0103): in CI's software WebGL it slows every frame. Counted too.
+  await withoutSky(page);
   await page.goto('./?debug&sparks=100');
   await expect(page.locator('html')).toHaveAttribute('data-boot', 'ok');
   await expect.poll(() => page.evaluate(() => typeof window.klDebug)).toBe('object');
@@ -105,11 +107,15 @@ test('PH0.3: the tuning panel edits a live value (slow time at tuning.time.slowF
   await expect(panel.locator('[data-entry="time.slowFactor"]')).toHaveAttribute('data-changed');
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-boot', 'ok');
-  await expect(page.getByRole('button', { name: 'Tune · 2' })).toBeVisible();
-  await page.getByRole('button', { name: 'Tune · 2' }).click();
+  // Three: the factor, and openDebug's catch-up and sky.
+  await expect(page.getByRole('button', { name: 'Tune · 3' })).toBeVisible();
+  await page.getByRole('button', { name: 'Tune · 3' }).click();
   await expect(panel.getByRole('spinbutton', { name: 'time.slowFactor' })).toHaveValue('0.5');
   await panel.getByRole('button', { name: 'Reset all' }).click();
-  await expect(panel.getByRole('spinbutton', { name: 'time.slowFactor' })).toHaveValue('1');
+  // Reset all switches the sky back on, and in CI's software WebGL its first frame is slow.
+  await expect(panel.getByRole('spinbutton', { name: 'time.slowFactor' })).toHaveValue('1', {
+    timeout: 15_000,
+  });
   expect(errors).toEqual([]);
 });
 
@@ -134,6 +140,7 @@ test('PH0.3: pause stops the simulation but the screen keeps drawing (TEC-12)', 
 });
 
 test("DEC-0101: the tuning panel's search filters the values as you type", async ({ page }) => {
+  await withoutSky(page);
   await page.goto('./?debug&sparks=100');
   await expect(page.locator('html')).toHaveAttribute('data-boot', 'ok');
   await page.getByRole('button', { name: /^Tune/ }).click();

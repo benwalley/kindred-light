@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { withoutSky } from './debug-hook';
 
 function collectErrors(page: Page): string[] {
   const errors: string[] = [];
@@ -57,7 +58,9 @@ test.describe("at a phone's 3×", () => {
   test('PH0.2: the canvas follows the screen when it rotates', async ({ page }) => {
     const errors = collectErrors(page);
     // The canvas's size, not the flock's cost: CI draws WebGL in software, and a thousand sparks
-    // close in at 2× made its frames too slow for the resize to show in time (DEC-0087).
+    // close in at 2× made its frames too slow for the resize to show in time (DEC-0087). The sky
+    // off for the same reason (DEC-0103).
+    await withoutSky(page);
     await page.goto('./?debug&sparks=100');
     await expect(page.locator('html')).toHaveAttribute('data-boot', 'ok');
 

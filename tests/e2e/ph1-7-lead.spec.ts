@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { presetTuning } from './debug-hook';
+import { presetTuning, withoutSky } from './debug-hook';
 
 function collectErrors(page: Page): string[] {
   const errors: string[] = [];
@@ -22,6 +22,8 @@ const HOLD = 1;
 
 async function open(page: Page): Promise<void> {
   await presetTuning(page, { 'input.brakeHold': HOLD });
+  // The sky off (DEC-0103): in CI's software WebGL it slows every frame.
+  await withoutSky(page);
   // A world of 100, as every control test (DEC-0059, DEC-0099): CI can't draw the thousand fast.
   await page.goto('./?debug&sparks=100');
   await expect(page.locator('html')).toHaveAttribute('data-boot', 'ok');

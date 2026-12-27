@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { presetTuning } from './debug-hook';
+import { cheapNebulae, presetTuning } from './debug-hook';
 
 /**
  * PH3.1 (DEC-0100): with every render pass switched on (the sky, on by default since PH3.2, the
@@ -7,6 +7,9 @@ import { presetTuning } from './debug-hook';
  * error, and within the draw-call budget (PERF-04).
  */
 test('PH3.1: every render pass on, the game runs without errors', async ({ page }) => {
+  // Every pass at once is the heaviest thing CI's software WebGL draws (DEC-0103): three times the
+  // time, and a cheaper nebula (the same passes and draws).
+  test.slow();
   const errors: string[] = [];
   page.on('pageerror', (err) => errors.push(err.message));
   page.on('console', (msg) => {
@@ -18,6 +21,7 @@ test('PH3.1: every render pass on, the game runs without errors', async ({ page 
     'fx.trails': 1,
     'fx.bloom': 1,
   });
+  await cheapNebulae(page);
   await page.goto('./?debug&sparks=100');
   await expect(page.locator('html')).toHaveAttribute('data-boot', 'ok');
   await expect.poll(() => page.evaluate(() => typeof window.klDebug)).toBe('object');
@@ -30,7 +34,7 @@ test('PH3.1: every render pass on, the game runs without errors', async ({ page 
     await page.mouse.move(250, 380, { steps: 4 });
     await page.mouse.up();
   }
-  await expect.poll(tick).toBeGreaterThan(first + 120);
+  await expect.poll(tick, { timeout: 20_000 }).toBeGreaterThan(first + 120);
   // The overlay counts draw calls (WebGL only): under 50 with every pass on (PERF-04).
   await expect
     .poll(async () => {

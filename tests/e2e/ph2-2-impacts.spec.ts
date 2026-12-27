@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import './debug-hook';
+import { withoutSky } from './debug-hook';
 
 /**
  * PH2.2 (DEC-0089): a spark with no light left goes out (LGT-04) and is gone for good, while
@@ -9,6 +9,8 @@ import './debug-hook';
 test('PH2.2: sparks with no light go out and stay out; yours never does', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (err) => errors.push(err.message));
+  // The sky off (DEC-0103): in CI's software WebGL it slows every frame.
+  await withoutSky(page);
   await page.goto('./?debug&sparks=100');
   await expect(page.locator('html')).toHaveAttribute('data-boot', 'ok');
   await expect.poll(() => page.evaluate(() => typeof window.klDebug)).toBe('object');

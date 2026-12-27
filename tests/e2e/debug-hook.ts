@@ -136,3 +136,22 @@ export async function presetTuning(page: Page, values: Record<string, number>): 
 export async function startAtZoom(page: Page, zoom: number): Promise<void> {
   await presetTuning(page, { 'camera.zoomStart': zoom });
 }
+
+/**
+ * Starts the game with the sky off (`fx.sky` 0, DEC-0103), for the tests of controls and the
+ * loop. CI draws WebGL in software, where the sky's nebulae and its full-screen pass cost what a
+ * phone's GPU draws with ease: on since PH3.2, it slowed every frame there and tipped the timed
+ * tests past their 30 s. The sky's own tests (PH3.1, PH3.2) keep it, and so does every page
+ * opened without `?debug`, which always draws the game as tuning.ts sets it.
+ */
+export async function withoutSky(page: Page): Promise<void> {
+  await presetTuning(page, { 'fx.sky': 0 });
+}
+
+/**
+ * A cheaper nebula for the sky's own tests (DEC-0103): 8 samples through the gas, not 32, into
+ * a cache drawn at half the screen's resolution. When it is drawn, and how, is unchanged.
+ */
+export async function cheapNebulae(page: Page): Promise<void> {
+  await presetTuning(page, { 'fx.skySteps': 8, 'fx.skyRes': 2 });
+}

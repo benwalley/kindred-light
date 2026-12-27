@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import './debug-hook';
+import { withoutSky } from './debug-hook';
 
 /**
  * PH2.1 (DEC-0086): every spark has light, drawn as Shrink (UI-011). The tuning panel's Hit
@@ -8,6 +8,8 @@ import './debug-hook';
 test('PH2.1: Hit near you dims a patch, Heal fills the flock', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (err) => errors.push(err.message));
+  // The sky off (DEC-0103): in CI's software WebGL it slows every frame.
+  await withoutSky(page);
   await page.goto('./?debug&sparks=100');
   await expect(page.locator('html')).toHaveAttribute('data-boot', 'ok');
   await expect.poll(() => page.evaluate(() => typeof window.klDebug)).toBe('object');

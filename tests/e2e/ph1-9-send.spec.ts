@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { doubleTap, hold, startAtZoom } from './debug-hook';
+import { doubleTap, hold, startAtZoom, withoutSky } from './debug-hook';
 
 function collectErrors(page: Page): string[] {
   const errors: string[] = [];
@@ -19,6 +19,8 @@ async function open(page: Page): Promise<void> {
   // Controls, not the flock's cost: the PH1.8 hundred sparks (debugSparkCount).
   // Written at zoom 1; play starts close in since DEC-0080.
   await startAtZoom(page, 1);
+  // The sky off (DEC-0103): in CI's software WebGL it slows every frame.
+  await withoutSky(page);
   await page.goto('./?debug&sparks=100');
   await expect(page.locator('html')).toHaveAttribute('data-boot', 'ok');
   await expect.poll(() => page.evaluate(() => typeof window.klDebug)).toBe('object');

@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { cheapNebulae } from './debug-hook';
 
 /**
  * PH3.2 (UI-015 rev 7, DEC-0102): the space behind the flock is on by default. The game boots
@@ -7,11 +8,15 @@ import { expect, test } from '@playwright/test';
  * (DEC-0079: a frame's work stays fixed).
  */
 test('PH3.2: the sky is on by default and redraws in strips as you zoom', async ({ page }) => {
+  // CI draws WebGL in software (DEC-0103): three times the time, and a cheaper nebula, so each
+  // strip is drawn before the zoom outruns the cache. When and how it is drawn is unchanged.
+  test.slow();
   const errors: string[] = [];
   page.on('pageerror', (err) => errors.push(err.message));
   page.on('console', (msg) => {
     if (msg.type() === 'error') errors.push(msg.text());
   });
+  await cheapNebulae(page);
   await page.goto('./?debug&sparks=100');
   await expect(page.locator('html')).toHaveAttribute('data-boot', 'ok');
   await expect.poll(() => page.evaluate(() => typeof window.klDebug)).toBe('object');

@@ -2,8 +2,8 @@
 title: Testing strategy
 status: approved
 owner: Lead developer
-last_updated: 2026-12-23
-decisions: [DEC-0003, DEC-0014, DEC-0016, DEC-0019, DEC-0026, DEC-0028, DEC-0035, DEC-0039, DEC-0042, DEC-0044, DEC-0045, DEC-0047, DEC-0054, DEC-0055, DEC-0056, DEC-0057, DEC-0059, DEC-0060, DEC-0063, DEC-0068, DEC-0071, DEC-0089, DEC-0090, DEC-0098, DEC-0099]
+last_updated: 2026-12-27
+decisions: [DEC-0003, DEC-0014, DEC-0016, DEC-0019, DEC-0026, DEC-0028, DEC-0035, DEC-0039, DEC-0042, DEC-0044, DEC-0045, DEC-0047, DEC-0054, DEC-0055, DEC-0056, DEC-0057, DEC-0059, DEC-0060, DEC-0063, DEC-0068, DEC-0071, DEC-0089, DEC-0090, DEC-0098, DEC-0099, DEC-0103]
 ---
 
 # Testing strategy
@@ -90,4 +90,4 @@ Each bot runs several seeds for one to three simulated hours. Reports track ligh
 
 ## End-to-end smoke
 
-Playwright with a phone viewport (about 390×844) and touch emulation, at a pixel ratio of 1 so CI's software WebGL keeps up (DEC-0063), one test at a time on CI so each has the whole runner (DEC-0099). The loop-pace tests preset `sim.maxStepsPerFrame` to 12, so they check SIM-04's pace down to 10 fps; the cap itself is a unit test (TEC-11, DEC-0099). A double tap sends each tap with its own time, as a phone's touches carry, so slow frames can't split it (DEC-0063). Keep these few and stable; they are a tripwire, not a feel test. Tests of the loop's pace and of controls open `./?debug&sparks=100`, a world of 100 sparks (debug builds only, `debugSparkCount`; DEC-0059): CI's software WebGL can't draw the default thousand at 120 steps a second, which says nothing about the loop; the flock's cost is the benchmark's (PERF-01).
+Playwright with a phone viewport (about 390×844) and touch emulation, at a pixel ratio of 1 so CI's software WebGL keeps up (DEC-0063), one test at a time on CI so each has the whole runner (DEC-0099). The loop-pace tests preset `sim.maxStepsPerFrame` to 12, so they check SIM-04's pace down to 10 fps; the cap itself is a unit test (TEC-11, DEC-0099). A double tap sends each tap with its own time, as a phone's touches carry, so slow frames can't split it (DEC-0063). Keep these few and stable; they are a tripwire, not a feel test. Tests of the loop's pace and of controls open `./?debug&sparks=100`, a world of 100 sparks (debug builds only, `debugSparkCount`; DEC-0059): CI's software WebGL can't draw the default thousand at 120 steps a second, which says nothing about the loop; the flock's cost is the benchmark's (PERF-01). They also preset the sky off (`withoutSky`, DEC-0103): in software its nebulae and full-screen pass made every frame about three times as long and tipped the timed tests past 30 s. The sky's own tests (PH3.1, PH3.2) keep it, with a cheaper nebula (`cheapNebulae`: 8 samples, a half-resolution cache; when and how it is drawn unchanged) and three times the time, and the boot tests, opened without `?debug`, draw it exactly as tuning.ts sets it.

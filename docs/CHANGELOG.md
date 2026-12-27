@@ -21,6 +21,7 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Fixed
 
+- The browser tests of controls and the loop run with the sky off, and the sky's own tests draw a cheaper nebula with more time (DEC-0103): CI draws WebGL in software, where the sky, on since PH3.2, tipped six tests past 30 s and held back the PH3.2 preview. The game is unchanged.
 - CI runs the browser tests one at a time, the loop-pace tests catch up to 12 steps a frame, and the Lead tests open a world of 100 sparks (DEC-0099), so the tests that time frames (the loop's 120 steps a second, hold to brake, groups) no longer fail on CI's slow software WebGL, and pushes deploy a preview again.
 
 ### Changed
@@ -34,6 +35,7 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 ### Docs
 
 - **The space behind the flock** (PH3.2, DEC-0102): UI-015 approved (rev 7) in ui-mockups.md; a new decision record; rendering.md (the sky pass, how it scales, tiers), visual-direction.md (VIS-04, the style round), phases.md (PH3.2), open-questions.md (OQ-06 partly answered).
+- **Browser tests and the sky** (DEC-0103): testing-strategy.md.
 - **Browser tests one at a time on CI** (DEC-0099): testing-strategy.md.
 - **The render passes** (PH3.1, DEC-0100): rendering.md (a new section, how each pass scales), visual-direction.md, phases.md.
 
