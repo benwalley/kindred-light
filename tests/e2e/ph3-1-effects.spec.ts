@@ -2,9 +2,9 @@ import { expect, test } from '@playwright/test';
 import { presetTuning } from './debug-hook';
 
 /**
- * PH3.1 (DEC-0100): with every render pass switched on (nebula, star layers, light map,
- * trails, bloom) the game boots, keeps stepping and draws without a WebGL or page error, and
- * within the draw-call budget (PERF-04).
+ * PH3.1 (DEC-0100): with every render pass switched on (the sky, on by default since PH3.2, the
+ * light map, trails, bloom) the game boots, keeps stepping and draws without a WebGL or page
+ * error, and within the draw-call budget (PERF-04).
  */
 test('PH3.1: every render pass on, the game runs without errors', async ({ page }) => {
   const errors: string[] = [];
@@ -13,8 +13,7 @@ test('PH3.1: every render pass on, the game runs without errors', async ({ page 
     if (msg.type() === 'error') errors.push(msg.text());
   });
   await presetTuning(page, {
-    'fx.nebula': 1,
-    'fx.stars': 1,
+    'fx.sky': 1,
     'fx.lightMap': 1,
     'fx.trails': 1,
     'fx.bloom': 1,

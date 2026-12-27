@@ -45,6 +45,7 @@ declare global {
       panels(): { split: boolean; info: boolean; chooser: boolean; toast: boolean };
       toScreen(x: number, y: number): { x: number; y: number };
       light(): { you: number; mean: number; lowest: number; lit: number; out: number };
+      skyDraws(): { atOnce: number; inStrips: number };
     };
   }
 }

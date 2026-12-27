@@ -95,8 +95,8 @@ export interface Star {
 }
 
 /**
- * One tile of faint stars (the mockups' star field), the same every time. The parallax star
- * layers (PH3.1, VIS-04) ask for other tiles with their own `seed` and `count`.
+ * One tile of faint stars (the mockups' star field), the same every time: the stars behind the
+ * world while the sky (PH3.2) is off.
  */
 export function starTile(seed = STAR_SEED, count = STAR_COUNT): readonly Star[] {
   // A tiny seeded generator: the same sky on every visit. Render-only, so not the sim's rng.

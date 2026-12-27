@@ -2,7 +2,7 @@
 title: Changelog
 status: living
 owner: Lead developer
-last_updated: 2026-12-26
+last_updated: 2026-12-27
 ---
 
 # Changelog
@@ -15,6 +15,7 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Added
 
+- **The space behind the flock** (PH3.2, VIS-04, DEC-0102, mockup UI-015 rev 7): nebulae of billowing gas lit gold round clusters of hot blue-white stars, magenta further out and deep blue in shade, dark with dust inside; small bubbles and knots between them; a textured deep blue sky with golden star clouds cut by dark lanes and many tiny stars, few bright; and depth stars behind the world that no longer ride along with the flock or jump when you zoom. It sits far back and holds still. On by default in **Aurora**; with `?debug`, `fx.style` switches to Violet or Plain and every dial is under `fx.*` (search "sky" or "star"), at the values the owner set in the mockup. `fx.sky` 0 shows the old star field. `npm run screenshot -- "?debug" test-results/screenshots fx` shoots it in each style and zoom.
 - **A search box on the tuning panel** (DEC-0101): type part of a value's name, note or rule ID and only the matching values show; Escape clears it.
 - **The render passes, off until the style round** (PH3.1, DEC-0100): a nebula (VIS-04), two more parallax star layers, the light map with its darkness (VIS-03), spark trails (VIS-07) and bloom (VIS-02), each its own switch under `fx.*` on the tuning panel (with `?debug`), every number tunable there. All are off, so the game looks as it did; turn one on to see it and its cost on the overlay. Spark lights and trails are capped so the cost stays fixed with thousands of sparks (DEC-0079). `npm run screenshot -- "?debug" test-results/screenshots fx` shoots each pass on its own.
 
@@ -22,8 +23,17 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 - CI runs the browser tests one at a time, the loop-pace tests catch up to 12 steps a frame, and the Lead tests open a world of 100 sparks (DEC-0099), so the tests that time frames (the loop's 120 steps a second, hold to brake, groups) no longer fail on CI's slow software WebGL, and pushes deploy a preview again.
 
+### Changed
+
+- PH3.1's nebula and star layer passes (`fx.nebula*`, `fx.stars*`) are replaced by the sky (DEC-0102); the light map, trails and bloom are unchanged and still off.
+
+### Performance
+
+- The sky costs one full-screen pass a frame plus a few strips of its nebula cache while it is redrawn, and a few dozen star sprites: fixed by the screen, never by the world or play time, and exact a hundred million units from home (DEC-0079, DEC-0102).
+
 ### Docs
 
+- **The space behind the flock** (PH3.2, DEC-0102): UI-015 approved (rev 7) in ui-mockups.md; a new decision record; rendering.md (the sky pass, how it scales, tiers), visual-direction.md (VIS-04, the style round), phases.md (PH3.2), open-questions.md (OQ-06 partly answered).
 - **Browser tests one at a time on CI** (DEC-0099): testing-strategy.md.
 - **The render passes** (PH3.1, DEC-0100): rendering.md (a new section, how each pass scales), visual-direction.md, phases.md.
 

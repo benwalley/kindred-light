@@ -58,6 +58,7 @@ export interface DebugHook {
   panels(): { split: boolean; info: boolean; chooser: boolean; toast: boolean };
   toScreen(x: number, y: number): { x: number; y: number };
   light(): { you: number; mean: number; lowest: number; lit: number; out: number };
+  skyDraws(): { atOnce: number; inStrips: number };
 }
 
 /**
@@ -79,6 +80,7 @@ export interface PlayView {
   readonly mode: PlayMode;
   readonly selected: readonly number[];
   readonly panels: { split: boolean; info: boolean; chooser: boolean; toast: boolean };
+  readonly skyDraws: { readonly atOnce: number; readonly inStrips: number };
   toScreen(x: number, y: number): { x: number; y: number };
   /** Queues a command for the next step (the panel's Hit and Heal). */
   queue(command: PendingCommand): void;
@@ -176,6 +178,7 @@ export function startDebugTools(
     selected: () => play.selected,
     panels: () => play.panels,
     toScreen: (x, y) => play.toScreen(x, y),
+    skyDraws: () => ({ ...play.skyDraws }),
     light() {
       const { light } = sim.queries.getSparkArrays();
       const n = sim.queries.getSparkCount();

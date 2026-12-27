@@ -2,13 +2,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { createTuning, tuningSpec } from '../../src/config/tuning';
-import {
-  NOISE_PERIOD,
-  noiseOffset,
-  strideFor,
-  targetSize,
-  wrapPeriod,
-} from '../../src/render/effects/fx-math';
+import { NOISE_PERIOD, strideFor, targetSize, wrapPeriod } from '../../src/render/effects/fx-math';
 import {
   clearTrail,
   trailIndexBuffer,
@@ -26,13 +20,13 @@ import { at } from '../support/arrays';
  */
 
 describe('PH3.1 STD-17: every pass is off unless switched on (DEC-0100)', () => {
-  it('the game looks as approved until a style is picked', () => {
+  it('the light map, trails and bloom stay off until their style round (the sky is on, PH3.2)', () => {
     const { fx } = createTuning();
-    expect([fx.nebula, fx.stars, fx.lightMap, fx.trails, fx.bloom]).toEqual([0, 0, 0, 0, 0]);
+    expect([fx.lightMap, fx.trails, fx.bloom]).toEqual([0, 0, 0]);
   });
 
   it('each switch is 0 or 1 on the tuning panel', () => {
-    for (const key of ['nebula', 'stars', 'lightMap', 'trails', 'bloom'] as const) {
+    for (const key of ['sky', 'lightMap', 'trails', 'bloom'] as const) {
       const spec = tuningSpec.fx[key];
       expect([spec.min, spec.max, spec.step]).toEqual([0, 1, 1]);
     }
@@ -46,7 +40,7 @@ describe('PH3.1 PERF-05, REN-04: the small textures', () => {
 
   it('the light map and bloom start at quarter size or smaller (PERF-05)', () => {
     const { fx } = createTuning();
-    for (const divisor of [fx.lightRes, fx.bloomRes, fx.nebulaRes]) {
+    for (const divisor of [fx.lightRes, fx.bloomRes]) {
       expect(divisor).toBeGreaterThanOrEqual(4);
     }
     // And the panel never offers bloom bigger than half size.
@@ -60,22 +54,11 @@ describe('PH3.1 PERF-05, REN-04: the small textures', () => {
   });
 });
 
-describe('PH3.1 VIS-04, DEC-0079: the nebula far from home', () => {
+describe('PH3.1 VIS-04, DEC-0079: noise offsets wrap', () => {
   it('offsets wrap into [0, 289), negatives too', () => {
     expect(wrapPeriod(290, NOISE_PERIOD)).toBeCloseTo(1, 9);
     expect(wrapPeriod(-1, NOISE_PERIOD)).toBeCloseTo(288, 9);
     expect(wrapPeriod(0, NOISE_PERIOD)).toBe(0);
-  });
-
-  it('a place a hundred million px out still gives a small, exact offset', () => {
-    const far = 1e8 + 123.25;
-    const offset = noiseOffset(far, 0.04, 520);
-    expect(offset).toBeGreaterThanOrEqual(0);
-    expect(offset).toBeLessThan(NOISE_PERIOD);
-    // Moving one cell's worth there moves the offset by one cell, as it does at home.
-    const step = 520 / 0.04;
-    const moved = noiseOffset(far + step, 0.04, 520);
-    expect(wrapPeriod(moved - offset, NOISE_PERIOD)).toBeCloseTo(1, 6);
   });
 });
 
@@ -160,6 +143,9 @@ describe('PH3.1 REN-06, REN-07: shaders and styles', () => {
       const colours = [
         style.space,
         ...style.nebula,
+        style.core,
+        style.warm,
+        style.cool,
         style.stars,
         style.ambient,
         style.light,

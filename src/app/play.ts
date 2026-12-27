@@ -57,6 +57,8 @@ export interface Play {
   readonly zoom: number;
   /** The current mode, for debug tools and tests. */
   readonly mode: PlayMode;
+  /** The sky's nebula cache draws, all at once and a few strips a frame (PH3.2), for tests. */
+  readonly skyDraws: { readonly atOnce: number; readonly inStrips: number };
   /** The selected groups (0 yours), and which popups are open, for debug tools and tests. */
   readonly selected: readonly number[];
   readonly panels: { split: boolean; info: boolean; chooser: boolean; toast: boolean };
@@ -674,6 +676,9 @@ export function startPlay(
     },
     get mode() {
       return scene.mode;
+    },
+    get skyDraws() {
+      return scene.skyDraws;
     },
     get selected() {
       return selectedList();

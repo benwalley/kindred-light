@@ -37,7 +37,6 @@ import { groupColour } from './group-colours';
 import { easeShownLight, lightDim, lightSize, poolFill, rushOf } from './light-look';
 import { createHud } from './hud';
 import { createEffects } from './effects/effects';
-import { PLAIN } from './styles';
 import {
   CORE_WHITE,
   dotTexture,
@@ -96,10 +95,11 @@ import {
  *   nearly spent spark is a small bare dot. Your spark shows its own light the same way. The
  *   drawn light eases to the sim's at `light.showEase`, so a loss is seen as it happens (LGT-06).
  *
- * Layers, back to front: stars (half the camera's speed), the heading and destination lines,
- * selection glows, sparks, then the rings and marks. Everything is placed in screen px, so zoom
- * changes spacing, not line widths. Nothing fills the whole screen each frame (phones are
- * fill-bound, PERF-02).
+ * Layers, back to front: the space behind the flock (PH3.2, UI-015 rev 7: one full-screen pass
+ * and its depth stars, effects.ts) or, with it off, the star tile (half the camera's speed), the
+ * heading and destination lines, selection glows, sparks, then the rings and marks. Everything is
+ * placed in screen px, so zoom changes spacing, not line widths. Apart from the sky, nothing
+ * fills the whole screen each frame (phones are fill-bound, PERF-02).
  */
 
 /** The finger, as the scene needs it (input/gesture.ts). */
@@ -158,6 +158,8 @@ export interface MarkerPlace {
 export interface PlayScene {
   readonly camera: Readonly<Camera>;
   readonly mode: PlayMode;
+  /** The sky's nebula cache draws (PH3.2), for debug tools and tests. */
+  readonly skyDraws: { readonly atOnce: number; readonly inStrips: number };
   /**
    * Shows `mode`. A switch by double tap at screen `x`, `y` ripples there and flashes the
    * mode's name; switching to Lead glides the camera back to your leader.
@@ -376,7 +378,7 @@ const CORE_ALPHA = 0.95;
 const RUSH_HALF = 26;
 const RUSH_ALPHA = 0.5;
 const LEADER_MIN_SCALE = 0.8;
-/** Star field moves at half the camera's speed (UI-001). */
+/** The star tile (shown with the sky off) moves at half the camera's speed (UI-001). */
 const STAR_PARALLAX = 0.5;
 /** A follower's rush glow: this many times its size, this bright at full rush (UI-003). */
 const FOLLOWER_RUSH_SCALE = 1.3;
@@ -666,21 +668,19 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
   poolHalo.tint = rgbHex(POOL_HALO_TINT);
   /** The pool as drawn, eased to the sim's. */
   let poolShown = 0;
-  // The PH3.1 passes (nebula, star layers, light map, trails, bloom), all off by default.
+  // The render passes: the space behind the flock (PH3.2, UI-015 rev 7, on), and the PH3.1
+  // light map, trails and bloom (off unless switched on).
   const fx = createEffects({
     renderer: display.renderer,
     tuning,
-    style: PLAIN,
     sparks,
     starTexture,
     glowTexture: sharpGlow,
-    reducedMotion: options.reducedMotion,
   });
   const root = new Container({ label: 'play' });
   root.addChild(
     fx.back,
     stars,
-    fx.nearStars,
     zoneLayer,
     halos,
     bodies,
@@ -1110,6 +1110,9 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
     get mode() {
       return mode;
     },
+    get skyDraws() {
+      return fx.skyDraws;
+    },
     setMode(next, x, y) {
       if (next === mode) return;
       mode = next;
@@ -1297,13 +1300,15 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
       const lsx = sx(lx);
       const lsy = sy(ly);
 
-      // Wrapped to one tile, so the stars always cover the screen and precision holds.
-      stars.position.set(
-        wrapTile(-camera.x * STAR_PARALLAX * zoom),
-        wrapTile(-camera.y * STAR_PARALLAX * zoom),
-      );
-
       fx.begin(camera.x, camera.y, zoom, w, h, seconds);
+      // The star tile shows only with the sky off: the sky brings its own stars (UI-015 rev 7).
+      stars.visible = !fx.skyOn;
+      // Wrapped to one tile, so the stars always cover the screen and precision holds.
+      if (stars.visible)
+        stars.position.set(
+          wrapTile(-camera.x * STAR_PARALLAX * zoom),
+          wrapTile(-camera.y * STAR_PARALLAX * zoom),
+        );
       clock += seconds;
       // The lit zone's Wash (PH2.4, UI-013): where the sim heals (`litZone`), its edge in the fade.
       litZone(tuning.heal, tuning.field, zone);

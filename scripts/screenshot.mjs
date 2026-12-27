@@ -5,7 +5,7 @@
 // Usage: npm run screenshot -- [query] [outDir] [only]
 //   query   URL query string, default "?debug"
 //   outDir  where PNGs go, default test-results/screenshots (git-ignored)
-//   only    "fx" for just the render passes' shots (PH3.1), each pass on in turn
+//   only    "fx" for just the render passes' shots (the sky, PH3.2, and the PH3.1 passes)
 //
 // Serves dist/ with Vite's preview server on a free port, so nothing else needs to be running.
 import { mkdir } from 'node:fs/promises';
@@ -337,29 +337,36 @@ try {
     }
   }
 
-  // The render passes (PH3.1, DEC-0100): each off by default; here a fresh page with one on
-  // (then all), zoomed out to 1.5 and flying, so trails and the light map show.
+  // The render passes: the sky (PH3.2, UI-015 rev 7, on by default) in each style, off, and
+  // zoomed in and out; then the PH3.1 passes (DEC-0100, each off by default) one at a time and
+  // all together. Each is a fresh page flown for a moment at its zoom, so trails and the light
+  // map show.
   if ((await page.locator('.kl-tune-button').count()) > 0) {
     const key = `kindred-light:debug:tuning${base === '/' ? '' : `@${base}`}`;
     const passes = [
-      ['off', {}],
-      ['nebula', { 'fx.nebula': 1 }],
-      ['stars', { 'fx.stars': 1 }],
-      ['light', { 'fx.lightMap': 1 }],
-      ['trails', { 'fx.trails': 1 }],
-      ['bloom', { 'fx.bloom': 1 }],
-      ['all', { 'fx.nebula': 1, 'fx.stars': 1, 'fx.lightMap': 1, 'fx.trails': 1, 'fx.bloom': 1 }],
+      ['sky', {}, 1.5],
+      ['sky-in', {}, 4.4],
+      ['sky-out', {}, 0.3],
+      ['sky-violet', { 'fx.style': 1 }, 1.5],
+      ['sky-plain', { 'fx.style': 2 }, 1.5],
+      ['off', { 'fx.sky': 0 }, 1.5],
+      ['off-out', { 'fx.sky': 0 }, 0.3],
+      ['light', { 'fx.lightMap': 1 }, 1.5],
+      ['trails', { 'fx.trails': 1 }, 1.5],
+      ['bloom', { 'fx.bloom': 1 }, 1.5],
+      ['all', { 'fx.lightMap': 1, 'fx.trails': 1, 'fx.bloom': 1 }, 1.5],
     ];
-    for (const [name, values] of passes) {
+    for (const [name, values, zoom] of passes) {
       await page.evaluate(([k, v]) => localStorage.setItem(k, v), [key, JSON.stringify(values)]);
       await page.reload();
       await page.waitForSelector('html[data-boot]');
       await page.setViewportSize(PHONE);
       await page.mouse.move(195, 420);
-      for (let i = 0; i < 20; i++) {
+      for (let i = 0; i < 30; i++) {
         const zoomNow = await page.evaluate(() => window.klDebug?.zoom() ?? 1);
-        if (zoomNow <= 1.52) break;
-        await page.mouse.wheel(0, Math.min(240, Math.log(zoomNow / 1.5) / 0.0015));
+        if (Math.abs(Math.log(zoomNow / zoom)) < 0.02) break;
+        const px = Math.log(zoomNow / zoom) / 0.0015;
+        await page.mouse.wheel(0, Math.max(-240, Math.min(240, px)));
         await page.waitForTimeout(40);
       }
       for (let i = 0; i < 30; i++) {

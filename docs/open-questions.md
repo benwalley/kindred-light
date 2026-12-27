@@ -2,7 +2,7 @@
 title: Open questions
 status: living
 owner: Project owner
-last_updated: 2026-12-23
+last_updated: 2026-12-27
 ---
 
 # Open questions
@@ -16,7 +16,7 @@ Things not yet decided. Each has a "decide by" point so it never blocks work by 
 | <a id="oq-03"></a>OQ-03 | How it will make money, if at all: free, one-time purchase, or optional cosmetic support. Must avoid every refusal in [vision.md](vision.md#what-we-refuse-to-do). | Scope of EP-035, store choice, any purchase UI | Before PH9 | Owner | Open |
 | <a id="oq-04"></a>OQ-04 | Music direction for PH8. | Audio design, possible composer | Start of PH8 | Owner | Open |
 | <a id="oq-05"></a>OQ-05 | Which phone is the official test device for the performance budget? | Every gate's performance check | Before PH0 gate | Owner | Closed: iPhone 17 (DEC-0031) |
-| <a id="oq-06"></a>OQ-06 | Which visual style: Nebula, Ember, Aurora, Abyss, or a combination? | The game's look from PH4 on | PH3 gate | Owner | Open |
+| <a id="oq-06"></a>OQ-06 | Which visual style: Nebula, Ember, Aurora, Abyss, or a combination? | The game's look from PH4 on | PH3 gate | Owner | Open; partly answered: the space behind the flock is UI-015 rev 7 in Aurora (DEC-0102); which other passes (bloom, trails, light map) a style turns on, and the Gloom's look, are still open (PH3.4) |
 | <a id="oq-07"></a>OQ-07 | Legal check that the trust web does not infringe the Nemesis patent. | Launch risk (RISK-07) | Before PH9 release | Owner | Open |
 | <a id="oq-08"></a>OQ-08 | Hosting for preview and release builds (for example GitHub Pages, Cloudflare Pages, Netlify, Vercel). | PH0 preview deploys, release URL | PH0.4 | Lead developer (recommend), owner (approve) | Closed: GitHub Pages (DEC-0027) |
 | <a id="oq-09"></a>OQ-09 | How to protect the save from browser storage eviction beyond PWA install and persistent storage: export/import only, or an optional cloud backup? | P4 depends on the save surviving | PH4 gate (measure), PH9 (decide) | Owner | Open |
