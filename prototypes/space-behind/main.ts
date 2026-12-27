@@ -36,11 +36,23 @@
  * carved by hot stars inside (cavities, lit fronts, dark dust with lit edges, fine filaments,
  * colour layered by distance from the stars); stars everywhere, brightest in dark space, hidden
  * behind dust, clustered in the hearts, coloured by temperature with smooth cores and halos.
+ * Rev 6, after the owner's notes on rev 5 (the smeared streaks look bad; some clouds and the faint
+ * background texture are liked; too many bright stars, too busy; real nebulae and clouds have
+ * detail): Sky: Nebulae (new, clouds.frag): each nebula a volume of gas looked through, billowing
+ * clouds round a hollow blown by the hot young stars at its heart (drawn crisp, drawHearts), lit on
+ * the faces that see them and dark with dust inside, over rev 5's faint texture; drawn into a cache
+ * a little bigger than the screen a few strips a frame (SkyCache), as it moves so little. Rev 5
+ * stays for comparison. Stars: fewer, few bright; star clouds dense with faint stars, cut by dark
+ * lanes (sky.frag). Then, after the owner's reference pictures (billowing clouds lit gold with
+ * deep blue shade and cyan glow; navy and gold areas of sky; many tiny stars; small detailed
+ * shells and knots): colours by distance from the stars (warm, main, cool), deep blue shade, small
+ * nebulae between the great ones, and a blue tint and golden star clouds over space.
+ * ?sky=x,y&fix holds the sky at a point, for checking the look.
  * Runs the game's real simulation (src/sim: the Orbits flock, planets) drawn as play-scene.ts
  * draws it (Sharp). The autopilot circles the start planet, cruising and fast, while the zoom
  * eases in and out. Built by build.mjs.
  */
-import { autoDetectRenderer, CanvasSource, Container, Graphics, Sprite, Texture, UniformGroup, type Renderer } from 'pixi.js';
+import { autoDetectRenderer, CanvasSource, Container, Geometry, Graphics, Mesh, RenderTexture, Shader, Sprite, Texture, UniformGroup, type Renderer } from 'pixi.js';
 import { createTuning, type Tuning } from '../../src/config/tuning';
 import { createLeaderSummary, createSim, type Sim } from '../../src/sim';
 import { createRockList, HEARTH_LOOK, routeAround, START_PLANET_LOOK, type RockList } from '../../src/sim/rocks';
@@ -70,12 +82,14 @@ import {
 import spaceFrag from './space.frag?raw';
 import skyFrag from './sky.frag?raw';
 import riverFrag from './river.frag?raw';
+import cloudsFrag from './clouds.frag?raw';
+import fullscreenVert from '../../src/render/shaders/fullscreen.vert?raw';
 
-type NebulaId = 'river' | 'veil' | 'band' | 'off';
+type NebulaId = 'clouds' | 'river' | 'veil' | 'band' | 'off';
 type StarsId = 'now' | 'fixed' | 'depth' | 'deep' | 'glow' | 'off';
 type PaletteId = 'plain' | 'violet' | 'aurora' | 'mixed';
 /** In the dock (Veil, the river as filaments, is not ready and stays out of it). */
-const NEBULA_IDS: NebulaId[] = ['river', 'band', 'off'];
+const NEBULA_IDS: NebulaId[] = ['clouds', 'river', 'band', 'off'];
 const STARS_IDS: StarsId[] = ['depth', 'glow', 'off'];
 const PALETTE_IDS: PaletteId[] = ['aurora', 'violet', 'plain'];
 type Rgb = readonly [number, number, number];
@@ -87,6 +101,9 @@ interface Palette {
   gas: readonly [Rgb, Rgb, Rgb];
   core: Rgb;
   edge: Rgb;
+  /** Rev 6: the gold glow nearest the stars and in star clouds; the deep blue of shade and space. */
+  warm: Rgb;
+  cool: Rgb;
 }
 const PALETTES: Record<PaletteId, Palette> = {
   plain: {
@@ -96,6 +113,8 @@ const PALETTES: Record<PaletteId, Palette> = {
     gas: PLAIN.nebula,
     core: [255, 226, 205],
     edge: [24, 74, 96],
+    warm: [255, 196, 150],
+    cool: [24, 46, 92],
   },
   violet: {
     name: 'Violet',
@@ -108,6 +127,8 @@ const PALETTES: Record<PaletteId, Palette> = {
     ],
     core: [255, 222, 196],
     edge: [36, 150, 170],
+    warm: [255, 178, 118],
+    cool: [40, 40, 128],
   },
   aurora: {
     name: 'Aurora',
@@ -120,6 +141,8 @@ const PALETTES: Record<PaletteId, Palette> = {
     ],
     core: [255, 196, 150],
     edge: [30, 150, 190],
+    warm: [255, 150, 70],
+    cool: [30, 55, 140],
   },
   mixed: {
     name: 'Mixed',
@@ -132,14 +155,16 @@ const PALETTES: Record<PaletteId, Palette> = {
     ],
     core: [255, 196, 150],
     edge: [20, 200, 170],
+    warm: [255, 150, 70],
+    cool: [30, 55, 140],
   },
 };
 const $ = (id: string) => document.getElementById(id) as HTMLElement;
 const SEED = 20261226;
-const KEY = 'ui015r4';
+const KEY = 'ui015r6';
 
 const DEF = {
-  nebula: 'river' as NebulaId,
+  nebula: 'clouds' as NebulaId,
   stars: 'depth' as StarsId,
   palette: 'aurora' as PaletteId,
   /** Sky: brightness, crispness (0 to 1), its scale (world px per noise unit), how far back it sits. */
@@ -148,12 +173,15 @@ const DEF = {
   size: 900,
   riverDist: 3,
   /** How wide the river is, how much dark dust, how bright its lit edges, the glow over the sky. */
-  width: 0.06,
+  width: 0.08,
   dust: 0.8,
+  /** Nebulae (rev 6): how full of clouds each is, and samples through the gas (more: finer, slower). */
+  gas: 1,
+  steps: 32,
   rims: 1,
-  haze: 0.5,
+  haze: 0.9,
   /** How far the colour drifts from area to area (0: one colour everywhere). */
-  area: 0.35,
+  area: 0.12,
   /** The near veil: how much it shows, how far back it sits. */
   veil: 0.25,
   veilDist: 1.2,
@@ -162,7 +190,7 @@ const DEF = {
   hue: 0,
   sat: 1,
   /** Stars: how many, how big, how bright, how much they twinkle, how far back. */
-  count: 1,
+  count: 0.7,
   starSize: 1,
   starBright: 1,
   twinkle: 0,
@@ -173,6 +201,8 @@ const DEF = {
   starDust: 1,
   starDustSize: 1.4,
   starDustBright: 1,
+  /** Star clouds: patches dense with faint stars, cut by dark lanes (rev 6). */
+  starClouds: 1,
   zoom: 1.4,
   sparks: 1000,
   auto: true,
@@ -197,9 +227,13 @@ const save = () => {
 };
 
 const NEBULAE: Record<NebulaId, { name: string; note: string }> = {
-  river: {
+  clouds: {
     name: 'Nebulae',
-    note: 'Sky: Nebulae. Great nebula complexes, each many screens across, over about half the sky, with faint gas everywhere between. Like real Hubble and Webb pictures, each is carved by hot stars inside it: a hollow at its heart with glowing walls, bright fronts where the gas faces those stars, dark dust clouds with lit edges, fine filaments, and colour layered by distance from the stars. Stars everywhere, brightest in dark space, hidden behind dust, clustered at the hearts. It sits far back, so it moves and zooms little; a faint veil a little nearer slides over it.',
+    note: 'Sky: Nebulae (rev 6). Each nebula is a volume of real-looking gas rather than stretched streaks: billowing clouds round a hollow blown by the hot young stars at its heart (the crisp blue-white cluster), the faces of the clouds that see those stars glowing gold, magenta further out, their shaded sides deep blue, the hollow glowing cyan, as in the owner’s reference pictures. Between the great ones, small ones: bubbles (a thin broken shell round one star) and compact glowing knots. Space itself is tinted deep blue in broad areas, with soft clouds of faint golden stars cut by dark lanes. Behind it all, rev 5’s faint texture. It sits far back and moves little, so it is drawn a few strips a frame into a cache a little bigger than the screen.',
+  },
+  river: {
+    name: 'Rev 5',
+    note: 'Sky: Rev 5, for comparison. Great nebula complexes, each many screens across, over about half the sky, with faint gas everywhere between. Like real Hubble and Webb pictures, each is carved by hot stars inside it: a hollow at its heart with glowing walls, bright fronts where the gas faces those stars, dark dust clouds with lit edges, fine filaments, and colour layered by distance from the stars. Stars everywhere, brightest in dark space, hidden behind dust, clustered at the hearts. It sits far back, so it moves and zooms little; a faint veil a little nearer slides over it.',
   },
   veil: {
     name: 'Veil',
@@ -209,7 +243,7 @@ const NEBULAE: Record<NebulaId, { name: string; note: string }> = {
     name: 'Band',
     note: 'Sky: Band. Rev 2’s band as it was, for comparison (the owner found it closer than rev 3), now with the new star dust.',
   },
-  off: { name: 'Off', note: 'Sky: Off. Plain dark space.' },
+  off: { name: 'Off', note: 'Sky: Off. Plain dark space with its stars and star clouds.' },
 };
 const STARS: Record<StarsId, { name: string; note: string }> = {
   now: {
@@ -490,10 +524,375 @@ let skyPass: QuadPass;
 const skyUniforms = new UniformGroup({
   uSize: { value: new Float32Array(2), type: 'vec2<f32>' },
   uR: v4(),
+  uMapA: v4(),
+  uMapB: v4(),
+  uFade: f1(0),
   uDust: f1(1),
   uDustSize: f1(2),
   uDustBright: f1(1),
+  uClouds: f1(1),
+  uWarm: v3(),
+  uCool: v3(),
 });
+
+/* ---- rev 6: the nebulae as gas, drawn into a cache ---- */
+const MAX_NEB = 32;
+const cloudUniforms = new UniformGroup({
+  uC: v4(),
+  uTexel: f1(200),
+  uSteps: f1(24),
+  uCount: f1(0),
+  uCx: { value: new Float32Array(4 * MAX_NEB), type: 'vec4<f32>', size: MAX_NEB },
+  uCp: { value: new Float32Array(4 * MAX_NEB), type: 'vec4<f32>', size: MAX_NEB },
+  uCq: { value: new Float32Array(4 * MAX_NEB), type: 'vec4<f32>', size: MAX_NEB },
+  uWarm: v3(),
+  uCool: v3(),
+  uStrength: f1(1),
+  uSharp: f1(0.6),
+  uDust: f1(0.8),
+  uRims: f1(1),
+  uGas: f1(1),
+  uHaze: f1(0.5),
+  uArea: f1(0.35),
+  uHue: f1(0),
+  uSat: f1(1),
+  uSpace: v3(),
+  uColorA: v3(),
+  uColorB: v3(),
+  uColorC: v3(),
+  uColorD: v3(),
+  uColorE: v3(),
+});
+
+/** A quad drawn over some rows of a target, keeping the rest: the cache is drawn a few strips a frame. */
+class StripPass {
+  readonly shader: Shader;
+  private readonly geometry: Geometry;
+  private readonly holder = new Container({ label: 'strip pass' });
+  private readonly positions = new Float32Array(8);
+  private readonly uvs = new Float32Array(8);
+
+  constructor(fragment: string, resources: Record<string, unknown>) {
+    this.shader = Shader.from({ gl: { vertex: fullscreenVert, fragment }, resources });
+    this.geometry = new Geometry({
+      attributes: { aPosition: this.positions, aUV: this.uvs },
+      indexBuffer: new Uint32Array([0, 1, 2, 0, 2, 3]),
+    });
+    const mesh = new Mesh({ geometry: this.geometry, shader: this.shader });
+    mesh.blendMode = 'none';
+    this.holder.addChild(mesh);
+  }
+
+  /** Draws texel rows y0 to y1 of `target`. */
+  draw(target: RenderTexture, y0: number, y1: number): void {
+    const w = target.width;
+    const h = target.height;
+    this.positions.set([0, y0, w, y0, w, y1, 0, y1]);
+    this.uvs.set([0, y0 / h, 1, y0 / h, 1, y1 / h, 0, y1 / h]);
+    this.geometry.getBuffer('aPosition').update();
+    this.geometry.getBuffer('aUV').update();
+    renderer.render({ container: this.holder, target, clear: false });
+  }
+}
+let cloudPass: StripPass;
+/** Off: plain space, every star visible (alpha 0.6, sky.frag). */
+const offUniforms = new UniformGroup({ uSpace: v3() });
+const OFF_FRAG = 'precision highp float;\nin vec2 vUV;\nout vec4 finalColor;\nuniform vec3 uSpace;\nvoid main() { finalColor = vec4(uSpace, 0.6); }\n';
+let offPass: QuadPass;
+
+/**
+ * The nebulae: at most one in each cell of a grid CELL units across, placed at random in it, so
+ * they never line up. Coverage sets how many cells have one. Found by place, a few cells at a
+ * time, so the work never grows with the sky (DEC-0079).
+ */
+const CELL = 6;
+interface Neb {
+  x: number;
+  y: number;
+  r: number;
+  zc: number;
+  power: number;
+  turn: number;
+  hollow: number;
+  gas: number;
+  seed: number;
+  /** Small ones (rev 6, after the owner's references): finer clouds, often a shell round one star. */
+  small: boolean;
+  scale: number;
+  shell: number;
+}
+function nebAt(i: number, j: number): Neb | undefined {
+  const h = (k: number) => hash3(i, j, 900 + k);
+  if (h(0) > Math.min(1, P.width * 8)) return undefined;
+  return {
+    x: (i + 0.15 + 0.7 * h(1)) * CELL,
+    y: (j + 0.15 + 0.7 * h(2)) * CELL,
+    r: CELL * (0.32 + 0.22 * h(3)),
+    zc: 0.4 + 0.2 * h(4),
+    power: 0.6 + 0.7 * h(5),
+    turn: (h(6) - 0.5) * 0.9,
+    hollow: 0.26 + 0.14 * h(7),
+    gas: 0.85 + 0.3 * h(8),
+    seed: h(9),
+    small: false,
+    scale: 1,
+    shell: 0,
+  };
+}
+/**
+ * The small ones, in a finer grid: bubbles (a shell of gas round one star) and compact glowing
+ * knots, scattered between the great nebulae (none inside one).
+ */
+const SMALL_CELL = 2.2;
+function smallAt(i: number, j: number): Neb | undefined {
+  const h = (k: number) => hash3(i, j, 1700 + k);
+  if (h(0) > Math.min(1, P.width * 5)) return undefined;
+  const x = (i + 0.15 + 0.7 * h(1)) * SMALL_CELL;
+  const y = (j + 0.15 + 0.7 * h(2)) * SMALL_CELL;
+  const bi = Math.floor(x / CELL);
+  const bj = Math.floor(y / CELL);
+  for (let dj = -1; dj <= 1; dj++)
+    for (let di = -1; di <= 1; di++) {
+      const big = nebAt(bi + di, bj + dj);
+      if (big && Math.hypot(big.x - x, big.y - y) < big.r * 1.3) return undefined;
+    }
+  const bubble = h(3) < 0.4;
+  const r = 0.28 + 0.34 * h(4);
+  return {
+    x,
+    y,
+    r,
+    zc: 0.5,
+    power: (bubble ? 0.35 : 0.45) + 0.5 * h(5),
+    turn: (h(6) - 0.5) * 1.2,
+    hollow: bubble ? 0.55 + 0.15 * h(7) : 0.18 + 0.1 * h(7),
+    gas: bubble ? 0.7 : 1,
+    seed: h(9),
+    small: true,
+    scale: (bubble ? 3.6 : 2.6) / Math.sqrt(r * 3),
+    shell: bubble ? 0.9 : 0,
+  };
+}
+/** The nebulae that reach into a rectangle of the sky (units). */
+function nebsIn(x0: number, y0: number, x1: number, y1: number, out: Neb[]): Neb[] {
+  out.length = 0;
+  const reach = CELL * 0.54 * 1.5;
+  for (let j = Math.floor((y0 - reach) / CELL); j <= Math.floor((y1 + reach) / CELL); j++) {
+    for (let i = Math.floor((x0 - reach) / CELL); i <= Math.floor((x1 + reach) / CELL); i++) {
+      const n = nebAt(i, j);
+      if (!n) continue;
+      const dx = Math.max(x0 - n.x, 0, n.x - x1);
+      const dy = Math.max(y0 - n.y, 0, n.y - y1);
+      if (Math.hypot(dx, dy) < n.r * 1.5 && out.length < MAX_NEB) out.push(n);
+    }
+  }
+  const sr = 0.62 * 1.5;
+  for (let j = Math.floor((y0 - sr) / SMALL_CELL); j <= Math.floor((y1 + sr) / SMALL_CELL); j++) {
+    for (let i = Math.floor((x0 - sr) / SMALL_CELL); i <= Math.floor((x1 + sr) / SMALL_CELL); i++) {
+      const n = smallAt(i, j);
+      if (!n) continue;
+      const dx = Math.max(x0 - n.x, 0, n.x - x1);
+      const dy = Math.max(y0 - n.y, 0, n.y - y1);
+      if (Math.hypot(dx, dy) < n.r * 1.5 && out.length < MAX_NEB) out.push(n);
+    }
+  }
+  return out;
+}
+
+/** Where a cache was drawn: its middle and size (units), screen px per unit then, and its settings. */
+interface Drawn {
+  tex: RenderTexture;
+  cx: number;
+  cy: number;
+  uw: number;
+  uh: number;
+  ppu: number;
+  key: string;
+}
+const STRIPS = 12;
+const STRIPS_PER_FRAME = 2;
+const FADE_S = 0.4;
+const cache = {
+  free: [] as RenderTexture[],
+  shown: undefined as Drawn | undefined,
+  incoming: undefined as Drawn | undefined,
+  fade: 1,
+  job: undefined as (Drawn & { row: number; list: Neb[] }) | undefined,
+  vel: { x: 0, y: 0 },
+  last: { x: 0, y: 0 },
+  /** For checking: caches drawn at once, and a few strips at a time. */
+  drawnAtOnce: 0,
+  drawnInStrips: 0,
+};
+(window as unknown as Record<string, unknown>).ui015Cache = cache;
+const nebList: Neb[] = [];
+
+function cacheKey(): string {
+  return [P.palette, P.strength, P.sharp, P.size, P.width, P.dust, P.rims, P.gas, P.haze, P.area, P.hue, P.sat, P.res, P.steps].join();
+}
+function takeTexture(w: number, h: number): RenderTexture {
+  const i = cache.free.findIndex((t) => t.width === w && t.height === h);
+  if (i >= 0) return cache.free.splice(i, 1)[0]!;
+  return RenderTexture.create({ width: w, height: h, resolution: 1 });
+}
+function giveBack(d: Drawn | undefined): void {
+  if (!d) return;
+  if (cache.free.length < 3) cache.free.push(d.tex);
+  else d.tex.destroy(true);
+}
+/** Starts drawing a cache centred on (cx, cy), at px per unit `ppu`. */
+function newJob(cx: number, cy: number, ppu: number): Drawn & { row: number; list: Neb[] } {
+  const margin = 0.25 * Math.max(W, H);
+  const uw = (W + margin * 2) / ppu;
+  const uh = (H + margin * 2) / ppu;
+  const density = 1 / Math.max(1, P.res);
+  const tw = Math.min(2048, Math.round((W + margin * 2) * density));
+  const th = Math.min(2048, Math.round((H + margin * 2) * density));
+  const list = nebsIn(cx - uw / 2, cy - uh / 2, cx + uw / 2, cy + uh / 2, []);
+  return { tex: takeTexture(tw, th), cx, cy, uw, uh, ppu, key: cacheKey(), row: 0, list };
+}
+function setCloudUniforms(job: Drawn & { list: Neb[] }): void {
+  const u = cloudUniforms.uniforms as Record<string, unknown>;
+  (u.uC as Float32Array).set([job.cx, job.cy, job.uw, job.uh]);
+  u.uTexel = job.tex.width / job.uw;
+  u.uSteps = Math.round(P.steps);
+  u.uCount = job.list.length;
+  const cx = u.uCx as Float32Array;
+  const cp = u.uCp as Float32Array;
+  const cq = u.uCq as Float32Array;
+  job.list.forEach((n, k) => {
+    cx.set([n.x, n.y, n.r, n.zc], k * 4);
+    cp.set([n.power, n.turn, n.hollow, n.gas], k * 4);
+    cq.set([n.scale, n.shell, 0, 0], k * 4);
+  });
+  u.uStrength = P.strength;
+  u.uSharp = P.sharp;
+  u.uDust = P.dust;
+  u.uRims = P.rims;
+  u.uGas = P.gas;
+  u.uHaze = P.haze;
+  u.uArea = P.area;
+  u.uHue = (P.hue * Math.PI) / 180;
+  u.uSat = P.sat;
+  setColours(u);
+}
+/** Draws the next strips of the job; true when it is done. */
+function drawStrips(job: Drawn & { row: number; list: Neb[] }, strips: number): boolean {
+  setCloudUniforms(job);
+  const h = job.tex.height;
+  for (let k = 0; k < strips && job.row < STRIPS; k++, job.row++) {
+    cloudPass.draw(job.tex, Math.round((h * job.row) / STRIPS), Math.round((h * (job.row + 1)) / STRIPS));
+  }
+  return job.row >= STRIPS;
+}
+/** Whether a cache holds the view at (x, y), with `slack` units to spare. */
+function holds(d: Drawn, x: number, y: number, ppu: number, slack: number): boolean {
+  return Math.abs(x - d.cx) + W / 2 / ppu + slack <= d.uw / 2 && Math.abs(y - d.cy) + H / 2 / ppu + slack <= d.uh / 2;
+}
+
+/**
+ * Keeps the cache ahead of the view: drawn at once when there is none or the settings changed, a
+ * few strips a frame when the view will soon near its edge or the zoom has changed by a fifth, then
+ * faded in over the last.
+ */
+function updateCache(x: number, y: number, ppu: number, seconds: number): void {
+  if (seconds > 0) {
+    const k = Math.min(1, seconds * 4);
+    cache.vel.x += ((x - cache.last.x) / seconds - cache.vel.x) * k;
+    cache.vel.y += ((y - cache.last.y) / seconds - cache.vel.y) * k;
+  }
+  if (Math.hypot(x - cache.last.x, y - cache.last.y) > 2) cache.vel.x = cache.vel.y = 0;
+  cache.last.x = x;
+  cache.last.y = y;
+  const latest = cache.incoming ?? cache.shown;
+  const key = cacheKey();
+  if (!latest || latest.key !== key || !holds(latest, x, y, ppu, 0)) {
+    // Nothing to show: draw it all now.
+    if (cache.job) cache.free.push(cache.job.tex);
+    cache.job = undefined;
+    const job = newJob(x, y, ppu);
+    drawStrips(job, STRIPS);
+    cache.drawnAtOnce++;
+    giveBack(cache.shown);
+    giveBack(cache.incoming);
+    cache.shown = job;
+    cache.incoming = undefined;
+    cache.fade = 1;
+    return;
+  }
+  if (!cache.job) {
+    const ratio = ppu / latest.ppu;
+    const ahead = 0.8;
+    const margin = (0.25 * Math.max(W, H)) / ppu;
+    const ax = x + Math.max(-margin, Math.min(margin, cache.vel.x * ahead));
+    const ay = y + Math.max(-margin, Math.min(margin, cache.vel.y * ahead));
+    if (ratio < 0.84 || ratio > 1.2 || !holds(latest, ax, ay, ppu, margin * 0.15)) {
+      const cx = x + Math.max(-margin * 0.6, Math.min(margin * 0.6, cache.vel.x * 1.2));
+      const cy = y + Math.max(-margin * 0.6, Math.min(margin * 0.6, cache.vel.y * 1.2));
+      cache.job = newJob(cx, cy, ppu);
+    }
+  }
+  if (cache.job && cache.fade >= 1 && drawStrips(cache.job, STRIPS_PER_FRAME)) {
+    if (cache.incoming) {
+      giveBack(cache.shown);
+      cache.shown = cache.incoming;
+    }
+    cache.incoming = cache.job;
+    cache.job = undefined;
+    cache.fade = 0;
+    cache.drawnInStrips++;
+  }
+  if (cache.incoming) {
+    cache.fade = Math.min(1, cache.fade + seconds / FADE_S);
+    if (cache.fade >= 1) {
+      giveBack(cache.shown);
+      cache.shown = cache.incoming;
+      cache.incoming = undefined;
+    }
+  }
+}
+
+/** A tile of smooth noise that repeats at its edges: r star clouds, g dark lanes, b deep blue areas. */
+function noiseTile(): Texture {
+  const n = 256;
+  const data = new Uint8Array(n * n * 4);
+  const lattice = (seed: number, cells: number) => {
+    const v = new Float32Array(cells * cells);
+    for (let k = 0; k < v.length; k++) v[k] = hash3(k % cells, Math.floor(k / cells), seed);
+    return v;
+  };
+  const sample = (v: Float32Array, cells: number, x: number, y: number) => {
+    const fx = (x / n) * cells;
+    const fy = (y / n) * cells;
+    const ix = Math.floor(fx);
+    const iy = Math.floor(fy);
+    const tx = fx - ix;
+    const ty = fy - iy;
+    const ux = tx * tx * (3 - 2 * tx);
+    const uy = ty * ty * (3 - 2 * ty);
+    const at = (a: number, b: number) => v[(((b % cells) + cells) % cells) * cells + (((a % cells) + cells) % cells)]!;
+    const top = at(ix, iy) + (at(ix + 1, iy) - at(ix, iy)) * ux;
+    const bot = at(ix, iy + 1) + (at(ix + 1, iy + 1) - at(ix, iy + 1)) * ux;
+    return top + (bot - top) * uy;
+  };
+  for (let ch = 0; ch < 3; ch++) {
+    const octs = [4, 8, 16, 32, 64].map((cells, o) => ({ cells, amp: 0.5 ** o, v: lattice(331 + ch * 97 + o * 13, cells) }));
+    const total = octs.reduce((a, o) => a + o.amp, 0);
+    for (let y = 0; y < n; y++) {
+      for (let x = 0; x < n; x++) {
+        let s = 0;
+        for (const o of octs) s += o.amp * sample(o.v, o.cells, x, y);
+        data[(y * n + x) * 4 + ch] = Math.round((s / total) * 255);
+      }
+    }
+  }
+  for (let k = 0; k < n * n; k++) data[k * 4 + 3] = 255;
+  const c = document.createElement('canvas');
+  c.width = c.height = n;
+  c.getContext('2d')!.putImageData(new ImageData(new Uint8ClampedArray(data.buffer), n, n), 0, 0);
+  const source = new CanvasSource({ resource: c, autoGenerateMipmaps: true, addressMode: 'repeat', scaleMode: 'linear' });
+  return new Texture({ source });
+}
 
 function setColours(u: Record<string, unknown>): void {
   const pal = PALETTES[P.palette];
@@ -503,60 +902,99 @@ function setColours(u: Record<string, unknown>): void {
   unitOf(pal.gas[2], u.uColorC as Float32Array);
   unitOf(pal.core, u.uColorD as Float32Array);
   unitOf(pal.edge, u.uColorE as Float32Array);
+  if (u.uWarm) unitOf(pal.warm, u.uWarm as Float32Array);
+  if (u.uCool) unitOf(pal.cool, u.uCool as Float32Array);
 }
 
-function drawNebula(camX: number, camY: number, zoom: number): void {
-  nebulaSprite.visible = P.nebula !== 'off';
-  if (P.nebula === 'off') return;
-  const rt = nebulaTarget.fit(W, H, P.res);
+/** The sky's noise point at the camera and its screen px per unit (rev 6, unwrapped: the autopilot stays near home). */
+/** For checking the look: ?sky=x,y moves the sky by that many units; with &fix it holds it there. */
+const QUERY = new URLSearchParams(location.search);
+const SKY_SHIFT = (QUERY.get('sky') ?? '0,0').split(',').map(Number);
+const SKY_FIX = QUERY.has('fix') ? 0 : 1;
+function skyAt(camX: number, camY: number, zoom: number): { x: number; y: number; ppu: number } {
+  const S = Math.max(100, P.size);
+  return { x: (camX / S) * SKY_FIX + (SKY_SHIFT[0] || 0), y: (camY / S) * SKY_FIX + (SKY_SHIFT[1] || 0), ppu: S * depthScale(zoom, P.riverDist) };
+}
+
+function drawNebula(camX: number, camY: number, zoom: number, seconds: number): void {
+  nebulaSprite.visible = true;
+  const su = skyUniforms.uniforms as Record<string, unknown>;
   const at = new Float32Array(4);
-  if (P.nebula === 'band') {
-    const u = bandUniforms.uniforms as Record<string, unknown>;
-    (u.uSize as Float32Array).set([W, H]);
-    for (let k = 0; k < 4; k++) {
-      const v = u['uS' + k] as Float32Array;
-      if (k > 2) {
-        v[3] = 0;
-        continue;
-      }
-      const t = k / 2;
-      const p = 0.2 + 0.65 * t;
-      v.set([wrapPeriod((camX * p) / BAND_CELL, NOISE_PERIOD), wrapPeriod((camY * p) / BAND_CELL, NOISE_PERIOD), BAND_CELL * zoom ** p, 1 - 0.35 * t]);
-    }
-    setColours(u);
-    bandPass.draw(renderer, rt);
-    at.set(u.uS0 as Float32Array);
+  const res = skyPass.shader.resources as Record<string, unknown>;
+  if (P.nebula === 'clouds') {
+    const k = skyAt(camX, camY, zoom);
+    updateCache(k.x, k.y, k.ppu, seconds);
+    const a = cache.shown!;
+    const b = cache.incoming ?? a;
+    at.set([k.x, k.y, k.ppu, 0]);
+    (su.uMapA as Float32Array).set([k.x - a.cx, k.y - a.cy, a.uw, a.uh]);
+    (su.uMapB as Float32Array).set([k.x - b.cx, k.y - b.cy, b.uw, b.uh]);
+    su.uFade = cache.incoming ? cache.fade : 0;
+    res.uTexA = a.tex.source;
+    res.uTexB = b.tex.source;
   } else {
-    const u = riverUniforms.uniforms as Record<string, unknown>;
-    (u.uSize as Float32Array).set([W, H]);
-    const S = Math.max(100, P.size);
-    (u.uR as Float32Array).set([wrapPeriod(camX / S, NOISE_PERIOD), wrapPeriod(camY / S, NOISE_PERIOD), S * depthScale(zoom, P.riverDist), 0]);
-    const V = S * 0.6;
-    (u.uV as Float32Array).set([wrapPeriod(camX / V, NOISE_PERIOD), wrapPeriod(camY / V, NOISE_PERIOD), V * depthScale(zoom, P.veilDist), P.veil]);
-    u.uMode = P.nebula === 'veil' ? 1 : 0;
-    u.uStrength = P.strength;
-    u.uSharp = P.sharp;
-    u.uWidth = P.width;
-    u.uDust = P.dust;
-    u.uRims = P.rims;
-    u.uHaze = P.haze;
-    u.uArea = P.area;
-    u.uHue = (P.hue * Math.PI) / 180;
-    u.uSat = P.sat;
-    setColours(u);
-    riverPass.draw(renderer, rt);
-    at.set(u.uR as Float32Array);
+    const rt = nebulaTarget.fit(W, H, P.res);
+    if (P.nebula === 'band') {
+      const u = bandUniforms.uniforms as Record<string, unknown>;
+      (u.uSize as Float32Array).set([W, H]);
+      for (let k = 0; k < 4; k++) {
+        const v = u['uS' + k] as Float32Array;
+        if (k > 2) {
+          v[3] = 0;
+          continue;
+        }
+        const t = k / 2;
+        const p = 0.2 + 0.65 * t;
+        v.set([wrapPeriod((camX * p) / BAND_CELL, NOISE_PERIOD), wrapPeriod((camY * p) / BAND_CELL, NOISE_PERIOD), BAND_CELL * zoom ** p, 1 - 0.35 * t]);
+      }
+      setColours(u);
+      bandPass.draw(renderer, rt);
+      at.set(u.uS0 as Float32Array);
+    } else if (P.nebula === 'river') {
+      const u = riverUniforms.uniforms as Record<string, unknown>;
+      (u.uSize as Float32Array).set([W, H]);
+      const S = Math.max(100, P.size);
+      (u.uR as Float32Array).set([wrapPeriod(camX / S, NOISE_PERIOD), wrapPeriod(camY / S, NOISE_PERIOD), S * depthScale(zoom, P.riverDist), 0]);
+      const V = S * 0.6;
+      (u.uV as Float32Array).set([wrapPeriod(camX / V, NOISE_PERIOD), wrapPeriod(camY / V, NOISE_PERIOD), V * depthScale(zoom, P.veilDist), P.veil]);
+      u.uMode = 0;
+      u.uStrength = P.strength;
+      u.uSharp = P.sharp;
+      u.uWidth = P.width;
+      u.uDust = P.dust;
+      u.uRims = P.rims;
+      u.uHaze = P.haze;
+      u.uArea = P.area;
+      u.uHue = (P.hue * Math.PI) / 180;
+      u.uSat = P.sat;
+      setColours(u);
+      riverPass.draw(renderer, rt);
+      at.set(u.uR as Float32Array);
+    } else {
+      // Off: plain space, with the stars still laid over it.
+      const k = skyAt(camX, camY, zoom);
+      unitOf(PALETTES[P.palette].space, (offUniforms.uniforms as Record<string, unknown>).uSpace as Float32Array);
+      offPass.draw(renderer, rt);
+      at.set([k.x, k.y, k.ppu, 0]);
+    }
+    const units = [W / at[2]!, H / at[2]!];
+    (su.uMapA as Float32Array).set([0, 0, units[0]!, units[1]!]);
+    (su.uMapB as Float32Array).set([0, 0, units[0]!, units[1]!]);
+    su.uFade = 0;
+    res.uTexA = rt.source;
+    res.uTexB = rt.source;
   }
-  // The full-size pass: the sky scaled up, with fine star dust laid over it where the gas is.
+  // The full-size pass: the sky scaled up, with the stars laid over it.
   const r = renderer.resolution;
   const sky = skyTarget.fit(W * r, H * r, 1);
-  const su = skyUniforms.uniforms as Record<string, unknown>;
   (su.uSize as Float32Array).set([W, H]);
   (su.uR as Float32Array).set(at);
   su.uDust = P.starDust;
   su.uDustSize = P.starDustSize;
   su.uDustBright = P.starDustBright;
-  skyPass.shader.resources.uTexture = rt.source;
+  su.uClouds = P.starClouds;
+  unitOf(PALETTES[P.palette].warm, su.uWarm as Float32Array);
+  unitOf(PALETTES[P.palette].cool, su.uCool as Float32Array);
   skyPass.draw(renderer, sky);
   nebulaSprite.width = W;
   nebulaSprite.height = H;
@@ -610,16 +1048,17 @@ function starDustTile(): Texture {
       }
     }
   };
-  for (let i = 0; i < 2400; i++) {
+  for (let i = 0; i < 2000; i++) {
     const x = rnd() * n;
     const y = rnd() * n;
-    // Many faint, few bright (brightness falls off as a power, like star counts by magnitude).
-    const b = rnd() ** 4;
+    // Many faint, very few bright (brightness falls off steeply, like star counts by magnitude;
+    // rev 6: fewer bright, the owner found rev 5 too busy).
+    const b = rnd() ** 6;
     const tint = pick();
     // A smooth falloff from the core; a bright star's core is white with its colour round it,
-    // and the brightest have a faint wide glow.
-    dab(x, y, 1.1 + 2.4 * b, b > 0.25 ? '255,255,255' : tint, tint, 0.35 + 0.65 * Math.sqrt(b));
-    if (b > 0.35) dab(x, y, 6 + 10 * b, tint, tint, 0.06 + 0.12 * b);
+    // and only the brightest have a faint wide glow.
+    dab(x, y, 1.1 + 2.2 * b, b > 0.45 ? '255,255,255' : tint, tint, 0.25 + 0.75 * Math.sqrt(b));
+    if (b > 0.8) dab(x, y, 6 + 10 * b, tint, tint, 0.05 + 0.1 * b);
   }
   const source = new CanvasSource({ resource: c, autoGenerateMipmaps: true, addressMode: 'repeat', scaleMode: 'linear' });
   return new Texture({ source });
@@ -756,13 +1195,14 @@ function drawField(f: Field, camX: number, camY: number, zoom: number, clock: nu
           const y = H / 2 + (wy - camY) * scale;
           if (x < -8 || y < -8 || x > W + 8 || y > H + 8) continue;
           const b = hash3(cx, cy, salt + 11);
-          let alpha = (f.glow ? 0.45 + 0.55 * b : 0.18 + 0.7 * b * b) * fade * f.bright * P.starBright;
+          // Few bright, many faint (rev 6: fewer bright than rev 5).
+          let alpha = (f.glow ? 0.45 + 0.55 * b : 0.12 + 0.75 * b * b * b) * fade * f.bright * P.starBright;
           if (P.twinkle > 0 && !still) {
             const ph = hash3(cx, cy, salt + 17) * 6.283;
             alpha *= 1 - P.twinkle * 0.5 * (1 + Math.sin(clock * (1.5 + 2 * b) + ph));
           }
           if (alpha < 0.02) continue;
-          const r = (0.35 + 1.1 * b * b) * f.size * P.starSize;
+          const r = (0.35 + 1.1 * b * b * b) * f.size * P.starSize;
           if (f.glow) {
             // A wide blue halo round a crisp core.
             const halo = starSprite(T['glow']!);
@@ -775,7 +1215,7 @@ function drawField(f: Field, camX: number, camY: number, zoom: number, clock: nu
           }
           const s = starSprite(T['star']!);
           placeStar(s, x, y, Math.max(0.6, r * 2), alpha, pe);
-          if (f.spikes && b > 0.95) {
+          if (f.spikes && b > 0.97) {
             // The brightest few get crisp four-point spikes, as a camera sees a bright star.
             const sp = starSprite(T['spike']!);
             placeStar(sp, x, y, r * 16, Math.min(1, alpha * 1.2), 0);
@@ -784,13 +1224,57 @@ function drawField(f: Field, camX: number, camY: number, zoom: number, clock: nu
           }
           const hue = f.dust ? STAR_COLOURS[0] : STAR_COLOURS[Math.floor(hash3(cx, cy, salt + 23) * STAR_COLOURS.length)] ?? STAR_COLOURS[0];
           s.tint = hex(hue);
-          if (b > 0.8 && !f.dust) {
+          if (b > 0.92 && !f.dust) {
             // A bright star's soft glow, in its own colour, round its white core.
             const halo = starSprite(T['glow']!);
             placeStar(halo, x, y, r * 9, alpha * 0.3, pe);
             halo.tint = hex(hue);
           }
         }
+      }
+    }
+  }
+}
+
+/**
+ * Rev 6: the young hot stars at each nebula's heart, which light it and blew its hollow: a small
+ * crisp cluster, blue-white, the brightest with spikes. They sit with the sky and move with it.
+ */
+const HOT = [
+  [200, 220, 255],
+  [228, 236, 255],
+  [182, 204, 255],
+] as const;
+const heartList: Neb[] = [];
+function drawHearts(camX: number, camY: number, zoom: number): void {
+  const k = skyAt(camX, camY, zoom);
+  const hw = W / 2 / k.ppu;
+  const hh = H / 2 / k.ppu;
+  nebsIn(k.x - hw, k.y - hh, k.x + hw, k.y + hh, heartList);
+  for (const n of heartList) {
+    // A small one has a single star (a bubble's) or two or three (a knot's).
+    const count = n.small ? (n.shell > 0 ? 1 : 2 + Math.floor(n.seed * 2)) : 5 + Math.floor(n.seed * 8);
+    for (let i = 0; i < count; i++) {
+      const h = (salt: number) => hash3(Math.round(n.x * 100), Math.round(n.y * 100), i * 7 + salt);
+      const ang = h(1) * Math.PI * 2;
+      const dist = n.r * 0.12 * Math.sqrt(h(2));
+      const x = W / 2 + (n.x + Math.cos(ang) * dist - k.x) * k.ppu;
+      const y = H / 2 + (n.y + Math.sin(ang) * dist - k.y) * k.ppu;
+      if (x < -40 || y < -40 || x > W + 40 || y > H + 40) continue;
+      const b = i === 0 ? 1 : h(3) ** 2;
+      const alpha = (0.35 + 0.65 * b) * Math.min(1, n.power) * P.starBright;
+      const size = (n.small ? 0.9 + 1.4 * b : 1.3 + 2.2 * b) * P.starSize;
+      const halo = starSprite(T['glow']!);
+      placeStar(halo, x, y, size * 7, alpha * 0.3, 0);
+      halo.tint = hex(GLOW_BLUE);
+      const s = starSprite(T['star']!);
+      placeStar(s, x, y, size, alpha, 0);
+      s.tint = hex(HOT[Math.floor(h(4) * HOT.length)] ?? HOT[0]);
+      if (b > 0.8 && !n.small) {
+        const sp = starSprite(T['spike']!);
+        placeStar(sp, x, y, size * 9, Math.min(1, alpha), 0);
+        sp.rotation = 0.35;
+        sp.tint = hex(GLOW_CORE);
       }
     }
   }
@@ -836,6 +1320,7 @@ function drawStars(camX: number, camY: number, zoom: number, clock: number, stil
     }
     for (const f of fields) drawField(f, camX, camY, zoom, clock, still);
   }
+  if (P.nebula === 'clouds') drawHearts(camX, camY, zoom);
   for (let k = starsUsed; k < starSprites.length; k++) starSprites[k]!.visible = false;
 }
 
@@ -888,7 +1373,7 @@ function render(alpha: number, seconds: number, clock: number): void {
   const sy = (y: number) => (y - camY) * zoom + H / 2;
   const still = reducedMotion.matches;
 
-  drawNebula(camX, camY, zoom);
+  drawNebula(camX, camY, zoom, seconds);
   drawStars(camX, camY, zoom, clock, still, seconds);
 
   // Planets, as the game draws them.
@@ -1079,6 +1564,7 @@ const SLIDERS = [
   'size',
   'riverDist',
   'width',
+  'gas',
   'dust',
   'rims',
   'haze',
@@ -1088,6 +1574,7 @@ const SLIDERS = [
   'hue',
   'sat',
   'res',
+  'steps',
   'count',
   'starSize',
   'starBright',
@@ -1097,6 +1584,7 @@ const SLIDERS = [
   'starDust',
   'starDustSize',
   'starDustBright',
+  'starClouds',
   'sparks',
 ] as const;
 type SliderKey = (typeof SLIDERS)[number];
@@ -1105,7 +1593,7 @@ function fmt(k: SliderKey, v: number): string {
   if (k === 'veil' || k === 'area' || k === 'dust') return `${Math.round(v * 100)}%`;
   if (k === 'res') return v === 1 ? 'full' : `÷${v}`;
   if (k === 'hue') return `${v > 0 ? '+' : ''}${v}°`;
-  if (k === 'sparks') return String(v);
+  if (k === 'sparks' || k === 'steps') return String(v);
   if (k === 'sharp' || k === 'twinkle' || k === 'streak') return `${Math.round(v * 100)}%`;
   return `${v.toFixed(2).replace(/0$/, '')}×`;
 }
@@ -1123,7 +1611,7 @@ function syncUI(): void {
   $('note-nebula').textContent = NEBULAE[P.nebula].note;
   $('note-stars').textContent = STARS[P.stars].note;
   $('note-palette').textContent = PALETTES[P.palette].note;
-  $('sub').textContent = `Mockup UI-015 rev 5 · ${NEBULAE[P.nebula].name} · ${STARS[P.stars].name} · ${PALETTES[P.palette].name}`;
+  $('sub').textContent = `Mockup UI-015 rev 6 · ${NEBULAE[P.nebula].name} · ${STARS[P.stars].name} · ${PALETTES[P.palette].name}`;
 }
 let hintT = 0;
 function say(s: string): void {
@@ -1161,7 +1649,15 @@ async function main(): Promise<void> {
   renderer.canvas.setAttribute('aria-hidden', 'true');
   riverPass = new QuadPass(riverFrag, { riverUniforms });
   bandPass = new QuadPass(spaceFrag, { nebulaUniforms: bandUniforms });
-  skyPass = new QuadPass(skyFrag, { skyUniforms, uTexture: Texture.WHITE.source, uStars: starDustTile().source });
+  cloudPass = new StripPass(cloudsFrag, { cloudUniforms });
+  offPass = new QuadPass(OFF_FRAG, { offUniforms });
+  skyPass = new QuadPass(skyFrag, {
+    skyUniforms,
+    uTexA: Texture.WHITE.source,
+    uTexB: Texture.WHITE.source,
+    uStars: starDustTile().source,
+    uNoise: noiseTile().source,
+  });
   const planetTex: Record<string, Texture> = {};
   [...PLANET_HUES, START_PLANET_HUE, HEARTH_HUE].forEach((hue, k) => (planetTex['planet' + k] = planetTexture(hue)));
   T = {
@@ -1301,7 +1797,7 @@ async function main(): Promise<void> {
 
   build();
   syncUI();
-  say('The flock circles home under a river of light; the zoom eases in and out');
+  say('The flock circles home among the nebulae; the zoom eases in and out');
   requestAnimationFrame((t) => {
     last = t;
     frame(t);
