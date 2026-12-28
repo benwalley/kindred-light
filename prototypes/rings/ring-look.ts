@@ -3,11 +3,12 @@
  * colours at the two arrays below, so the game's renderer draws ring planets in their ring's
  * colours, and the arrays are refilled in place when a switch or slider changes (the renderer
  * reads them every frame). Looks 0 to 2 are the game's hues, 3 the start planet, 4 the hearth,
- * 5 on the rings' (ring-field.ts).
+ * 5 to 13 the rings', 14 the rocks of rock fields (ring-field.ts). Rev 2 keeps the owner's pick,
+ * Rings; the other palettes stay for reference.
  */
 import { Texture } from 'pixi.js';
 import { HEARTH_HUE, PLANET_HUES, START_PLANET_HUE } from '../../src/render/textures';
-import { HUES_PER_RING, RING_LOOK0 } from './ring-field';
+import { HUES_PER_RING, RING_LOOK0, ROCK_LOOK } from './ring-field';
 
 export type PaletteId = 'same' | 'rings' | 'deepen';
 type Rgb = readonly [number, number, number];
@@ -63,9 +64,11 @@ export const LOOK = {
   colour: 1,
   /** Hue turn per ring, degrees. */
   turn: [0, 0, 0] as [number, number, number],
+  /** Rocks in rock fields: a dull warm grey, lit as the game's planets. */
+  rock: [128, 118, 110] as Rgb,
 };
 
-const LOOKS = RING_LOOK0 + 3 * HUES_PER_RING;
+const LOOKS = ROCK_LOOK + 1;
 export const planetTextures: Texture[] = [];
 export const planetColors: number[] = [];
 
@@ -81,9 +84,10 @@ export function refreshLooks(): void {
   for (let ring = 0; ring < 3; ring++) {
     for (let h = 0; h < HUES_PER_RING; h++) hues.push(ringHue(ring, h));
   }
+  hues.push(LOOK.rock);
   for (let i = 0; i < LOOKS; i++) {
     const rgb = hues[i] ?? [128, 128, 128];
-    const ringLook = i >= RING_LOOK0;
+    const ringLook = i >= RING_LOOK0 && i < ROCK_LOOK;
     // Old textures are left to the garbage collector: the renderer may still hold one this frame.
     planetTextures[i] = planetTexture(rgb, ringLook ? LOOK.light : 1);
     planetColors[i] = (rgb[0] << 16) | (rgb[1] << 8) | rgb[2];

@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>The rings</title>
-<meta name="claude:search" content="An interactive mockup of the real Kindred Light game: a flock of tiny gold sparks flying out from home through three rings of planets in a deep blue starry sky. Switches for how the rings differ in planet size and spacing (the same everywhere, growing bigger and roomier farther out, or lone planets then clusters then giants with moons), their colours (the same cool hues, warm then sea blue then violet, or paler near home and deeper farther out) and whether rings blend or have a sharp edge, plus the world's scale, a map of the rings and a tour that flies out and back.">
+<meta name="claude:search" content="An interactive mockup of the real Kindred Light game: a small flock of gold sparks starts beside one empty warm planet in a deep blue starry sky, with nothing else near; farther out, a few planets very far apart, growing bigger ring by ring and coloured warm, then sea blue, then violet, now and then two or three in a group, with fields of small grey rocks between. Switches for how far apart planets are, how many rock fields and how often planets come in groups, plus the spark count, the empty space round home, the scale, a map of the rings and a tour that flies out and back.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600&display=swap">
 <style>
 /* VOICE  the real game, with a quiet panel to compare
-   IDEA   rings 1 to 3 differ by their planets (PH4.2, DEC-0107): size, spacing, colour, edge
+   IDEA   rev 2: few planets, very far apart, rare groups, rock fields between (DEC-0110); Grows, Rings, Blend kept
    PICTURE the game itself: Aurora sky, the Orbits flock, planets from ring-field.ts
    COLOUR the game's; the panel as UI-014
    TYPE   Figtree for the few labels */
@@ -60,28 +60,33 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radiu
 </style>
 </head>
 <body>
-<div id="game" aria-label="The game: a flock of gold sparks follows your bright gold spark through planets in a deep blue starry sky. The planets change ring by ring as you fly out from home."></div>
+<div id="game" aria-label="The game: a small flock of gold sparks follows your bright gold spark through a deep blue starry sky, past an empty warm planet at home and, far out, a few planets and fields of small rocks that change ring by ring."></div>
 <div class="top">
-  <div><div class="ttl">The rings</div><div class="sub">Mockup UI-016</div>
+  <div><div class="ttl">The rings</div><div class="sub">Mockup UI-016 rev 2</div>
   <div class="chip" aria-live="polite"><div id="where">&nbsp;</div><div><span id="meet"></span> · <b id="fps">0</b> fps</div></div></div>
 </div>
 <div class="hint" id="hint"></div>
 <div class="sheet" id="sheet" role="dialog" aria-label="Options">
-  <p class="note" id="note-layout"></p>
-  <p class="note" id="note-palette"></p>
-  <p class="note" id="note-edge"></p>
+  <p class="note" id="note-spread"></p>
+  <p class="note" id="note-rocks"></p>
+  <p class="note" id="note-groups"></p>
+  <p class="note">Kept from rev 1, as you chose: <b>Grows</b> (planets small near home, bigger ring by ring), <b>Rings</b> (warm near home, sea blue in ring 2, violet in ring 3) and <b>Blend</b> (rings mix over a band). Rocks grow a little ring by ring too.</p>
+  <div class="grp">Start</div>
+  <div class="seg" role="group" aria-label="Sparks at the start"><span>Sparks</span><button data-sparks="10">10</button><button data-sparks="100">100</button><button data-sparks="1000">1000</button></div>
+  <div class="row"><label for="s-clear">Home clear</label><input id="s-clear" type="range" min="0.5" max="3" step="0.25"><output id="o-clear"></output></div>
+  <p class="note">A new game starts with about 10 sparks beside one empty planet (where home goes, PH4.4), the only thing close by (DEC-0110); 1000 is the game today. Home clear: how far from home nothing else is, in screens. The hearth is left out.</p>
   <div class="grp">Scale</div>
   <div class="row"><label for="s-screen">Screen</label><input id="s-screen" type="range" min="400" max="4000" step="100"><output id="o-screen"></output></div>
   <div class="row"><label for="s-band">Band</label><input id="s-band" type="range" min="0.5" max="4" step="0.25"><output id="o-band"></output></div>
   <p class="note" id="times"></p>
-  <p class="note">Rings are measured in screens from home: ring 1 ends at 3, ring 2 at 8, ring 3 at 15 (world.md). Screen sets how many px a screen is, so all the rings grow or shrink together; a phone shows about 400 px across at zoom 1, and the game starts zoomed in at 4.4×. Band: how wide the mixing band is with Edge: Blend. Both start the world again where you are.</p>
+  <p class="note">Rings are measured in screens from home: ring 1 ends at 3, ring 2 at 8, ring 3 at 15 (world.md). Screen sets how many px a screen is, so all the rings and the spacing grow or shrink together; a phone shows about 400 px across at zoom 1, and the game starts zoomed in at 4.4×. Band: how wide the mixing band between rings is. Changes start the world again where you are.</p>
   <div class="grp">Colour</div>
   <div class="row"><label for="s-light">Lit</label><input id="s-light" type="range" min="0.5" max="3" step="0.05"><output id="o-light"></output></div>
   <div class="row"><label for="s-colour">Colour</label><input id="s-colour" type="range" min="0" max="1.6" step="0.05"><output id="o-colour"></output></div>
   <div class="row"><label for="s-turn0">Ring 1 hue</label><input id="s-turn0" type="range" min="-180" max="180" step="5"><output id="o-turn0"></output></div>
   <div class="row"><label for="s-turn1">Ring 2 hue</label><input id="s-turn1" type="range" min="-180" max="180" step="5"><output id="o-turn1"></output></div>
   <div class="row"><label for="s-turn2">Ring 3 hue</label><input id="s-turn2" type="range" min="-180" max="180" step="5"><output id="o-turn2"></output></div>
-  <p class="note">Lit: how strongly ring planets are lit from the upper left (1 is the game’s planets today). Colour: how strong their colour is. Each ring’s hue turns its three colours round the colour wheel. The warm start planet (where home goes, PH4.4) and the hearth keep their look.</p>
+  <p class="note">Lit: how strongly ring planets are lit from the upper left (1 is the game’s planets today). Colour: how strong their colour is. Each ring’s hue turns its three colours round the colour wheel. Your empty planet keeps its warm look.</p>
   <div class="grp">Fly</div>
   <div class="row"><label for="s-cruise">Tour speed</label><input id="s-cruise" type="range" min="60" max="400" step="10"><output id="o-cruise"></output></div>
   <p class="note">The Tour flies your spark out through rings 1 to 3 along one line, across ring 3, and home along another, with ordinary swipes; your flock follows as in play, and can crash when the Tour is fast. Start the world again at home or in the middle of ring 2 or 3:</p>
@@ -91,24 +96,24 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radiu
     <button class="act" data-start="2">Ring 3</button>
     <button class="act" id="reset">Reset all</button>
   </div>
-  <p class="note">This is the game itself, with only its planets changed: the sky, the flock, Lead and Send, the hearth, the lit zone and the loose motes are as built. Rings 4 and on look like ring 3 here. Each ring’s encounter (a species or a monster) comes in later phases; for now rings differ only by their planets.</p>
+  <p class="note">This is the game itself, with only its planets and rocks changed: the sky, the flock, Lead and Send, the lit zone round your planet and the loose motes are as built. Rings 4 and on look like ring 3 here. Settling your planet (PH4.4), glowing rocks (PH4.7), Gloom swarms (PH5) and each ring’s species or monster come with their own mockups.</p>
 </div>
 <div class="map" id="map" role="dialog" aria-label="Map of the rings">
   <canvas id="mapc"></canvas>
   <div class="bar">
-    <p class="note">Rings 1 to 3 round home (the warm dot in the middle) and the hearth; the gold dot is you. Dashed circles are the ring edges, the shaded bands where rings mix. A plain map for this mockup only: the real map comes in PH4.6 with its own mockup.</p>
+    <p class="note">Rings 1 to 3 round your empty planet (the warm dot in the middle); the gold dot is you. Coloured dots are planets, faint grey smudges rock fields. Dashed circles are the ring edges, the shaded bands where rings mix. A plain map for this mockup only: the real map comes in PH4.6 with its own mockup.</p>
     <button class="act" id="mapclose">Back to flying</button>
   </div>
 </div>
 <div class="dock" id="dock">
-  <div class="seg" role="group" aria-label="How rings differ in planet size and spacing">
-    <span>Planets</span><button data-layout="even">Even</button><button data-layout="grows">Grows</button><button data-layout="clusters">Clusters</button>
+  <div class="seg" role="group" aria-label="How far apart planets are">
+    <span>Spread</span><button data-spread="apart">Apart</button><button data-spread="far">Far</button><button data-spread="veryfar">Very far</button>
   </div>
-  <div class="seg" role="group" aria-label="Ring colours">
-    <span>Colour</span><button data-palette="same">Same</button><button data-palette="rings">Rings</button><button data-palette="deepen">Deepen</button>
+  <div class="seg" role="group" aria-label="Rock fields between planets">
+    <span>Rocks</span><button data-rocks="none">None</button><button data-rocks="some">Some</button><button data-rocks="many">Many</button>
   </div>
-  <div class="seg two" role="group" aria-label="Ring edges">
-    <span>Edge</span><button data-edge="blend">Blend</button><button data-edge="sharp">Sharp</button>
+  <div class="seg" role="group" aria-label="How often planets come in groups">
+    <span>Groups</span><button data-groups="none">None</button><button data-groups="rare">Rare</button><button data-groups="some">Some</button>
   </div>
   <div class="acts">
     <button class="act tog" id="tour" aria-pressed="false">Tour</button>

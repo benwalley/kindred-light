@@ -1,16 +1,17 @@
 /**
- * Mockup UI-016: the rings (PH4.2, DEC-0107). This is the real game, booted as src/main.ts boots
- * it: the real sim, sky (Aurora), flock, controls and quality tiers. Only the planets change:
- * build.mjs swaps the game's planet field for ring-field.ts and its planet colours for
- * ring-look.ts. Three switches:
- * - Planets: how rings differ in size and spacing. Even (the PH1 test field everywhere), Grows
- *   (small and sparse near home, big and roomy farther out), Clusters (lone planets, then groups
- *   with lanes between, then giants with moons).
- * - Colour: Same (the game's three cool hues everywhere), Rings (warm near home, sea blue in
- *   ring 2, violet in ring 3), Deepen (paler near home, deeper and darker farther out).
- * - Edge: Blend (rings mix over a band, GEN-03) or Sharp (a clean circle).
- * Plus the scale (px per screen), a map of the rings, and a Tour that flies out through rings 1
- * to 3 and back with ordinary swipes. Built by build.mjs.
+ * Mockup UI-016 rev 2: the rings (PH4.2, DEC-0107), with few planets far apart (DEC-0110). This is
+ * the real game, booted as src/main.ts boots it: the real sim, sky (Aurora), flock, controls and
+ * quality tiers. Only the planets change: build.mjs swaps the game's planet field for
+ * ring-field.ts and its planet colours for ring-look.ts. Rev 1's picks are kept: Grows (planets
+ * bigger farther out), Rings (each ring its own colours) and Blend (rings mix over a band). Three
+ * switches:
+ * - Spread: about how far apart planets are (Apart 1.8 screens, Far 2.6, Very far 3.6).
+ * - Rocks: rock fields between planets (None, Some, Many).
+ * - Groups: how often a planet has one or two others close by (None, Rare, Some).
+ * A new game starts with about 10 sparks near one empty planet, the only thing close by (DEC-0110);
+ * More has the spark count, how big the empty space round home is, the scale and the colours, plus
+ * a map and a Tour that flies out through rings 1 to 3 and back with ordinary swipes.
+ * Built by build.mjs.
  */
 import { RendererType } from 'pixi.js';
 import { createLoop } from '../../src/app/loop';
@@ -26,24 +27,30 @@ import {
   RING_CONFIG,
   RING_EDGES,
   RING_LOOK0,
+  ROCK_LOOK,
   RingField,
   ringAt,
   ringEnd,
-  type EdgeId,
-  type LayoutId,
+  type GroupsId,
+  type RocksId,
+  type SpreadId,
 } from './ring-field';
-import { LOOK, refreshLooks, ringHue, type PaletteId } from './ring-look';
+import { LOOK, refreshLooks, ringHue } from './ring-look';
 
-const KEY = 'ui016';
+const KEY = 'ui016r2';
 const SEED = 20261228;
-const LAYOUT_IDS: LayoutId[] = ['even', 'grows', 'clusters'];
-const PALETTE_IDS: PaletteId[] = ['same', 'rings', 'deepen'];
-const EDGE_IDS: EdgeId[] = ['blend', 'sharp'];
+const SPREAD_IDS: SpreadId[] = ['apart', 'far', 'veryfar'];
+const ROCKS_IDS: RocksId[] = ['none', 'some', 'many'];
+const GROUPS_IDS: GroupsId[] = ['none', 'rare', 'some'];
+const SPARKS = ['10', '100', '1000'];
 
 const DEF = {
-  layout: 'grows' as LayoutId,
-  palette: 'rings' as PaletteId,
-  edge: 'blend' as EdgeId,
+  spread: 'far' as SpreadId,
+  rocks: 'some' as RocksId,
+  groups: 'rare' as GroupsId,
+  /** A new game's sparks, the leader included (DEC-0110: about 10). */
+  sparks: '10',
+  homeClear: 1.5,
   screen: 1300,
   band: 1.5,
   light: 1.4,
@@ -58,9 +65,10 @@ let P = { ...DEF };
 try {
   const saved = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Partial<typeof DEF> | null;
   if (saved) P = { ...DEF, ...saved };
-  if (!LAYOUT_IDS.includes(P.layout)) P.layout = DEF.layout;
-  if (!PALETTE_IDS.includes(P.palette)) P.palette = DEF.palette;
-  if (!EDGE_IDS.includes(P.edge)) P.edge = DEF.edge;
+  if (!SPREAD_IDS.includes(P.spread)) P.spread = DEF.spread;
+  if (!ROCKS_IDS.includes(P.rocks)) P.rocks = DEF.rocks;
+  if (!GROUPS_IDS.includes(P.groups)) P.groups = DEF.groups;
+  if (!SPARKS.includes(P.sparks)) P.sparks = DEF.sparks;
   if (!Array.isArray(P.turn) || P.turn.length !== 3) P.turn = [0, 0, 0];
 } catch {
   /* no storage */
@@ -73,11 +81,13 @@ const save = (): void => {
   }
 };
 
-RING_CONFIG.layout = P.layout;
-RING_CONFIG.edge = P.edge;
+RING_CONFIG.spread = P.spread;
+RING_CONFIG.rocks = P.rocks;
+RING_CONFIG.groups = P.groups;
+RING_CONFIG.homeClear = P.homeClear;
 RING_CONFIG.screen = P.screen;
 RING_CONFIG.band = P.band;
-LOOK.palette = P.palette;
+LOOK.palette = 'rings';
 LOOK.light = P.light;
 LOOK.colour = P.colour;
 LOOK.turn = [...P.turn];
@@ -86,36 +96,41 @@ const $ = (id: string): HTMLElement => document.getElementById(id) as HTMLElemen
 const params = new URLSearchParams(location.search);
 
 const NOTES = {
-  layout: {
-    even: 'Planets: Even. The PH1 test field everywhere: the same sizes and spacing in every ring, so the rings differ only by colour.',
-    grows:
-      'Planets: Grows. Near home, small planets far apart: gentle (WLD-04). Ring 2: medium planets, closer together, the busiest ring. Ring 3: big planets with wide space between. The biggest pull less than a spark can turn against (WLD-41).',
-    clusters:
-      'Planets: Clusters. Near home, lone small planets. Ring 2: planets in groups of three to seven, with open lanes between the groups. Ring 3: giant planets, some with small moons round them, far apart.',
-  } satisfies Record<LayoutId, string>,
-  palette: {
-    same: 'Colour: Same. The game’s three cool hues in every ring, as now.',
-    rings:
-      'Colour: Rings. Ring 1 warm (rose and amber, like home), ring 2 sea blue and teal, ring 3 violet and magenta: the Aurora sky’s gold, blue and magenta, one to a ring.',
-    deepen:
-      'Colour: Deepen. The game’s lilac family in every ring: paler and lighter near home, deeper and darker the farther out you go.',
-  } satisfies Record<PaletteId, string>,
-  edge: {
-    blend:
-      'Edge: Blend. Rings mix over a band (Band, under More): planets of both rings sit side by side, more of the outer ring the farther out, so you drift from one into the next (GEN-03).',
-    sharp: 'Edge: Sharp. A clean circle: cross it and every planet after is the next ring’s.',
-  } satisfies Record<EdgeId, string>,
+  spread: {
+    apart: 'Spread: Apart. Planets about 1.8 screens apart: a few seconds between them at top speed.',
+    far: 'Spread: Far. Planets about 2.6 screens apart: you often see none, and zoom out to find the next.',
+    veryfar: 'Spread: Very far. Planets about 3.6 screens apart: long empty stretches, each planet a find.',
+  } satisfies Record<SpreadId, string>,
+  rocks: {
+    none: 'Rocks: None. Only planets: open space between them.',
+    some: 'Rocks: Some. Now and then a rock field between planets: small rocks to thread through, which hurt when you rush (P1).',
+    many: 'Rocks: Many. Rock fields on most trips between planets.',
+  } satisfies Record<RocksId, string>,
+  groups: {
+    none: 'Groups: None. Every planet alone.',
+    rare: 'Groups: Rare. About one planet in eight has one or two others close by.',
+    some: 'Groups: Some. About one planet in three has one or two others close by.',
+  } satisfies Record<GroupsId, string>,
 };
+
+/** Tuning as the mockup plays it: no hearth (DEC-0110 leaves only your empty planet near home). */
+function mockTuning(): ReturnType<typeof createTuning> {
+  const tuning = createTuning();
+  (tuning.field as { hearthRadius: number }).hearthRadius = 0;
+  (tuning.flock as { count: number }).count = Number(P.sparks);
+  return tuning;
+}
 
 async function boot(): Promise<void> {
   const host = $('game');
   refreshLooks();
   const display = await createDisplay(host);
-  const tuning = createTuning();
+  const tuning = mockTuning();
   const zoom = Number(params.get('zoom'));
   if (zoom > 0) {
-    tuning.camera.zoomStart = zoom;
-    tuning.camera.zoomMin = Math.min(tuning.camera.zoomMin, zoom);
+    const camera = tuning.camera as { zoomStart: number; zoomMin: number };
+    camera.zoomStart = zoom;
+    camera.zoomMin = Math.min(camera.zoomMin, zoom);
   }
   // The whole flock starts P.startD out from home along x (a reload keeps your distance).
   const state = createState({
@@ -196,9 +211,9 @@ async function boot(): Promise<void> {
     });
   };
   const showNotes = (): void => {
-    $('note-layout').textContent = NOTES.layout[P.layout];
-    $('note-palette').textContent = NOTES.palette[P.palette];
-    $('note-edge').textContent = NOTES.edge[P.edge];
+    $('note-spread').textContent = NOTES.spread[P.spread];
+    $('note-rocks').textContent = NOTES.rocks[P.rocks];
+    $('note-groups').textContent = NOTES.groups[P.groups];
   };
   let hintTimer = 0;
   const hint = (text: string): void => {
@@ -215,7 +230,7 @@ async function boot(): Promise<void> {
     save();
     location.reload();
   };
-  const bindSeg = <T extends string>(attr: string, get: () => T, set: (v: T) => void, live: boolean): void => {
+  const bindSeg = <T extends string>(attr: string, get: () => T, set: (v: T) => void): void => {
     setPressed(attr, get());
     document.querySelectorAll<HTMLButtonElement>(`[data-${attr}]`).forEach((b) => {
       b.addEventListener('click', () => {
@@ -225,17 +240,14 @@ async function boot(): Promise<void> {
         setPressed(attr, v);
         showNotes();
         save();
-        if (live) {
-          refreshLooks();
-          map.draw();
-          hint(NOTES.palette[P.palette]);
-        } else restart();
+        restart();
       });
     });
   };
-  bindSeg('layout', () => P.layout, (v) => (P.layout = v), false);
-  bindSeg('palette', () => P.palette, (v) => (P.palette = LOOK.palette = v), true);
-  bindSeg('edge', () => P.edge, (v) => (P.edge = v), false);
+  bindSeg('spread', () => P.spread, (v) => (P.spread = v));
+  bindSeg('rocks', () => P.rocks, (v) => (P.rocks = v));
+  bindSeg('groups', () => P.groups, (v) => (P.groups = v));
+  bindSeg('sparks', () => P.sparks, (v) => (P.sparks = v));
   showNotes();
 
   const fmt = {
@@ -266,6 +278,7 @@ async function boot(): Promise<void> {
   };
   slider('screen', () => P.screen, (v) => (P.screen = v), fmt.px, 'restart');
   slider('band', () => P.band, (v) => (P.band = v), fmt.screens, 'restart');
+  slider('clear', () => P.homeClear, (v) => (P.homeClear = v), fmt.screens, 'restart');
   slider('light', () => P.light, (v) => (P.light = LOOK.light = v), fmt.x, 'live');
   slider('colour', () => P.colour, (v) => (P.colour = LOOK.colour = v), fmt.x, 'live');
   for (let i = 0; i < 3; i++) {
@@ -366,7 +379,7 @@ async function boot(): Promise<void> {
   };
   requestAnimationFrame(count);
   if (params.has('map')) map.toggle();
-  hint('Swipe to fly, as in the game. Tour flies out through the rings for you; Map shows them all.');
+  hint('You start with 10 sparks by your empty planet, the only thing close. Swipe to fly; pinch out to look for the next planet; Map shows them all.');
 }
 
 /** A plain map of rings 1 to 3 (the real map screen is PH4.6, with its own mockup). */
@@ -376,7 +389,7 @@ function createMap(leader: ReturnType<typeof createLeaderSummary>, sim: ReturnTy
   const ctx = canvas.getContext('2d');
   const field = new RingField();
   const rocks = createRockList(256);
-  const tuning = createTuning();
+  const tuning = mockTuning();
   let open = false;
   let base: HTMLCanvasElement | undefined;
   let scale = 1;
@@ -400,7 +413,7 @@ function createMap(leader: ReturnType<typeof createLeaderSummary>, sim: ReturnTy
     g.fillStyle = '#05060f';
     g.fillRect(0, 0, off.width, off.height);
     // Bands: Blend's mixing band, shaded.
-    const half = RING_CONFIG.edge === 'blend' ? (RING_CONFIG.band * s) / 2 : 0;
+    const half = (RING_CONFIG.band * s) / 2;
     for (const e of RING_EDGES.slice(0, 2)) {
       if (half > 0) {
         g.beginPath();
@@ -424,16 +437,17 @@ function createMap(leader: ReturnType<typeof createLeaderSummary>, sim: ReturnTy
     for (let k = 0; k < rocks.count; k++) {
       const look = rocks.look[k] ?? 0;
       let rgb: readonly number[] = [255, 196, 120];
-      if (look >= RING_LOOK0) {
+      if (look === ROCK_LOOK) rgb = LOOK.rock;
+      else if (look >= RING_LOOK0) {
         const i = look - RING_LOOK0;
         rgb = ringHue(Math.floor(i / HUES_PER_RING), i % HUES_PER_RING);
       }
       const x = cx + (rocks.x[k] ?? 0) * scale;
       const y = cy + (rocks.y[k] ?? 0) * scale;
-      const r = Math.max(0.9 * dpr, (rocks.r[k] ?? 0) * scale);
+      const r = Math.max((look === ROCK_LOOK ? 0.6 : 1.8) * dpr, (rocks.r[k] ?? 0) * scale);
       g.beginPath();
       g.arc(x, y, r, 0, Math.PI * 2);
-      g.fillStyle = `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${look >= RING_LOOK0 ? 0.85 : 1})`;
+      g.fillStyle = `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${look === ROCK_LOOK ? 0.35 : 1})`;
       g.fill();
     }
     g.font = `${12 * dpr}px Figtree, system-ui, sans-serif`;
