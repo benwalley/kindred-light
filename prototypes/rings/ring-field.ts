@@ -45,7 +45,7 @@ const GROUP_GAP = { min: 120, range: 300 } as const;
 
 /** What the mockup's switches set; build.mjs's RockField reads it. */
 export const RING_CONFIG = {
-  spread: 'far' as SpreadId,
+  spread: 'veryfar' as SpreadId,
   rocks: 'some' as RocksId,
   groups: 'rare' as GroupsId,
   /** px per screen: ring 1 ends at 3 screens, ring 2 at 8, ring 3 at 15 (world.md). */

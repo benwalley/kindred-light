@@ -45,7 +45,7 @@ const GROUPS_IDS: GroupsId[] = ['none', 'rare', 'some'];
 const SPARKS = ['10', '100', '1000'];
 
 const DEF = {
-  spread: 'far' as SpreadId,
+  spread: 'veryfar' as SpreadId,
   rocks: 'some' as RocksId,
   groups: 'rare' as GroupsId,
   /** A new game's sparks, the leader included (DEC-0110: about 10). */

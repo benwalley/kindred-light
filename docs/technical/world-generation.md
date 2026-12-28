@@ -3,12 +3,16 @@ title: World generation
 status: approved
 owner: Lead developer
 last_updated: 2026-12-28
-decisions: [DEC-0003, DEC-0004, DEC-0011, DEC-0107]
+decisions: [DEC-0003, DEC-0004, DEC-0011, DEC-0107, DEC-0111]
 ---
 
 # World generation
 
 The world is generated in square chunks from one seed around home. A chunk is always regenerated from `(seed, cx, cy, generatorVersion)`; only the player's changes are saved.
+
+## Rings 1 to 3 as approved (PH4.2)
+
+Mockup UI-016 rev 2 (DEC-0111) sets what PH4.2 generates; `prototypes/rings/ring-field.ts` is the reference. Each ring has its own grid of planet cells 3.6 screens wide (ring 3 × 1.15): a cell holds one planet 85% of the time, in its middle 70%, and 12% of those have one or two smaller companions close by. Across an edge band 1.5 screens wide a planet picks its ring by a weight that ramps through the band (GEN-03), and an outer ring's planet gives way to an inner ring's near it. Rock fields have a grid of their own and are dropped near planets and home. Nothing but your empty planet lies within 1.5 screens of home. Every number goes in `tuning.ts`.
 
 ## Rules
 
