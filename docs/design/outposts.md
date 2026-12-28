@@ -2,8 +2,8 @@
 title: Outposts
 status: approved
 owner: Project owner
-last_updated: 2026-12-13
-decisions: [DEC-0019, DEC-0020, DEC-0021, DEC-0064]
+last_updated: 2026-12-28
+decisions: [DEC-0019, DEC-0020, DEC-0021, DEC-0064, DEC-0107]
 ---
 
 # Outposts: settling the world
@@ -20,7 +20,7 @@ You don't just carry the flock through the world, you settle it. Leave part of y
 | OUT-02 | **Making sparks:** an outpost makes new sparks while the game is open, wherever you are, up to its limit: how many it can hold (DEC-0064). It makes them faster at a higher level and when it holds more light. New sparks wait in orbit around it until you take them ([OQ-34](../open-questions.md)). Was: it grew only while you played in its region. |
 | OUT-03 | **What an outpost does:** lights a small area for good, heals your flock when you rest there, and counts as a lit place to return to. |
 | OUT-04 | **Light lines:** two outposts close enough together form a faint line of light between them. Lines are safe corridors with a gentle current, so your settled network becomes your fast way around. |
-| OUT-05 | **The right home for each species:** outposts thrive when the species fits the rock: Clingers on cliffs, Puffs on floating islands, Stones near cracked walls. A mismatched outpost survives but barely grows. |
+| OUT-05 | **The right home for each species:** outposts thrive when the species fits the planet. A mismatched outpost survives but barely grows. What fits each species is re-thought with the species for space ([OQ-38](../open-questions.md#oq-38)); cliffs, floating islands and cracked walls belonged to the old world (DEC-0107). |
 | OUT-14 | **Feeding:** send your own sparks into a planet you hold (an outpost or home) to level it up. Each level raises its limit and how fast it makes sparks (DEC-0064). The fed sparks become part of the planet. |
 | OUT-15 | **The limit:** a full planet makes nothing until sparks leave it, so leaving the game open past that earns nothing (NO-05). The limit grows with its level. |
 | OUT-06 | **Keepers:** you can leave a veteran in charge of an outpost. It grows faster and remembers what happened there. |

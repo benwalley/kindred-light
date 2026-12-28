@@ -2,8 +2,8 @@
 title: Decision records
 status: living
 owner: Project owner
-last_updated: 2026-12-27
-decisions: [DEC-0030, DEC-0034, DEC-0035, DEC-0036, DEC-0037, DEC-0067, DEC-0072, DEC-0079, DEC-0080, DEC-0084, DEC-0089, DEC-0095, DEC-0098, DEC-0102, DEC-0104]
+last_updated: 2026-12-28
+decisions: [DEC-0030, DEC-0034, DEC-0035, DEC-0036, DEC-0037, DEC-0067, DEC-0072, DEC-0079, DEC-0080, DEC-0084, DEC-0089, DEC-0095, DEC-0098, DEC-0102, DEC-0104, DEC-0107]
 ---
 
 # Decision records
@@ -19,7 +19,7 @@ Full records for decisions big enough to need context, options and consequences.
 | [DEC-0002 Technology stack](DEC-0002-stack.md) | Accepted |
 | [DEC-0003 Pure, deterministic simulation](DEC-0003-pure-deterministic-sim.md) | Accepted |
 | [DEC-0004 Local saves only; no online features](DEC-0004-local-saves-no-online.md) | Accepted |
-| [DEC-0011 Game content as validated data](DEC-0011-content-as-data.md) | Proposed |
+| [DEC-0011 Game content as validated data](DEC-0011-content-as-data.md) | Accepted |
 | [DEC-0013 Murmuration-style flocking model](DEC-0013-murmuration-flocking.md) | Superseded by DEC-0016 |
 | [DEC-0014 Systems with contracts](DEC-0014-system-contracts.md) | Accepted |
 | [DEC-0016 Slow flock, pulled where you touch, streams when travelling straight](DEC-0016-grab-murmuration-stream.md) | Superseded by DEC-0035 |
@@ -43,3 +43,4 @@ Full records for decisions big enough to need context, options and consequences.
 | [DEC-0098 Loose light motes and the light pool](DEC-0098-loose-light.md) | Accepted |
 | [DEC-0102 The space behind the flock](DEC-0102-the-space-behind-the-flock.md) | Accepted |
 | [DEC-0104 Quality tiers from measured frame time](DEC-0104-quality-tiers.md) | Accepted |
+| [DEC-0107 Rings take turns, a species then a monster](DEC-0107-rings-species-then-monsters.md) | Accepted |

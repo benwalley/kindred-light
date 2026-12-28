@@ -13,6 +13,10 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ## Unreleased
 
+### Docs
+
+- **The ring plan for PH4 and after** (DEC-0107, closes OQ-29): rings take turns, a species to befriend in rings 1, 3 and 5 and a wild monster to fight in rings 2, 4 and 6; monsters have no trust and no kin. Ice, spring and cracked rocks, deep wells (DEC-0022), currents and still zones are dropped: exploring and fighting are the main goals. In PH4 rings differ by their planets; rock types become planet kinds. New questions: which species (OQ-38) and which monsters (OQ-39). PH8 is to re-plan. DEC-0011 (content as validated data) is confirmed by the owner.
+
 ## 0.3.0 (2026-12-28): PH3 Visual style tests
 
 ### Added

@@ -1,7 +1,7 @@
 ---
 id: DEC-0011
 title: Game content as validated data
-status: Proposed
+status: Accepted
 date: 2026-12-06
 deciders: [Project owner, Lead developer]
 supersedes: []
@@ -33,4 +33,4 @@ Species, rings, rock types, name parts and history templates live as typed data 
 
 ## Follow-up
 
-- [ ] Owner confirms (status → Accepted).
+- [x] Owner confirms (status → Accepted): confirmed 2026-12-28, at the start of PH4 (DEC-0107). Rock types became planet kinds, since rings no longer change surfaces (DEC-0107).

@@ -2,8 +2,8 @@
 title: Glossary
 status: living
 owner: Project owner
-last_updated: 2026-12-15
-decisions: [DEC-0035, DEC-0036, DEC-0037, DEC-0038, DEC-0043, DEC-0064, DEC-0072]
+last_updated: 2026-12-28
+decisions: [DEC-0035, DEC-0036, DEC-0037, DEC-0038, DEC-0043, DEC-0064, DEC-0072, DEC-0107]
 ---
 
 # Glossary
@@ -40,7 +40,6 @@ Names marked *(working)* are not final ([OQ-01](open-questions.md)). When a name
 | **Bound** | Sparks made from the light left over when you attack and destroy a settlement. They fly with your flock. |
 | **Attack** | Destroying a settlement from orbit; the fastest gain and the heaviest cost (P3). |
 | **Resettling** | Empty rocks not held by you slowly gaining new residents while you play. |
-| **Deep well** | A rock or empty point in The Wells with a pull strong enough to trap the flock in orbit. |
 | **Flocking model** | The swappable rule set for how sparks respond to neighbors: Blend (default: murmuration plus stream), Crowd, Murmuration only, or Lead stream. |
 | **Murmuration** | The starling-inspired flocking model: nearest-neighbor alignment with turning inertia, so turns ripple across the flock as waves of light. |
 | **Light wave** | A ripple of brightness travelling through the flock as sparks turn one after another. |
@@ -51,12 +50,12 @@ Names marked *(working)* are not final ([OQ-01](open-questions.md)). When a name
 | **Mockup** | A phone-viewable preview of UI or a visual effect, approved by the owner before it is built. |
 | **Toughness** | A species' multiplier on impact limits. |
 | **Ring** | A band of distance from home with one new physics rule and one new species. |
-| **Hearthfield, Frostdrift, Bloomreach, The Wells, Streamways, Stillness** *(working)* | Rings 1 to 6. |
+| **Hearthfield** *(working)* | Ring 1, round home. The other rings are named with their encounters (DEC-0107). |
 | **Chunk** | A square piece of the world, generated from the seed and its coordinates. |
 | **Region** | A group of chunks sharing one beacon. |
 | **Beacon** | A dead light; feed it enough light and its whole region is lit for good. |
 | **Lit region** | Area where the Gloom can't grow, your flock heals slowly and hidden things appear. |
-| **Rock** | Any floating body: stone, ice, spring, cracked, well. |
+| **Rock** | The older word for a planet (DEC-0037). |
 | **Settlement** | A rock with a hearth and a species living on it. |
 | **Hearth** | A settlement's light. You give to it from orbit. |
 | **Gloom** | The rival that expands: holds planets that make dark motes and sends them to take planets and attack yours (DEC-0064). Drains sparks. |

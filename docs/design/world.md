@@ -2,44 +2,44 @@
 title: The world
 status: approved
 owner: Project owner
-last_updated: 2026-12-23
-decisions: [DEC-0011, DEC-0017, DEC-0019, DEC-0020, DEC-0022, DEC-0035, DEC-0037, DEC-0044, DEC-0061, DEC-0064, DEC-0079, DEC-0094, DEC-0098]
+last_updated: 2026-12-28
+decisions: [DEC-0011, DEC-0017, DEC-0019, DEC-0020, DEC-0022, DEC-0035, DEC-0037, DEC-0044, DEC-0061, DEC-0064, DEC-0079, DEC-0094, DEC-0098, DEC-0107]
 ---
 
 # The world
 
-The world is an endless 2D universe of planets and other bodies in space, with no "down", generated in chunks from one seed around your home (**P4**, DEC-0037). The farther from home, the stranger the encounters: each ring adds one new kind of encounter (a species, a monster or a hazard), so learning never stops.
+The world is an endless 2D universe of planets and other bodies in space, with no "down", generated in chunks from one seed around your home (**P4**, DEC-0037). The farther from home, the stranger the encounters: each ring adds one new kind of encounter, taking turns between a species to befriend and a monster to fight, so learning never stops (DEC-0107).
 
-> **Changed:** this was a dark hollow of floating rock where each ring added a new physics rule to steer through. With travel and meeting as the focus (DEC-0034), rings now add encounters instead (DEC-0037). New text says **planet**; "rock" below means the same thing until this doc is rewritten. The ring table below is the old plan, kept until the rings are re-planned before PH4 ([OQ-29](../open-questions.md)).
+> **Changed:** this was a dark hollow of floating rock where each ring added a new physics rule to steer through. With travel and meeting as the focus (DEC-0034), rings add encounters instead (DEC-0037), and they take turns: a species, then a monster (DEC-0107). The old ring rules (ice, spring and cracked rocks, deep wells, currents, still zones) are dropped: exploring and fighting are the main goals. New text says **planet**; "rock" below means the same thing.
 
 ## Rings outward from home
 
-| Ring | Distance from home (screens) | New rule introduced | New species to meet | First built in |
+| Ring | Distance from home (screens) | New encounter | Kind | Encounter first built in |
 |---|---|---|---|---|
-| 1. Hearthfield | 0 to 3 | Stone grips, gentle gravity, plenty of light | Glimmers (the basic sparks) | PH4 |
-| 2. Frostdrift | 3 to 8 | Ice rocks: no grip, landings slide | Clingers (sticky) | PH4 |
-| 3. Bloomreach | 8 to 15 | Spring rocks throw the flock | Puffs (floaty) | PH4 |
-| 4. The Wells | 15 to 25 | Deep wells: rocks or empty points whose pull is strong enough to trap the flock in orbit until it slingshots out (DEC-0022). Every rock pulls a little everywhere (DEC-0017). | Stones (heavy) | PH8 |
-| 5. Streamways | 25 to 40 | Currents: rivers of gravity that carry the flock | Menders (healers) | PH8 |
-| 6. Stillness | 40 to 60 | Still zones: your swipe does nothing, so momentum is everything | Beacons-folk (bright) | PH8 |
-| 7 and beyond | 60+ | Mixes of earlier rules, plus rare new ones (zero-g seas, split gravity) added in updates | Rare species | Post-1.0 ([EP-001](../roadmap/backlog.md)) |
+| 1. Hearthfield | 0 to 3 | Home, and the Glimmers (the basic sparks) | Species | PH6 |
+| 2 | 3 to 8 | Monster A | Monster | Once fighting exists (PH5 or after, [OQ-39](../open-questions.md#oq-39)) |
+| 3 | 8 to 15 | Species B | Species | PH6 ([OQ-38](../open-questions.md#oq-38)) |
+| 4 | 15 to 25 | Monster B | Monster | PH8 (to re-plan) |
+| 5 | 25 to 40 | Species C | Species | PH8 (to re-plan) |
+| 6 | 40 to 60 | Monster C | Monster | PH8 (to re-plan) |
+| 7 and beyond | 60+ | Mixes of earlier encounters, plus rare new ones added in updates | Both | Post-1.0 ([EP-001](../roadmap/backlog.md)) |
 
-Names are working names ([OQ-01](../open-questions.md)). Distances are starting guesses for tuning.
+Ring names other than Hearthfield wait for their encounters ([OQ-01](../open-questions.md)). Distances are starting guesses for tuning. Until its encounter is built, a ring differs from its neighbours only by its planets (sizes, spacing, colours), which PH4.2 generates for rings 1 to 3. The Gloom is everywhere, stronger farther from home (WLD-04), and is not a ring's encounter. Monsters are wild: they have no trust and no kin, so fighting them never costs kindness (P3, DEC-0107).
 
 | ID | Rule |
 |---|---|
-| WLD-01 | Each ring introduces exactly one new kind of encounter: a species, a monster or a hazard (DEC-0037). |
+| WLD-01 | Each ring introduces exactly one new kind of encounter (DEC-0037): odd rings a species, even rings a monster (DEC-0107). |
 | WLD-02 | Rings blend at their edges and each chunk picks from its ring's palette, so no two areas look alike. |
 | WLD-03 | The same seed always generates the same world ([GEN rules](../technical/world-generation.md)). |
 | WLD-04 | Difficulty rises with distance from home, never with time played. Near home is always gentle. |
-| WLD-05 | Each new ring must teach its rule without any text (gate for PH8). The first encounter is a safe, obvious example of the rule. |
-| WLD-06 | Rings, rock types and species are data, not code branches, so new ones can be added in updates without touching the core ([content-pipeline.md](../technical/content-pipeline.md), DEC-0011). |
+| WLD-05 | Each new ring must teach its encounter without any text (gate for PH8). The first meeting is a safe, obvious example of it. |
+| WLD-06 | Rings, planet kinds, species and monsters are data, not code branches, so new ones can be added in updates without touching the core ([content-pipeline.md](../technical/content-pipeline.md), DEC-0011). |
 
 ## What sits in the world
 
 | Thing | Description |
 |---|---|
-| **Rocks** | Stone, ice, spring, cracked (heavy sparks break it), and deep wells. Every rock pulls sparks gently ([rock pull](#rock-pull)). Plain shapes (circles and rounded boxes) keep collisions cheap. |
+| **Planets** | Plain bodies of many sizes; rings differ in their sizes, spacing and colours. Every planet pulls sparks gently ([rock pull](#rock-pull)). Plain shapes (circles and rounded boxes) keep collisions cheap. |
 | **Settlements** | Rocks with a hearth and a species living on them. Each has a hearth light level and a trust level toward you. You meet them from orbit; you can't land on them. See [species-and-trust.md](species-and-trust.md). |
 | **Gloom rocks** | Settlements the Gloom has latched onto. They show how much shadow covers them. See [gloom.md](gloom.md). |
 | **Beacons** | Dead lights. Feed one enough light and it lights its whole region for good: the Gloom can't grow there, your flock heals there, and hidden things appear. |
@@ -47,15 +47,17 @@ Names are working names ([OQ-01](../open-questions.md)). Distances are starting 
 | **Home** | Your first rock. It grows as species settle there, and makes sparks like any planet you hold (DEC-0064). |
 | **Outposts** | Rocks where you left part of your flock. They make sparks up to a limit and level up when fed (DEC-0064). See [outposts.md](outposts.md). |
 
-### Rock types
+### Planet kinds
 
-| Type | Behavior | Ring |
-|---|---|---|
-| Stone | Grips: sparks settle quickly. | 1+ |
-| Ice | No grip: landings slide. | 2+ |
-| Spring | Throws the flock away along its normal. | 3+ |
-| Cracked | Breaks when enough heavy (Stone) sparks hit it hard enough, opening routes. | 4+ |
-| Deep well | A rock or empty point with a far stronger pull than ordinary rocks; can trap the flock in orbit (DEC-0022). | 4+ |
+Rings no longer change how a planet's surface behaves (DEC-0107), so there are few kinds, each a data entry ([content-pipeline.md](../technical/content-pipeline.md)):
+
+| Kind | What it is |
+|---|---|
+| Planet | A plain planet: size, pull and colour from its ring. |
+| Hearth planet | A planet with a hearth that heals the flock (LGT-10; the test field's hearth since PH2.4). |
+| Home | Your first planet (WLD-20, PH4.4). |
+
+Ice, spring and cracked rocks and deep wells (DEC-0022) were dropped by DEC-0107.
 
 ## Rock pull
 
@@ -64,7 +66,7 @@ Every rock draws sparks in a little, so a flock can land on it, be caught in orb
 | ID | Rule |
 |---|---|
 | WLD-40 | Every rock pulls each nearby spark toward its center. The pull is stronger for bigger rocks, falls off with the square of distance, and fades to nothing at about four radii. |
-| WLD-41 | The pull is slight: it bends a passing flock, catches a slow one into orbit or onto the surface, and throws a fast one around in a slingshot. It never holds a flock against a full-strength swipe (except deep wells, DEC-0022). |
+| WLD-41 | The pull is slight: it bends a passing flock, catches a slow one into orbit or onto the surface, and throws a fast one around in a slingshot. It never holds a flock against a full-strength swipe. |
 | WLD-42 | Rock pull is a world force on each spark's own motion, not a flocking force, and the slow-motion preview includes it (FLK-50). |
 | WLD-43 | Each rock's field is readable: a faint halo around the rock shows roughly how far its pull reaches. |
 
@@ -100,4 +102,4 @@ Every rock draws sparks in a little, so a flock can land on it, be caught in orb
 
 ## Future extensions
 
-Ring 7+ mixes and rare rules ([EP-001](../roadmap/backlog.md)), zero-g seas ([EP-002](../roadmap/backlog.md)), split gravity ([EP-003](../roadmap/backlog.md)), new rock types ([EP-004](../roadmap/backlog.md)), hand-authored landmarks inside the generated world ([EP-006](../roadmap/backlog.md)), wordless lore ([EP-007](../roadmap/backlog.md)).
+Ring 7+ mixes and rare encounters ([EP-001](../roadmap/backlog.md)); ideas the owner hasn't taken up: zero-g seas ([EP-002](../roadmap/backlog.md)), split gravity ([EP-003](../roadmap/backlog.md)), new rock types ([EP-004](../roadmap/backlog.md)), hand-authored landmarks inside the generated world ([EP-006](../roadmap/backlog.md)), wordless lore ([EP-007](../roadmap/backlog.md)).

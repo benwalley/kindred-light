@@ -2,8 +2,8 @@
 title: Flock, impacts, light and healing
 status: approved
 owner: Project owner
-last_updated: 2026-12-23
-decisions: [DEC-0013, DEC-0016, DEC-0017, DEC-0019, DEC-0020, DEC-0021, DEC-0032, DEC-0035, DEC-0036, DEC-0038, DEC-0043, DEC-0044, DEC-0047, DEC-0048, DEC-0054, DEC-0055, DEC-0056, DEC-0057, DEC-0064, DEC-0068, DEC-0071, DEC-0072, DEC-0075, DEC-0078, DEC-0083, DEC-0084, DEC-0085, DEC-0086, DEC-0088, DEC-0089, DEC-0090, DEC-0091, DEC-0092, DEC-0093, DEC-0094, DEC-0095, DEC-0096, DEC-0097, DEC-0098]
+last_updated: 2026-12-28
+decisions: [DEC-0013, DEC-0016, DEC-0017, DEC-0019, DEC-0020, DEC-0021, DEC-0032, DEC-0035, DEC-0036, DEC-0038, DEC-0043, DEC-0044, DEC-0047, DEC-0048, DEC-0054, DEC-0055, DEC-0056, DEC-0057, DEC-0064, DEC-0068, DEC-0071, DEC-0072, DEC-0075, DEC-0078, DEC-0083, DEC-0084, DEC-0085, DEC-0086, DEC-0088, DEC-0089, DEC-0090, DEC-0091, DEC-0092, DEC-0093, DEC-0094, DEC-0095, DEC-0096, DEC-0097, DEC-0098, DEC-0107]
 ---
 
 # Flock, impacts, light and healing
@@ -19,7 +19,7 @@ The flock is a **slow murmuration that follows its leader** (DEC-0035). In Lead 
 | FLK-01 | How sparks follow (the **steering model**: following the leader or going to a point), how they avoid obstacles (the **avoidance model**), how sparks move around each other (the **flocking model**) and how the flock streams are separate rules, each swappable without touching anything else ([simulation.md](../technical/simulation.md#movement-and-flocking-models)). |
 | FLK-02 | The flock reads as a living murmuration that becomes a stream when it travels straight. It can fly fast (top speed about 420 px/s, DEC-0038), and flying it fast without crashing is the skill. |
 | FLK-03 | In Lead the camera keeps the leader in the middle of the screen. In Send the camera is yours to move (CTL-08). Other groups can be off screen. |
-| FLK-04 | The species mix changes how the flock moves (to be re-thought for space and encounters, [OQ-29](../open-questions.md)): sticky sparks (Clingers) cling to walls, floaty ones (Puffs) fall slower, heavy ones (Stones) push through currents. Species can also adjust grab, spread and stream values (for example Puffs spread a pull slowly and stream loosely). See [species-and-trust.md](species-and-trust.md#species). |
+| FLK-04 | The species mix changes how the flock moves (to be re-thought for space with the species, [OQ-38](../open-questions.md#oq-38); the old ring rules are gone, DEC-0107): sticky sparks (Clingers) cling to walls, floaty ones (Puffs) fall slower, heavy ones (Stones) push through currents. Species can also adjust grab, spread and stream values (for example Puffs spread a pull slowly and stream loosely). See [species-and-trust.md](species-and-trust.md#species). |
 | FLK-05 | Each spark is simulated individually; there is no "flock object" with its own physics. Which group a spark belongs to is chosen by the player (CTL-16), but the stream and the murmuration emerge from per-spark rules. |
 | FLK-06 | Neighbor lookups use a spatial hash so cost grows with spark count, not its square. See [simulation.md](../technical/simulation.md). |
 | FLK-07 | **Sparks may overlap and cross** (DEC-0048): the screen is a 2D view of something happening in 3D, so sparks pass in front of and behind each other and nothing has to keep them apart. Depth may show as size and brightness. The flock stays fast with thousands of sparks (PERF-03). |

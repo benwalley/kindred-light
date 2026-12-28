@@ -2,8 +2,8 @@
 title: Vision and design pillars
 status: approved
 owner: Project owner
-last_updated: 2026-12-13
-decisions: [DEC-0001, DEC-0005, DEC-0007, DEC-0009, DEC-0016, DEC-0034, DEC-0035, DEC-0036, DEC-0037, DEC-0038, DEC-0064, DEC-0067]
+last_updated: 2026-12-28
+decisions: [DEC-0001, DEC-0005, DEC-0007, DEC-0009, DEC-0016, DEC-0034, DEC-0035, DEC-0036, DEC-0037, DEC-0038, DEC-0064, DEC-0067, DEC-0107]
 ---
 
 # Vision and design pillars
@@ -85,7 +85,7 @@ These trade lasting fun for short-term pressure. They are out of scope permanent
 These are the qualitative targets the phase gates test for.
 
 - "I just wanted to see where the flock would go." (P1, P5)
-- "I lost Wren at the Wells and I'm still annoyed at myself." (P2, fair loss)
+- "I lost Wren in the second ring and I'm still annoyed at myself." (P2, fair loss)
 - "The Clingers love me now. I used to take from them." (P3)
 - "My map is mine. I built that line of outposts." (P4)
 - "I opened it for two minutes and freed a rock." (no pressure, clear next step)

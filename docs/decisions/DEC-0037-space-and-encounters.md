@@ -29,4 +29,4 @@ With travel and meeting as the focus (DEC-0034), a dark hollow with a "down" and
 ## Follow-up
 
 - [x] world.md and glossary updated
-- [ ] Ring table re-planned (OQ-29) before PH4
+- [x] Ring table re-planned (OQ-29) before PH4: a species, then a monster, ring by ring; the old ring rules dropped (DEC-0107)

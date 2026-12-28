@@ -3,7 +3,7 @@ title: Game design index
 status: living
 owner: Project owner
 last_updated: 2026-12-28
-decisions: [DEC-0106]
+decisions: [DEC-0106, DEC-0107]
 ---
 
 # Game design
@@ -14,7 +14,7 @@ One file per system. Each file says what the player experiences, lists its rules
 |---|---|---|---|---|
 | Controls and gestures | [controls.md](controls.md) | `CTL` | PH1 | approved |
 | Flock, impacts, light and healing | [flock-and-light.md](flock-and-light.md) | `FLK`, `LGT` | PH1, PH2 | approved; flock feel per DEC-0016, rock pull per DEC-0017 (mockup rev 4 approved), strays per DEC-0019 |
-| The world: rings, rocks, beacons, home | [world.md](world.md) | `WLD` | PH4, PH8 | approved; rock pull (DEC-0017), deep wells in ring 4 (DEC-0022) |
+| The world: rings, planets, beacons, home | [world.md](world.md) | `WLD` | PH4, PH8 | approved; rock pull (DEC-0017); rings take turns, a species then a monster (DEC-0107) |
 | The Gloom | [gloom.md](gloom.md) | `GLM` | PH5 | approved; strays (DEC-0019); fighting the Gloom from orbit (DEC-0020) |
 | Species, trust and the social web | [species-and-trust.md](species-and-trust.md) | `SOC` | PH6 | approved; strays (DEC-0019, DEC-0021); meeting settlements from orbit (DEC-0020) |
 | Outposts | [outposts.md](outposts.md) | `OUT` | PH7 | approved; strays who settle, joined settlements, resettling (DEC-0019 to DEC-0021) |

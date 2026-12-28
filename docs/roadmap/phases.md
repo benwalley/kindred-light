@@ -3,7 +3,7 @@ title: Development phases
 status: approved
 owner: Project owner
 last_updated: 2026-12-28
-decisions: [DEC-0006, DEC-0012, DEC-0013, DEC-0014, DEC-0015, DEC-0016, DEC-0017, DEC-0018, DEC-0019, DEC-0020, DEC-0021, DEC-0022, DEC-0023, DEC-0024, DEC-0025, DEC-0026, DEC-0027, DEC-0028, DEC-0029, DEC-0030, DEC-0031, DEC-0032, DEC-0033, DEC-0034, DEC-0035, DEC-0036, DEC-0037, DEC-0038, DEC-0039, DEC-0040, DEC-0041, DEC-0042, DEC-0043, DEC-0044, DEC-0047, DEC-0054, DEC-0055, DEC-0056, DEC-0058, DEC-0061, DEC-0064, DEC-0065, DEC-0066, DEC-0067, DEC-0068, DEC-0070, DEC-0072, DEC-0073, DEC-0080, DEC-0081, DEC-0082, DEC-0083, DEC-0084, DEC-0085, DEC-0086, DEC-0088, DEC-0089, DEC-0090, DEC-0091, DEC-0092, DEC-0093, DEC-0094, DEC-0095, DEC-0096, DEC-0097, DEC-0098, DEC-0100, DEC-0102, DEC-0104, DEC-0105, DEC-0106]
+decisions: [DEC-0006, DEC-0012, DEC-0013, DEC-0014, DEC-0015, DEC-0016, DEC-0017, DEC-0018, DEC-0019, DEC-0020, DEC-0021, DEC-0022, DEC-0023, DEC-0024, DEC-0025, DEC-0026, DEC-0027, DEC-0028, DEC-0029, DEC-0030, DEC-0031, DEC-0032, DEC-0033, DEC-0034, DEC-0035, DEC-0036, DEC-0037, DEC-0038, DEC-0039, DEC-0040, DEC-0041, DEC-0042, DEC-0043, DEC-0044, DEC-0047, DEC-0054, DEC-0055, DEC-0056, DEC-0058, DEC-0061, DEC-0064, DEC-0065, DEC-0066, DEC-0067, DEC-0068, DEC-0070, DEC-0072, DEC-0073, DEC-0080, DEC-0081, DEC-0082, DEC-0083, DEC-0084, DEC-0085, DEC-0086, DEC-0088, DEC-0089, DEC-0090, DEC-0091, DEC-0092, DEC-0093, DEC-0094, DEC-0095, DEC-0096, DEC-0097, DEC-0098, DEC-0100, DEC-0102, DEC-0104, DEC-0105, DEC-0106, DEC-0107]
 ---
 
 # Development phases
@@ -122,10 +122,12 @@ Status values: Not started, In progress, At gate, Done.
 
 **Goal:** one persistent world that grows outward from home.
 
+> **Planned 2026-12-28** (DEC-0107, closes OQ-29): rings take turns, a species then a monster, and the old ring rules (ice, springs, cracked rock, deep wells, currents, still zones) are dropped. PH4 generates rings 1 to 3 as planets that differ by size, spacing and colour; their encounters come when their systems exist (species in PH6, monsters once fighting exists, OQ-39). DEC-0011 (content as data) is confirmed.
+
 | Step | Work |
 |---|---|
-| PH4.1 | Set up `content/` registries (rings, rock types) with validation (DEC-0011). |
-| PH4.2 | Generate chunks from a seed: rings 1 to 3 (stone, ice, spring), rocks, light motes ([world-generation.md](../technical/world-generation.md)). |
+| PH4.1 | Set up `content/` registries (rings, planet kinds) with validation and the saved ID table (DEC-0011, CNT-01 to CNT-03, DEC-0107). |
+| PH4.2 | Generate chunks from a seed: rings 1 to 3 with their own planet sizes, spacing and colours (DEC-0107), planets, light motes ([world-generation.md](../technical/world-generation.md)). Whether loose motes come back is decided first ([OQ-36](../open-questions.md#oq-36)). How the rings look gets a mockup before it is built (STD-17). |
 | PH4.3 | Add beacons that light a region permanently, and the darkness outside lit areas (WLD-10 to WLD-13). Revisit Auto spending of the light pool (LGT-15, DEC-0097) now that beacons take light too. |
 | PH4.4 | Add home as the first lit rock. |
 | PH4.5 | Save and load the whole world and flock with IndexedDB, with schema versioning and the first golden save ([save-system.md](../technical/save-system.md)). |
@@ -197,6 +199,8 @@ Status values: Not started, In progress, At gate, Done.
 ## PH8: Deeper rings and sound
 
 **Goal:** the world keeps teaching.
+
+> **To re-plan before PH8 starts:** rings take turns, a species then a monster, and the old ring rules are dropped (DEC-0107): ring 4 brings monster B, ring 5 species C, ring 6 monster C ([OQ-38](../open-questions.md#oq-38), [OQ-39](../open-questions.md#oq-39)). PH8.1 to PH8.3 below are the earlier plan.
 
 | Step | Work |
 |---|---|

@@ -2,8 +2,8 @@
 title: Technical architecture
 status: approved
 owner: Lead developer
-last_updated: 2026-12-27
-decisions: [DEC-0001, DEC-0002, DEC-0003, DEC-0004, DEC-0011, DEC-0014, DEC-0016, DEC-0020, DEC-0023, DEC-0025, DEC-0026, DEC-0033, DEC-0035, DEC-0039, DEC-0043, DEC-0044, DEC-0046, DEC-0069, DEC-0071, DEC-0076, DEC-0079, DEC-0080, DEC-0082, DEC-0104]
+last_updated: 2026-12-28
+decisions: [DEC-0001, DEC-0002, DEC-0003, DEC-0004, DEC-0011, DEC-0014, DEC-0016, DEC-0020, DEC-0023, DEC-0025, DEC-0026, DEC-0033, DEC-0035, DEC-0039, DEC-0043, DEC-0044, DEC-0046, DEC-0069, DEC-0071, DEC-0076, DEC-0079, DEC-0080, DEC-0082, DEC-0104, DEC-0107]
 ---
 
 # Technical architecture
@@ -56,7 +56,7 @@ flowchart TB
 | TEC-02 | `render/` and `ui/` read simulation state and events; they never mutate it. All changes go through commands. |
 | TEC-03 | Input is turned into **commands** before reaching the simulation. The sim's only inputs are: the save it was loaded from, the tuning config, the content registries, and the ordered list of commands with their tick numbers. |
 | TEC-04 | The simulation reports what happened through an **event buffer** per step (impact, scatter, spark out, captured, freed, trust changed, joined, beacon lit, veteran promoted, and so on). Render effects, audio, veteran histories and the Journal timeline consume events; none of them poll for changes. |
-| TEC-05 | `content/` holds data (species, rings, rock types, name parts) with types and validation; adding content never means adding branches in sim code (DEC-0011). |
+| TEC-05 | `content/` holds data (rings, planet kinds, species, monsters, name parts) with types and validation; adding content never means adding branches in sim code (DEC-0011). |
 | TEC-06 | Platform-specific code (audio, haptics, storage persistence, wake lock, install prompt) lives in `platform/` behind small interfaces so it can be stubbed in tests and swapped for native wrappers later ([EP-032](../roadmap/backlog.md)). |
 | TEC-07 | Behavior is split into systems with written contracts, single writers per field, swappable strategies with contract tests, and switch-off-able optional systems. Full rules: [modularity.md](modularity.md) (DEC-0014). |
 
@@ -70,7 +70,7 @@ src/
   app/             + loop orchestration, command queue, scene state (play / map / journal / home)
     quality/       + quality tiers (PH3.3): the controller, the QualityGovernor models, the tier memory (DEC-0104)
   config/tuning.ts   every gameplay number in one place
-  content/         + data registries: species, rings, rock types, name parts (validated)
+  content/         + data registries: rings, planet kinds, species, monsters, name parts (validated)
   sim/               pure simulation, no rendering imports
     flock.ts         sparks as typed arrays: pos, vel, light, species, flags
     physics.ts       gravity, collisions, impacts, scatter

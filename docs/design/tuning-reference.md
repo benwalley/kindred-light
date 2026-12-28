@@ -3,7 +3,7 @@ title: Starting numbers (tuning reference)
 status: living
 owner: Lead developer
 last_updated: 2026-12-28
-decisions: [DEC-0016, DEC-0017, DEC-0022, DEC-0025, DEC-0032, DEC-0033, DEC-0035, DEC-0038, DEC-0039, DEC-0040, DEC-0042, DEC-0043, DEC-0044, DEC-0046, DEC-0047, DEC-0054, DEC-0055, DEC-0056, DEC-0057, DEC-0058, DEC-0061, DEC-0065, DEC-0068, DEC-0071, DEC-0072, DEC-0073, DEC-0076, DEC-0078, DEC-0080, DEC-0082, DEC-0083, DEC-0084, DEC-0085, DEC-0086, DEC-0089, DEC-0090, DEC-0094, DEC-0095, DEC-0098, DEC-0104, DEC-0105]
+decisions: [DEC-0016, DEC-0017, DEC-0022, DEC-0025, DEC-0032, DEC-0033, DEC-0035, DEC-0038, DEC-0039, DEC-0040, DEC-0042, DEC-0043, DEC-0044, DEC-0046, DEC-0047, DEC-0054, DEC-0055, DEC-0056, DEC-0057, DEC-0058, DEC-0061, DEC-0065, DEC-0068, DEC-0071, DEC-0072, DEC-0073, DEC-0076, DEC-0078, DEC-0080, DEC-0082, DEC-0083, DEC-0084, DEC-0085, DEC-0086, DEC-0089, DEC-0090, DEC-0094, DEC-0095, DEC-0098, DEC-0104, DEC-0105, DEC-0107]
 ---
 
 # Starting numbers
@@ -154,7 +154,6 @@ Starting values below come from the approved flock mockup [UI-001 rev 3 and rev 
 | `rock.pull` | Pull at the surface of a 60 px rock, as a share of 180 px/s² (the old `gravity.full`, WLD-40). UI-003: pull = `rock.pull` × 180 × (r / 60) × (r / d)², fading linearly to zero at 4 radii | 0.45 (UI-001 rev 4, UI-003) | 0.45 (PH1.10) |
 | `rock.pullSizeExponent` | How pull grows with rock radius (surface pull × (r / 60)^n) | 0.5 (UI-001 rev 4) | 1, as UI-003 (PH1.10) |
 | `rock.pullRange` | Pull fades to zero at this many radii (WLD-40); UI-001 rev 4 faded from 3, UI-003 from the surface | 3–4 radii | 4, from the surface (PH1.10) |
-| `deepWell.pull` | Deep well pull as a multiple of `rock.pull` (DEC-0022) | TBD in PH8 (several times) | — |
 | `settlement.resettleTime` | Play time near an empty rock before new residents arrive (SOC-57) | TBD in PH6 | — |
 | `stray.*` | Stray travel rate outside the active radius and choice weights per species (FLK-70 to FLK-74) | TBD in PH5–PH7 | — |
 | `sim.hz` | Fixed simulation rate | 120 | 120 (fixed) |

@@ -2,11 +2,13 @@
 title: Species, trust and the social web
 status: approved
 owner: Project owner
-last_updated: 2026-12-13
-decisions: [DEC-0007, DEC-0019, DEC-0020, DEC-0021, DEC-0034, DEC-0064]
+last_updated: 2026-12-28
+decisions: [DEC-0007, DEC-0019, DEC-0020, DEC-0021, DEC-0034, DEC-0064, DEC-0107]
 ---
 
 # Species, trust and the social web
+
+> **To re-plan before PH6:** species now arrive in the odd rings, a new one in rings 1, 3 and 5, with monsters to fight in the even rings (DEC-0107). Which species come first, and what each trait does in space, is [OQ-38](../open-questions.md#oq-38): the traits below were written for the old world (climbing, floating, cracked rock, currents). The "Introduced" column is the earlier plan.
 
 > **Open:** making friends and enemies is now the heart of the game (DEC-0034). Fighting, monsters and whether any species is hostile from the start are [OQ-23](../open-questions.md) and [OQ-27](../open-questions.md). Upgrades given by species that trust you are [OQ-26](../open-questions.md).
 

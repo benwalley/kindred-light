@@ -16,7 +16,7 @@ last_updated: 2026-12-06
 | [save-system.md](save-system.md) | IndexedDB layout, schema versions, migrations, backups | `SAV` |
 | [performance-budget.md](performance-budget.md) | Frame budgets, device targets, how we measure | `PERF` |
 | [modularity.md](modularity.md) | Systems, contracts, single writers, swappable models, knockout tests, safe change path | `MOD` |
-| [content-pipeline.md](content-pipeline.md) | Adding species, rings, rock types and names as data | `CNT` |
+| [content-pipeline.md](content-pipeline.md) | Adding rings, planet kinds, species, monsters and names as data | `CNT` |
 | [testing-strategy.md](testing-strategy.md) | Unit, determinism, save, balance, end-to-end, performance tests | `TST` |
 
 Any change to the stack, the sim/render boundary, determinism guarantees or the save format needs a decision record ([../DECISIONS.md](../DECISIONS.md)).

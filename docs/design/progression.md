@@ -2,8 +2,8 @@
 title: Progression, veterans and stakes
 status: approved
 owner: Project owner
-last_updated: 2026-12-13
-decisions: [DEC-0020, DEC-0022, DEC-0035, DEC-0064]
+last_updated: 2026-12-28
+decisions: [DEC-0020, DEC-0022, DEC-0035, DEC-0064, DEC-0107]
 ---
 
 # Progression and stakes
@@ -15,7 +15,7 @@ The game gets more fun over time because everything you build multiplies: more s
 | ID | Rule |
 |---|---|
 | PRG-01 | **Veterans:** a spark that survives long enough, or does something notable, becomes a veteran. It gets a generated name, a faint personal color in its trail, and extra power (tougher, brighter, and worth more in fights against the Gloom, LGT-31) that grows with age and deeds (DEC-0064). That power makes a loss sting in play as well as in feeling. |
-| PRG-02 | **A short history:** every spark has a short story (DEC-0064); each veteran remembers up to three moments, written automatically ("helped free the Frostdrift hearth", "survived the long fall at the Wells"). You read them at home or in the Journal, never during play. |
+| PRG-02 | **A short history:** every spark has a short story (DEC-0064); each veteran remembers up to three moments, written automatically ("helped free a Glimmer hearth", "flew home from the second ring on almost no light"). You read them at home or in the Journal, never during play. |
 | PRG-03 | **A knowable core:** at most 12 veterans at a time, so you can actually know them. Everyone else is the crowd. |
 | PRG-04 | **The memory sky:** when a veteran goes out, it becomes a named star in the sky above your home. Your home sky slowly fills with your history. |
 | PRG-05 | **Rescue as redemption:** sparks captured by the Gloom can be freed later, so some losses become reasons to go back. |
@@ -53,7 +53,7 @@ Design, tune and playtest these deliberately. Each gets the strongest light, a s
 
 1. A large Gloom rock bursting free, its people pouring into your flock.
 2. A beacon lighting a whole region and revealing what was hidden.
-3. The first slingshot out of a deep well with the whole flock.
+3. The first slingshot round a planet with the whole flock (deep wells were dropped, DEC-0107).
 4. Bringing a badly dimmed flock home safely after a risky trip.
 5. A rival species turning back into a friend.
 
