@@ -2,8 +2,8 @@
 title: Save system
 status: approved
 owner: Lead developer
-last_updated: 2026-12-23
-decisions: [DEC-0004, DEC-0014, DEC-0016, DEC-0028, DEC-0098]
+last_updated: 2026-12-27
+decisions: [DEC-0004, DEC-0014, DEC-0016, DEC-0028, DEC-0098, DEC-0104]
 ---
 
 # Save system
@@ -57,7 +57,7 @@ Each simulation system owns its part of the save (MOD-10). The save is a set of 
 | `memory` | veteran ID | Lost veterans and their stories |
 | `journal` | sequence | Timeline entries for colonies and sparks |
 | `backup` | version | Copy of the save before the last migration |
-| `prefs` | key | Device preferences (SAV-06) |
+| `prefs` | key | Device preferences (SAV-06). **Not in IndexedDB** (DEC-0104): one JSON object in localStorage per build path (`kindred-light:prefs`, `@<base>` for a preview, as DEC-0028 keeps tuning edits), read synchronously at boot so the first frame already follows it (`platform/device-prefs.ts`). Since PH3.3 it holds `quality`: `{v: 1, tier, at}`, the tier the quality governor last decided. Storage that is missing, blocked or full is ignored: the game starts from its defaults |
 
 ## Platform risk: browser storage eviction
 

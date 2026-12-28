@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { cheapNebulae, presetTuning } from './debug-hook';
+import { cheapNebulae, fixedTier, presetTuning } from './debug-hook';
 
 /**
  * PH3.1 (DEC-0100): with every render pass switched on (the sky, on by default since PH3.2, the
@@ -22,6 +22,8 @@ test('PH3.1: every render pass on, the game runs without errors', async ({ page 
     'fx.bloom': 1,
   });
   await cheapNebulae(page);
+  // Every pass drawn, whatever CI's frame times (PH3.3).
+  await fixedTier(page, 3);
   await page.goto('./?debug&sparks=100');
   await expect(page.locator('html')).toHaveAttribute('data-boot', 'ok');
   await expect.poll(() => page.evaluate(() => typeof window.klDebug)).toBe('object');

@@ -1,9 +1,12 @@
+import { RendererType } from 'pixi.js';
 import { createLoop } from './app/loop';
 import { startPlay, type Play } from './app/play';
+import { createQuality } from './app/quality/quality';
 import { createTuning } from './config/tuning';
 import { findTuningSpec } from './config/tuning-paths';
 import type { DebugTools } from './debug/debug-tools';
 import { debugSparkCount, isDebugEnabled } from './debug/flags';
+import { localDevicePrefs } from './platform/device-prefs';
 import { createDisplay } from './render/display';
 import { createSim } from './sim';
 
@@ -14,7 +17,8 @@ import { createSim } from './sim';
  * display check) are loaded too, as a separate download.
  *
  * `data-boot` on <html> tells the smoke tests how boot went: `ok` or `error`. `data-sim` says
- * whether the simulation is `running` or `halted` by a debug check (MOD-09).
+ * whether the simulation is `running` or `halted` by a debug check (MOD-09). `data-tier` is the
+ * quality tier drawn (PH3.3).
  */
 async function boot(): Promise<void> {
   const host = document.getElementById('game');
@@ -67,13 +71,27 @@ async function boot(): Promise<void> {
     tuning,
   );
 
-  const play: Play = startPlay(host, display, sim, loop, tuning);
+  // Quality tiers (PH3.3, DEC-0104): the tier drawn, held by `quality.force` or picked from
+  // measured frame time, and remembered on this device (SAV-06).
+  const quality = createQuality({
+    tuning,
+    prefs: localDevicePrefs(import.meta.env.BASE_URL),
+    webgl: display.renderer.type === RendererType.WEBGL,
+  });
+  const play: Play = startPlay(host, display, sim, loop, tuning, () => quality.tier);
+  loop.onFrame((frame) => quality.frame(frame, play.skyDraws.atOnce));
+  const showTier = (tier: number): void => {
+    document.documentElement.dataset['tier'] = String(tier);
+  };
+  showTier(quality.tier);
+  quality.onChange(showTier);
   const debug: DebugTools | undefined = debugTools?.startDebugTools(
     display,
     tuning,
     loop,
     sim,
     play,
+    quality,
   );
   loop.start();
 

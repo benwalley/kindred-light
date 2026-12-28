@@ -28,6 +28,7 @@ uniform vec3 uWarm;        // the glow of star clouds (gold)
 uniform vec3 uCool;        // the deep blue tint of space
 uniform float uSkyBright;  // everything behind the flock
 uniform float uTint;       // how much deep blue
+uniform float uAlpha;      // how far the sky is shown, 0 to 1: it fades as a quality tier turns it off or on (PH3.3)
 uniform float uTexAmt;     // how mottled empty space is
 
 // Where sample `s` (one of uSmp, indexed by a constant for WebGL 1) reads at `rel`.
@@ -75,5 +76,6 @@ void main() {
     // Faint warm dust drifting through empty space.
     col += gold * 0.014 * smoothstep(0.42, 0.78, tw) * smoothstep(0.35, 0.8, tx) * uTexAmt * seen;
   }
-  finalColor = vec4(col * uSkyBright, 1.0);
+  // Premultiplied: faded, the scene's own star tile shows through (PH3.3, DEC-0104).
+  finalColor = vec4(col * uSkyBright * uAlpha, uAlpha);
 }

@@ -9,7 +9,8 @@ import { FrameStatsWindow, type FrameSummary, type Spread } from './frame-stats'
  * sim time. Numbers over budget turn red (performance-budget.md). Updates twice a second
  * with the average and peak (▲) of that half second. Developer-only; never blocks touches.
  *
- * The tier arrives with quality tiers (PH3.3); until then it shows "–".
+ * The tier is the quality tier drawn (PH3.3, DEC-0104): `T3`, or `T2 set` when the tuning panel
+ * holds it (`quality.force`); below T3 it shows amber.
  */
 
 /** Budgets from performance-budget.md, in ms per frame or calls per frame. */
@@ -45,6 +46,8 @@ export function addPerfOverlay(
   drawCalls: DrawCallCounter,
   /** Sparks in the simulation (PH1.8). */
   sparkCount: () => number,
+  /** The quality tier drawn, and whether the panel holds it (PH3.3). */
+  quality?: () => { readonly tier: number; readonly auto: boolean },
 ): () => void {
   ensureDebugStyles();
   const stats = new Map<StatName, HTMLElement>();
@@ -79,6 +82,8 @@ export function addPerfOverlay(
     set('steps', s.steps.avg.toFixed(1));
     set('draws', drawCalls.supported ? s.drawCalls.max.toFixed(0) : 'n/a', s.drawCalls.max > BUDGET.drawCalls ? 'kl-bad' : '');
     set('sparks', sparkCount().toFixed(0));
+    const q = quality?.();
+    if (q) set('tier', `T${q.tier}${q.auto ? '' : ' set'}`, q.tier < 3 ? 'kl-warn' : '');
     set('tick', s.tick.toLocaleString('en-US'));
     set('time', s.timeScale.toFixed(2));
     set('dropped', s.droppedMs.toFixed(0), s.droppedMs > 0 ? 'kl-warn' : '');

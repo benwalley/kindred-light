@@ -36,7 +36,8 @@ import type { FlockView } from './flock-view';
 import { groupColour } from './group-colours';
 import { easeShownLight, lightDim, lightSize, poolFill, rushOf } from './light-look';
 import { createHud } from './hud';
-import { createEffects } from './effects/effects';
+import { createEffects, type SkyDraws } from './effects/effects';
+import type { Tier } from './quality/tiers';
 import {
   CORE_WHITE,
   dotTexture,
@@ -122,6 +123,8 @@ export interface PlaySceneOptions {
   readonly aim: AimInput;
   /** prefers-reduced-motion (STD-12). */
   readonly reducedMotion: () => boolean;
+  /** The quality tier to draw at (PH3.3, DEC-0104); T3 if not given. */
+  readonly tier?: () => Tier;
 }
 
 /** The split card's preview (UI-007). */
@@ -155,11 +158,17 @@ export interface MarkerPlace {
   r: number;
 }
 
+/** The sky's draws (effects.ts) and the star tile under it, for checking (PH3.2, PH3.3). */
+export interface SceneSkyDraws extends SkyDraws {
+  /** How much the star tile shows, 0 to 1: all of it with the sky off, none under a full sky. */
+  readonly starTile: number;
+}
+
 export interface PlayScene {
   readonly camera: Readonly<Camera>;
   readonly mode: PlayMode;
-  /** The sky's nebula cache draws (PH3.2), for debug tools and tests. */
-  readonly skyDraws: { readonly atOnce: number; readonly inStrips: number };
+  /** The sky's nebula cache draws (PH3.2, PH3.3), for the quality controller, debug tools and tests. */
+  readonly skyDraws: SceneSkyDraws;
   /**
    * Shows `mode`. A switch by double tap at screen `x`, `y` ripples there and flashes the
    * mode's name; switching to Lead glides the camera back to your leader.
@@ -628,6 +637,7 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
   const starTexture = dotTexture();
   const tileStars = starTile();
   const stars = new Container({ label: 'stars' });
+  const skyReport = { atOnce: 0, inStrips: 0, most: 0, shown: 0, starTile: 0 };
   const halos = new Container({ label: 'halos' });
   const bodies = new Container({ label: 'planets' });
   const startGlows = new Container({ label: 'start glow', blendMode: 'add' });
@@ -676,6 +686,7 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
     sparks,
     starTexture,
     glowTexture: sharpGlow,
+    ...(options.tier ? { tier: options.tier } : {}),
   });
   const root = new Container({ label: 'play' });
   root.addChild(
@@ -1111,7 +1122,13 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
       return mode;
     },
     get skyDraws() {
-      return fx.skyDraws;
+      const d = fx.skyDraws;
+      skyReport.atOnce = d.atOnce;
+      skyReport.inStrips = d.inStrips;
+      skyReport.most = d.most;
+      skyReport.shown = d.shown;
+      skyReport.starTile = stars.visible ? stars.alpha : 0;
+      return skyReport;
     },
     setMode(next, x, y) {
       if (next === mode) return;
@@ -1301,8 +1318,10 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
       const lsy = sy(ly);
 
       fx.begin(camera.x, camera.y, zoom, w, h, seconds);
-      // The star tile shows only with the sky off: the sky brings its own stars (UI-015 rev 7).
-      stars.visible = !fx.skyOn;
+      // The star tile shows only with the sky off: the sky brings its own stars (UI-015 rev 7). As
+      // a quality tier fades the sky out, the tile fades in under it (PH3.3).
+      stars.visible = fx.skyShown < 1;
+      stars.alpha = 1 - fx.skyShown;
       // Wrapped to one tile, so the stars always cover the screen and precision holds.
       if (stars.visible)
         stars.position.set(
@@ -1487,7 +1506,8 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
             1,
             SHARP_OPACITY * dimBy * (1 + GLIMMER_DOT * tw + GLEAM_DOT * gl),
           );
-          wave.visible = true;
+          // The short glow, unless the tier leaves the dot alone (T0 with quality.t0Glow 0, PH3.3).
+          wave.visible = fx.sparkGlow;
           wave.texture = sharpGlow;
           wave.tint = tint;
           wave.position.set(x, y);
@@ -1579,7 +1599,7 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
       leaderCore.width = leaderCore.height = CORE_HALF * 2 * scale;
       leaderCore.alpha = CORE_ALPHA * lightDim(youLit, dimTo);
       if (li >= 0 && fx.wantsSparks) {
-        fx.light(lsx, lsy, tuning.fx.lightReach * LEADER_LIGHT_REACH * zoom, LEADER_LIGHT * youLit);
+        fx.light(lsx, lsy, fx.drawn.lightReach * LEADER_LIGHT_REACH * zoom, LEADER_LIGHT * youLit);
         fx.spark(li, lx, ly, lsx, lsy, CORE_HALF * scale * LEADER_TRAIL_HALF, youLit);
       }
       // The pool as a faint warm Halo round your spark (PH2.5, LGT-14, UI-014).

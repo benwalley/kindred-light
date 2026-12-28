@@ -15,6 +15,7 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Added
 
+- **Quality tiers** (PH3.3, VIS-R02, DEC-0104): four tiers that cap the look's costs (T3 the approved look; T2 fewer sky samples; T1 a half-size nebula, no bloom; T0 no sky, the star field instead), picked from measured frame time on any screen (60 fps on 60 to 144 Hz screens; Low Power Mode's 30 isn't slow, even switched on mid-play), dropping a tier at a time while slow, keeping the best at the bottom, climbing back after good play, never flickering, and remembered on the phone (nothing stored for T3). A tier change redraws the sky a few strips a frame and fades it, never in one frame. **Held at T3 for now** (`quality.force` 3), so nothing changes on screen until the owner approves the lower tiers; with `?debug`, `quality.force` 0 to 2 shows each, −1 lets the game pick, the overlay shows the tier, `klDebug.quality()` what it is doing, and the panel's **Forget tier** clears what this phone remembered. `npm run screenshot -- "?debug" test-results/screenshots fx` shoots T2 to T0.
 - **The space behind the flock** (PH3.2, VIS-04, DEC-0102, mockup UI-015 rev 7): nebulae of billowing gas lit gold round clusters of hot blue-white stars, magenta further out and deep blue in shade, dark with dust inside; small bubbles and knots between them; a textured deep blue sky with golden star clouds cut by dark lanes and many tiny stars, few bright; and depth stars behind the world that no longer ride along with the flock or jump when you zoom. It sits far back and holds still. On by default in **Aurora**; with `?debug`, `fx.style` switches to Violet or Plain and every dial is under `fx.*` (search "sky" or "star"), at the values the owner set in the mockup. `fx.sky` 0 shows the old star field. `npm run screenshot -- "?debug" test-results/screenshots fx` shoots it in each style and zoom.
 - **A search box on the tuning panel** (DEC-0101): type part of a value's name, note or rule ID and only the matching values show; Escape clears it.
 - **The render passes, off until the style round** (PH3.1, DEC-0100): a nebula (VIS-04), two more parallax star layers, the light map with its darkness (VIS-03), spark trails (VIS-07) and bloom (VIS-02), each its own switch under `fx.*` on the tuning panel (with `?debug`), every number tunable there. All are off, so the game looks as it did; turn one on to see it and its cost on the overlay. Spark lights and trails are capped so the cost stays fixed with thousands of sparks (DEC-0079). `npm run screenshot -- "?debug" test-results/screenshots fx` shoots each pass on its own.
@@ -30,10 +31,12 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Performance
 
+- Quality tiers cost a histogram of frame times and a few comparisons every 2 s, allocation-free; a tier change never draws the nebula cache whole (DEC-0104, DEC-0079). Device preferences are written only when the game decides a tier.
 - The sky costs one full-screen pass a frame plus a few strips of its nebula cache while it is redrawn, and a few dozen star sprites: fixed by the screen, never by the world or play time, and exact a hundred million units from home (DEC-0079, DEC-0102).
 
 ### Docs
 
+- **Quality tiers** (PH3.3, DEC-0104): a new decision record; rendering.md (the tiers, who picks, measuring), save-system.md (device preferences in localStorage), modularity.md (swappable rules outside the sim), testing-strategy.md (the QualityGovernor contract, faked phones, the strip test), architecture.md, performance-budget.md, tuning-reference.md, ui-mockups.md (tiers reviewed in the game), phases.md (PH3.3 built), backlog.md (EP-046, a steady 30 fps frame pace).
 - PH3.2 (the space behind the flock) is done: the owner confirmed it; PH3.1 closes with it. phases.md.
 - **The space behind the flock** (PH3.2, DEC-0102): UI-015 approved (rev 7) in ui-mockups.md; a new decision record; rendering.md (the sky pass, how it scales, tiers), visual-direction.md (VIS-04, the style round), phases.md (PH3.2), open-questions.md (OQ-06 partly answered).
 - **Browser tests and the sky** (DEC-0103): testing-strategy.md.

@@ -60,8 +60,20 @@ export class Sky {
     uSkyBright: f1(1),
     uTint: f1(1),
     uTexAmt: f1(1),
+    uAlpha: f1(1),
   });
   private tiles: { noise: Texture; stars: Texture } | undefined;
+  /** How far the sky is revealed, 0 to 1, eased in and out (PH3.3). */
+  private reveal = 0;
+  private started = false;
+  private holding = false;
+
+  /** How much of the sky shows this frame, 0 to 1 (eased): the star tile shows through the rest. */
+  get shown(): number {
+    if (!this.mesh.visible) return 0;
+    const r = this.reveal;
+    return r * r * (3 - 2 * r);
+  }
 
   constructor() {
     this.geometry = new Geometry({
@@ -87,7 +99,10 @@ export class Sky {
 
   /**
    * Shows the sky (or hides it and frees its caches, `on` false) for a `width` × `height`
-   * screen, the camera's sky place at `view`.
+   * screen, the camera's sky place at `view`. It fades in and out over `fadeS` seconds (a quality
+   * tier turning it on or off, PH3.3, DEC-0104), except on the game's first frame, when it is
+   * drawn whole and shown at once. Coming back on, it shows once its first cache is drawn in
+   * strips; it never draws one whole for that.
    */
   update(
     renderer: Renderer,
@@ -98,22 +113,40 @@ export class Sky {
     seconds: number,
     fx: SkyTuning,
     style: Style,
+    fadeS: number,
   ): void {
+    const instant = on && !this.started;
+    this.started = true;
+    const step = fadeS > 0 ? seconds / fadeS : 1;
     if (!on) {
-      if (this.mesh.visible) this.nebula.release();
-      this.mesh.visible = false;
-      return;
+      this.reveal = Math.max(0, this.reveal - step);
+      if (this.reveal <= 0) {
+        if (this.holding) this.nebula.release();
+        this.holding = false;
+        this.mesh.visible = false;
+        return;
+      }
     }
-    this.mesh.visible = true;
     const res = this.shader.resources as Record<string, unknown>;
-    if (!this.tiles) {
+    if (on && !this.tiles) {
       this.tiles = { noise: skyNoiseTile(), stars: skyStarTile() };
       res.uNoise = this.tiles.noise.source;
       res.uStars = this.tiles.stars.source;
     }
-    this.nebula.update(renderer, view, width, height, seconds, fx, style);
+    this.holding = true;
+    this.nebula.update(renderer, view, width, height, seconds, fx, style, instant, on);
     const a = this.nebula.shown;
-    if (!a) return;
+    // Nothing to show yet (coming back on: the first cache is still being drawn).
+    if (!a || !this.tiles) {
+      // Shown again only once a cache is drawn, fading in from nothing.
+      this.reveal = 0;
+      this.mesh.visible = false;
+      return;
+    }
+    if (instant) this.reveal = 1;
+    else if (on) this.reveal = Math.min(1, this.reveal + step);
+    const r = this.reveal;
+    this.mesh.visible = true;
     const b = this.nebula.incoming ?? a;
     res.uTexA = a.tex.source;
     res.uTexB = b.tex.source;
@@ -131,6 +164,7 @@ export class Sky {
     u.uSkyBright = fx.skyBright;
     u.uTint = fx.skyTint;
     u.uTexAmt = fx.skyTexture;
+    u.uAlpha = r * r * (3 - 2 * r);
     unitOf(style.warm, u.uWarm as Float32Array);
     unitOf(style.cool, u.uCool as Float32Array);
 

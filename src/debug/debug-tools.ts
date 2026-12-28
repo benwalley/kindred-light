@@ -1,7 +1,9 @@
 import type { PendingCommand } from '../app/command-queue';
 import type { Loop } from '../app/loop';
+import type { Quality } from '../app/quality/quality';
 import type { Tuning } from '../config/tuning';
 import type { Display } from '../render/display';
+import type { SceneSkyDraws } from '../render/play-scene';
 import {
   createGroupList,
   createLeaderSummary,
@@ -32,8 +34,9 @@ export interface DebugTools {
  * `window.klDebug.leader()`, `.timeScale()`, `.tick()` (sim steps so far), `.zoom()`, `.mode()`
  * (Lead or Send, as the screen shows it), `.order()` (what the sim's group is doing), `.groups()`
  * (every group, PH1.12), `.selected()`, `.panels()` (which of the groups' popups are open,
- * DEC-0072), `.toScreen(x, y)` and `.light()` (your spark's light, the flock's mean and lowest,
- * PH2.1).
+ * DEC-0072), `.toScreen(x, y)`, `.light()` (your spark's light, the flock's mean and lowest,
+ * PH2.1), `.skyDraws()` (the nebula cache's draws, PH3.2) and `.quality()` (the tier and what the
+ * governor is doing, PH3.3).
  */
 export interface DebugHook {
   leader(): { x: number; y: number; velX: number; velY: number; speed: number };
@@ -58,7 +61,28 @@ export interface DebugHook {
   panels(): { split: boolean; info: boolean; chooser: boolean; toast: boolean };
   toScreen(x: number, y: number): { x: number; y: number };
   light(): { you: number; mean: number; lowest: number; lit: number; out: number };
-  skyDraws(): { atOnce: number; inStrips: number };
+  skyDraws(): { atOnce: number; inStrips: number; most: number; shown: number; starTile: number };
+  quality(): QualityReport;
+}
+
+/** `klDebug.quality()` (PH3.3, DEC-0104). */
+export interface QualityReport {
+  tier: number;
+  auto: boolean;
+  model: string;
+  state: string;
+  reason: string;
+  verdict: string;
+  periodMs: number;
+  slowShare: number;
+  drops: number;
+  climbs: number;
+  reverts: number;
+  /** Tier changes since the game started, forced or not. */
+  changes: number;
+  settled: number;
+  start: number;
+  remembered: { tier: number; at: number } | null;
 }
 
 /**
@@ -80,7 +104,7 @@ export interface PlayView {
   readonly mode: PlayMode;
   readonly selected: readonly number[];
   readonly panels: { split: boolean; info: boolean; chooser: boolean; toast: boolean };
-  readonly skyDraws: { readonly atOnce: number; readonly inStrips: number };
+  readonly skyDraws: SceneSkyDraws;
   toScreen(x: number, y: number): { x: number; y: number };
   /** Queues a command for the next step (the panel's Hit and Heal). */
   queue(command: PendingCommand): void;
@@ -92,11 +116,24 @@ export function startDebugTools(
   loop: Loop,
   sim: Sim,
   play: PlayView,
+  quality?: Quality,
 ): DebugTools {
   // Saved edits were applied at boot, before the sim and play were made (main.ts).
   const drawCalls = countDrawCalls(display.renderer);
   const displayCheck = addDisplayCheck(display);
-  const removeOverlay = addPerfOverlay(loop, drawCalls, () => sim.queries.countLit());
+  const removeOverlay = addPerfOverlay(
+    loop,
+    drawCalls,
+    () => sim.queries.countLit(),
+    quality && (() => quality),
+  );
+  // Every tier change, in the console, with why (PH3.3).
+  const stopTierLog = quality?.onChange((tier) => {
+    const { state, reason, periodMs, slowShare } = quality.status;
+    console.info(
+      `Kindred Light: quality T${tier}${quality.auto ? '' : ' (set)'}: ${reason} (${state}, period ${periodMs.toFixed(1)} ms, slow ${(slowShare * 100).toFixed(0)}%)`,
+    );
+  });
   const removePanel = addTuningPanel(
     loop,
     tuning,
@@ -144,7 +181,20 @@ export function startDebugTools(
           play.queue({ t: 'debugLight', x, y, radius: HEAL_RADIUS, amount: 100, falloff: 0 });
         },
       },
+      ...(quality
+        ? [
+            {
+              label: 'Forget tier',
+              name: 'forget-tier',
+              // The tier this phone remembered (SAV-06): it starts again at T3 (PH3.3).
+              run: () => quality.forget(),
+            },
+          ]
+        : []),
     ],
+    (open) => {
+      if (quality) quality.held = open;
+    },
   );
 
   const hook: DebugHook = {
@@ -179,6 +229,27 @@ export function startDebugTools(
     panels: () => play.panels,
     toScreen: (x, y) => play.toScreen(x, y),
     skyDraws: () => ({ ...play.skyDraws }),
+    quality(): QualityReport {
+      const status = quality?.status;
+      const remembered = quality?.remembered;
+      return {
+        tier: quality?.tier ?? 3,
+        auto: quality?.auto ?? false,
+        model: quality?.model ?? '',
+        state: status?.state ?? '',
+        reason: status?.reason ?? '',
+        verdict: status?.verdict ?? '',
+        periodMs: status?.periodMs ?? 0,
+        slowShare: status?.slowShare ?? 0,
+        drops: status?.drops ?? 0,
+        climbs: status?.climbs ?? 0,
+        reverts: status?.reverts ?? 0,
+        changes: quality?.changes ?? 0,
+        settled: quality?.settled ?? -1,
+        start: quality?.start ?? 3,
+        remembered: remembered ? { tier: remembered.tier, at: remembered.at } : null,
+      };
+    },
     light() {
       const { light } = sim.queries.getSparkArrays();
       const n = sim.queries.getSparkCount();
@@ -210,6 +281,7 @@ export function startDebugTools(
     },
     destroy() {
       Reflect.deleteProperty(window, 'klDebug');
+      stopTierLog?.();
       removePanel();
       removeOverlay();
       displayCheck.destroy();

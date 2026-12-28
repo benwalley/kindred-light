@@ -4,9 +4,10 @@ import { createTapSorter } from '../input/taps';
 import type { Display } from '../render/display';
 import { FlockView } from '../render/flock-view';
 import { createPlayScene } from '../render/play-scene';
+import type { Tier } from '../render/quality/tiers';
 import { createGroupUi, type ChooserRow } from '../render/group-ui';
 import { holdProgress, holdStage } from '../input/hold';
-import type { MarkerPlace } from '../render/play-scene';
+import type { MarkerPlace, SceneSkyDraws } from '../render/play-scene';
 import {
   createGroupList,
   createLeaderSummary,
@@ -57,8 +58,11 @@ export interface Play {
   readonly zoom: number;
   /** The current mode, for debug tools and tests. */
   readonly mode: PlayMode;
-  /** The sky's nebula cache draws, all at once and a few strips a frame (PH3.2), for tests. */
-  readonly skyDraws: { readonly atOnce: number; readonly inStrips: number };
+  /**
+   * The sky's nebula cache draws, all at once and a few strips a frame, and the most strips a
+   * frame (PH3.2, PH3.3): for the quality controller, debug tools and tests.
+   */
+  readonly skyDraws: SceneSkyDraws;
   /** The selected groups (0 yours), and which popups are open, for debug tools and tests. */
   readonly selected: readonly number[];
   readonly panels: { split: boolean; info: boolean; chooser: boolean; toast: boolean };
@@ -96,6 +100,8 @@ export function startPlay(
   sim: Sim,
   loop: Loop,
   tuning: Tuning,
+  /** The quality tier to draw at (PH3.3, DEC-0104); T3 if not given. */
+  tier?: () => Tier,
 ): Play {
   const queue = new CommandQueue();
   const flock = new FlockView(sim.queries);
@@ -460,6 +466,7 @@ export function startPlay(
     flock,
     aim: gesture,
     reducedMotion: () => motionQuery.matches,
+    ...(tier ? { tier } : {}),
   });
 
   /**

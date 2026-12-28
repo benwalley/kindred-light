@@ -2,8 +2,8 @@
 title: Technical architecture
 status: approved
 owner: Lead developer
-last_updated: 2026-12-15
-decisions: [DEC-0001, DEC-0002, DEC-0003, DEC-0004, DEC-0011, DEC-0014, DEC-0016, DEC-0020, DEC-0023, DEC-0025, DEC-0026, DEC-0033, DEC-0035, DEC-0039, DEC-0043, DEC-0044, DEC-0046, DEC-0069, DEC-0071, DEC-0076, DEC-0079, DEC-0080, DEC-0082]
+last_updated: 2026-12-27
+decisions: [DEC-0001, DEC-0002, DEC-0003, DEC-0004, DEC-0011, DEC-0014, DEC-0016, DEC-0020, DEC-0023, DEC-0025, DEC-0026, DEC-0033, DEC-0035, DEC-0039, DEC-0043, DEC-0044, DEC-0046, DEC-0069, DEC-0071, DEC-0076, DEC-0079, DEC-0080, DEC-0082, DEC-0104]
 ---
 
 # Technical architecture
@@ -68,6 +68,7 @@ The original plan's layout, with three additions marked `+` (DEC-0011).
 src/
   main.ts            boot, quality detection, loop
   app/             + loop orchestration, command queue, scene state (play / map / journal / home)
+    quality/       + quality tiers (PH3.3): the controller, the QualityGovernor models, the tier memory (DEC-0104)
   config/tuning.ts   every gameplay number in one place
   content/         + data registries: species, rings, rock types, name parts (validated)
   sim/               pure simulation, no rendering imports
@@ -91,8 +92,10 @@ src/
     shaders/         nebula, bloom, lightmap, gloom, trails (GLSL)
     styles/          the four style-test palettes
     camera.ts
+    effects/       + the render passes (sky, nebula cache and its plan, light map, trails, bloom)
+    quality/       + what each quality tier draws: caps on the fx values (PH3.3)
   input/             swipe, tap, hold, grab, give/attack gesture
-  platform/        + audio, haptics, storage persistence, PWA install, visibility
+  platform/        + audio, haptics, storage persistence, PWA install, visibility, device preferences (SAV-06)
   save/              IndexedDB, schema versions, migrations
   ui/                home screen, map, Journal, settings (minimal DOM)
   debug/           + performance overlay, tuning panel (excluded from release bundle where possible)

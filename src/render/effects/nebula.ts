@@ -11,19 +11,20 @@ import fullscreenVert from '../shaders/fullscreen.vert?raw';
 import nebulaFrag from '../shaders/nebula.frag?raw';
 import { unitOf, type Style } from '../styles';
 import {
+  NebulaPlan,
+  SparePool,
+  type CachePainter,
+  type PlannedCache,
+  type PlanSettings,
+} from './nebula-plan';
+import {
   areaTurnAround,
-  cacheArea,
-  cacheHolds,
-  cacheMargin,
-  cacheStrips,
   gasStarts,
   GAS_OCTAVES,
   layerStart,
   MAX_NEBULAE,
   nebulaeIn,
-  nextCacheCentre,
   SKY_LAYERS,
-  type CacheArea,
   type Nebula,
   type SkyView,
 } from './sky-place';
@@ -45,23 +46,26 @@ export interface NebulaTuning {
   readonly skyStrips: number;
 }
 
-/** A cache as drawn: its texture, where it is, and the settings it was drawn with. */
-export interface DrawnCache extends CacheArea {
-  readonly tex: RenderTexture;
-  readonly key: string;
-}
+/** A cache as drawn: its texture and where it is. */
+export type DrawnCache = PlannedCache<RenderTexture>;
 
-interface Job extends DrawnCache {
-  row: number;
-  readonly strips: number;
-}
-
-/** A new cache fades in over the last for this long, s. */
-const FADE_S = 0.4;
 /** Spare cache textures kept for reuse. */
 const SPARE = 2;
-/** The largest cache texture, texels. */
-const MAX_TEXELS = 2048;
+
+/** The look settings: any change draws the cache again at once (a tuning panel edit). */
+const LOOK_KEYS = [
+  'skyNebulae',
+  'skyCrisp',
+  'skyDust',
+  'skyRims',
+  'skyGas',
+  'skyGlow',
+  'skyHaze',
+  'skyArea',
+  'skyHue',
+  'skyColour',
+  'skyCover',
+] as const satisfies readonly (keyof NebulaTuning)[];
 
 const v3 = (): { value: Float32Array; type: 'vec3<f32>' } => ({
   value: new Float32Array(3),
@@ -81,27 +85,38 @@ const list = (n: number): { value: Float32Array; type: 'vec4<f32>'; size: number
 /**
  * The nebulae (VIS-04, PH3.2, UI-015 rev 7): far back and moving little, so drawn by nebula.frag
  * into a cache a quarter of the screen bigger than it each way, a few strips a frame (each strip
- * a separate draw that keeps the rest), and drawn again only when the view will soon near its
- * edge or the zoom changes by a fifth; the new cache fades in over the old. It is drawn all at
- * once only when there is none, the settings changed or the view jumped out of it.
+ * a separate draw that keeps the rest). When to draw and where is nebula-plan.ts (pure, tested):
+ * this draws what it says, with the GPU.
  *
  * How it scales (DEC-0079): a cache is the screen's size, each strip lists the few nebulae near
  * it (found by place), and every position reaches the GPU relative to the cache's middle, with
  * the noise's starting points wrapped in doubles, so the work and the precision are the same
  * anywhere in the world.
  */
-export class NebulaCache {
-  /** The cache on screen, and the one fading in over it (`fade` 0 to 1). */
-  shown: DrawnCache | undefined;
-  incoming: DrawnCache | undefined;
-  fade = 1;
-  /** For checking: caches drawn at once, and a few strips at a time. */
-  drawnAtOnce = 0;
-  drawnInStrips = 0;
-  private job: Job | undefined;
-  private readonly spare: RenderTexture[] = [];
-  private readonly last = { x: 0, y: 0, vx: 0, vy: 0 };
+export class NebulaCache implements CachePainter<RenderTexture> {
+  private readonly plan = new NebulaPlan<RenderTexture>();
+  private readonly settings: PlanSettings = {
+    look: 0,
+    grade: 0,
+    density: 1,
+    perFrame: 2,
+    instant: false,
+    drawing: false,
+  };
+  /** The look and grade last seen, to tell when they change without building a key a frame. */
+  private readonly lookSeen = new Float64Array(LOOK_KEYS.length);
+  private styleSeen = '';
+  private readonly gradeSeen = new Float64Array(2);
+  private readonly spare = new SparePool<RenderTexture>(
+    SPARE,
+    (width, height) => RenderTexture.create({ width, height, resolution: 1 }),
+    (tex) => tex.destroy(true),
+  );
   private readonly found: Nebula[] = [];
+  // Set for the painter's calls during `update`.
+  private renderer: Renderer | undefined;
+  private fx: NebulaTuning | undefined;
+  private style: Style | undefined;
   private readonly uniforms = new UniformGroup({
     uSize: v2(),
     uTexel: f1(200),
@@ -136,9 +151,31 @@ export class NebulaCache {
   });
   private readonly pass = new StripPass(nebulaFrag, { nebulaUniforms: this.uniforms });
 
+  /** The cache on screen, and the one fading in over it (`fade` 0 to 1). */
+  get shown(): DrawnCache | undefined {
+    return this.plan.shown;
+  }
+  get incoming(): DrawnCache | undefined {
+    return this.plan.incoming;
+  }
+  get fade(): number {
+    return this.plan.fade;
+  }
+  /** For checking: caches drawn at once and a few strips at a time, and the most strips a frame. */
+  get drawnAtOnce(): number {
+    return this.plan.atOnce;
+  }
+  get drawnInStrips(): number {
+    return this.plan.inStrips;
+  }
+  get mostStrips(): number {
+    return this.plan.most;
+  }
+
   /**
    * Keeps the cache ahead of the view at `view` on a `width` × `height` screen, `seconds` since
-   * the last frame.
+   * the last frame. `instant`: with nothing shown, draw it at once (the game's first frame).
+   * `drawing` false: the sky is fading out; start nothing.
    */
   update(
     renderer: Renderer,
@@ -148,67 +185,32 @@ export class NebulaCache {
     seconds: number,
     fx: NebulaTuning,
     style: Style,
+    instant: boolean,
+    drawing: boolean,
   ): void {
-    const { x, y, ppu } = view;
-    const last = this.last;
-    if (seconds > 0) {
-      const k = Math.min(1, seconds * 4);
-      last.vx += ((x - last.x) / seconds - last.vx) * k;
-      last.vy += ((y - last.y) / seconds - last.vy) * k;
+    const s = this.settings;
+    if (this.changed(fx, style)) s.look++;
+    const res = Math.max(1, Math.round(fx.skyRes));
+    const steps = Math.max(4, Math.min(64, Math.round(fx.skySteps)));
+    if (this.gradeSeen[0] !== res || this.gradeSeen[1] !== steps) {
+      this.gradeSeen[0] = res;
+      this.gradeSeen[1] = steps;
+      s.grade++;
     }
-    // A jump (a new place, the first frame) is not motion.
-    if (Math.hypot(x - last.x, y - last.y) > 2) last.vx = last.vy = 0;
-    last.x = x;
-    last.y = y;
-
-    const key = settingsKey(fx, style);
-    const latest = this.incoming ?? this.shown;
-    if (!latest || latest.key !== key || !cacheHolds(latest, x, y, ppu, width, height, 0)) {
-      // Nothing that will do: draw it all now.
-      if (this.job) this.giveBack(this.job.tex);
-      this.job = undefined;
-      const job = this.newJob(x, y, ppu, width, height, key, fx);
-      this.drawStrips(renderer, job, job.strips, fx, style);
-      this.giveBack(this.shown?.tex);
-      this.giveBack(this.incoming?.tex);
-      this.shown = job;
-      this.incoming = undefined;
-      this.fade = 1;
-      this.drawnAtOnce++;
-      return;
-    }
-    if (!this.job) {
-      const next = nextCacheCentre(latest, x, y, ppu, last.vx, last.vy, width, height);
-      if (next) this.job = this.newJob(next.x, next.y, ppu, width, height, key, fx);
-    }
-    const perFrame = Math.max(1, Math.round(fx.skyStrips));
-    if (this.job && this.fade >= 1 && this.drawStrips(renderer, this.job, perFrame, fx, style)) {
-      if (this.incoming) {
-        this.giveBack(this.shown?.tex);
-        this.shown = this.incoming;
-      }
-      this.incoming = this.job;
-      this.job = undefined;
-      this.fade = 0;
-      this.drawnInStrips++;
-    }
-    if (this.incoming) {
-      this.fade = Math.min(1, this.fade + seconds / FADE_S);
-      if (this.fade >= 1) {
-        this.giveBack(this.shown?.tex);
-        this.shown = this.incoming;
-        this.incoming = undefined;
-      }
-    }
+    s.density = 1 / res;
+    s.perFrame = fx.skyStrips;
+    s.instant = instant;
+    s.drawing = drawing;
+    this.renderer = renderer;
+    this.fx = fx;
+    this.style = style;
+    this.plan.update(this, view.x, view.y, view.ppu, width, height, seconds, s);
   }
 
-  /** Frees every cache (the sky was switched off). */
+  /** Frees every cache (the sky is off). */
   release(): void {
-    for (const tex of [this.shown?.tex, this.incoming?.tex, this.job?.tex, ...this.spare])
-      tex?.destroy(true);
-    this.shown = this.incoming = this.job = undefined;
-    this.spare.length = 0;
-    this.fade = 1;
+    this.plan.release(this);
+    this.spare.clear();
   }
 
   destroy(): void {
@@ -216,46 +218,40 @@ export class NebulaCache {
     this.pass.destroy();
   }
 
-  private newJob(
-    cx: number,
-    cy: number,
-    ppu: number,
-    width: number,
-    height: number,
-    key: string,
-    fx: NebulaTuning,
-  ): Job {
-    const area = cacheArea(cx, cy, ppu, width, height);
-    const m = cacheMargin(width, height);
-    const density = 1 / Math.max(1, Math.round(fx.skyRes));
-    const tw = Math.max(1, Math.min(MAX_TEXELS, Math.round((width + 2 * m) * density)));
-    const th = Math.max(1, Math.min(MAX_TEXELS, Math.round((height + 2 * m) * density)));
-    return { ...area, tex: this.take(tw, th), key, row: 0, strips: cacheStrips(area.uh) };
+  take(width: number, height: number): RenderTexture {
+    return this.spare.take(width, height);
   }
 
-  /** Draws the job's next `count` strips; true when it is done. */
-  private drawStrips(
-    renderer: Renderer,
-    job: Job,
-    count: number,
-    fx: NebulaTuning,
-    style: Style,
-  ): boolean {
-    this.setUniforms(job, fx, style);
-    const h = job.tex.height;
-    const top = job.cy - job.uh / 2;
-    for (let k = 0; k < count && job.row < job.strips; k++, job.row++) {
-      const y0 = Math.round((h * job.row) / job.strips);
-      const y1 = Math.round((h * (job.row + 1)) / job.strips);
-      if (y1 <= y0) continue;
-      this.setNebulae(job, top + (job.uh * y0) / h, top + (job.uh * y1) / h, fx.skyCover);
-      this.pass.draw(renderer, job.tex, y0, y1);
+  giveBack(tex: RenderTexture): void {
+    this.spare.giveBack(tex);
+  }
+
+  begin(job: DrawnCache): void {
+    if (this.fx && this.style) this.setUniforms(job, this.fx, this.style);
+  }
+
+  paint(job: DrawnCache, y0: number, y1: number, u0: number, u1: number): void {
+    if (!this.renderer || !this.fx) return;
+    this.setNebulae(job, u0, u1, this.fx.skyCover);
+    this.pass.draw(this.renderer, job.tex, y0, y1);
+  }
+
+  /** Whether any look setting changed since the last frame (and notes the new ones). */
+  private changed(fx: NebulaTuning, style: Style): boolean {
+    let changed = style.name !== this.styleSeen;
+    this.styleSeen = style.name;
+    for (let k = 0; k < LOOK_KEYS.length; k++) {
+      const value = fx[LOOK_KEYS[k] as (typeof LOOK_KEYS)[number]];
+      if (this.lookSeen[k] !== value) {
+        this.lookSeen[k] = value;
+        changed = true;
+      }
     }
-    return job.row >= job.strips;
+    return changed;
   }
 
   /** The nebulae reaching rows `y0` to `y1` (sky units) of the job, relative to its middle. */
-  private setNebulae(job: Job, y0: number, y1: number, cover: number): void {
+  private setNebulae(job: DrawnCache, y0: number, y1: number, cover: number): void {
     const u = this.uniforms.uniforms as Record<string, unknown>;
     const found = nebulaeIn(job.cx - job.uw / 2, y0, job.cx + job.uw / 2, y1, cover, this.found);
     const cx = u.uCx as Float32Array;
@@ -269,7 +265,7 @@ export class NebulaCache {
     u.uCount = found.length;
   }
 
-  private setUniforms(job: Job, fx: NebulaTuning, style: Style): void {
+  private setUniforms(job: DrawnCache, fx: NebulaTuning, style: Style): void {
     const u = this.uniforms.uniforms as Record<string, unknown>;
     (u.uSize as Float32Array).set([job.uw, job.uh]);
     u.uTexel = job.tex.width / job.uw;
@@ -303,41 +299,6 @@ export class NebulaCache {
     unitOf(style.warm, u.uWarm as Float32Array);
     unitOf(style.cool, u.uCool as Float32Array);
   }
-
-  private take(width: number, height: number): RenderTexture {
-    const i = this.spare.findIndex((t) => t.width === width && t.height === height);
-    if (i >= 0) {
-      const [tex] = this.spare.splice(i, 1);
-      if (tex) return tex;
-    }
-    return RenderTexture.create({ width, height, resolution: 1 });
-  }
-
-  private giveBack(tex: RenderTexture | undefined): void {
-    if (!tex) return;
-    if (this.spare.length < SPARE) this.spare.push(tex);
-    else tex.destroy(true);
-  }
-}
-
-/** Every setting a cache is drawn with: a change draws it again at once. */
-function settingsKey(fx: NebulaTuning, style: Style): string {
-  return [
-    style.name,
-    fx.skyNebulae,
-    fx.skyCrisp,
-    fx.skyDust,
-    fx.skyRims,
-    fx.skyGas,
-    fx.skyGlow,
-    fx.skyHaze,
-    fx.skyArea,
-    fx.skyHue,
-    fx.skyColour,
-    fx.skyCover,
-    Math.round(fx.skyRes),
-    Math.round(fx.skySteps),
-  ].join();
 }
 
 /**

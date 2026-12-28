@@ -3,7 +3,7 @@ title: Decision records
 status: living
 owner: Project owner
 last_updated: 2026-12-27
-decisions: [DEC-0030, DEC-0034, DEC-0035, DEC-0036, DEC-0037, DEC-0067, DEC-0072, DEC-0079, DEC-0080, DEC-0084, DEC-0089, DEC-0095, DEC-0098, DEC-0102]
+decisions: [DEC-0030, DEC-0034, DEC-0035, DEC-0036, DEC-0037, DEC-0067, DEC-0072, DEC-0079, DEC-0080, DEC-0084, DEC-0089, DEC-0095, DEC-0098, DEC-0102, DEC-0104]
 ---
 
 # Decision records
@@ -42,3 +42,4 @@ Full records for decisions big enough to need context, options and consequences.
 | [DEC-0095 Healing in a lit zone and at a hearth](DEC-0095-healing.md) | Accepted |
 | [DEC-0098 Loose light motes and the light pool](DEC-0098-loose-light.md) | Accepted |
 | [DEC-0102 The space behind the flock](DEC-0102-the-space-behind-the-flock.md) | Accepted |
+| [DEC-0104 Quality tiers from measured frame time](DEC-0104-quality-tiers.md) | Accepted |

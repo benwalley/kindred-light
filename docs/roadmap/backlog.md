@@ -2,8 +2,8 @@
 title: Feature backlog
 status: living
 owner: Project owner
-last_updated: 2026-12-09
-decisions: [DEC-0035]
+last_updated: 2026-12-27
+decisions: [DEC-0035, DEC-0104]
 ---
 
 # Feature backlog
@@ -94,6 +94,7 @@ Horizons: **H1 Deepen**, **H2 Expand**, **H3 Reach**, **H4 Explore**, **ENG** (e
 | EP-042 | Opt-in error reporting | Crash and error reports, only with player consent | — | ENG | Yes (DEC-0008) | Idea |
 | EP-043 | Device lab | Automated performance runs on a set of real devices | P5 | ENG | No | Idea |
 | EP-044 | Mod and data packs | Let players load content packs | P4 | H4 | Yes | Idea |
+| EP-046 | Steady 30 fps frame pace | Let a quality tier aim for an even 30 fps on purpose (draw every other refresh) instead of a ragged 40, and tell a GPU-bound phone at 30 from Low Power Mode, for the low-end check (DEC-0104) | P5 | ENG | No | Idea |
 
 ## Explore (touches a pillar or refusal)
 

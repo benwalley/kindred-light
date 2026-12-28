@@ -2,8 +2,8 @@
 title: Performance budget
 status: approved
 owner: Lead developer
-last_updated: 2026-12-15
-decisions: [DEC-0025, DEC-0028, DEC-0031, DEC-0042, DEC-0048, DEC-0054, DEC-0055, DEC-0056, DEC-0076, DEC-0077, DEC-0079]
+last_updated: 2026-12-27
+decisions: [DEC-0025, DEC-0028, DEC-0031, DEC-0042, DEC-0048, DEC-0054, DEC-0055, DEC-0056, DEC-0076, DEC-0077, DEC-0079, DEC-0104]
 ---
 
 # Performance budget
@@ -30,7 +30,7 @@ Target a mid-range phone (about iPhone 12 or Pixel 6 class) at 60 fps, with auto
 
 - **Built for months of play in a huge world** ([DEC-0079](../decisions/DEC-0079-built-for-a-huge-world.md), WS-01 to WS-08). Assume one save played for months with sparks, groups and outposts spread over a huge area. Work per step depends only on what is near you and your groups, plus a fixed budget for the rest; things are found by place through a spatial index; things off screen or far away run at a cheaper simulation level.
 
-- A feature that breaks a budget gets a cheaper version or a quality-tier fallback before it merges ([STD-D06](../process/development-standards.md)).
+- A feature that breaks a budget gets a cheaper version or a quality-tier fallback before it merges ([STD-D06](../process/development-standards.md)). Since PH3.3 the game picks the tier from measured frame time (DEC-0104, [rendering.md](rendering.md#quality-tiers)): a new pass's cheaper settings go into the tier caps (`quality.*`), and T3 stays the tuned look.
 - Desktop numbers don't count. Every phase gate is measured on the real test phone.
 - PixiJS's advice for slower mobiles: antialiasing off, opaque background, masks and filters are expensive ([PixiJS performance tips](https://pixijs.com/8.x/guides/concepts/performance-tips)).
 - Mobile bloom takes real time even when optimized ([Arm](https://developer.arm.com/community/arm-community-blogs/b/mobile-graphics-and-gaming-blog/posts/post-processing-effects-for-mobile-at-gdc18)); measure it on its own.
@@ -40,7 +40,7 @@ Target a mid-range phone (about iPhone 12 or Pixel 6 class) at 60 fps, with auto
 | Role | Device | Notes |
 |---|---|---|
 | Official test device | iPhone 17 (DEC-0031) | Gate measurements; faster than the target, so leave headroom |
-| Low-end check | A budget Android phone (about 3–4 years old) | PH3 tiers and PH9 pass |
+| Low-end check | A budget Android phone (about 3–4 years old) | PH3 tiers and PH9 pass: with `?debug`, check the tier it settles at (the overlay, `klDebug.quality()`), that it doesn't flicker, and each forced tier's frame time; a steady 30 fps frame pace is EP-046 |
 | iPhone check | The official device (iPhone 17) | Safari/WebKit behavior, no vibration |
 | Tablet | Any recent iPad | Layout check only |
 | Desktop | Chrome, Safari, Firefox | Must work; not a gate |

@@ -5,7 +5,8 @@
 // Usage: npm run screenshot -- [query] [outDir] [only]
 //   query   URL query string, default "?debug"
 //   outDir  where PNGs go, default test-results/screenshots (git-ignored)
-//   only    "fx" for just the render passes' shots (the sky, PH3.2, and the PH3.1 passes)
+//   only    "fx" for just the render passes' shots (the sky, PH3.2, the PH3.1 passes and the
+//           PH3.3 quality tiers)
 //
 // Serves dist/ with Vite's preview server on a free port, so nothing else needs to be running.
 import { mkdir } from 'node:fs/promises';
@@ -36,6 +37,15 @@ try {
   const errors = [];
   page.on('pageerror', (err) => errors.push(err.message));
   page.on('console', (msg) => msg.type() === 'error' && errors.push(msg.text()));
+
+  // Every shot is drawn at T3, the full look, whatever the machine's frame times (PH3.3): the
+  // quality tier is held unless a shot sets its own (the tier shots below).
+  const tuningKey = `kindred-light:debug:tuning${base === '/' ? '' : `@${base}`}`;
+  await page.addInitScript((k) => {
+    const saved = JSON.parse(window.localStorage.getItem(k) ?? '{}');
+    if (!('quality.force' in saved))
+      window.localStorage.setItem(k, JSON.stringify({ 'quality.force': 3, ...saved }));
+  }, tuningKey);
 
   await page.goto(new URL(query, url).href);
   await page.waitForSelector('html[data-boot]');
@@ -339,7 +349,7 @@ try {
 
   // The render passes: the sky (PH3.2, UI-015 rev 7, on by default) in each style, off, and
   // zoomed in and out; then the PH3.1 passes (DEC-0100, each off by default) one at a time and
-  // all together. Each is a fresh page flown for a moment at its zoom, so trails and the light
+  // all together; then the quality tiers below T3 (PH3.3). Each is a fresh page flown for a moment at its zoom, so trails and the light
   // map show.
   if ((await page.locator('.kl-tune-button').count()) > 0) {
     const key = `kindred-light:debug:tuning${base === '/' ? '' : `@${base}`}`;
@@ -355,6 +365,10 @@ try {
       ['trails', { 'fx.trails': 1 }, 1.5],
       ['bloom', { 'fx.bloom': 1 }, 1.5],
       ['all', { 'fx.lightMap': 1, 'fx.trails': 1, 'fx.bloom': 1 }, 1.5],
+      // The quality tiers (PH3.3, DEC-0104): T3 is `sky`; each lower tier held by the panel.
+      ['tier-2', { 'quality.force': 2 }, 1.5],
+      ['tier-1', { 'quality.force': 1 }, 1.5],
+      ['tier-0', { 'quality.force': 0 }, 1.5],
     ];
     for (const [name, values, zoom] of passes) {
       await page.evaluate(([k, v]) => localStorage.setItem(k, v), [key, JSON.stringify(values)]);

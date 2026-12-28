@@ -3,7 +3,7 @@ title: UI mockups and approval
 status: living
 owner: Project owner
 last_updated: 2026-12-27
-decisions: [DEC-0015, DEC-0016, DEC-0017, DEC-0032, DEC-0035, DEC-0038, DEC-0041, DEC-0048, DEC-0049, DEC-0050, DEC-0051, DEC-0052, DEC-0053, DEC-0054, DEC-0055, DEC-0058, DEC-0065, DEC-0066, DEC-0067, DEC-0070, DEC-0071, DEC-0072, DEC-0075, DEC-0080, DEC-0082, DEC-0083, DEC-0089, DEC-0091, DEC-0093, DEC-0094, DEC-0096, DEC-0097, DEC-0102]
+decisions: [DEC-0015, DEC-0016, DEC-0017, DEC-0032, DEC-0035, DEC-0038, DEC-0041, DEC-0048, DEC-0049, DEC-0050, DEC-0051, DEC-0052, DEC-0053, DEC-0054, DEC-0055, DEC-0058, DEC-0065, DEC-0066, DEC-0067, DEC-0070, DEC-0071, DEC-0072, DEC-0075, DEC-0080, DEC-0082, DEC-0083, DEC-0089, DEC-0091, DEC-0093, DEC-0094, DEC-0096, DEC-0097, DEC-0102, DEC-0104]
 ---
 
 # UI mockups and approval
@@ -21,6 +21,8 @@ The look and feel of the UI matter a lot to this game (**P5**). Any work that ch
 | Icons, glyphs and type choices | |
 
 When in doubt, make a quick mockup. It is cheaper than building the wrong thing.
+
+**Quality tiers** (PH3.3, DEC-0104) change what the player sees, but only by capping the approved look's numbers (fewer sky samples, a smaller cache, no sky at T0), so they are reviewed in the game itself rather than in a mockup: with `?debug`, `quality.force` holds T2, T1 or T0 on the phone. The game stays held at T3 (`quality.force` 3) until the owner approves them; only then does it pick the tier automatically (−1).
 
 ## Rules
 

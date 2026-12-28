@@ -1,5 +1,13 @@
 import { Container, RendererType, type Renderer, type Texture } from 'pixi.js';
 import type { Tuning } from '../../config/tuning';
+import {
+  applyTier,
+  createFxValues,
+  sparkGlowAt,
+  TOP_TIER,
+  type FxValues,
+  type Tier,
+} from '../quality/tiers';
 import { hexOf, styleAt } from '../styles';
 import { Bloom } from './bloom';
 import { LightMap } from './light-map';
@@ -14,21 +22,33 @@ import { Trails } from './trails';
  * UI-015 rev 7, DEC-0102: the sky and its depth stars, on by default), and the PH3.1 light map,
  * spark trails and bloom (off unless switched on, DEC-0100). Each is its own switch under
  * `fx.*` on the tuning panel, and each has cheaper settings (smaller textures, fewer samples or
- * passes, fewer trails) for the quality tiers of PH3.3 (REN-04). Colours come from the style
- * `fx.style` picks.
+ * passes, fewer trails) that the quality tier caps (PH3.3, REN-04, DEC-0104): every pass reads
+ * `drawn`, the fx values as the tier draws them (tiers.ts), never `tuning.fx` itself. Colours come
+ * from the style `fx.style` picks.
  *
  * The play scene places its layers between its own (`back` first, `darkness` over the planets,
- * `trails` under the sparks, `glow` over them), hides its own star tile while `skyOn`, and each
- * frame calls `begin`, then `light` and `spark` while it draws, then `end`. Nothing here reads
- * or changes the simulation (TEC-02).
+ * `trails` under the sparks, `glow` over them), shows its own star tile through the sky as
+ * `skyShown` falls, and each frame calls `begin`, then `light` and `spark` while it draws, then
+ * `end`. Nothing here reads or changes the simulation (TEC-02).
  */
 export interface Effects {
   /** Behind everything: the sky, then the depth stars. */
   readonly back: Container;
-  /** Whether the sky is on this frame (the scene's own stars then hide). */
-  readonly skyOn: boolean;
-  /** How many times the sky's nebula cache was drawn all at once and a few strips a frame (tests). */
-  readonly skyDraws: { readonly atOnce: number; readonly inStrips: number };
+  /**
+   * How much of the sky shows this frame, 0 to 1: 1 with it on, easing to 0 as a tier turns it
+   * off (the scene's own star tile shows through the rest).
+   */
+  readonly skyShown: number;
+  /**
+   * The sky's nebula cache: caches drawn all at once and a few strips a frame, the most strips any
+   * frame drew, frames that drew one at once left out (tests, DEC-0079), and how much of the sky
+   * shows. The same object each time.
+   */
+  readonly skyDraws: SkyDraws;
+  /** The fx values as drawn at this frame's quality tier (`tuning.fx`, capped). */
+  readonly drawn: Readonly<FxValues>;
+  /** Whether followers keep their short glow at this frame's tier (`quality.t0Glow`). */
+  readonly sparkGlow: boolean;
   /** Over space and the planets, under the sparks and lines: the light map's darkness. */
   readonly darkness: Container;
   /** Under the sparks. */
@@ -64,9 +84,19 @@ export interface Effects {
   destroy(): void;
 }
 
+export interface SkyDraws {
+  readonly atOnce: number;
+  readonly inStrips: number;
+  readonly most: number;
+  /** How much of the sky shows, 0 to 1 (`skyShown`). */
+  readonly shown: number;
+}
+
 export interface EffectsOptions {
   readonly renderer: Renderer;
   readonly tuning: Tuning;
+  /** The quality tier to draw at (the quality controller's, PH3.3); T3 if not given. */
+  readonly tier?: () => Tier;
   /** The sparks layer, drawn again for bloom. */
   readonly sparks: Container;
   /** A small solid dot (the star texture) and a soft white glow (for lights and star halos). */
@@ -98,18 +128,30 @@ export function createEffects(options: EffectsOptions): Effects {
   let width = 0;
   let height = 0;
   let zoomNow = 1;
-  let skyOn = false;
+  const tierNow = options.tier ?? ((): Tier => TOP_TIER);
+  const drawn = createFxValues(tuning.fx);
+  let sparkGlow = true;
+  let skyShown = 0;
+  const skyDraws = { atOnce: 0, inStrips: 0, most: 0, shown: 0 };
   let lightOn = false;
   let trailsOn = false;
   let bloomOn = false;
 
   return {
     back,
-    get skyOn() {
-      return skyOn;
+    get skyShown() {
+      return skyShown;
     },
     get skyDraws() {
-      return { atOnce: sky.nebula.drawnAtOnce, inStrips: sky.nebula.drawnInStrips };
+      skyDraws.atOnce = sky.nebula.drawnAtOnce;
+      skyDraws.inStrips = sky.nebula.drawnInStrips;
+      skyDraws.most = sky.nebula.mostStrips;
+      skyDraws.shown = skyShown;
+      return skyDraws;
+    },
+    drawn,
+    get sparkGlow() {
+      return sparkGlow;
     },
     darkness,
     trails: trailLayer,
@@ -118,17 +160,21 @@ export function createEffects(options: EffectsOptions): Effects {
       return lightOn || trailsOn;
     },
     begin(cameraX, cameraY, zoom, w, h, seconds) {
-      const fx = tuning.fx;
+      const tier = tierNow();
+      const fx = applyTier(tuning.fx, tuning.quality, tier, drawn);
+      sparkGlow = sparkGlowAt(tier, tuning.quality);
       width = w;
       height = h;
       zoomNow = zoom;
       style = styleAt(fx.style);
       lightTint = hexOf(style.light);
       // The sky holds still, so reduced motion changes nothing in it (VIS-R04).
-      skyOn = gl && fx.sky >= 0.5;
+      const skyOn = gl && fx.sky >= 0.5;
       skyViewAt(cameraX, cameraY, zoom, fx.skyScale, fx.skyBack, view);
-      sky.update(renderer, skyOn, view, w, h, seconds, fx, style);
-      stars.update(skyOn, cameraX, cameraY, zoom, view, w, h, true, fx);
+      sky.update(renderer, skyOn, view, w, h, seconds, fx, style, tuning.quality.fade);
+      skyShown = sky.shown;
+      stars.update(skyShown > 0, cameraX, cameraY, zoom, view, w, h, true, fx);
+      stars.layer.alpha = skyShown;
       lightOn = gl && fx.lightMap >= 0.5;
       lightMap.begin(lightOn, w, h, fx);
       trailsOn = gl && fx.trails >= 0.5;
@@ -140,13 +186,13 @@ export function createEffects(options: EffectsOptions): Effects {
     },
     spark(i, wx, wy, sx, sy, half, light) {
       if (lightOn) {
-        const r = Math.max(half * 2, tuning.fx.lightReach * zoomNow);
-        lightMap.spark(sx, sy, r, tuning.fx.lightSpark * light, lightTint);
+        const r = Math.max(half * 2, drawn.lightReach * zoomNow);
+        lightMap.spark(sx, sy, r, drawn.lightSpark * light, lightTint);
       }
       if (trailsOn) trails.spark(i, wx, wy, sx, sy, half, light);
     },
     end() {
-      const fx = tuning.fx;
+      const fx = drawn;
       lightMap.end(renderer, fx, style);
       trails.end(hexOf(style.trail));
       bloom.update(renderer, bloomOn, sparks, width, height, fx, hexOf(style.bloom));

@@ -2,8 +2,8 @@
 title: Systems, contracts and safe change
 status: approved
 owner: Lead developer
-last_updated: 2026-12-23
-decisions: [DEC-0003, DEC-0011, DEC-0014, DEC-0016, DEC-0019, DEC-0020, DEC-0026, DEC-0033, DEC-0035, DEC-0039, DEC-0042, DEC-0043, DEC-0044, DEC-0046, DEC-0047, DEC-0054, DEC-0055, DEC-0056, DEC-0068, DEC-0071, DEC-0076, DEC-0077, DEC-0080, DEC-0082, DEC-0086, DEC-0089, DEC-0090, DEC-0093, DEC-0095, DEC-0098]
+last_updated: 2026-12-27
+decisions: [DEC-0003, DEC-0011, DEC-0014, DEC-0016, DEC-0019, DEC-0020, DEC-0026, DEC-0033, DEC-0035, DEC-0039, DEC-0042, DEC-0043, DEC-0044, DEC-0046, DEC-0047, DEC-0054, DEC-0055, DEC-0056, DEC-0068, DEC-0071, DEC-0076, DEC-0077, DEC-0080, DEC-0082, DEC-0086, DEC-0089, DEC-0090, DEC-0093, DEC-0095, DEC-0098, DEC-0104]
 ---
 
 # Systems, contracts and safe change
@@ -95,5 +95,9 @@ Update this table whenever a system is added or its contract changes. **Built so
 5. **Migrate the save section** if the system's saved shape changed (MOD-10).
 6. **Record the decision** and update the design doc's rules ([docs/README.md](../README.md#how-to-change-the-docs-when-a-decision-changes)).
 7. **Delete the old implementation** once the owner is happy, in its own small PR.
+
+## Outside the simulation
+
+The same rules hold for swappable rules outside the sim (MOD-12). **Quality tiers** (PH3.3, DEC-0104): the quality controller (`app/quality/quality.ts`) is the one writer of the tier drawn; who picks it is a `QualityGovernor` (`app/quality/governor.ts`), `budget` or `fixed` by `quality.model`, registered in `QUALITY_MODELS` and run through `tests/contracts/quality-governor.contract.ts`. It reads only frame timings from the loop and the device preferences (`platform/device-prefs.ts`); the renderer reads the tier and caps its fx values with it (`render/quality/tiers.ts`). With `quality.force` set, no governor runs.
 
 If a change needs a system to write state it doesn't own, or to read something no earlier system produces, that is a contract change: update the contract and this table in the same PR, and say so in the PR description.

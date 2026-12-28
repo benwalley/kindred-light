@@ -31,6 +31,25 @@ export interface GroupReading {
   colour: number;
 }
 
+/** `klDebug.quality()` (PH3.3, DEC-0104). */
+export interface QualityReading {
+  tier: number;
+  auto: boolean;
+  model: string;
+  state: string;
+  reason: string;
+  verdict: string;
+  periodMs: number;
+  slowShare: number;
+  drops: number;
+  climbs: number;
+  reverts: number;
+  changes: number;
+  settled: number;
+  start: number;
+  remembered: { tier: number; at: number } | null;
+}
+
 declare global {
   interface Window {
     klDebug?: {
@@ -45,7 +64,14 @@ declare global {
       panels(): { split: boolean; info: boolean; chooser: boolean; toast: boolean };
       toScreen(x: number, y: number): { x: number; y: number };
       light(): { you: number; mean: number; lowest: number; lit: number; out: number };
-      skyDraws(): { atOnce: number; inStrips: number };
+      skyDraws(): {
+        atOnce: number;
+        inStrips: number;
+        most: number;
+        shown: number;
+        starTile: number;
+      };
+      quality(): QualityReading;
     };
   }
 }
@@ -154,4 +180,28 @@ export async function withoutSky(page: Page): Promise<void> {
  */
 export async function cheapNebulae(page: Page): Promise<void> {
   await presetTuning(page, { 'fx.skySteps': 8, 'fx.skyRes': 2 });
+}
+
+/**
+ * Holds the quality tier (`quality.force`, PH3.3, DEC-0104) for tests that look at what is drawn:
+ * CI's software WebGL is slow enough that the automatic tiers would lower the look under them.
+ */
+export async function fixedTier(page: Page, tier: 0 | 1 | 2 | 3): Promise<void> {
+  await presetTuning(page, { 'quality.force': tier });
+}
+
+/**
+ * Starts the game as a phone that settled at `tier` `hoursAgo` hours ago (the device preference,
+ * SAV-06), set before the page loads. The key is the one `prefsStorageKey` gives for the base path.
+ */
+export async function rememberTier(page: Page, tier: number, hoursAgo = 0): Promise<void> {
+  const base = process.env['BASE_PATH'] ?? '/';
+  const key = base === '/' ? 'kindred-light:prefs' : `kindred-light:prefs@${base}`;
+  await page.addInitScript(
+    ([k, t, h]) => {
+      const at = Date.now() - h * 3_600_000;
+      window.localStorage.setItem(k, JSON.stringify({ quality: { v: 1, tier: t, at } }));
+    },
+    [key, tier, hoursAgo] as const,
+  );
 }

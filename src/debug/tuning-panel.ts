@@ -42,6 +42,8 @@ export function addTuningPanel(
   tuning: Tuning,
   switches: readonly DebugSwitch[] = [],
   actions: readonly DebugAction[] = [],
+  /** Called when the panel opens or closes (the quality governor doesn't judge frames under it). */
+  onOpenChange?: (open: boolean) => void,
 ): () => void {
   ensureDebugStyles();
   const entries = listTuningEntries();
@@ -180,6 +182,7 @@ export function addTuningPanel(
     button.hidden = open;
     button.setAttribute('aria-expanded', String(open));
     if (open) refreshAll();
+    onOpenChange?.(open);
   };
 
   button.addEventListener('click', () => setOpen(true));
