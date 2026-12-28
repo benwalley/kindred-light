@@ -134,6 +134,26 @@ export const PLANET_HUES = [
   [90, 140, 190],
   [170, 110, 170],
 ] as const;
+/**
+ * The rings' planet hues (PH4.2, UI-016 Rings, DEC-0111), three to a ring by look 5 to 13: ring 1
+ * warm rose and amber near home, ring 2 sea blue and teal, ring 3 (and beyond) violet and magenta,
+ * the Aurora sky's gold, blue and magenta, one to a ring.
+ */
+export const RING_PLANET_HUES = [
+  [225, 160, 120],
+  [205, 140, 150],
+  [220, 185, 130],
+  [80, 170, 205],
+  [95, 140, 215],
+  [70, 185, 175],
+  [165, 105, 215],
+  [200, 100, 180],
+  [130, 95, 225],
+] as const;
+/** Ring planets are lit this much more strongly than the test field's (UI-016's Lit). */
+export const RING_PLANET_LIGHT = 1.4;
+/** Rocks in rock fields (look 14, UI-016 rev 2): a dull warm grey. */
+export const ROCK_HUE = [128, 118, 110] as const;
 /** The warm start planet, where home goes in PH4.4 (UI-003's home). */
 export const START_PLANET_HUE = [255, 190, 120] as const;
 /** The hearth (PH2.4, UI-013 Glow): a planet lit warm from within. */
@@ -151,7 +171,7 @@ const PLANET_SIZE = 128;
  * A planet's body (UI-003 rev 2): a dark disc lit faintly in its hue from the upper left. Drawn
  * at any size; its outline is stroked separately, so its width stays the same on screen.
  */
-export function planetTexture(rgb: readonly [number, number, number]): Texture {
+export function planetTexture(rgb: readonly [number, number, number], light = 1): Texture {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = PLANET_SIZE;
   const ctx = canvas.getContext('2d');
@@ -164,8 +184,8 @@ export function planetTexture(rgb: readonly [number, number, number]): Texture {
     ctx.fillStyle = '#05060f';
     ctx.fill();
     const lit = ctx.createRadialGradient(c - r * 0.4, c - r * 0.45, r * 0.1, c, c, r);
-    lit.addColorStop(0, `rgba(${red},${green},${blue},0.30)`);
-    lit.addColorStop(0.55, `rgba(${red},${green},${blue},0.10)`);
+    lit.addColorStop(0, `rgba(${red},${green},${blue},${Math.min(1, 0.3 * light)})`);
+    lit.addColorStop(0.55, `rgba(${red},${green},${blue},${Math.min(1, 0.1 * light)})`);
     lit.addColorStop(1, 'rgba(4,5,12,1)');
     ctx.fillStyle = lit;
     ctx.fill();

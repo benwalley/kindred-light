@@ -7,7 +7,7 @@ import type { createState } from '../../src/sim/state';
 import { GONE, LIGHT_MAX, LONE } from '../../src/sim/state';
 import type { SimSystem } from '../../src/sim/system';
 import { at } from '../support/arrays';
-import { emptySpace, kick } from '../support/space';
+import { emptySpace, kick, testField } from '../support/space';
 
 /**
  * PH2.2 (DEC-0089, DEC-0090): the three impact bands (LGT-01 to LGT-03), sparks going out (LGT-04) and
@@ -234,7 +234,7 @@ describe('PH2.2 LGT-04: a spark with no light left goes out', () => {
 
 describe('PH2.2: flying fast through planets', () => {
   it('LGT-06: every light loss comes from a hit past the hard limit, and you never go out', () => {
-    const tuning = createTuning();
+    const tuning = testField(createTuning());
     const sim = createSim({ tuning, sparks: 150, seed: 7, checks: true });
     const contacts = sim.createEventReader([EventType.Contact, EventType.LightDelta]);
     const hard = new Set<number>();

@@ -3,7 +3,7 @@ title: Starting numbers (tuning reference)
 status: living
 owner: Lead developer
 last_updated: 2026-12-28
-decisions: [DEC-0016, DEC-0017, DEC-0022, DEC-0025, DEC-0032, DEC-0033, DEC-0035, DEC-0038, DEC-0039, DEC-0040, DEC-0042, DEC-0043, DEC-0044, DEC-0046, DEC-0047, DEC-0054, DEC-0055, DEC-0056, DEC-0057, DEC-0058, DEC-0061, DEC-0065, DEC-0068, DEC-0071, DEC-0072, DEC-0073, DEC-0076, DEC-0078, DEC-0080, DEC-0082, DEC-0083, DEC-0084, DEC-0085, DEC-0086, DEC-0089, DEC-0090, DEC-0094, DEC-0095, DEC-0098, DEC-0104, DEC-0105, DEC-0107]
+decisions: [DEC-0016, DEC-0017, DEC-0022, DEC-0025, DEC-0032, DEC-0033, DEC-0035, DEC-0038, DEC-0039, DEC-0040, DEC-0042, DEC-0043, DEC-0044, DEC-0046, DEC-0047, DEC-0054, DEC-0055, DEC-0056, DEC-0057, DEC-0058, DEC-0061, DEC-0065, DEC-0068, DEC-0071, DEC-0072, DEC-0073, DEC-0076, DEC-0078, DEC-0080, DEC-0082, DEC-0083, DEC-0084, DEC-0085, DEC-0086, DEC-0089, DEC-0090, DEC-0094, DEC-0095, DEC-0098, DEC-0104, DEC-0105, DEC-0107, DEC-0111]
 ---
 
 # Starting numbers
@@ -97,6 +97,14 @@ Built in PH1.10 (DEC-0044) from the approved mockup UI-003 rev 2 (`prototypes/se
 | `rock.contactMargin` | A spark touches a planet this far outside its surface (its own size) | 2 px | 2 px |
 | `rock.bounce`, `rock.contactKeep` | A touch sends back this share of the speed into the surface, then the spark keeps this share of its velocity | 0.35, 0.7 | 0.35, 0.7 |
 | `impact.soft`, `impact.hard` | A hit past `soft` shows amber and knocks the spark loose, past `hard` red and costs light (flash, ring, the heading line's cross; PH2.2, DEC-0089) | about 140, 280 px/s | 140, 280 px/s |
+| `field.layout` | Planets (MOD-03): 0 the PH1 test field (tiles), 1 the rings (PH4.2, DEC-0111) | 1 | 1 (PH4.2) |
+| `field.screen`, `field.band`, `field.homeClear` | The world's scale (px per screen: ring edges are in screens, content/rings); the band rings mix over (GEN-03); nothing but the start planet this close to home (DEC-0110) | 1,300 px, 1.5 screens, 1.5 screens | 1,300 px, 1.5, 1.5 (UI-016 rev 2) |
+| `field.spacing`, `field.outerSpacing`, `field.planetChance`, `field.cellInset` | Planets about this far apart: one planet cell this wide each (ring 3 on × outerSpacing), holding a planet by the chance, this share in from each side | 3.6 screens, 1.15, 0.85, 0.15 | 3.6 screens (Very far), 1.15, 0.85, 0.15 |
+| `field.ring1MinRadius` … `field.ring3RadiusRange` | Grows: each ring's planets are its smallest plus up to its range (small ones commoner) | 16 + 40, 24 + 72, 44 + 96 px | the same (UI-016 Grows) |
+| `field.groupChance`, `field.groupPairChance`, `field.companionSize`, `field.companionSizeRange`, `field.companionGap`, `field.companionGapRange` | Groups: chance a planet has companions, of one rather than two; their size (× its radius) and gap (surface to surface) | 0.12, 0.6, 0.45 + 0.5, 120 + 300 px | 0.12 (Rare), 0.6, 0.45 + 0.5, 120 + 300 px |
+| `field.outerGap` | Across a band, an outer ring's planet gives way to an inner ring's within this | 300 px | 300 px |
+| `field.rockFieldChance`, `field.rockFieldRadius`, `field.rockFieldRadiusRange`, `field.rockFieldMinRocks`, `field.rockFieldRocksRange`, `field.rockFieldClear` | Rock fields: chance per rock cell (spacing wide), radius, rocks in it, how far from any planet | 0.22, 180 + 320 px, 12 + 26, 220 px | 0.22 (Some), 180 + 320 px, 12 + 26, 220 px |
+| `field.rockMinRadius`, `field.rockRadiusRange`, `field.rockGrowRing2`, `field.rockGrowRing3`, `field.rockGap` | Rocks: smallest plus up to range (× 1.3 in ring 2, × 1.6 from ring 3), kept this far apart | 4 + 11 px, 1.3, 1.6, 16 px | the same (UI-016 rev 2) |
 | `field.tileSize`, `field.firstChance`, `field.secondChance` | The PH1 test field: a planet per 520 px tile by the first chance, a second by the second | 520 px, 0.75, 0.35 | 520 px, 0.75, 0.35 |
 | `field.minRadius`, `field.radiusRange`, `field.gap` | Planet size: min plus up to range (small ones commoner); planets in a tile keep this gap | 20 px, 84 px, 40 px | 20 px, 84 px, 40 px |
 | `field.clearStart` | No tile planet within this (plus its radius) of the start | 300 px | 300 px |

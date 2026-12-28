@@ -101,6 +101,38 @@ describe('STD-02: tuning file', () => {
       'field.hearthX',
       'field.hearthY',
       'field.hearthRadius',
+      'field.layout',
+      'field.screen',
+      'field.band',
+      'field.homeClear',
+      'field.spacing',
+      'field.outerSpacing',
+      'field.planetChance',
+      'field.cellInset',
+      'field.ring1MinRadius',
+      'field.ring1RadiusRange',
+      'field.ring2MinRadius',
+      'field.ring2RadiusRange',
+      'field.ring3MinRadius',
+      'field.ring3RadiusRange',
+      'field.groupChance',
+      'field.groupPairChance',
+      'field.companionSize',
+      'field.companionSizeRange',
+      'field.companionGap',
+      'field.companionGapRange',
+      'field.outerGap',
+      'field.rockFieldChance',
+      'field.rockFieldRadius',
+      'field.rockFieldRadiusRange',
+      'field.rockFieldMinRocks',
+      'field.rockFieldRocksRange',
+      'field.rockMinRadius',
+      'field.rockRadiusRange',
+      'field.rockGrowRing2',
+      'field.rockGrowRing3',
+      'field.rockGap',
+      'field.rockFieldClear',
       'impact.soft',
       'impact.hard',
       'impact.lossPerOverspeed',
@@ -358,6 +390,13 @@ describe('STD-02: tuning file', () => {
     expect(tuning.input.doubleTapWindow).toBe(250);
     expect(tuning.send.response).toBe(4);
     expect(tuning.send.arriveGain).toBe(1.4);
+    // PH4.2, DEC-0111 (UI-016 rev 2): the rings, very far apart, rock fields Some, groups Rare.
+    expect(tuning.field.layout).toBe(1);
+    expect(tuning.field.screen).toBe(1300);
+    expect(tuning.field.spacing).toBe(3.6);
+    expect(tuning.field.rockFieldChance).toBe(0.22);
+    expect(tuning.field.groupChance).toBe(0.12);
+    expect(tuning.field.homeClear).toBe(1.5);
   });
 
   it('SIM-04: the sim rate is fixed and cannot be edited live', () => {

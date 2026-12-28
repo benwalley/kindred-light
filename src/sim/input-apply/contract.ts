@@ -17,6 +17,6 @@ export const inputApplyContract: SystemContract = {
   consumes: [],
   emits: [EventType.Thrust],
   tuning: ['send', 'field'],
-  content: [],
+  content: ['rings.order', 'rings.toScreens'],
   optional: false,
 };

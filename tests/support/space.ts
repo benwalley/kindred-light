@@ -11,9 +11,22 @@ export function emptySpace(tuning: Tuning): Tuning {
   setTuningValue(tuning, 'field.secondChance', 0);
   setTuningValue(tuning, 'field.startPlanetRadius', 0);
   setTuningValue(tuning, 'field.hearthRadius', 0);
+  // Nor the rings' planets and rock fields (PH4.2).
+  setTuningValue(tuning, 'field.planetChance', 0);
+  setTuningValue(tuning, 'field.rockFieldChance', 0);
   // No loose light either (PH2.5): gathering it would heal hurt sparks (LGT-15).
   setTuningValue(tuning, 'motes.driftChance', 0);
   setTuningValue(tuning, 'motes.loneChance', 0);
+  return tuning;
+}
+
+/**
+ * The PH1 test field (layout 0, PH1.10): a planet every few hundred px, for tests of flying
+ * through planets that the rings, a planet every few screens (PH4.2), would leave in open space.
+ * Returns the same tuning.
+ */
+export function testField(tuning: Tuning): Tuning {
+  setTuningValue(tuning, 'field.layout', 0);
   return tuning;
 }
 

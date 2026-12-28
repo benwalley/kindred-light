@@ -48,6 +48,9 @@ import {
   HEARTH_HUE,
   LEADER_GOLD,
   PLANET_HUES,
+  RING_PLANET_HUES,
+  RING_PLANET_LIGHT,
+  ROCK_HUE,
   planetTexture,
   poolTexture,
   RUSH_AMBER,
@@ -616,17 +619,24 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
   const sharpDot = sparkDotTexture(SHARP_EDGE);
   const sharpGlow = softGlowTexture();
   const startGlowTexture = glowTexture(LEADER_GOLD);
-  // By look: the three hues, the start planet, the hearth (PH2.4).
-  const planetTextures = [...PLANET_HUES, START_PLANET_HUE, HEARTH_HUE].map((hue) =>
-    planetTexture(hue),
-  );
+  // By look: the test field's three hues, the start planet, the hearth (PH2.4), then the rings'
+  // hues and the rocks of rock fields (PH4.2, UI-016).
+  const planetTextures = [
+    ...[...PLANET_HUES, START_PLANET_HUE, HEARTH_HUE].map((hue) => planetTexture(hue)),
+    ...RING_PLANET_HUES.map((hue) => planetTexture(hue, RING_PLANET_LIGHT)),
+    planetTexture(ROCK_HUE),
+  ];
   const hearthAuraTexture = glowTexture(HEARTH_HUE);
   const hearthCoreTexture = glowTexture(LEADER_GOLD);
   const halo = haloTexture(HALO_LILAC);
-  /** Outline colour of each look (the hues, then the start planet). */
-  const planetColors = [...PLANET_HUES, START_PLANET_HUE, HEARTH_HUE].map(
-    ([r, g, b]) => (r << 16) | (g << 8) | b,
-  );
+  /** Outline colour of each look, in the same order. */
+  const planetColors = [
+    ...PLANET_HUES,
+    START_PLANET_HUE,
+    HEARTH_HUE,
+    ...RING_PLANET_HUES,
+    ROCK_HUE,
+  ].map(([r, g, b]) => (r << 16) | (g << 8) | b);
   // Additive on their own, not only through their layer: bloom draws the sparks layer as a
   // render group, whose children don't take its blend mode (PH3.1, DEC-0100).
   const glow = (texture: Texture, alpha: number): Sprite =>

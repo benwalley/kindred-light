@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createTuning } from '../../src/config/tuning';
-import { kick } from '../support/space';
+import { kick, testField } from '../support/space';
 import { setTuningValue } from '../../src/config/tuning-paths';
 import {
   createHeadingPath,
@@ -28,7 +28,7 @@ import { at } from '../support/arrays';
 const HZ = 120;
 
 function rocksNear(seed: number, minX: number, minY: number, maxX: number, maxY: number) {
-  const tuning = createTuning();
+  const tuning = testField(createTuning());
   return new RockField().gather(seed, tuning.field, minX, minY, maxX, maxY, 0, 0, createRockList());
 }
 
@@ -69,7 +69,7 @@ describe('PH1.10 SIM-06: the planet field', () => {
   });
 
   it('keeps planets the field says apart, sized as tuned, and clear of the start', () => {
-    const tuning = createTuning();
+    const tuning = testField(createTuning());
     const { minRadius, radiusRange, clearStart, gap, tileSize } = tuning.field;
     const rocks = list(rocksNear(4, -4000, -4000, 4000, 4000));
     const tile = (v: number) => Math.floor(v / tileSize);
@@ -92,7 +92,7 @@ describe('PH1.10 SIM-06: the planet field', () => {
   it('has the warm start planet where tuned, and none with its radius at 0', () => {
     const start = list(rocksNear(1, -200, 100, -100, 200)).find((r) => r.id === START_PLANET_ID);
     expect(start).toMatchObject({ x: -150, y: 150, r: 52, look: START_PLANET_LOOK });
-    const tuning = createTuning();
+    const tuning = testField(createTuning());
     setTuningValue(tuning, 'field.startPlanetRadius', 0);
     const none = new RockField().gather(
       1,
@@ -109,7 +109,7 @@ describe('PH1.10 SIM-06: the planet field', () => {
   });
 
   it('pads the box by pixels and by radii', () => {
-    const tuning = createTuning();
+    const tuning = testField(createTuning());
     const field = new RockField();
     // The start planet's surface is about 160 px from (0, 0).
     const at0 = (padPx: number, padRadii: number) =>
@@ -120,7 +120,7 @@ describe('PH1.10 SIM-06: the planet field', () => {
   });
 
   it('the sim gathers the planets near the flock each step', () => {
-    const tuning = createTuning();
+    const tuning = testField(createTuning());
     const sim = createSim({ tuning, checks: true });
     sim.step();
     const near = sim.queries.getRocks(-400, -400, 400, 400, 0, createRockList());
@@ -129,7 +129,7 @@ describe('PH1.10 SIM-06: the planet field', () => {
 });
 
 describe('PH1.10 WLD-40, WLD-41: rock pull', () => {
-  const rock = createTuning().rock;
+  const rock = testField(createTuning()).rock;
   const out = { x: 0, y: 0 };
 
   it('pulls towards the centre, as UI-003: pull × 180 × (r / 60) × (r / d)², fading to 4 radii', () => {
@@ -156,14 +156,14 @@ describe('PH1.10 WLD-40, WLD-41: rock pull', () => {
   });
 
   it('WLD-41: even the largest planet pulls less than a spark can turn', () => {
-    const tuning = createTuning();
+    const tuning = testField(createTuning());
     const largest = tuning.field.minRadius + tuning.field.radiusRange;
     rockPull(largest + 0.01, 0, onePlanet(0, 0, largest), rock, out);
     expect(Math.abs(out.x)).toBeLessThan(tuning.avoid.agility);
   });
 
   it('reads rock.pull live: 0 is no pull', () => {
-    const tuning = createTuning();
+    const tuning = testField(createTuning());
     setTuningValue(tuning, 'rock.pull', 0);
     rockPull(120, 0, onePlanet(0, 0, 60), tuning.rock, out);
     expect(out).toEqual({ x: 0, y: 0 });
@@ -171,7 +171,7 @@ describe('PH1.10 WLD-40, WLD-41: rock pull', () => {
 });
 
 describe('PH1.10 DEC-0044: touching a planet', () => {
-  const rock = createTuning().rock;
+  const rock = testField(createTuning()).rock;
 
   it('puts a spark back on the surface and bounces it: 0.35 back, then 0.7 of it all kept', () => {
     const rocks = onePlanet(0, 0, 50);
@@ -206,7 +206,7 @@ describe('PH1.10 DEC-0044: touching a planet', () => {
   });
 
   it('Integrate says so with a Contact event: spark, planet and speed into it', () => {
-    const tuning = createTuning();
+    const tuning = testField(createTuning());
     const sim = createSim({ tuning, checks: true });
     const contacts = sim.createEventReader([EventType.Contact]);
     // Straight at the start planet's centre, at the safe speed: the leader in Lead doesn't avoid.
@@ -251,7 +251,7 @@ describe('PH1.10 CTL-15, DEC-0044: sending past and to planets', () => {
     const out = { x: 0, y: 0 };
     clearOfRocks(110, 0, onePlanet(100, 0, 40), 80, out);
     expect(out).toEqual({ x: 220, y: 0 });
-    const tuning = createTuning();
+    const tuning = testField(createTuning());
     const sim = createSim({ tuning, checks: true });
     sim.step([{ t: 'send', tick: 0, x: -150, y: 160 }]);
     const order = sim.queries.getOrder(createOrderSummary());
@@ -261,7 +261,7 @@ describe('PH1.10 CTL-15, DEC-0044: sending past and to planets', () => {
 
 describe('PH1.10 FLK-22: flocking fades near planets', () => {
   it('a spark touching a planet gets no flocking', () => {
-    const tuning = createTuning();
+    const tuning = testField(createTuning());
     const state = createState({ sparks: 30, seed: 5, startRadius: 30, startX: -150 });
     // Spark 1 sits on the start planet's top, moving into it.
     state.posX[1] = -150;
@@ -277,7 +277,7 @@ describe('PH1.10 FLK-22: flocking fades near planets', () => {
 describe('PH1.10 UI-003: the heading line with planets', () => {
   function flyAt(angle: number, speed: number) {
     // Kicked, so the leader is at `speed` straight away, with no thrust on (DEC-0065).
-    const tuning = createTuning();
+    const tuning = testField(createTuning());
     const sim = createSim({ tuning, checks: true });
     const run = (n: number, commands: Command[] = []) => {
       for (let i = 0; i < n; i++) {
@@ -342,7 +342,7 @@ describe('PH1.10 UI-003: the heading line with planets', () => {
 describe('PH1.10 SIM-02: determinism with planets', () => {
   it('the same commands give the same flight through the field', () => {
     const trip = () => {
-      const sim = createSim({ tuning: createTuning(), checks: true });
+      const sim = createSim({ tuning: testField(createTuning()), checks: true });
       sim.step([{ t: 'thrust', tick: 0, angle: 2.1, strength: 1 }]);
       for (let i = 0; i < 3 * HZ; i++) sim.step();
       sim.step([{ t: 'send', tick: sim.queries.getTick(), x: 400, y: -500 }]);
@@ -354,7 +354,7 @@ describe('PH1.10 SIM-02: determinism with planets', () => {
   });
 
   it('a new world still starts clear: no spark touches anything at rest', () => {
-    const sim = createSim({ tuning: createTuning(), checks: true });
+    const sim = createSim({ tuning: testField(createTuning()), checks: true });
     const contacts = sim.createEventReader([EventType.Contact]);
     let touches = 0;
     for (let i = 0; i < 3 * HZ; i++) {

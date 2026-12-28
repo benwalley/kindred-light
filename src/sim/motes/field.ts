@@ -1,6 +1,6 @@
 import type { Tuning } from '../../config/tuning';
 import { hashName, RngStream } from '../rng';
-import { createRockList, RockField } from '../rocks';
+import { createRockList, PLANET_KEYS, RockField } from '../rocks';
 import type { IdSet } from './taken';
 
 /**
@@ -93,22 +93,7 @@ const MOTE_KEYS = [
   'wander',
   'wanderPace',
 ] as const;
-const FIELD_KEYS = [
-  'tileSize',
-  'firstChance',
-  'secondChance',
-  'minRadius',
-  'radiusRange',
-  'gap',
-  'clearStart',
-  'startPlanetX',
-  'startPlanetY',
-  'startPlanetRadius',
-  'startPlanetGap',
-  'hearthX',
-  'hearthY',
-  'hearthRadius',
-] as const;
+const FIELD_KEYS = PLANET_KEYS;
 
 /**
  * A tile's ID part: 13 bits of each tile coordinate and 6 for the mote, so IDs are unique within

@@ -1,5 +1,6 @@
 import type { Tuning } from '../config/tuning';
 import { hashName, RngStream } from './rng';
+import { RingsField } from './rings-field';
 import { len } from './vec';
 
 /**
@@ -13,7 +14,11 @@ import { len } from './vec';
  * the start (`field.startPlanet*`, where home goes in PH4.4). The hearth (`field.hearth*`,
  * PH2.4, DEC-0095) sits about 1,500 px away; tile planets keep `field.startPlanetGap` clear of
  * both. Nothing about planets is saved:
- * the same seed and tuning always give the same field. PH4.2 replaces this with chunks.
+ * the same seed and tuning always give the same field.
+ *
+ * **The rings** (PH4.2, DEC-0111): with `field.layout` 1, the game's default, the planets and rock
+ * fields come from `RingsField` (rings-field.ts) instead of the tiles; the start planet and the
+ * hearth stay until PH4.4. Layout 0 keeps the test field, for tests that were written for it.
  *
  * Code that needs planets gathers the ones near a box into a `RockList`, a reused structure of
  * arrays, so nothing allocates once it is big enough (SIM-05). The functions below work on one
@@ -27,7 +32,10 @@ export interface RockList {
   r: Float64Array;
   /** Stable ID (from its tile), for events. */
   id: Uint32Array;
-  /** How it looks: 0 to 2 a hue (`ROCK_HUES`), 3 the warm start planet, 4 the hearth. */
+  /**
+   * How it looks: 0 to 2 a test-field hue (`ROCK_HUES`), 3 the warm start planet, 4 the hearth,
+   * then the rings' hues and the rocks of rock fields (rings-field.ts).
+   */
   look: Uint8Array;
   count: number;
 }
@@ -92,8 +100,12 @@ const PER_TILE = 2;
 const MAX_TILES = 4096;
 /** Tiles the field remembers (a power of two): made once, then reused until pushed out (DEC-0077). */
 const CACHED_TILES = 4096;
-/** The field tuning a tile's planets come from: a change to any of them remakes every tile. */
-const FIELD_KEYS = [
+/**
+ * The field tuning planets come from: a change to any of them remakes every tile and cell. The
+ * mote field uses it too, as motes keep off planets.
+ */
+export const PLANET_KEYS = [
+  'layout',
   'tileSize',
   'firstChance',
   'secondChance',
@@ -108,7 +120,38 @@ const FIELD_KEYS = [
   'hearthX',
   'hearthY',
   'hearthRadius',
-] as const;
+  'screen',
+  'band',
+  'homeClear',
+  'spacing',
+  'outerSpacing',
+  'planetChance',
+  'cellInset',
+  'ring1MinRadius',
+  'ring1RadiusRange',
+  'ring2MinRadius',
+  'ring2RadiusRange',
+  'ring3MinRadius',
+  'ring3RadiusRange',
+  'groupChance',
+  'groupPairChance',
+  'companionSize',
+  'companionSizeRange',
+  'companionGap',
+  'companionGapRange',
+  'outerGap',
+  'rockFieldChance',
+  'rockFieldRadius',
+  'rockFieldRadiusRange',
+  'rockFieldMinRocks',
+  'rockFieldRocksRange',
+  'rockMinRadius',
+  'rockRadiusRange',
+  'rockGrowRing2',
+  'rockGrowRing3',
+  'rockGap',
+  'rockFieldClear',
+] as const satisfies readonly (keyof Tuning['field'])[];
 
 /**
  * A reusable gatherer: `gather` fills `out` with every planet whose disc, widened by
@@ -134,7 +177,13 @@ export class RockField {
   private readonly cacheLook = new Uint8Array(CACHED_TILES * PER_TILE);
   /** The seed and field tuning the cache was made with (NaN until the first gather). */
   private cacheSeed = NaN;
-  private readonly cacheField = new Float64Array(FIELD_KEYS.length).fill(NaN);
+  private readonly cacheField = new Float64Array(PLANET_KEYS.length).fill(NaN);
+  /** The rings' planets and rock fields (layout 1). */
+  private readonly rings = new RingsField();
+  /** Where the rings' gather puts what it finds: the list being filled. */
+  private out: RockList = NO_ROCKS as RockList;
+  private readonly pushOut = (x: number, y: number, r: number, id: number, look: number): void =>
+    push(this.out, x, y, r, id, look);
 
   gather(
     seed: number,
@@ -165,6 +214,13 @@ export class RockField {
       if (hx + pad >= minX && hx - pad <= maxX && hy + pad >= minY && hy - pad <= maxY) {
         push(out, hx, hy, hearthR, HEARTH_ID, HEARTH_LOOK);
       }
+    }
+    if (field.layout >= 1) {
+      this.checkCache(seed, field);
+      this.out = out;
+      this.rings.gather(seed, field, minX, minY, maxX, maxY, padPx, padRadii, this.pushOut);
+      this.out = NO_ROCKS as RockList;
+      return out;
     }
     const size = field.tileSize;
     if (!(size > 0) || !(field.firstChance > 0 || field.secondChance > 0)) return out;
@@ -197,8 +253,8 @@ export class RockField {
   /** Forgets every tile when the seed or the field tuning changed (the debug panel can). */
   private checkCache(seed: number, field: Tuning['field']): void {
     let same = seed === this.cacheSeed;
-    for (let k = 0; k < FIELD_KEYS.length; k++) {
-      const v = field[FIELD_KEYS[k] ?? 'tileSize'];
+    for (let k = 0; k < PLANET_KEYS.length; k++) {
+      const v = field[PLANET_KEYS[k] ?? 'tileSize'];
       if (v !== this.cacheField[k]) {
         this.cacheField[k] = v;
         same = false;
@@ -207,6 +263,7 @@ export class RockField {
     if (same) return;
     this.cacheSeed = seed;
     this.cacheFull.fill(0);
+    this.rings.forget();
   }
 
   /** The cache slot holding tile (`tx`, `ty`)'s planets, made now if it isn't there. */

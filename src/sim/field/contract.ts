@@ -16,6 +16,6 @@ export const fieldContract: SystemContract = {
   consumes: [],
   emits: [],
   tuning: ['field', 'rock', 'avoid', 'flock'],
-  content: [],
+  content: ['rings.order', 'rings.toScreens'],
   optional: false,
 };

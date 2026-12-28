@@ -16,6 +16,6 @@ export const motesContract: SystemContract = {
   consumes: [],
   emits: [EventType.MoteTaken],
   tuning: ['motes', 'field'],
-  content: [],
+  content: ['rings.order', 'rings.toScreens'],
   optional: true,
 };

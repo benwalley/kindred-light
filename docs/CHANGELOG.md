@@ -15,6 +15,7 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Added
 
+- **The rings** (PH4.2, DEC-0111, DEC-0112): the world is now generated from the seed as mockup UI-016 rev 2 showed: rings 1 to 3 round home, planets small and warm near home, sea blue in ring 2, big and violet from ring 3, about 3.6 screens apart, now and then two or three together, with fields of small grey rocks between; nothing but the start planet and hearth within 1.5 screens of home. Every number is in `tuning.field` and on the debug panel; `field.layout` 0 brings back the PH1 test field.
 - **Content registries** (PH4.1, DEC-0108, DEC-0011): `src/content/` holds the rings 1 to 7 (where each starts and ends, a species then a monster in turn) and the planet kinds (planet, hearth, home) as checked data with stable IDs, a strings table for their names, and the saved ID table that PH4.5's saves will use so reordering content never breaks a save. A test checks the data on every commit, and a system can only list content fields that exist. Nothing on screen changes; world generation (PH4.2) is the first to read it.
 
 ### Docs

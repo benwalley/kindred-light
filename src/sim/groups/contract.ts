@@ -21,6 +21,6 @@ export const groupsContract: SystemContract = {
   consumes: [EventType.Scattered, EventType.SparkOut],
   emits: [EventType.Gathered],
   tuning: ['send', 'field', 'group', 'orbit', 'follow', 'flock'],
-  content: [],
+  content: ['rings.order', 'rings.toScreens'],
   optional: false,
 };
