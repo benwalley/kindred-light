@@ -3,7 +3,7 @@ title: Progression, veterans and stakes
 status: approved
 owner: Project owner
 last_updated: 2026-12-28
-decisions: [DEC-0020, DEC-0022, DEC-0035, DEC-0064, DEC-0107]
+decisions: [DEC-0020, DEC-0022, DEC-0035, DEC-0064, DEC-0107, DEC-0110]
 ---
 
 # Progression and stakes
@@ -21,7 +21,8 @@ The game gets more fun over time because everything you build multiplies: more s
 | PRG-05 | **Rescue as redemption:** sparks captured by the Gloom can be freed later, so some losses become reasons to go back. |
 | PRG-06 | **Losses must feel fair:** danger is visible before it hits, impacts are predictable, and the slow-motion preview shows where you will land. A loss should always feel like your choice. |
 | PRG-07 | Every spark has a generated name from the start (shown in the Journal); veterans are the ones whose names appear in play. |
-| PRG-08 | **A few, then thousands:** you start with a few sparks and grow to hundreds or thousands as you travel: from settlements that join you, planets that make sparks, freed planets and friendly settlements that share (DEC-0064). |
+| PRG-09 | **Glowing rocks:** mining one gives your whole swarm a lasting upgrade, and it is used up; richer farther out (DEC-0110, [OQ-40](../open-questions.md#oq-40)). Upgrades never come from time spent (NO-05). |
+| PRG-08 | **A few, then thousands:** you start with about 10 sparks (DEC-0110) and grow to hundreds or thousands as you travel: from settlements that join you, planets that make sparks, freed planets and friendly settlements that share (DEC-0064). |
 
 > **Open:** what happens when a 13th spark qualifies as a veteran. Default proposal: it waits as a "rising" spark until a slot frees; the player can also retire a veteran to keeper duty. Decide in PH7.
 

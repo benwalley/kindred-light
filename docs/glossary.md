@@ -3,7 +3,7 @@ title: Glossary
 status: living
 owner: Project owner
 last_updated: 2026-12-28
-decisions: [DEC-0035, DEC-0036, DEC-0037, DEC-0038, DEC-0043, DEC-0064, DEC-0072, DEC-0107]
+decisions: [DEC-0035, DEC-0036, DEC-0037, DEC-0038, DEC-0043, DEC-0064, DEC-0072, DEC-0107, DEC-0110]
 ---
 
 # Glossary
@@ -17,6 +17,8 @@ Names marked *(working)* are not final ([OQ-01](open-questions.md)). When a name
 | **Light** | A spark's health, brightness and strength against the Gloom, all at once. Also the collected pool you spend. |
 | **Collected light** | The shared pool from loose light motes and gifts; spent to heal, give, or feed beacons. |
 | **Loose light / motes** | Drifting light the flock collects by passing through. |
+| **Glowing rock** | A rock your swarm mines by swarming it, for a lasting upgrade; used up once mined (DEC-0110). |
+| **Rock field** | A field of small rocks between the planets that makes rushing risky (DEC-0110). |
 | **Lead** | The mode where you fly your leader yourself: it stays mid-screen and each swipe pushes it (DEC-0035). |
 | **Send** | The mode where you move the camera freely, tap groups to select them and hold on a point to send them there at the safe speed (DEC-0035, DEC-0072). |
 | **Leader** | The spark a group follows. At first it is you; later trusted followers can lead groups you send (DEC-0036, proposed). |
@@ -38,7 +40,8 @@ Names marked *(working)* are not final ([OQ-01](open-questions.md)). When a name
 | **Orbit** | Circling a rock under its pull. Populated rocks hold visitors in orbit instead of letting them land; you give, attack or fight the Gloom from orbit. |
 | **Stray** | A spark on its own, away from the flock. It flies until it lands or orbits, then makes its own choices. |
 | **Bound** | Sparks made from the light left over when you attack and destroy a settlement. They fly with your flock. |
-| **Attack** | Destroying a settlement from orbit; the fastest gain and the heaviest cost (P3). |
+| **Attack** | Destroying a settlement from orbit: the planet becomes yours and some of them join you, Bound; the fastest gain and the heaviest cost (P3, DEC-0110). |
+| **Talk** | The kind way to meet a settlement (DEC-0110): they may let you land, where you charge with their light and they start to trust you. |
 | **Resettling** | Empty rocks not held by you slowly gaining new residents while you play. |
 | **Flocking model** | The swappable rule set for how sparks respond to neighbors: Blend (default: murmuration plus stream), Crowd, Murmuration only, or Lead stream. |
 | **Murmuration** | The starling-inspired flocking model: nearest-neighbor alignment with turning inertia, so turns ripple across the flock as waves of light. |
@@ -69,7 +72,7 @@ Names marked *(working)* are not final ([OQ-01](open-questions.md)). When a name
 | **Joining** | Settlement members becoming part of your flock when trust is high. |
 | **Rival** | A species whose kin reputation fell below about −50. |
 | **Amends** | Giving generously to a species you have hurt, to slowly recover trust. |
-| **Home** | Your first rock and the world's origin; grows as species settle; holds the memory sky. |
+| **Home** | The empty planet you find and settle first (DEC-0110); the world's origin; makes sparks; grows as species settle; holds the memory sky. |
 | **Flock capacity** | How many sparks your home can support. |
 | **Outpost** | A rock where you left part of your flock to light, heal and hold that place. Makes sparks up to its limit (DEC-0064). |
 | **Planet level** | How far a planet you hold has been upgraded by feeding it sparks; raises its limit and how fast it makes sparks (DEC-0064). |

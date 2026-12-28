@@ -3,14 +3,14 @@ title: Vision and design pillars
 status: approved
 owner: Project owner
 last_updated: 2026-12-28
-decisions: [DEC-0001, DEC-0005, DEC-0007, DEC-0009, DEC-0016, DEC-0034, DEC-0035, DEC-0036, DEC-0037, DEC-0038, DEC-0064, DEC-0067, DEC-0107]
+decisions: [DEC-0001, DEC-0005, DEC-0007, DEC-0009, DEC-0016, DEC-0034, DEC-0035, DEC-0036, DEC-0037, DEC-0038, DEC-0064, DEC-0067, DEC-0107, DEC-0110]
 ---
 
 # Vision and design pillars
 
 ## The pitch
 
-Kindred Light is a single-player mobile web game. You are one tiny light leading a flock of others through an endless universe. You fly them yourself with swipes, or send them across space with a tap. You meet the species who live out there and make friends and enemies, fight what hunts you, free settlements from the Gloom (a species that eats light), and the ones who trust you join you (DEC-0034). The planets you hold make new sparks, and you push back the Gloom's own dark swarm planet by planet (DEC-0064). There is one continuous world and no levels: you can play for two minutes or for months, and everything you do stays done.
+Kindred Light is a single-player mobile web game. You are one tiny light leading a flock of others through an endless universe. You fly them yourself with swipes, or send them across space with a tap. You meet the species who live out there and make friends and enemies, fight what hunts you, free settlements from the Gloom (a species that eats light), and the ones who trust you join you (DEC-0034). You begin by settling an empty planet that makes new sparks, mine glowing rocks for upgrades, and meet planets of other sparks: talk your way in, or take them (DEC-0110). The planets you hold make new sparks, and you push back the Gloom's own dark swarm planet by planet (DEC-0064). There is one continuous world and no levels: you can play for two minutes or for months, and everything you do stays done.
 
 **One line:** lead a swarm of living lights across the dark, and carve a home out of it by being kind.
 

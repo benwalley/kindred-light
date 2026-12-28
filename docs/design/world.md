@@ -3,7 +3,7 @@ title: The world
 status: approved
 owner: Project owner
 last_updated: 2026-12-28
-decisions: [DEC-0011, DEC-0017, DEC-0019, DEC-0020, DEC-0022, DEC-0035, DEC-0037, DEC-0044, DEC-0061, DEC-0064, DEC-0079, DEC-0094, DEC-0098, DEC-0107, DEC-0109]
+decisions: [DEC-0011, DEC-0017, DEC-0019, DEC-0020, DEC-0022, DEC-0035, DEC-0037, DEC-0044, DEC-0061, DEC-0064, DEC-0079, DEC-0094, DEC-0098, DEC-0107, DEC-0109, DEC-0110]
 ---
 
 # The world
@@ -39,8 +39,10 @@ Ring names other than Hearthfield wait for their encounters ([OQ-01](../open-que
 
 | Thing | Description |
 |---|---|
-| **Planets** | Plain bodies of many sizes; rings differ in their sizes, spacing and colours. Every planet pulls sparks gently ([rock pull](#rock-pull)). Plain shapes (circles and rounded boxes) keep collisions cheap. |
-| **Settlements** | Rocks with a hearth and a species living on them. Each has a hearth light level and a trust level toward you. You meet them from orbit; you can't land on them. See [species-and-trust.md](species-and-trust.md). |
+| **Planets** | Few and very far apart, now and then two or three in a group (DEC-0110); rings differ in their sizes and colours (UI-016). Every planet pulls sparks gently ([rock pull](#rock-pull)). Plain shapes (circles and rounded boxes) keep collisions cheap. |
+| **Rock fields** | Fields of small rocks between the planets, so rushing stays risky with so few planets (P1, DEC-0110). How they look and behave: mockup UI-016 rev 2. |
+| **Glowing rocks** | Rocks your swarm mines by swarming them; each gives your whole swarm a lasting upgrade (more light, strength, speed and the like) and is used up; farther out they are richer (DEC-0110, [OQ-40](../open-questions.md#oq-40)). |
+| **Settlements** | Rocks with a hearth and a species living on them. Each has a hearth light level and a trust level toward you. You meet them from orbit; after beating any Gloom there you attack or talk, and talking may earn a landing (DEC-0110). See [species-and-trust.md](species-and-trust.md). |
 | **Gloom rocks** | Settlements the Gloom has latched onto. They show how much shadow covers them. See [gloom.md](gloom.md). |
 | **Beacons** | Dead lights. Feed one enough light and it lights its whole region for good: the Gloom can't grow there, your flock heals there, and hidden things appear. |
 | **Loose light** | Drifting motes that the flock collects by passing through them (LGT-13). As built (PH2.5, DEC-0098): out in the dark, beyond about 900 px of the start, in drifts of about 20 and alone, never close to a planet; placed from the seed, and once gathered gone for good (DEC-0109): fresh loose light is always farther out. |
@@ -86,7 +88,7 @@ Every rock draws sparks in a little, so a flock can land on it, be caught in orb
 
 | ID | Rule |
 |---|---|
-| WLD-20 | Home is the first lit rock and the origin of the world seed. |
+| WLD-20 | Home is found, not given: a new game starts with you and about 10 sparks near one empty planet, the only thing close by; settling it makes it home, in your colour, and the origin of the world seed. It makes sparks whenever you hold it, up to its limit (DEC-0110, DEC-0064). |
 | WLD-21 | Home grows as species settle there, increasing healing speed and how many sparks the flock can hold (flock capacity). |
 | WLD-22 | The memory sky above home shows lost veterans as named stars ([progression.md](progression.md)). |
 
@@ -97,6 +99,7 @@ Every rock draws sparks in a little, so a flock can land on it, be caught in orb
 | WLD-30 | The world only changes while you play, and only near you (an active radius of chunks around the flock). |
 | WLD-31 | Nothing decays while you are away (NO-06). Closing the app freezes the world exactly. |
 | WLD-32 | Exception: sparks on their own (strays, FLK-70) keep travelling and choosing while you play, even beyond the active radius, on a cheap low-rate path ([simulation.md](../technical/simulation.md#strays)). They stop when the app closes. |
+| WLD-35 | **The Gloom on the move:** small Gloom swarms roam and attack your swarm; the longer you stay at your planet the more they come for it, and a planet you hold can be taken while you're away, with a warning first, while the game is open (DEC-0110, [GLM-35](gloom.md#the-glooms-swarm)). |
 | WLD-33 | Exception: planets you hold and friendly settlements make sparks while you play, even beyond the active radius, up to each planet's limit, on a cheap low-rate path (OUT-02, SOC-24, DEC-0064). They stop when the app closes (NO-06). Whether the Gloom also acts far from you is [OQ-32](../open-questions.md). |
 | WLD-34 | **Built for months:** one world is played for months, and your sparks, groups and outposts can be spread across a huge area of it. It must stay smooth however far you have gone and however long you have played; things far from you, or off screen, may be simulated more cheaply, as long as you never notice ([DEC-0079](../decisions/DEC-0079-built-for-a-huge-world.md)). |
 

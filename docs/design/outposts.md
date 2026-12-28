@@ -3,7 +3,7 @@ title: Outposts
 status: approved
 owner: Project owner
 last_updated: 2026-12-28
-decisions: [DEC-0019, DEC-0020, DEC-0021, DEC-0064, DEC-0107]
+decisions: [DEC-0019, DEC-0020, DEC-0021, DEC-0064, DEC-0107, DEC-0110]
 ---
 
 # Outposts: settling the world
@@ -37,7 +37,7 @@ You don't just carry the flock through the world, you settle it. Leave part of y
 
 | ID | Rule |
 |---|---|
-| OUT-10 | The Gloom's swarm attacks your outposts (DEC-0064, [GLM-31](gloom.md#the-glooms-swarm)): a weak or isolated outpost can be taken. Whether it attacks outposts far from you is [OQ-32](../open-questions.md). |
+| OUT-10 | The Gloom's swarm attacks your outposts, home included, and the longer you stay at one the more it comes (DEC-0064, DEC-0110, GLM-35; [GLM-31](gloom.md#the-glooms-swarm)): a weak or isolated outpost can be taken. It attacks them far from you too, while the game is open (DEC-0110); how much warning, and how far it acts, is [OQ-32](../open-questions.md). |
 | OUT-11 | You always get a warning first (it flickers on the map), then can return to defend it or call its sparks home. |
 | OUT-12 | Neighbors notice: settlements near your outposts slowly warm to you if you have been kind, and grow wary if you have been attacking. |
 | OUT-13 | Outposts never grow, decay or fall while the app is closed (NO-06). Pressure only builds while you play nearby (unless OQ-32 decides otherwise). |
