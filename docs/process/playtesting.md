@@ -2,8 +2,8 @@
 title: Playtesting
 status: review
 owner: Project owner
-last_updated: 2026-12-09
-decisions: [DEC-0035]
+last_updated: 2026-12-28
+decisions: [DEC-0035, DEC-0106]
 ---
 
 # Playtesting
@@ -60,3 +60,5 @@ Used in PH3 for the four styles in [visual-direction.md](../design/visual-direct
 | **Total** | | | | |
 
 Pick one, or combine the best parts. Record the choice as a decision and close [OQ-06](../open-questions.md).
+
+> **Not used in PH3 (DEC-0106):** the round became mockup UI-015, and the owner picked Aurora by playing it on the phone.

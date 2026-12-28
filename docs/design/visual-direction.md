@@ -2,8 +2,8 @@
 title: Visual direction
 status: approved
 owner: Project owner
-last_updated: 2026-12-27
-decisions: [DEC-0075, DEC-0100, DEC-0102]
+last_updated: 2026-12-28
+decisions: [DEC-0075, DEC-0100, DEC-0102, DEC-0106]
 ---
 
 # Visual direction
@@ -36,7 +36,7 @@ The game should look like living light drifting through deep space: soft glowing
 
 ## UI style tests (PH3)
 
-> **Changed (DEC-0102):** the style round became mockup UI-015, and the owner approved its rev 7 as the space behind the flock (VIS-04), with three palettes, **Aurora** (the default), Violet and Plain, in place of the four styles below. Which of the other passes a style turns on (bloom, trails, the light map) and the Gloom's look are still to score (PH3.4, OQ-06).
+> **Changed (DEC-0102):** the style round became mockup UI-015, and the owner approved its rev 7 as the space behind the flock (VIS-04), with three palettes, **Aurora** (the default), Violet and Plain, in place of the four styles below. **Chosen (DEC-0106):** the owner picked Aurora as built, with bloom, trails and the light map off and the sparks crisp, closing OQ-06; Violet and Plain stay behind `?debug`. The Gloom's look (VIS-06) gets its own mockup when PH5 builds the Gloom. The four styles and the scoring below are the original plan.
 
 Once the flock moves well and light matters in play, build four switchable styles on the same scene and compare them on a real phone. The passes they use (nebula, star layers, light map, trails, bloom) are built in PH3.1, each its own switch and all off until then (DEC-0100), because the approved sparks are crisp, not soft (DEC-0075, UI-009): each style says which passes it turns on and how strongly.
 

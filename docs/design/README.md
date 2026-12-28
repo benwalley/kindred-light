@@ -2,7 +2,8 @@
 title: Game design index
 status: living
 owner: Project owner
-last_updated: 2026-12-06
+last_updated: 2026-12-28
+decisions: [DEC-0106]
 ---
 
 # Game design
@@ -19,7 +20,7 @@ One file per system. Each file says what the player experiences, lists its rules
 | Outposts | [outposts.md](outposts.md) | `OUT` | PH7 | approved; strays who settle, joined settlements, resettling (DEC-0019 to DEC-0021) |
 | Seeing information and the Journal | [information-and-journal.md](information-and-journal.md) | `INF` | PH4, PH6, PH7 | approved |
 | Progression, veterans and stakes | [progression.md](progression.md) | `PRG` | PH7 | approved |
-| Visual direction | [visual-direction.md](visual-direction.md) | `VIS` | PH3 | approved; style pick pending (OQ-06) |
+| Visual direction | [visual-direction.md](visual-direction.md) | `VIS` | PH3 | approved; style Aurora (DEC-0106) |
 | Sound and haptics | [audio.md](audio.md) | `AUD` | PH5 placeholder, PH8 | draft (OQ-04) |
 | Teaching without text | [onboarding.md](onboarding.md) | `ONB` | PH9 | draft |
 | Accessibility | [accessibility.md](accessibility.md) | `ACC` | every phase | draft |

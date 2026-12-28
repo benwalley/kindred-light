@@ -2,7 +2,7 @@
 title: Changelog
 status: living
 owner: Lead developer
-last_updated: 2026-12-27
+last_updated: 2026-12-28
 ---
 
 # Changelog
@@ -12,6 +12,8 @@ All notable changes to the game and its docs. Newest first. Builds use semantic 
 Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format**, **Performance**, **Docs**. Reference IDs (`PH1.2`, `LGT-03`, `DEC-0012`).
 
 ## Unreleased
+
+## 0.3.0 (2026-12-28): PH3 Visual style tests
 
 ### Added
 
@@ -36,6 +38,7 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Docs
 
+- **PH3 done** (the owner confirmed it on the phone, 2026-12-28; DEC-0106): the style is Aurora as built, with bloom, trails and the light map off; OQ-06 closed; visual-direction.md, design README, playtesting.md, open-questions.md, phases.md (status board, PH3.4, a note for PH5), the DEC-0102 record. Version 0.3.0.
 - **Automatic quality tiers approved** (PH3.3, DEC-0105): PH3.3 is done; rendering.md, tuning-reference.md, ui-mockups.md, phases.md, the DEC-0104 record's follow-up.
 - **Quality tiers** (PH3.3, DEC-0104): a new decision record; rendering.md (the tiers, who picks, measuring), save-system.md (device preferences in localStorage), modularity.md (swappable rules outside the sim), testing-strategy.md (the QualityGovernor contract, faked phones, the strip test), architecture.md, performance-budget.md, tuning-reference.md, ui-mockups.md (tiers reviewed in the game), phases.md (PH3.3 built), backlog.md (EP-046, a steady 30 fps frame pace).
 - PH3.2 (the space behind the flock) is done: the owner confirmed it; PH3.1 closes with it. phases.md.

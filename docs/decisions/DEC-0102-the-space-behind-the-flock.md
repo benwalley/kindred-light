@@ -33,7 +33,7 @@ Two things the mockup did not have to solve: a save lasts months over a huge are
 - **Exact anywhere (DEC-0079):** every position reaches the GPU relative to the cache's middle or the screen; where each 2D noise layer starts, where each octave of the 3D gas noise starts (turned as the shader turns its octaves), and where each texture sample starts are worked out in doubles in `sky-place.ts` and wrapped where the noise repeats (every hash wraps at 289 cells) or the texture repeats. Nebulae are found by place from hashed cells; depth stars by hashed cells in levels by zoom.
 - **Overlapping nebulae blend their distances, never their hearts,** so no seam can form; inside a single nebula the result is the mockup's.
 - **One switch, `fx.sky`, on by default.** Off (or on a renderer other than WebGL) shows the scene's star tile, the look before PH3.2. Bloom, trails and the light map stay off (DEC-0100).
-- **PH3.2's "four styles"** (Nebula, Ember, Aurora, Abyss) are now the approved backdrop with three palettes. Which of the other passes a style turns on, and the Gloom's look, stay open for PH3.4 ([OQ-06](../open-questions.md#oq-06)).
+- **PH3.2's "four styles"** (Nebula, Ember, Aurora, Abyss) are now the approved backdrop with three palettes. Which of the other passes a style turns on, and the Gloom's look, stay open for PH3.4 ([OQ-06](../open-questions.md#oq-06)). *Answered (DEC-0106): Aurora as built, with those passes off; the Gloom's look waits for PH5.*
 
 ## Consequences
 
