@@ -120,6 +120,11 @@ export interface PipelineSpec<S, F extends string> {
   readonly pipelineWrites: readonly F[];
   /** Top-level tuning namespaces that exist (MOD-11). */
   readonly tuningNamespaces: readonly string[];
+  /**
+   * Content fields that exist, as `<registry>.<field>` (MOD-11, PH4.1). Left out, contracts'
+   * content fields aren't checked (pipelines built in tests).
+   */
+  readonly contentFields?: readonly string[];
 }
 
 const PIPELINE_OWNER = -1;
@@ -166,6 +171,13 @@ export function validatePipeline<S, F extends string>(
     for (const namespace of c.tuning) {
       if (!spec.tuningNamespaces.includes(namespace)) {
         problems.push(`MOD-11: ${c.name} reads tuning.${namespace}, which tuning.ts doesn't have`);
+      }
+    }
+    if (spec.contentFields) {
+      for (const field of c.content) {
+        if (!spec.contentFields.includes(field)) {
+          problems.push(`MOD-11: ${c.name} reads content ${field}, which src/content doesn't have`);
+        }
       }
     }
     for (const type of c.emits) emitted.add(type);

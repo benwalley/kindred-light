@@ -11,6 +11,7 @@
  * How the parts fit: docs/technical/modularity.md.
  */
 import type { Tuning } from '../config/tuning';
+import { CONTENT_FIELDS } from '../content';
 import { NO_COMMANDS, type Command } from './commands';
 import { EventReader, type EventTypeId } from './events';
 import { CORE_INVARIANTS } from './invariants';
@@ -77,6 +78,7 @@ export function createSim(options: SimOptions): Sim {
     fields: STATE_FIELDS,
     pipelineWrites: PIPELINE_WRITES,
     tuningNamespaces: Object.keys(tuning),
+    contentFields: CONTENT_FIELDS,
     tuning,
     checks,
     invariants: CORE_INVARIANTS,

@@ -2,8 +2,8 @@
 title: Testing strategy
 status: approved
 owner: Lead developer
-last_updated: 2026-12-27
-decisions: [DEC-0003, DEC-0014, DEC-0016, DEC-0019, DEC-0026, DEC-0028, DEC-0035, DEC-0039, DEC-0042, DEC-0044, DEC-0045, DEC-0047, DEC-0054, DEC-0055, DEC-0056, DEC-0057, DEC-0059, DEC-0060, DEC-0063, DEC-0068, DEC-0071, DEC-0089, DEC-0090, DEC-0098, DEC-0099, DEC-0103, DEC-0104]
+last_updated: 2026-12-28
+decisions: [DEC-0003, DEC-0014, DEC-0016, DEC-0019, DEC-0026, DEC-0028, DEC-0035, DEC-0039, DEC-0042, DEC-0044, DEC-0045, DEC-0047, DEC-0054, DEC-0055, DEC-0056, DEC-0057, DEC-0059, DEC-0060, DEC-0063, DEC-0068, DEC-0071, DEC-0089, DEC-0090, DEC-0098, DEC-0099, DEC-0103, DEC-0104, DEC-0108]
 ---
 
 # Testing strategy
@@ -21,7 +21,7 @@ Emergent systems are cheap to code but need heavy testing and playtesting. Autom
 | Contract | Vitest | Every implementation of a swappable interface keeps its guarantees (MOD-04) | Every commit |
 | Knockout | Vitest | The game runs, saves and loads with each optional system disabled (MOD-07) | Every commit |
 | Invariants | Debug builds and all sim tests | No NaN, light in range, counts change only with events (MOD-09) | Every step in debug |
-| Content validation | Vitest | Registries are consistent (CNT-03) | Every commit |
+| Content validation | Vitest | Registries are consistent (CNT-03): `validateContent` in `tests/unit/ph4-1-content.test.ts` (DEC-0108) | Every commit |
 | Save | Vitest | Round trips and migrations from every golden save | Every commit |
 | Balance | Vitest (long-running suite) | Kindness beats greed by about one hour (SOC-40) and other balance targets | Nightly and before each phase gate |
 | Performance | Vitest bench | Sim step cost at 300, 1,000 and 4,000 sparks (DEC-0056); bundle size | Every PR (bench), every build (size) |

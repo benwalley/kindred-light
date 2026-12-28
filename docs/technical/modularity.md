@@ -2,8 +2,8 @@
 title: Systems, contracts and safe change
 status: approved
 owner: Lead developer
-last_updated: 2026-12-27
-decisions: [DEC-0003, DEC-0011, DEC-0014, DEC-0016, DEC-0019, DEC-0020, DEC-0026, DEC-0033, DEC-0035, DEC-0039, DEC-0042, DEC-0043, DEC-0044, DEC-0046, DEC-0047, DEC-0054, DEC-0055, DEC-0056, DEC-0068, DEC-0071, DEC-0076, DEC-0077, DEC-0080, DEC-0082, DEC-0086, DEC-0089, DEC-0090, DEC-0093, DEC-0095, DEC-0098, DEC-0104]
+last_updated: 2026-12-28
+decisions: [DEC-0003, DEC-0011, DEC-0014, DEC-0016, DEC-0019, DEC-0020, DEC-0026, DEC-0033, DEC-0035, DEC-0039, DEC-0042, DEC-0043, DEC-0044, DEC-0046, DEC-0047, DEC-0054, DEC-0055, DEC-0056, DEC-0068, DEC-0071, DEC-0076, DEC-0077, DEC-0080, DEC-0082, DEC-0086, DEC-0089, DEC-0090, DEC-0093, DEC-0095, DEC-0098, DEC-0104, DEC-0108]
 ---
 
 # Systems, contracts and safe change
@@ -58,6 +58,7 @@ Built in PH0.4 (DEC-0026). Where each rule lives in the code:
 | MOD-06 queries | `sim/queries/`. `createSim` returns `queries` and `createEventReader`; the app never touches the state. |
 | MOD-07 switching off | `tuning.systems.<name>.enabled`, read before every step. Switching a system on or off re-validates the pipeline, so a hidden dependency fails with a message naming both systems. A system switched back on skips events from while it was off. |
 | MOD-08 pipeline as data | `SYSTEMS` in `sim/pipeline.ts`. Validated every time it is built or a switch changes: one writer per field; each read is the system's own field, a saved field, or written earlier this step by a running system; every consumed event has an emitter; required systems stay on; tuning namespaces exist. |
+| MOD-11 content fields | `CONTENT_FIELDS` in `content/index.ts` (PH4.1, DEC-0108): `createSim` hands it to the pipeline, which rejects a contract listing a content field no registry has. |
 | MOD-09 invariants | `sim/invariants.ts`. With debug checks on (dev server, `?debug`, tests), every invariant runs after every system and on the state as loaded; the first failure halts the sim and names the system. |
 
 ## System contracts (first version)

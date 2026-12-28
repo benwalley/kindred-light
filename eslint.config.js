@@ -33,6 +33,58 @@ const SIM_FORBIDDEN_GLOBALS = [
   'process',
 ].map((name) => ({ name, message: `SIM-01: src/sim must stay pure; '${name}' is not allowed.` }));
 
+/**
+ * Lint rules for a folder that must stay pure and deterministic (STD-01, TEC-01, SIM-01, STD-03):
+ * no rendering, no browser or Node APIs, none of `forbidden` folders, no Math.random.
+ * @param {string} folder
+ * @param {string[]} forbidden
+ * @param {string} folderMessage
+ * @returns {import('eslint').Linter.Config}
+ */
+function pureFolder(folder, forbidden, folderMessage) {
+  return {
+    files: [`${folder}/**/*.ts`],
+    languageOptions: { globals: {} },
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [{ name: 'pixi.js', message: `STD-01: ${folder} must not import rendering.` }],
+          patterns: [
+            {
+              group: ['pixi.js/*', '@pixi/*'],
+              message: `STD-01: ${folder} must not import rendering.`,
+            },
+            {
+              group: forbidden.flatMap((f) => [`**/${f}`, `**/${f}/**`]),
+              message: folderMessage,
+            },
+            {
+              group: ['node:*', 'fs', 'path', 'os', 'crypto'],
+              message: `SIM-01: ${folder} must not import Node APIs.`,
+            },
+          ],
+        },
+      ],
+      'no-restricted-globals': ['error', ...SIM_FORBIDDEN_GLOBALS],
+      'no-restricted-properties': [
+        'error',
+        {
+          object: 'Math',
+          property: 'random',
+          message: 'STD-03 / SIM-06: use the seeded rng streams, never Math.random.',
+        },
+        {
+          object: 'Math',
+          property: 'hypot',
+          message:
+            'SIM-02 / PERF-01: use len() from sim/vec.ts; Math.hypot is slow and differs between engines (DEC-0045).',
+        },
+      ],
+    },
+  };
+}
+
 export default tseslint.config(
   { ignores: ['dist/', 'coverage/', 'test-results/', 'playwright-report/', 'prototypes/'] },
 
@@ -59,48 +111,19 @@ export default tseslint.config(
   },
 
   // STD-01 / TEC-01 / SIM-01 / STD-03: the simulation is pure and deterministic.
-  {
-    files: ['src/sim/**/*.ts'],
-    languageOptions: { globals: {} },
-    rules: {
-      'no-restricted-imports': [
-        'error',
-        {
-          paths: [{ name: 'pixi.js', message: 'STD-01: src/sim must not import rendering.' }],
-          patterns: [
-            {
-              group: ['pixi.js/*', '@pixi/*'],
-              message: 'STD-01: src/sim must not import rendering.',
-            },
-            {
-              group: SIM_FORBIDDEN_FOLDERS.flatMap((f) => [`**/${f}`, `**/${f}/**`]),
-              message:
-                'STD-01 / TEC-01: src/sim must not import render, ui, input, platform, app, save or debug code.',
-            },
-            {
-              group: ['node:*', 'fs', 'path', 'os', 'crypto'],
-              message: 'SIM-01: src/sim must not import Node APIs.',
-            },
-          ],
-        },
-      ],
-      'no-restricted-globals': ['error', ...SIM_FORBIDDEN_GLOBALS],
-      'no-restricted-properties': [
-        'error',
-        {
-          object: 'Math',
-          property: 'random',
-          message: 'STD-03 / SIM-06: use the seeded rng streams, never Math.random.',
-        },
-        {
-          object: 'Math',
-          property: 'hypot',
-          message:
-            'SIM-02 / PERF-01: use len() from sim/vec.ts; Math.hypot is slow and differs between engines (DEC-0045).',
-        },
-      ],
-    },
-  },
+  pureFolder(
+    'src/sim',
+    SIM_FORBIDDEN_FOLDERS,
+    'STD-01 / TEC-01: src/sim must not import render, ui, input, platform, app, save or debug code.',
+  ),
+
+  // TEC-05 / DEC-0011: content is data the sim reads, so it is just as pure, and it depends on
+  // nothing else in the game (PH4.1).
+  pureFolder(
+    'src/content',
+    [...SIM_FORBIDDEN_FOLDERS, 'sim', 'config'],
+    'TEC-05: src/content is data; it must not import code from elsewhere in the game.',
+  ),
 
   prettier,
 );

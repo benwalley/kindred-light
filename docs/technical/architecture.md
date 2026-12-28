@@ -3,7 +3,7 @@ title: Technical architecture
 status: approved
 owner: Lead developer
 last_updated: 2026-12-28
-decisions: [DEC-0001, DEC-0002, DEC-0003, DEC-0004, DEC-0011, DEC-0014, DEC-0016, DEC-0020, DEC-0023, DEC-0025, DEC-0026, DEC-0033, DEC-0035, DEC-0039, DEC-0043, DEC-0044, DEC-0046, DEC-0069, DEC-0071, DEC-0076, DEC-0079, DEC-0080, DEC-0082, DEC-0104, DEC-0107]
+decisions: [DEC-0001, DEC-0002, DEC-0003, DEC-0004, DEC-0011, DEC-0014, DEC-0016, DEC-0020, DEC-0023, DEC-0025, DEC-0026, DEC-0033, DEC-0035, DEC-0039, DEC-0043, DEC-0044, DEC-0046, DEC-0069, DEC-0071, DEC-0076, DEC-0079, DEC-0080, DEC-0082, DEC-0104, DEC-0107, DEC-0108]
 ---
 
 # Technical architecture
@@ -70,7 +70,7 @@ src/
   app/             + loop orchestration, command queue, scene state (play / map / journal / home)
     quality/       + quality tiers (PH3.3): the controller, the QualityGovernor models, the tier memory (DEC-0104)
   config/tuning.ts   every gameplay number in one place
-  content/         + data registries: rings, planet kinds, species, monsters, name parts (validated)
+  content/         + data registries: rings, planet kinds and strings (PH4.1), later species, monsters, name parts; validated, pure like sim/ (DEC-0108)
   sim/               pure simulation, no rendering imports
     flock.ts         sparks as typed arrays: pos, vel, light, species, flags
     physics.ts       gravity, collisions, impacts, scatter
