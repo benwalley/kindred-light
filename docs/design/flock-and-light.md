@@ -3,7 +3,7 @@ title: Flock, impacts, light and healing
 status: approved
 owner: Project owner
 last_updated: 2026-12-28
-decisions: [DEC-0013, DEC-0016, DEC-0017, DEC-0019, DEC-0020, DEC-0021, DEC-0032, DEC-0035, DEC-0036, DEC-0038, DEC-0043, DEC-0044, DEC-0047, DEC-0048, DEC-0054, DEC-0055, DEC-0056, DEC-0057, DEC-0064, DEC-0068, DEC-0071, DEC-0072, DEC-0075, DEC-0078, DEC-0083, DEC-0084, DEC-0085, DEC-0086, DEC-0088, DEC-0089, DEC-0090, DEC-0091, DEC-0092, DEC-0093, DEC-0094, DEC-0095, DEC-0096, DEC-0097, DEC-0098, DEC-0107]
+decisions: [DEC-0013, DEC-0016, DEC-0017, DEC-0019, DEC-0020, DEC-0021, DEC-0032, DEC-0035, DEC-0036, DEC-0038, DEC-0043, DEC-0044, DEC-0047, DEC-0048, DEC-0054, DEC-0055, DEC-0056, DEC-0057, DEC-0064, DEC-0068, DEC-0071, DEC-0072, DEC-0075, DEC-0078, DEC-0083, DEC-0084, DEC-0085, DEC-0086, DEC-0088, DEC-0089, DEC-0090, DEC-0091, DEC-0092, DEC-0093, DEC-0094, DEC-0095, DEC-0096, DEC-0097, DEC-0098, DEC-0107, DEC-0109]
 ---
 
 # Flock, impacts, light and healing
@@ -189,7 +189,7 @@ Loose light motes drift in the world; the flock collects them by passing through
 
 As built (PH2.5, DEC-0098): motes lie in tiles of `motes.tileSize` (1,000 px), a drift in about half of them (`motes.driftChance`) and a few lone motes, none within `motes.clearStart` (900 px) of the start; any spark in play gathers, sent or waiting on its own; spending can be switched to `none` (`motes.spend`) so the pool only fills.
 
-Whether gathered motes ever come back, and where new loose light appears, is [OQ-36](../open-questions.md#oq-36).
+A gathered mote is gone for good (DEC-0109, closes [OQ-36](../open-questions.md#oq-36)): fresh loose light is always farther out, and near home the flock heals at the lit zone, the hearth and, from PH4.3, lit regions.
 
 ## Future extensions
 

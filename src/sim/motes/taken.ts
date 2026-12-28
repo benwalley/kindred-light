@@ -5,8 +5,8 @@
  *
  * An open-addressed hash set of 32-bit IDs. Looking one up costs the same however many are in
  * it; it grows only as motes are gathered (each gathered mote adds one entry), never with play
- * time or the area explored (DEC-0079). Whether gathered motes ever come back is OQ-36: until
- * then a gathered mote is gone for good.
+ * time or the area explored (DEC-0079). A gathered mote is gone for good (DEC-0109, closing
+ * OQ-36).
  */
 export class IdSet {
   /** Each slot holds an ID + 1, or 0 for empty. */
