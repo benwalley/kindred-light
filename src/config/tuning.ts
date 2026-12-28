@@ -2132,13 +2132,13 @@ export const tuningSpec = {
   // lower tier caps the tuned values (fewer samples, smaller textures, passes off), never raises
   // one. Who picks the tier is a model (MOD-03); the device remembers what it holds (SAV-06).
   quality: {
-    force: num(3, {
+    force: num(-1, {
       min: -1,
       max: 3,
       step: 1,
       unit: 'tier',
-      ref: 'VIS-R02, PH3.3, DEC-0104',
-      note: 'Quality tier: -1 automatic, by measured frame time; 0 to 3 hold T0 Minimum to T3 High. Held at T3 until the owner approves the lower tiers',
+      ref: 'VIS-R02, PH3.3, DEC-0104, DEC-0105',
+      note: 'Quality tier: -1 automatic, by measured frame time (approved); 0 to 3 hold T0 Minimum to T3 High',
     }),
     model: num(0, {
       min: 0,

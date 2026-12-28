@@ -2,8 +2,8 @@
 title: Rendering
 status: approved
 owner: Lead developer
-last_updated: 2026-12-27
-decisions: [DEC-0002, DEC-0024, DEC-0025, DEC-0033, DEC-0035, DEC-0039, DEC-0042, DEC-0044, DEC-0047, DEC-0054, DEC-0055, DEC-0056, DEC-0058, DEC-0065, DEC-0075, DEC-0100, DEC-0102, DEC-0104]
+last_updated: 2026-12-28
+decisions: [DEC-0002, DEC-0024, DEC-0025, DEC-0033, DEC-0035, DEC-0039, DEC-0042, DEC-0044, DEC-0047, DEC-0054, DEC-0055, DEC-0056, DEC-0058, DEC-0065, DEC-0075, DEC-0100, DEC-0102, DEC-0104, DEC-0105]
 ---
 
 # Rendering
@@ -71,7 +71,7 @@ Drawing the sparks layer on its own for bloom makes it a PixiJS render group, an
 
 ## Quality tiers
 
-Built in PH3.3 (VIS-R02, REN-04, DEC-0104). **Held at T3 until the owner approves the lower tiers:** `quality.force` is 3; −1 lets the game pick. Every number to tune is under `quality.*` on the tuning panel; the few fixed rules quoted below (the fastest twentieth, 15 windows, Low Power Mode's band, how stalls count, the 0.1 s after a redraw) are named constants in `budget.ts` and `quality.ts`.
+Built in PH3.3 (VIS-R02, REN-04, DEC-0104). **Automatic** since the owner approved the lower tiers on the phone (DEC-0105): `quality.force` is −1, so the game picks; 0 to 3 hold a tier. Every number to tune is under `quality.*` on the tuning panel; the few fixed rules quoted below (the fastest twentieth, 15 windows, Low Power Mode's band, how stalls count, the 0.1 s after a redraw) are named constants in `budget.ts` and `quality.ts`.
 
 **What a tier draws** (`render/quality/tiers.ts`). A tier is a set of caps on the tuned `fx.*` values, never values of its own: T3 draws them exactly as tuned (the approved look), and each lower tier can only lower a count, raise a divisor or switch a pass off, adding to the caps of the tier above. Look dials (colours, brightness, cover, style) and danger cues never change (VIS-R01, REN-05).
 

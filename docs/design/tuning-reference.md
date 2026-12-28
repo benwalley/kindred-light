@@ -2,8 +2,8 @@
 title: Starting numbers (tuning reference)
 status: living
 owner: Lead developer
-last_updated: 2026-12-27
-decisions: [DEC-0016, DEC-0017, DEC-0022, DEC-0025, DEC-0032, DEC-0033, DEC-0035, DEC-0038, DEC-0039, DEC-0040, DEC-0042, DEC-0043, DEC-0044, DEC-0046, DEC-0047, DEC-0054, DEC-0055, DEC-0056, DEC-0057, DEC-0058, DEC-0061, DEC-0065, DEC-0068, DEC-0071, DEC-0072, DEC-0073, DEC-0076, DEC-0078, DEC-0080, DEC-0082, DEC-0083, DEC-0084, DEC-0085, DEC-0086, DEC-0089, DEC-0090, DEC-0094, DEC-0095, DEC-0098, DEC-0104]
+last_updated: 2026-12-28
+decisions: [DEC-0016, DEC-0017, DEC-0022, DEC-0025, DEC-0032, DEC-0033, DEC-0035, DEC-0038, DEC-0039, DEC-0040, DEC-0042, DEC-0043, DEC-0044, DEC-0046, DEC-0047, DEC-0054, DEC-0055, DEC-0056, DEC-0057, DEC-0058, DEC-0061, DEC-0065, DEC-0068, DEC-0071, DEC-0072, DEC-0073, DEC-0076, DEC-0078, DEC-0080, DEC-0082, DEC-0083, DEC-0084, DEC-0085, DEC-0086, DEC-0089, DEC-0090, DEC-0094, DEC-0095, DEC-0098, DEC-0104, DEC-0105]
 ---
 
 # Starting numbers
@@ -273,7 +273,7 @@ All are on the debug tuning panel.
 |---|---|---|---|
 | `render.maxDpr` | Device pixel ratio cap | 2 | — |
 | `save.intervalSeconds` | Autosave period | 5 s | — |
-| `quality.force` | Quality tier held: −1 automatic, 0 to 3 T0 to T3 (PH3.3, DEC-0104) | 3 until the owner approves the lower tiers | 3 |
+| `quality.force` | Quality tier held: −1 automatic, 0 to 3 T0 to T3 (PH3.3, DEC-0104; automatic approved, DEC-0105) | 3 until the owner approved the lower tiers | −1 |
 | `quality.fps` | The frame rate every tier aims for, on any screen: a frame is slow past `quality.slowOver` (1.4) of these, and never under `quality.slowMin` (24 ms) | 60 | 60 |
 | `quality.lowPowerFps` | A screen capped at this (Low Power Mode) is judged at its own rate instead | 30 | 30 |
 | `quality.window` | Frame times judged in windows this long | 2 s | 2 s |

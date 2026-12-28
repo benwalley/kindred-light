@@ -53,4 +53,4 @@ Four things made the plain plan (drop a tier when frames are slow, climb when th
 - [x] Changelog line added
 - [x] Code and tests: `app/quality/`, `platform/device-prefs.ts`, `render/quality/tiers.ts`, `render/effects/nebula-plan.ts`; tests `ph3-3-*`, `quality-governor.contract.ts`, `tests/e2e/ph3-3-quality.spec.ts`
 - [x] Reviewed twice before commit; fixed, each with a test: high-refresh screens at a steady 36 to 40 fps; Low Power Mode switched on mid-play, in a descent, for a moment, and with noisy timestamps; stalls at the phone's own pace; sim-bound drops and climbs; a check that began uncapped judged so to the end; edge phones deciding once an hour; redraw and resume rests; T3 never stored; spare textures; the fade-out edge
-- [ ] The owner looks at T2, T1 and T0 on the phone, decides `quality.t0Glow`, and approves switching `quality.force` to −1
+- [x] The owner looked at T2, T1 and T0 on the phone, kept `quality.t0Glow` 1 and approved switching `quality.force` to −1 (DEC-0105)

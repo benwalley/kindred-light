@@ -49,9 +49,24 @@ function play(quality: Quality, spec: DeviceSpec, seconds: number, atOnce = () =
 }
 
 describe('PH3.3: the quality controller', () => {
-  it('ships held at T3: no tier change and no storage write, however slow the phone', () => {
+  it('ships automatic (DEC-0105): a slow phone drops, a phone that keeps up stays and writes nothing', () => {
+    expect(createTuning().quality.force).toBe(-1);
+    const slow = createQuality({ tuning: createTuning(), prefs: countingPrefs(), webgl: true });
+    expect(slow.auto).toBe(true);
+    play(slow, skyBound, 120);
+    expect(slow.tier).toBe(0);
     const prefs = countingPrefs();
-    const quality = createQuality({ tuning: createTuning(), prefs, webgl: true, now: () => NOW });
+    const keepsUp = createQuality({ tuning: createTuning(), prefs, webgl: true });
+    const r = play(keepsUp, fast, 120);
+    expect(r.changes).toBe(0);
+    expect(prefs.writes).toBe(0);
+  });
+
+  it('quality.force 3 holds T3: no tier change and no storage write, however slow the phone', () => {
+    const prefs = countingPrefs();
+    const tuning = createTuning();
+    setTuningValue(tuning, 'quality.force', 3);
+    const quality = createQuality({ tuning, prefs, webgl: true, now: () => NOW });
     expect(quality.auto).toBe(false);
     const r = play(quality, skyBound, 120);
     expect(r.changes).toBe(0);
