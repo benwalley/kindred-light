@@ -1,6 +1,7 @@
 import type { Tuning } from '../config/tuning';
 import { attachGesture } from '../input/gesture';
 import { createTapSorter } from '../input/taps';
+import { createFlingTracker } from '../input/fling';
 import type { Display } from '../render/display';
 import { FlockView } from '../render/flock-view';
 import { createPlayScene } from '../render/play-scene';
@@ -401,16 +402,24 @@ export function startPlay(
   /** The finger's last position, so a drag in Send moves the camera by each step of it. */
   let lastX = 0;
   let lastY = 0;
+  /** The pan finger's recent places, so a pan lifted while moving slides on (CTL-22). */
+  const flingTrack = createFlingTracker();
+  const flingOut = { x: 0, y: 0 };
 
   const gesture = attachGesture(host, tuning, {
     start(x, y) {
       lastX = x;
       lastY = y;
+      // A touch catches a sliding camera (CTL-22).
+      scene.fling(0, 0);
+      flingTrack.reset();
+      flingTrack.add(x, y, gesture.pressTime);
       loop.slowTime = scene.mode === 'lead';
       press = scene.mode === 'send' ? { x, y, t0: gesture.pressTime, choosing: false } : undefined;
       leadPress = scene.mode === 'lead' ? gesture.pressTime : undefined;
     },
-    move(x, y, dragging) {
+    move(x, y, dragging, time) {
+      flingTrack.add(x, y, time);
       // In Send a drag past the dead zone moves the camera (a shorter one may still be a tap or
       // a hold); once the chooser is open the finger moves nothing.
       if (scene.mode === 'send' && dragging && !press?.choosing) {
@@ -440,6 +449,12 @@ export function startPlay(
         else if (!reading.isTap) {
           queue.push({ t: 'thrust', angle: reading.angle, strength: reading.strength });
         }
+        return;
+      }
+      if (!tap && !held) {
+        // A pan (Send): lifted while still moving, the camera slides on (CTL-22, DEC-0117).
+        flingTrack.release(gesture.x, gesture.y, gesture.liftTime, tuning.camera, flingOut);
+        scene.fling(flingOut.x, flingOut.y);
         return;
       }
       if (!tap || !held || held.choosing) return;

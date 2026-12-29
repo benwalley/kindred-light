@@ -17,8 +17,11 @@ import { createSwipeReading, readSwipe, type SwipeReading } from './swipe';
 export interface GestureHandlers {
   /** A finger touched, at screen (CSS px) `x`, `y`. */
   start(x: number, y: number): void;
-  /** The finger moved to `x`, `y`; `dragging` once it has left the dead zone (CTL-02). */
-  move(x: number, y: number, dragging: boolean): void;
+  /**
+   * The finger moved to `x`, `y`; `dragging` once it has left the dead zone (CTL-02). `time` is
+   * the event's own page time, ms (for the fling's speed, CTL-22).
+   */
+  move(x: number, y: number, dragging: boolean, time: number): void;
   /**
    * The finger lifted. `reading` is the whole swipe; `tap` means it never left the dead zone
    * (a swipe that came back has no strength, but is not a tap).
@@ -148,7 +151,7 @@ export function attachGesture(
       readSwipe(x - startX, y - startY, tuning.input, reading);
       if (!reading.isTap) dragging = true;
       event.preventDefault();
-      handlers.move(x, y, dragging);
+      handlers.move(x, y, dragging, event.timeStamp);
       return;
     }
     const finger = mode === 'pinch' ? fingers.get(event.pointerId) : undefined;

@@ -1,6 +1,7 @@
 import { Container, Graphics, Sprite, type Texture } from 'pixi.js';
 import { tuningSpec, type Tuning } from '../config/tuning';
 import type { SwipeReading } from '../input/swipe';
+import { slowFling, type FlingVelocity } from '../input/fling';
 import {
   createGroupList,
   createHeadingPath,
@@ -184,6 +185,11 @@ export interface PlayScene {
   zoomBy(factor: number, x: number, y: number): void;
   /** Moves the free camera with a finger that moved `dx`, `dy` screen px (Send). */
   pan(dx: number, dy: number): void;
+  /**
+   * A pan lifted while moving at `vx`, `vy` screen px/s: the camera slides on that way and slows
+   * to a stop (Send, CTL-22). Zero, a new touch or anything else that moves the camera stops it.
+   */
+  fling(vx: number, vy: number): void;
   /** The world point under screen point `x`, `y`, written into `out`. */
   toWorld(x: number, y: number, out: { x: number; y: number }): void;
   /** The screen point over world point `x`, `y`, written into `out`. */
@@ -1045,6 +1051,8 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
   let lockLeft = 0;
   /** Where the camera glides to in Send after a tap on the edge arrow. */
   const glide = { on: false, x: 0, y: 0 };
+  /** A flung pan's slide in Send, screen px/s (CTL-22); 0 when still. */
+  const slide: FlingVelocity = { x: 0, y: 0 };
   /** The edge arrow's screen position this frame, if shown. */
   const arrow = { on: false, x: 0, y: 0 };
   // Start on the leader.
@@ -1144,6 +1152,7 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
       if (next === mode) return;
       mode = next;
       glide.on = false;
+      slide.x = slide.y = 0;
       if (next === 'lead') lockLeft = tuning.camera.lockTime;
       const announce = x !== undefined && y !== undefined;
       hud.setMode(next, announce);
@@ -1160,7 +1169,15 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
     pan(dx, dy) {
       if (mode !== 'send') return;
       glide.on = false;
+      slide.x = slide.y = 0;
       pan(camera, dx, dy);
+    },
+    fling(vx, vy) {
+      // Reduced motion: the camera only moves with the finger.
+      const on = mode === 'send' && !options.reducedMotion();
+      slide.x = on ? vx : 0;
+      slide.y = on ? vy : 0;
+      if (on && (vx !== 0 || vy !== 0)) glide.on = false;
     },
     toWorld(x, y, out) {
       const { cssWidth: w, cssHeight: h } = display.size;
@@ -1230,6 +1247,7 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
     },
     recentre() {
       queries.getLeader(leader);
+      slide.x = slide.y = 0;
       glide.on = true;
       glide.x = leader.x;
       glide.y = leader.y;
@@ -1321,6 +1339,10 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
         camera.x += (glide.x - camera.x) * k;
         camera.y += (glide.y - camera.y) * k;
         if (Math.hypot(glide.x - camera.x, glide.y - camera.y) < GLIDE_DONE) glide.on = false;
+      } else if (slide.x !== 0 || slide.y !== 0) {
+        // A flung pan slides on and slows (CTL-22): the world keeps moving the finger's way.
+        pan(camera, slide.x * seconds, slide.y * seconds);
+        slowFling(slide, seconds, tuning.camera);
       }
       const sx = (x: number): number => worldToScreenX(camera, x, w);
       const sy = (y: number): number => worldToScreenY(camera, y, h);

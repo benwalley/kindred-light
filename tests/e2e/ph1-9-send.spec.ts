@@ -52,6 +52,8 @@ test('PH1.9 CTL-13, CTL-15, CTL-18, DEC-0072: double tap to Send, hold to send, 
   await page.waitForTimeout(200);
   expect(await timeScale(page)).toBeCloseTo(1, 5);
   await page.mouse.move(100, 700, { steps: 4 });
+  // A pause before lifting, so the camera doesn't slide on (CTL-22) and stays where it started.
+  await page.waitForTimeout(200);
   await page.mouse.up();
   await page.waitForTimeout(400);
   expect((await order(page))?.kind).toBe('hold');
@@ -78,5 +80,47 @@ test('PH1.9 CTL-13, CTL-15, CTL-18, DEC-0072: double tap to Send, hold to send, 
   // The double tap that switched never sent anyone.
   expect((await order(page))?.x).toBeCloseTo(150, 0);
 
+  expect(errors).toEqual([]);
+});
+
+test('CTL-22 DEC-0117: in Send a pan lifted while moving slides on and stops; one that paused does not', async ({
+  page,
+}) => {
+  const errors = collectErrors(page);
+  await open(page);
+  await doubleTap(page, 195, 422);
+  await expect.poll(() => mode(page)).toBe('send');
+  const origin = () => page.evaluate(() => window.klDebug?.toScreen(0, 0) ?? { x: 0, y: 0 });
+
+  /** Drags right at about 1,500 px/s for 160 ms; lifts at once or after `pause` ms. */
+  const pan = async (pause: number): Promise<number> => {
+    await page.mouse.move(80, 600);
+    await page.mouse.down();
+    for (let k = 1; k <= 10; k++) {
+      await page.mouse.move(80 + k * 24, 600);
+      await page.waitForTimeout(16);
+    }
+    if (pause > 0) await page.waitForTimeout(pause);
+    const before = (await origin()).x;
+    await page.mouse.up();
+    return before;
+  };
+
+  // Lifted while moving: the world keeps moving right after the finger has gone, then stops.
+  const lifted = await pan(0);
+  await page.waitForTimeout(1000);
+  const slid = (await origin()).x - lifted;
+  expect(slid).toBeGreaterThan(60);
+  const settled = (await origin()).x;
+  await page.waitForTimeout(2500);
+  const rest = (await origin()).x;
+  await page.waitForTimeout(300);
+  expect(Math.abs((await origin()).x - rest)).toBeLessThan(1);
+  expect(rest).toBeGreaterThanOrEqual(settled);
+
+  // Paused before lifting: it stays where the finger left it.
+  const paused = await pan(300);
+  await page.waitForTimeout(800);
+  expect(Math.abs((await origin()).x - paused)).toBeLessThan(2);
   expect(errors).toEqual([]);
 });
