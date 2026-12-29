@@ -1,9 +1,10 @@
 // Builds mockup UI-019 (your first planet, PH4.4) into one page: bundles main.ts (the real game:
-// src/sim, src/render, src/app, PixiJS) and puts it into shell.html. Only the play scene changes
-// as it is bundled, and only here: settle.ts's UNDER layer goes under the dark, just over the
-// planets' outlines, and its OVER layer over the dark; the start planet's look comes from
-// settle.ts (empty rose, then home), and settle.ts draws each frame just after the planets.
-// Home heals with the lit zone's rule, so the zone's Wash is hidden.
+// src/sim, src/render, src/app, PixiJS) and puts it into shell.html. Only the play scene and the
+// beacons' layer change as they are bundled, and only here: settle.ts's UNDER layer goes under
+// the dark, just over the planets' outlines, and its OVER layer over the dark; the start planet's
+// look comes from settle.ts (empty rose, then home); settle.ts draws each frame just after the
+// planets and ends it after the beacons; a lit beacon's thin front becomes settle.ts's wave of
+// energy (DEC-0120). Home heals with the lit zone's rule, so the zone's Wash is hidden.
 // Run from the repo root: node prototypes/settle/build.mjs
 import { build } from 'vite';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -27,6 +28,17 @@ const hooks = {
   enforce: 'pre',
   transform(code, id) {
     const file = id.split('?')[0].replaceAll('\\', '/');
+    if (file.endsWith('/src/render/beacons-layer.ts')) {
+      const front = swap(
+        code,
+        `            fronts
+              .circle(sx(wx), sy(wy), reach * shape.scale * zoom)
+              .stroke({ width: 2, color: LIT, alpha: 0.6 * shape.front });`,
+        '            __ui019.wave(sx(wx), sy(wy), reach * shape.scale * zoom, shape.front, zoom, id);',
+        file,
+      );
+      return `import * as __ui019 from ${settle};\n${front}`;
+    }
     if (!file.endsWith('/src/render/play-scene.ts')) return undefined;
     let out = swap(code, '    outlines,\n    fx.darkness,', '    outlines,\n    __ui019.UNDER,\n    fx.darkness,', file);
     out = swap(out, '    darkness.mesh,\n    beacons.over,', '    darkness.mesh,\n    __ui019.OVER,\n    beacons.over,', file);
@@ -41,6 +53,12 @@ const hooks = {
       out,
       'drawPlanets(w, h, zoom, sx, sy, reduced ? 0 : Math.sin(clock * HEARTH_BREATHE_PACE));',
       'drawPlanets(w, h, zoom, sx, sy, reduced ? 0 : Math.sin(clock * HEARTH_BREATHE_PACE));\n      __ui019.frame(sx, sy, zoom, seconds, reduced);',
+      file,
+    );
+    out = swap(
+      out,
+      'drawDark(w, h, zoom, sx, sy, lx, ly, seconds, reduced);',
+      'drawDark(w, h, zoom, sx, sy, lx, ly, seconds, reduced);\n      __ui019.endFrame();',
       file,
     );
     // Home heals in its light (the lit zone's rule) without the lit zone's Wash over everything.
