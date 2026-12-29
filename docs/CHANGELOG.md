@@ -2,7 +2,7 @@
 title: Changelog
 status: living
 owner: Lead developer
-last_updated: 2026-12-28
+last_updated: 2026-12-29
 ---
 
 # Changelog
@@ -24,6 +24,7 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Docs
 
+- **Beacons and the dark** (PH4.3, DEC-0114, DEC-0115): space you have never been near is black however far you zoom out; where you have been stays dim; round your groups and your planet it is bright, with a cloud edge. Beacons, dead lights out in the dark, light a round area for good once you stop beside them and pour your pool in, with a wave and a zoom out. Mockup **UI-017** rev 2 approved with the Ring look and Stop to feed (rev 1: Dark None, Dim, Dark; Beacon Ember, Ring, Crystal; Feed Near, Stop, Card; Moment Wave, Fade). New rules WLD-14 to WLD-17; new question OQ-42.
 - **The kick's new number** (DEC-0113): controls, the tuning reference and AGENTS.md say a full swipe adds 5.1 px/s, about 83 to top speed. PH4.2 is done (the owner closed it).
 - **The opening and the loop** (DEC-0110): start with about 10 sparks near one empty planet you settle as home; mine glowing rocks for lasting upgrades; roaming Gloom swarms that come for your planet and can take it (with a warning); at a planet of sparks, beat the Gloom, then talk (they may let you land, charge and trust you) or take it (it becomes yours, some join you Bound), and betrayal after landing is twice as easy; few planets, very far apart, with rock fields between. New questions: glowing rocks (OQ-40), talking (OQ-41).
 - Mockup **UI-016**, the rings (PH4.2, DEC-0107): the real game with its planets swapped; Planets Even, Grows, Clusters; Colour Same, Rings, Deepen; Edge Blend, Sharp; scale, a Tour and a plain map. Rev 2 (DEC-0110): Grows, Rings and Blend kept; starts with 10 sparks by one empty planet; Spread Apart, Far, Very far; Rocks None, Some, Many; Groups None, Rare, Some. **Approved** with Very far, Some, Rare (DEC-0111).

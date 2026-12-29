@@ -2,8 +2,8 @@
 title: Seeing information and the Journal
 status: approved
 owner: Project owner
-last_updated: 2026-12-09
-decisions: [DEC-0035]
+last_updated: 2026-12-29
+decisions: [DEC-0035, DEC-0114]
 ---
 
 # Seeing information
@@ -16,7 +16,7 @@ Play shows no numbers or panels. Information comes in three layers, each deeper 
 |---|---|
 | Long press on a group or spark | Time nearly freezes and the group spreads out. Species show as shapes, light as brightness, veterans show their names. Tap a spark for its page. |
 | Long press on a planet | A small glowing card: who lives there, how they feel about you, hearth brightness, what they need, and one line of your history with them. |
-| Pinch zoom all the way out | The map: lit regions, outposts and light lines, each settlement's mood, rivals, and unfinished business. Tap anything for its card. Zooming is smooth, so the map is just the world seen from far away (CTL-17). |
+| Pinch zoom all the way out | The map: lit regions, outposts and light lines, each settlement's mood, rivals, and unfinished business. Tap anything for its card. Zooming is smooth, so the map is just the world seen from far away (CTL-17). Only where you have been shows; the rest is dark (WLD-14, DEC-0114). |
 
 > **Changed:** pinching in used to open these views. Pinch is now zoom, and the quick looks moved to a long press (DEC-0035).
 

@@ -2,8 +2,8 @@
 title: Visual direction
 status: approved
 owner: Project owner
-last_updated: 2026-12-28
-decisions: [DEC-0075, DEC-0100, DEC-0102, DEC-0106]
+last_updated: 2026-12-29
+decisions: [DEC-0075, DEC-0100, DEC-0102, DEC-0106, DEC-0114, DEC-0115]
 ---
 
 # Visual direction
@@ -16,7 +16,7 @@ The game should look like living light drifting through deep space: soft glowing
 |---|---|---|
 | VIS-01 | **Light is the hero** | Sparks are soft round glows drawn with additive blending, so where many overlap they bloom brighter. Overlapping additive points build up glow naturally; a WebGL oscilloscope project uses this for 4,096 points at 60 fps on integrated GPUs ([phosphor pipeline](https://hubertlim.github.io/posts/phosphor-rendering-pipeline/)). |
 | VIS-02 | **Bloom** | Spreads the brightest light into a halo: extract bright areas, blur them at half resolution, add them back ([LearnOpenGL on bloom](https://learnopengl.com/advanced-lighting/bloom)). |
-| VIS-03 | **Darkness is real** | A low-resolution light map (every spark, hearth and beacon drawn as a soft light) multiplies over the world. Unlit areas are near black, so your flock literally carves the world out of the dark. |
+| VIS-03 | **Darkness is real** | A low-resolution light map (every spark, hearth and beacon drawn as a soft light) multiplies over the world. Unlit areas are near black, so your flock literally carves the world out of the dark. Since DEC-0114 the darkness follows where you have been: space you have never been near is black, where you have been is dim, round your groups, your planets and lit beacons it is bright, with a cloud edge (WLD-14, WLD-15, mockup UI-017 rev 2, DEC-0115). |
 | VIS-04 | **Space behind everything** | Far back, so it moves and zooms less than the world, and holds still: volumetric nebulae, each gas round a hollow blown by a cluster of hot blue-white stars, lit gold where it faces them, magenta further out, deep blue in shade and dark with dust inside, with small bubbles and knots between; a faint texture over all the sky, deep blue areas and a fine mottling over empty space, golden star clouds cut by dark lanes, many tiny stars with few bright; and three fields of depth stars behind the world that never ride along or jump when you zoom. As approved in mockup UI-015 rev 7 (DEC-0102). |
 | VIS-05 | **Rocks are silhouettes** | With a rim of light where your flock's glow touches them, so the world reads as shapes against space. |
 | VIS-06 | **The Gloom is anti-light** | Inky, slowly writhing noise with a faint violet edge and a slight warp of whatever is behind it. It must stay readable against the dark background. |
@@ -29,7 +29,7 @@ The game should look like living light drifting through deep space: soft glowing
 |---|---|
 | VIS-R01 | Danger must be readable at a glance, even at the lowest quality setting. |
 | VIS-R02 | Every effect has a cheaper fallback, and the game picks a quality tier automatically from measured frame time. |
-| VIS-R03 | Big moments (freeing a rock, lighting a beacon) get the strongest light, a short slow-down and a swell of sound. |
+| VIS-R03 | Big moments (freeing a rock, lighting a beacon) get the strongest light, a short slow-down and a swell of sound. Time never slows in play (DEC-0046), so a camera move stands in for the slow-down: lighting a beacon zooms out to show its light (WLD-13, DEC-0115). |
 | VIS-R04 | Motion is calm by default; it respects the system's reduced-motion setting by cutting camera shake and screen flashes. |
 | VIS-R05 | No visual polish before the feel is right: PH1 and PH2 use plain shapes on purpose (STD-D07). |
 | VIS-R06 | Meaning is never carried by color alone: species also differ by shape or motion, danger also by motion or texture (ACC rules). |

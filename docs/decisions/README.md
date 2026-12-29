@@ -2,8 +2,8 @@
 title: Decision records
 status: living
 owner: Project owner
-last_updated: 2026-12-28
-decisions: [DEC-0030, DEC-0034, DEC-0035, DEC-0036, DEC-0037, DEC-0067, DEC-0072, DEC-0079, DEC-0080, DEC-0084, DEC-0089, DEC-0095, DEC-0098, DEC-0102, DEC-0104, DEC-0107, DEC-0110]
+last_updated: 2026-12-29
+decisions: [DEC-0030, DEC-0034, DEC-0035, DEC-0036, DEC-0037, DEC-0067, DEC-0072, DEC-0079, DEC-0080, DEC-0084, DEC-0089, DEC-0095, DEC-0098, DEC-0102, DEC-0104, DEC-0107, DEC-0110, DEC-0115]
 ---
 
 # Decision records
@@ -45,3 +45,4 @@ Full records for decisions big enough to need context, options and consequences.
 | [DEC-0104 Quality tiers from measured frame time](DEC-0104-quality-tiers.md) | Accepted |
 | [DEC-0107 Rings take turns, a species then a monster](DEC-0107-rings-species-then-monsters.md) | Accepted |
 | [DEC-0110 Settle a planet, mine glowing rocks, then talk or take](DEC-0110-settle-mine-talk-or-take.md) | Accepted |
+| [DEC-0115 Beacons and the dark, as mockup UI-017 rev 2](DEC-0115-beacons-and-the-dark.md) | Accepted |

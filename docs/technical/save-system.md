@@ -2,8 +2,8 @@
 title: Save system
 status: approved
 owner: Lead developer
-last_updated: 2026-12-27
-decisions: [DEC-0004, DEC-0014, DEC-0016, DEC-0028, DEC-0098, DEC-0104]
+last_updated: 2026-12-29
+decisions: [DEC-0004, DEC-0014, DEC-0016, DEC-0028, DEC-0098, DEC-0104, DEC-0114, DEC-0115]
 ---
 
 # Save system
@@ -32,6 +32,8 @@ Each simulation system owns its part of the save (MOD-10). The save is a set of 
 |---|---|---|
 | `flock` | Flock / light | Spark arrays, collected light |
 | `world` | World / chunks | Seed, generator version, chunk deltas |
+| `explored` | Sight (PH4.3) | Where you have been (WLD-17, DEC-0114): a coarse grid in chunks, only where you have been, written only as it changes; the one section that grows with the area flown, kept small (WS-05) |
+| `beacons` | Beacons (PH4.3) | Each beacon's light so far and whether it is lit, by its cell (WLD-12, DEC-0115); only beacons you have fed |
 | `gloom` | Gloom | Clouds, shadow, captured sparks |
 | `social` | Social | Trust, kin reputation, waiting joiners |
 | `outposts` | Outposts | Outposts, keepers, light lines |
