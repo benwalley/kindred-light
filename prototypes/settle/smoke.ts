@@ -25,9 +25,9 @@ export const SMOKE = {
   /** How much blue smoke trails behind the gold edge, 0 to 1 (rev 5: full, and blue). */
   trail: 1,
   /** It fades over this many seconds, ending exactly as the light reaches its edge (rev 6). */
-  fadeLen: 0.8,
+  fadeLen: 1.5,
   /** The wave's whole time, s (CONFIG.waveTime), to turn those into parts of it. */
-  waveTime: 2.8,
+  waveTime: 2,
 };
 
 /** The part of the wave's time it fades over: its last `fadeLen` s, gone exactly as it ends. */

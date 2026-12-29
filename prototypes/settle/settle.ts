@@ -27,10 +27,10 @@ export const CONFIG = {
   /** Home's light once settled, px past its surface (sight.homeLight). */
   light: 1500,
   /** The wave: seconds it takes to spread, and how long it waits (for the zoom out). */
-  waveTime: 2.8,
+  waveTime: 2,
   waveDelay: 0,
   /** How the light bursts out (rev 5): the power of its ease-out; 3 starts fastest, 1 is even. */
-  burst: 2,
+  burst: 1.9,
   /** How many sparks it takes to settle it (rev 5; the first planet needs 1). */
   need: 1,
 };
