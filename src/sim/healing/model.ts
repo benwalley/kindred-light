@@ -8,8 +8,8 @@ export interface HealPlace {
 }
 
 /**
- * The lit zone (PH2.4, WLD-11, DEC-0095): until beacons light regions (PH4.3), one circle of
- * `heal.zoneRadius` round the warm start planet, where home goes (PH4.4). Shared by the healing
+ * The lit zone (PH2.4, WLD-11, DEC-0095): one circle of `heal.zoneRadius` round the warm start
+ * planet, until home replaces it (PH4.4); lit beacons heal too from PH4.3. Shared by the healing
  * model and the renderer's Wash (UI-013), so what you see is where you heal. `r` 0: none.
  */
 export function litZone(heal: Tuning['heal'], field: Tuning['field'], out: HealPlace): HealPlace {
@@ -36,13 +36,20 @@ export function hearthReach(
 
 /**
  * A healing model (MOD-03, DEC-0095): how fast a spark at (`x`, `y`) heals, in light a second,
- * from the places round it. Every model keeps the contract in
+ * from the places round it; `beaconLit` says whether it is in a lit beacon's light (WLD-11,
+ * PH4.3), which Healing works out. Every model keeps the contract in
  * tests/contracts/heal-model.contract.ts: nothing heals away from every place, the rate is never
  * negative and never above `heal.cap` (LGT-10), and adding a place never slows it.
  */
 export interface HealModel {
   readonly id: string;
-  rate(x: number, y: number, heal: Tuning['heal'], field: Tuning['field']): number;
+  rate(
+    x: number,
+    y: number,
+    heal: Tuning['heal'],
+    field: Tuning['field'],
+    beaconLit?: boolean,
+  ): number;
 }
 
 const zone: HealPlace = { x: 0, y: 0, r: 0 };
@@ -56,15 +63,16 @@ function inside(x: number, y: number, place: HealPlace): boolean {
 }
 
 /**
- * Places (PH2.4, LGT-10, DEC-0094): the lit zone heals `heal.zoneRate` and the hearth's reach
- * `heal.hearthRate`; where both reach, they add up to at most `heal.cap`. Two fixed places, so
- * its cost per spark is constant (DEC-0079); places found through a spatial index replace them
- * when the world has many (PH4).
+ * Places (PH2.4, LGT-10, DEC-0094): the lit zone heals `heal.zoneRate`, the hearth's reach
+ * `heal.hearthRate` and a lit beacon's light `heal.beaconRate` (PH4.3); where several reach,
+ * they add up to at most `heal.cap`. Two fixed places and one answer, so its cost per spark is
+ * constant (DEC-0079).
  */
 export const places: HealModel = {
   id: 'places',
-  rate(x, y, heal, field) {
+  rate(x, y, heal, field, beaconLit = false) {
     let rate = 0;
+    if (beaconLit) rate += Math.max(0, heal.beaconRate);
     if (inside(x, y, litZone(heal, field, zone))) rate += Math.max(0, heal.zoneRate);
     if (inside(x, y, hearthReach(heal, field, hearth))) rate += Math.max(0, heal.hearthRate);
     return Math.min(rate, Math.max(0, heal.cap));

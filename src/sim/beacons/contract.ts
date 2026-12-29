@@ -1,0 +1,23 @@
+import { EventType } from '../events';
+import type { SystemContract } from '../system';
+
+/**
+ * Beacons (PH4.3, WLD-10 to WLD-13, DEC-0115, DEC-0118): dead lights placed from the seed, one a
+ * square `beacons.spacing` screens wide (sites.ts). It owns each unlit beacon's light and which
+ * are lit (MOD-02). While your spark is stopped beside an unlit beacon, it asks Light to pour the
+ * pool in (`BeaconFeed`); Light answers with what it gave (`BeaconFed`), which Beacons adds. At
+ * `beacons.cost` the beacon is lit for good (`BeaconLit`). Optional (MOD-07): without it no
+ * beacon takes light and none is lit; beacons already lit still light and heal.
+ */
+export const beaconsContract: SystemContract = {
+  name: 'beacons',
+  summary: 'Dead beacons placed from the seed: stop beside one to pour your pool in (WLD-10)',
+  reads: ['seed', 'leader', 'posX', 'posY', 'velX', 'velY', 'pool'],
+  writes: ['beaconFill', 'beaconsLit'],
+  commands: [],
+  consumes: [EventType.BeaconFed],
+  emits: [EventType.BeaconFeed, EventType.BeaconLit],
+  tuning: ['beacons', 'field'],
+  content: [],
+  optional: true,
+};

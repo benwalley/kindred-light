@@ -20,7 +20,9 @@ import { integrate } from './integrate/system';
 import type { Invariant } from './invariants';
 import { InvariantError } from './invariants';
 import { light } from './light/system';
+import { beaconsSystem } from './beacons/system';
 import { motesSystem } from './motes/system';
+import { sightSystem } from './sight/system';
 import { spatialHash } from './spatial-hash/system';
 import type { FieldInfo } from './state';
 import { steering } from './steering/system';
@@ -50,7 +52,9 @@ import type { SimSystem, StepContext, SystemContract } from './system';
  * where impacts' light requests will reach it (DEC-0086). PH2.2: Impact, between them, judging
  * each hit (DEC-0089). PH2.4: Healing, just before Light, asking it for the light the lit zone and
  * the hearth give (DEC-0095). PH2.5: Motes, after it, where sparks have moved, gathering the
- * loose light motes they pass; Light adds their light to the pool (DEC-0098).
+ * loose light motes they pass; Light adds their light to the pool (DEC-0098). PH4.3: Beacons,
+ * after Motes and before Light, asking for the pool while you feed a beacon; Sight, last,
+ * remembering where your groups have seen (DEC-0118).
  */
 const GAME_ORDER = [
   'inputApply',
@@ -65,7 +69,9 @@ const GAME_ORDER = [
   'impact',
   'healing',
   'motes',
+  'beacons',
   'light',
+  'sight',
 ] as const;
 export type GameSystemName = (typeof GAME_ORDER)[number];
 
@@ -89,7 +95,9 @@ export function gameSystems(swap: Partial<Record<GameSystemName, SimSystem>> = {
     impact,
     healing,
     motes: motesSystem,
+    beacons: beaconsSystem,
     light,
+    sight: sightSystem,
     ...swap,
   };
   return GAME_ORDER.map((name) => parts[name]);

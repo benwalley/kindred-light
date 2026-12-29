@@ -121,9 +121,11 @@ function tuningSwitch(tuning: Tuning): (name: string) => boolean {
 export type { Command, PlayMode } from './commands';
 export { EventType, type EventTypeId, type EventReader } from './events';
 export {
+  createBeaconList,
   createGroupList,
   createLeaderSummary,
   createOrderSummary,
+  type BeaconList,
   type GroupList,
   type LeaderSummary,
   type OrderSummary,
@@ -136,3 +138,4 @@ export { createHeadingPath, type HeadingPath } from './heading';
 export { createRockList, HEARTH_LOOK, START_PLANET_LOOK, type RockList } from './rocks';
 export { hearthReach, litZone, type HealPlace } from './healing/model';
 export { createMoteList, type MoteList } from './motes/field';
+export { homeRadius, SIGHT_RAMP, sightRadius } from './sight/system';

@@ -42,6 +42,10 @@
  *   world point `x`, `y` (never you) are left behind where they are, as if they had fallen
  *   `group.leaveDistance` behind (FLK-14). The tuning panel's Leave some behind sends it, so the
  *   glint when found (UI-012) can be tried on the phone without flying 1,500 px away.
+ * - `debugPool` (debug builds only, PH4.3, DEC-0118): `amount` light is added to the pool. The
+ *   tuning panel's Fill the pool sends it, so beacons can be fed on the phone without gathering.
+ * - `debugJump` (debug builds only, PH4.3, DEC-0118): your group moves, as it is, so your spark is
+ *   at world point `x`, `y`, at rest. The tuning panel's Jump to a beacon sends it.
  *
  * Which groups are selected is view state, not a command: it never changes what a step does,
  * and each command names its groups (DEC-0068, DEC-0072). The how-many card's `count` on `send`
@@ -91,6 +95,8 @@ export type Command =
       readonly y: number;
       readonly count: number;
     }
+  | { readonly t: 'debugPool'; readonly tick: number; readonly amount: number }
+  | { readonly t: 'debugJump'; readonly tick: number; readonly x: number; readonly y: number }
   | { readonly t: 'give'; readonly tick: number; readonly rockId: number; readonly amount: number }
   | { readonly t: 'attack'; readonly tick: number; readonly rockId: number }
   | {

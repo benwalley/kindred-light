@@ -3,6 +3,7 @@ import { createHeadingPredictor, type HeadingPath } from '../heading';
 import { groupRadius } from '../groups/system';
 import { nextGroupColour } from '../groups/names';
 import { pickSpread } from '../groups/pick';
+import { BeaconSites, cellOf, cellPx, fillOf } from '../beacons/sites';
 import { MoteField, type MoteList } from '../motes/field';
 import { RockField, type RockList } from '../rocks';
 import { GONE, GroupKind, inGroup, MAX_GROUPS, type OrderKind, type SimState } from '../state';
@@ -72,6 +73,35 @@ export interface SimQueries {
   ): MoteList;
   /** The pool of gathered light (PH2.5, LGT-13): shown as the Halo (LGT-14), never as a number. */
   getLightPool(): number;
+  /**
+   * The beacons whose middle is inside the box from (`minX`, `minY`) to (`maxX`, `maxY`), lit or
+   * not, with how full each is (PH4.3, WLD-10 to WLD-12), written into `out`. Beacons come from
+   * the seed, so this works anywhere. Allocates only to grow `out`.
+   */
+  getBeacons(minX: number, minY: number, maxX: number, maxY: number, out: BeaconList): BeaconList;
+  /** Where beacon `id` is, world px, written into `out`; false if `id` names no beacon. */
+  getBeaconAt(id: number, out: { x: number; y: number }): boolean;
+  /**
+   * Changes whenever where you have been grows (PH4.3, WLD-15), so a reader copies the map
+   * again only after a change.
+   */
+  getExploredVersion(): number;
+  /** World px across a cell of the map of where you have been. */
+  getExploredCell(): number;
+  /**
+   * Copies the map of where you have been, `w` × `h` cells from cell (`ox`, `oy`), into `out`,
+   * `stride` bytes apart: 0 never seen, 128 the edge of sight, 255 well inside (WLD-15).
+   */
+  readExplored(
+    ox: number,
+    oy: number,
+    w: number,
+    h: number,
+    out: Uint8Array | Uint8ClampedArray,
+    stride?: number,
+  ): void;
+  /** How many chunks the map of where you have been holds: what it costs (WLD-17). */
+  getExploredChunks(): number;
   /** Every group in use, yours first, written into `out` (PH1.12, DEC-0068). */
   getGroups(out: GroupList): GroupList;
   /** Group `group`'s name, or '' for a free slot (DEC-0072). */
@@ -161,6 +191,43 @@ export interface SparkArrays {
   readonly light: Float32Array;
 }
 
+/** Beacons found by `getBeacons` (PH4.3): `count` entries. */
+export interface BeaconList {
+  count: number;
+  id: Uint32Array;
+  x: Float64Array;
+  y: Float64Array;
+  /** How full, 0 to 1 (1 when lit). */
+  fill: Float32Array;
+  /** 1 once lit for good. */
+  lit: Uint8Array;
+}
+
+export function createBeaconList(capacity = 32): BeaconList {
+  return {
+    count: 0,
+    id: new Uint32Array(capacity),
+    x: new Float64Array(capacity),
+    y: new Float64Array(capacity),
+    fill: new Float32Array(capacity),
+    lit: new Uint8Array(capacity),
+  };
+}
+
+function growBeacons(out: BeaconList): void {
+  const n = out.id.length * 2;
+  const grow = <T extends Uint32Array | Float64Array | Float32Array | Uint8Array>(a: T): T => {
+    const b = new (a.constructor as new (n: number) => T)(n);
+    b.set(a);
+    return b;
+  };
+  out.id = grow(out.id);
+  out.x = grow(out.x);
+  out.y = grow(out.y);
+  out.fill = grow(out.fill);
+  out.lit = grow(out.lit);
+}
+
 export interface LeaderSummary {
   /** Spark index, or -1 when there is no leader. */
   index: number;
@@ -202,6 +269,7 @@ export function createQueries(
   const heading = createHeadingPredictor(state, tuning);
   const field = new RockField();
   const motes = new MoteField();
+  const beaconSites = new BeaconSites();
   let picked = new Int32Array(0);
   const sumX = new Float64Array(MAX_GROUPS);
   const sumY = new Float64Array(MAX_GROUPS);
@@ -266,6 +334,44 @@ export function createQueries(
         out,
       ),
     getLightPool: () => state.pool,
+    getBeacons(minX, minY, maxX, maxY, out) {
+      out.count = 0;
+      const { beacons, field: f } = tuning;
+      const size = cellPx(beacons, f);
+      const cost = Math.max(1e-9, beacons.cost);
+      // A beacon stays in its cell's middle half, so cells reaching the box are enough.
+      for (let cy = cellOf(minY, size); cy <= cellOf(maxY, size); cy++) {
+        for (let cx = cellOf(minX, size); cx <= cellOf(maxX, size); cx++) {
+          const site = beaconSites.site(state.seed, beacons, f, cx, cy);
+          if (!site.real) continue;
+          if (site.x < minX || site.x > maxX || site.y < minY || site.y > maxY) continue;
+          if (out.count === out.id.length) growBeacons(out);
+          const k = out.count++;
+          const lit = state.beaconsLit.has(site.id);
+          out.id[k] = site.id;
+          out.x[k] = site.x;
+          out.y[k] = site.y;
+          out.lit[k] = lit ? 1 : 0;
+          out.fill[k] = lit
+            ? 1
+            : Math.min(1, fillOf(beaconSites, state, beacons, f, cx, cy) / cost);
+        }
+      }
+      return out;
+    },
+    getBeaconAt(id, out) {
+      const cx = Math.floor(id / 65536) - 32768;
+      const cy = (id & 0xffff) - 32768;
+      if (!Number.isInteger(cx) || (cx === 0 && cy === 0)) return false;
+      const site = beaconSites.site(state.seed, tuning.beacons, tuning.field, cx, cy);
+      out.x = site.x;
+      out.y = site.y;
+      return true;
+    },
+    getExploredVersion: () => state.explored.version,
+    getExploredCell: () => state.explored.cell,
+    readExplored: (ox, oy, w, h, out, stride = 1) => state.explored.read(ox, oy, w, h, out, stride),
+    getExploredChunks: () => state.explored.chunkCount,
     getGroups(out) {
       const { groups, order } = state;
       const n = state.sparkCount;

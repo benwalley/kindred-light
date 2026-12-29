@@ -18,11 +18,13 @@
  * (DEC-0066 to DEC-0068): which group each spark is in, and the groups you sent elsewhere;
  * from DEC-0072 each group has a name and a colour. PH2.1 (DEC-0086): each spark's light.
  * PH2.2 (DEC-0089): sparks that went out (`GONE`) and how long a scattered spark stays loose.
- * PH2.5 (DEC-0098): the motes already gathered, and the pool of gathered light.
+ * PH2.5 (DEC-0098): the motes already gathered, and the pool of gathered light. PH4.3
+ * (DEC-0118): each beacon's light, the beacons lit, and where you have been.
  */
 
 import { createRng } from './rng';
 import { IdSet } from './motes/taken';
+import { ExploredMap } from './sight/explored';
 import { createRockList, type RockList } from './rocks';
 import { SpatialGrid } from './spatial-grid';
 
@@ -128,9 +130,18 @@ export interface SimState {
   motesTaken: IdSet;
   /**
    * The pool of gathered light, shared by the whole flock, not any spark's (Light, PH2.5,
-   * LGT-13, DEC-0098): spent on hurt sparks (LGT-15), later on beacons and hearths.
+   * LGT-13, DEC-0098): spent on hurt sparks (LGT-15) and poured into beacons (WLD-10).
    */
   pool: number;
+  /**
+   * Light poured into beacons not yet lit, by beacon ID (Beacons, PH4.3, WLD-12): a half-fed
+   * beacon keeps its light for good. Beacons come from the seed; only their light is kept.
+   */
+  beaconFill: Map<number, number>;
+  /** The beacons lit for good, by ID (Beacons, PH4.3, WLD-10, WLD-11). */
+  beaconsLit: IdSet;
+  /** Where you have been, for good (Sight, PH4.3, WLD-15, WLD-17). */
+  explored: ExploredMap;
 }
 
 /**
@@ -360,6 +371,9 @@ export const STATE_FIELDS = {
   light: { saved: true, note: "Each spark's light, 0 to 100 (PH2.1, DEC-0086)" },
   motesTaken: { saved: true, note: 'The loose light motes already gathered (PH2.5, DEC-0098)' },
   pool: { saved: true, note: 'The pool of gathered light (PH2.5, LGT-13, DEC-0098)' },
+  beaconFill: { saved: true, note: 'Light poured into each unlit beacon (PH4.3, WLD-12)' },
+  beaconsLit: { saved: true, note: 'The beacons lit for good (PH4.3, WLD-10)' },
+  explored: { saved: true, note: 'Where you have been, a coarse grid in chunks (PH4.3, WLD-17)' },
 } as const satisfies Record<string, FieldInfo>;
 
 export type StateField = keyof typeof STATE_FIELDS;
@@ -450,6 +464,9 @@ export function createState(options: StateOptions = {}): SimState {
     light: new Float32Array(capacity).fill(LIGHT_MAX),
     motesTaken: new IdSet(),
     pool: 0,
+    beaconFill: new Map(),
+    beaconsLit: new IdSet(),
+    explored: new ExploredMap(),
   };
   const rng = createRng(seed, 'spawn');
   const radius = options.startRadius ?? 0;

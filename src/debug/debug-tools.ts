@@ -5,6 +5,7 @@ import type { Tuning } from '../config/tuning';
 import type { Display } from '../render/display';
 import type { SceneSkyDraws } from '../render/play-scene';
 import {
+  createBeaconList,
   createGroupList,
   createLeaderSummary,
   createOrderSummary,
@@ -35,8 +36,9 @@ export interface DebugTools {
  * (Lead or Send, as the screen shows it), `.order()` (what the sim's group is doing), `.groups()`
  * (every group, PH1.12), `.selected()`, `.panels()` (which of the groups' popups are open,
  * DEC-0072), `.toScreen(x, y)`, `.light()` (your spark's light, the flock's mean and lowest,
- * PH2.1), `.skyDraws()` (the nebula cache's draws, PH3.2) and `.quality()` (the tier and what the
- * governor is doing, PH3.3).
+ * PH2.1), `.skyDraws()` (the nebula cache's draws, PH3.2), `.quality()` (the tier and what the
+ * governor is doing, PH3.3), `.beacon()` (the beacon Jump to a beacon goes to) and `.explored()`
+ * (the map of where you have been, and the pool, PH4.3).
  */
 export interface DebugHook {
   leader(): { x: number; y: number; velX: number; velY: number; speed: number };
@@ -63,6 +65,37 @@ export interface DebugHook {
   light(): { you: number; mean: number; lowest: number; lit: number; out: number };
   skyDraws(): { atOnce: number; inStrips: number; most: number; shown: number; starTile: number };
   quality(): QualityReport;
+  /** The beacon `Jump to a beacon` goes to (PH4.3), or null. */
+  beacon(): { x: number; y: number; fill: number; lit: boolean } | null;
+  /** The chunks of the map of where you have been, and the pool (PH4.3). */
+  explored(): { chunks: number; pool: number };
+}
+
+/** `Jump to a beacon` stops you this far below it, px, inside its reach (PH4.3). */
+const BEACON_JUMP_BELOW = 140;
+
+/** The nearest unlit beacon to (`x`, `y`) within a few cells, else the nearest; undefined if none. */
+function nearestBeacon(
+  sim: Sim,
+  tuning: Tuning,
+  x: number,
+  y: number,
+): { x: number; y: number; fill: number; lit: boolean } | undefined {
+  const r = tuning.beacons.spacing * tuning.field.screen * 2.5;
+  const list = sim.queries.getBeacons(x - r, y - r, x + r, y + r, createBeaconList());
+  let best: { x: number; y: number; fill: number; lit: boolean } | undefined;
+  let bestD = Infinity;
+  for (let k = 0; k < list.count; k++) {
+    const bx = list.x[k] ?? 0;
+    const by = list.y[k] ?? 0;
+    const lit = list.lit[k] === 1;
+    const d = Math.hypot(bx - x, by - y) + (lit ? 1e9 : 0);
+    if (d < bestD) {
+      bestD = d;
+      best = { x: bx, y: by, fill: list.fill[k] ?? 0, lit };
+    }
+  }
+  return best;
 }
 
 /** `klDebug.quality()` (PH3.3, DEC-0104). */
@@ -174,6 +207,22 @@ export function startDebugTools(
         },
       },
       {
+        label: 'Fill the pool',
+        name: 'pool',
+        // Enough to light a beacon from empty (PH4.3).
+        run: () => play.queue({ t: 'debugPool', amount: tuning.beacons.cost }),
+      },
+      {
+        label: 'Jump to a beacon',
+        name: 'beacon',
+        run() {
+          // The nearest unlit beacon, or failing that the nearest; you stop just below it.
+          const { x, y } = sim.queries.getLeader(createLeaderSummary());
+          const near = nearestBeacon(sim, tuning, x, y);
+          if (near) play.queue({ t: 'debugJump', x: near.x, y: near.y + BEACON_JUMP_BELOW });
+        },
+      },
+      {
         label: 'Heal all',
         name: 'heal',
         run() {
@@ -229,6 +278,11 @@ export function startDebugTools(
     panels: () => play.panels,
     toScreen: (x, y) => play.toScreen(x, y),
     skyDraws: () => ({ ...play.skyDraws }),
+    beacon() {
+      const { x, y } = sim.queries.getLeader(createLeaderSummary());
+      return nearestBeacon(sim, tuning, x, y) ?? null;
+    },
+    explored: () => ({ chunks: sim.queries.getExploredChunks(), pool: sim.queries.getLightPool() }),
     quality(): QualityReport {
       const status = quality?.status;
       const remembered = quality?.remembered;

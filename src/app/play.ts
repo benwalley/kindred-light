@@ -111,6 +111,7 @@ export function startPlay(
   const outs = sim.createEventReader([EventType.SparkOut]);
   const gathered = sim.createEventReader([EventType.Gathered]);
   const motesTaken = sim.createEventReader([EventType.MoteTaken]);
+  const beaconEvents = sim.createEventReader([EventType.BeaconFed, EventType.BeaconLit]);
   const taps = createTapSorter(tuning.input);
   const point = { x: 0, y: 0 };
   const place = { x: 0, y: 0 };
@@ -410,8 +411,9 @@ export function startPlay(
     start(x, y) {
       lastX = x;
       lastY = y;
-      // A touch catches a sliding camera (CTL-22).
+      // A touch catches a sliding camera (CTL-22) and ends a beacon moment's zoom out (WLD-13).
       scene.fling(0, 0);
+      scene.interrupt();
       flingTrack.reset();
       flingTrack.add(x, y, gesture.pressTime);
       loop.slowTime = scene.mode === 'lead';
@@ -566,6 +568,12 @@ export function startPlay(
       // A loose light mote gathered: drawn into the spark that touched it (Absorb, UI-014).
       motesTaken.open();
       while (motesTaken.next()) scene.gathered(motesTaken.sparkId, motesTaken.rockId);
+      // Light poured into a beacon flies to it; a beacon lit flares and the moment begins (UI-017).
+      beaconEvents.open();
+      while (beaconEvents.next()) {
+        if (beaconEvents.type === EventType.BeaconLit) scene.beaconLit(beaconEvents.rockId);
+        else scene.beaconFed(beaconEvents.rockId);
+      }
       // A split just made: its new group is selected (UI-007).
       if (splitBefore) {
         sim.queries.getGroups(groups);

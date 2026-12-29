@@ -9,16 +9,17 @@ import type { SystemContract } from '../system';
  * (`SparkOut`); sparks already gone are left alone. PH2.4 (DEC-0095): Healing's `LightDelta`
  * requests heal sparks the same way. PH2.5 (DEC-0098): it owns the pool of gathered light,
  * adds each mote Motes gathered (`MoteTaken`, LGT-13) and spends it on hurt sparks as the
- * spending model `motes.spend` says (LGT-15).
+ * spending model `motes.spend` says (LGT-15). PH4.3 (DEC-0118): Beacons' `BeaconFeed` requests
+ * take from the pool first; `BeaconFed` says what went to the beacon.
  */
 export const lightContract: SystemContract = {
   name: 'light',
   summary: "Owns each spark's light: its health, drawn as its size and brightness",
   reads: ['tick', 'sparkCount', 'leader', 'posX', 'posY', 'group'],
   writes: ['light', 'pool'],
-  commands: ['debugLight'],
-  consumes: [EventType.LightDelta, EventType.MoteTaken],
-  emits: [EventType.SparkOut],
+  commands: ['debugLight', 'debugPool'],
+  consumes: [EventType.LightDelta, EventType.MoteTaken, EventType.BeaconFeed],
+  emits: [EventType.SparkOut, EventType.BeaconFed],
   tuning: ['light', 'motes'],
   content: [],
   optional: false,

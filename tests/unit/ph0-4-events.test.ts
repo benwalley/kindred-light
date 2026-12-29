@@ -54,6 +54,8 @@ describe('PH0.4 event types (MOD-05)', () => {
       'Thrust',
       'Gathered',
       'MoteTaken',
+      'BeaconFeed',
+      'BeaconFed',
     ]);
   });
 

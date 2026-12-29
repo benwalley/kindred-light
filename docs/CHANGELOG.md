@@ -15,9 +15,14 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Added
 
+- **Beacons and the dark** (PH4.3, WLD-10 to WLD-17, DEC-0114 to DEC-0116, DEC-0118, mockup UI-017 rev 3): space you have never seen is black, however far you zoom out; round your groups (about 625 px), your planet and lit beacons it is bright, and everywhere you have been stays as bright, for good, with a slowly drifting cloud edge. Beacons stand in the dark, one about every 3 screens (the first, nearest home, half full): stop beside one and your pool of gathered light pours in, filling its ring; at 3,000 light it lights for good, flares, the camera eases out to show its light grow across 2,600 px, and eases back. Its light heals your flock. Numbers are under `beacons.*`, `sight.*` and `heal.beaconRate`; the tuning panel has Fill the pool and Jump to a beacon.
 - **A flung camera slides in Send** (CTL-22, DEC-0117): lift a pan while your finger is still moving and the camera slides on that way, slowing to a stop; touch to catch it. A finger that paused before lifting stops dead, as before. The numbers are `camera.fling*` on the tuning panel.
 - **The rings** (PH4.2, DEC-0111, DEC-0112): the world is now generated from the seed as mockup UI-016 rev 2 showed: rings 1 to 3 round home, planets small and warm near home, sea blue in ring 2, big and violet from ring 3, about 3.6 screens apart, now and then two or three together, with fields of small grey rocks between; nothing but the start planet and hearth within 1.5 screens of home. Every number is in `tuning.field` and on the debug panel; `field.layout` 0 brings back the PH1 test field.
 - **Content registries** (PH4.1, DEC-0108, DEC-0011): `src/content/` holds the rings 1 to 7 (where each starts and ends, a species then a monster in turn) and the planet kinds (planet, hearth, home) as checked data with stable IDs, a strings table for their names, and the saved ID table that PH4.5's saves will use so reordering content never breaks a save. A test checks the data on every commit, and a system can only list content fields that exist. Nothing on screen changes; world generation (PH4.2) is the first to read it.
+
+### Save format
+
+- **Beacons and where you have been** (PH4.3, DEC-0118): the world now holds `beaconFill`, `beaconsLit` and `explored`. Nothing is saved yet (PH4.5).
 
 ### Tuning
 

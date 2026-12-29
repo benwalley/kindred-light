@@ -11,6 +11,24 @@ import { integrateContract } from './contract';
  * `Contact` event says how fast it was going into the surface. A spark that went out (`GONE`,
  * DEC-0089) doesn't move.
  */
+/**
+ * The debug `debugJump` command (PH4.3, DEC-0118): your group moves as it is, so your spark is at
+ * (`x`, `y`), every spark of it at rest. A debug press: it looks at every spark once.
+ */
+function jump(state: SimState, x: number, y: number): void {
+  const you = state.leader;
+  if (you < 0 || you >= state.sparkCount) return;
+  const dx = x - (state.posX[you] ?? 0);
+  const dy = y - (state.posY[you] ?? 0);
+  for (let i = 0; i < state.sparkCount; i++) {
+    if (state.group[i] !== 0) continue;
+    state.posX[i] = (state.posX[i] ?? 0) + dx;
+    state.posY[i] = (state.posY[i] ?? 0) + dy;
+    state.velX[i] = 0;
+    state.velY[i] = 0;
+  }
+}
+
 export function createIntegrate(): SimSystem {
   const touch: Touch = { rock: -1, speed: 0 };
   return {
@@ -20,6 +38,8 @@ export function createIntegrate(): SimSystem {
       const { forceX, forceY, flockX, flockY, rocks: rocksOf, rockSlot, group } = state;
       const maxSpeed = ctx.tuning.flock.maxSpeed;
       const rock = ctx.tuning.rock;
+      for (const command of ctx.commands)
+        if (command.t === 'debugJump') jump(state, command.x, command.y);
       for (let i = 0; i < state.sparkCount; i++) {
         // A spark that went out stays where it was, still, out of play (DEC-0089).
         if (group[i] === GONE) {

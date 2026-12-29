@@ -2,8 +2,8 @@
 title: Rendering
 status: approved
 owner: Lead developer
-last_updated: 2026-12-28
-decisions: [DEC-0002, DEC-0024, DEC-0025, DEC-0033, DEC-0035, DEC-0039, DEC-0042, DEC-0044, DEC-0047, DEC-0054, DEC-0055, DEC-0056, DEC-0058, DEC-0065, DEC-0075, DEC-0100, DEC-0102, DEC-0104, DEC-0105]
+last_updated: 2026-12-29
+decisions: [DEC-0002, DEC-0024, DEC-0025, DEC-0033, DEC-0035, DEC-0039, DEC-0042, DEC-0044, DEC-0047, DEC-0054, DEC-0055, DEC-0056, DEC-0058, DEC-0065, DEC-0075, DEC-0100, DEC-0102, DEC-0104, DEC-0105, DEC-0114, DEC-0115, DEC-0116, DEC-0118]
 ---
 
 # Rendering
@@ -20,6 +20,7 @@ PixiJS v8 (pinned) with the WebGL renderer by default. Rendering reads simulatio
 | 2 | Depth stars | Full | Pooled sprites at three depths behind the world, and the clusters at the nebulae's hearts |
 | 3 | World: rocks as silhouettes with rim light | Full | Geometry cached per chunk; rim from light map |
 | 4 | Gloom | Half | Noise shader mesh per cloud, violet edge, slight warp |
+| 4b | The dark (PH4.3) | Full; where you have been as a 192² texture | Black over everything you have never seen (beacons included), under lines, sparks and marks; see [The dark and beacons](#the-dark-and-beacons-ph43) |
 | 5 | Light map | Quarter | Every spark, hearth, beacon, outpost drawn as a soft light into a render texture, then multiplied over the world |
 | 6 | Trails | Full | Ribbon mesh from a per-spark ring buffer of recent positions |
 | 7 | Sparks | Full | One batched mesh or particle container, additive blending, size and brightness from light |
@@ -68,6 +69,12 @@ Built by `render/effects/`, each a switch under `fx.*` on the tuning panel (0 of
 | Bloom (VIS-02) | `fx.bloom` | The sparks layer drawn again into a texture `fx.bloomRes` (4) times smaller (the layer is the bright pass: only light is in it), blurred by `fx.bloomPasses` Kawase passes there (`blur.frag`: four bilinear taps on the diagonals, reaching further each pass), added back over the scene at `fx.bloomStrength`, tinted by the style | Fewer passes, bigger divisor, off | Fixed by the screen |
 
 Drawing the sparks layer on its own for bloom makes it a PixiJS render group, and a render group's children don't take its blend mode, so every sprite in it sets its own additive blend (the look is the same). Bloom with three passes adds 5 draw calls and the light map 2; the sky adds 2 (its mesh and the depth stars) and 1 or 2 more while its cache is redrawn; with every pass on, a thousand sparks draw in under 20 (PERF-04, under 50). Desktop numbers don't count (performance-budget.md): each pass's cost on the test phone is read from the overlay with the pass on.
+
+## The dark and beacons (PH4.3)
+
+Mockup UI-017 rev 3 as built (WLD-10 to WLD-17, DEC-0114 to DEC-0116, DEC-0118). **The dark** (`effects/darkness.ts`, `darkness.frag`, VIS-03): one full-screen quad, black with alpha 1 − light, placed over the sky, planets, motes and beacons and under the lines, sparks and marks, so nothing shows where you have never been and your own things always do (WLD-14). The light at a pixel is the brightest of where you have been and the bright circles this frame (round your planet, `sight.homeLight` past its surface; round each group, `sightRadius` from its middle and spread, the reach the sim remembers; round each lit beacon, as far as its light has grown), at full brightness (DEC-0116), raised to `sight.dark` (0, black). Where you have been comes from the sim through `readExplored`: a window of 192 × 192 cells (24,576 px) round the camera goes to the GPU as a small canvas texture, copied again only when the camera moves a cell or the map grows (`getExploredVersion`). The edge is a cloud (DEC-0115): two samples of the sky's noise tile push the edge in and out over about 30 px × `sight.edge`, the second drifting slowly (still with reduced motion). The cloud fades out from about 300 px inside the edge, so everything 512 px or more inside is fully lit; when every cell on screen is (the nine cells round it all 255, or inside a bright circle by 512 px), the pass is skipped, so zoomed in, near home and in lit beacons' light it costs nothing (PERF-02). Otherwise it costs one draw call and a full-screen pass, at most 32 circles. `sight.dark` 1 turns it off, as does any renderer but WebGL.
+
+**Beacons** (`beacons-layer.ts`, the Ring look): under the dark, a dark core in a ring of 12 segments filling gold with the beacon's light, a faint glow growing with it; lit, a white core in a whole gold ring with a slow tick round it and a warm glow. Over the dark: the light you pour in, small white dots flying from your spark to the beacon while `BeaconFed` events come, and a newly lit beacon's Wave, its light circle growing out over `beacons.waveTime` with a thin bright front. A lit beacon flares as it lights. **The moment** (`createBeaconMoment`, WLD-13, VIS-R03): on `BeaconLit` the camera eases out in log zoom, past `camera.zoomMin` if need be, until the beacon's whole light fits the screen (`beacons.outTime`), holds (`holdTime`) while the light grows (the Wave waits `beacons.waveDelay` for it), and eases back (`backTime`); a touch eases it back at once; none with reduced motion. Only beacons whose light could reach the screen are looked at (`getBeacons`), a few cells at the farthest zoom (DEC-0079).
 
 ## Quality tiers
 

@@ -67,6 +67,10 @@ export const EventType = {
   VeteranLost: 27,
   /** World and chunks. */
   ChunkLoaded: 28,
+  /**
+   * Beacons: beacon `rockId` (its ID, `beaconId`) was just lit for good (WLD-10, WLD-13, PH4.3).
+   * `sparkId` is the spark that fed it last. The renderer flares and starts the moment.
+   */
   BeaconLit: 29,
   /** Input apply: the leader was pushed (CTL-14). `value` is the push's strength, 0 to 1. */
   Thrust: 30,
@@ -81,6 +85,16 @@ export const EventType = {
    * and the renderer draws the mote drawn into the spark (Absorb, UI-014).
    */
   MoteTaken: 32,
+  /**
+   * Beacons: request to Light to pour up to `value` light from the pool into beacon `rockId`
+   * (WLD-10, LGT-15, PH4.3); `sparkId` is your spark, stopped beside it (MOD-02).
+   */
+  BeaconFeed: 33,
+  /**
+   * Light: `value` light left the pool for beacon `rockId` (the answer to `BeaconFeed`); Beacons
+   * adds it to the beacon's light, and the renderer draws light flowing in (UI-017).
+   */
+  BeaconFed: 34,
 } as const;
 
 export type EventTypeName = keyof typeof EventType;

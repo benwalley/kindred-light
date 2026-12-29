@@ -71,8 +71,10 @@ export const SPEND_EVERY = 0.25;
  * (LGT-04). It adds each gathered mote's light to the pool (`MoteTaken`, LGT-13), then, while the
  * pool holds light, offers it to one slice of the sparks (each has a turn every `SPEND_EVERY`):
  * the spending model (`motes.spend`, MOD-03) says how much each hurt spark gets (LGT-15).
+ * While Beacons asks for light (`BeaconFeed`, PH4.3), the pool goes to the beacon first, as much
+ * as it holds, and nothing goes to hurt sparks that step; `BeaconFed` says what went.
  *
- * How it scales (DEC-0079): requests and gathered motes as they come, and with light in the pool
+ * How it scales (DEC-0079): requests, beacon feeds and gathered motes as they come, and with light in the pool
  * a share of the spark count a step; never the world's size.
  */
 export function createLight(chosen?: SpendModel): SimSystem {
@@ -81,9 +83,19 @@ export function createLight(chosen?: SpendModel): SimSystem {
     step(state, ctx) {
       const light = ctx.tuning.light;
       const { events } = ctx;
+      let feeding = false;
       while (events.next()) {
         if (events.type === EventType.MoteTaken) {
           if (events.value > 0) state.pool += events.value;
+          continue;
+        }
+        if (events.type === EventType.BeaconFeed) {
+          // While you feed a beacon, the pool goes to it, not to hurt sparks (LGT-15, PH4.3).
+          feeding = true;
+          const give = Math.min(Math.max(0, events.value), state.pool);
+          if (!(give > 0)) continue;
+          state.pool = Math.max(0, state.pool - give);
+          ctx.emit(EventType.BeaconFed, events.sparkId, events.rockId, give);
           continue;
         }
         if (events.type !== EventType.LightDelta) continue;
@@ -91,8 +103,9 @@ export function createLight(chosen?: SpendModel): SimSystem {
       }
       for (const command of ctx.commands) {
         if (command.t === 'debugLight') applyLightCommand(state, command, light, ctx);
+        else if (command.t === 'debugPool') state.pool = Math.max(0, state.pool + command.amount);
       }
-      if (state.pool > 0) spend(state, chosen ?? spendModelFor(ctx.tuning.motes), ctx);
+      if (state.pool > 0 && !feeding) spend(state, chosen ?? spendModelFor(ctx.tuning.motes), ctx);
     },
   };
 }

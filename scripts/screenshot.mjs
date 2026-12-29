@@ -345,6 +345,54 @@ try {
       console.log(gathered);
       await page.evaluate((k) => localStorage.removeItem(k), key);
     }
+
+    // Beacons and the dark (PH4.3, UI-017 rev 3): zoomed out at home, the dark round what you
+    // have seen; then Jump to a beacon and Fill the pool, feeding it, the moment as it lights,
+    // and after.
+    if ((await page.locator('.kl-tune-button').count()) > 0) {
+      await page.reload();
+      await page.waitForSelector('html[data-boot]');
+      await page.setViewportSize(PHONE);
+      await page.mouse.move(195, 420);
+      const zoomTo = async (target) => {
+        for (let i = 0; i < 30; i++) {
+          const zoomNow = await page.evaluate(() => window.klDebug?.zoom() ?? 1);
+          if (zoomNow <= target * 1.02) break;
+          await page.mouse.wheel(0, Math.min(240, Math.log(zoomNow / target) / 0.0015));
+          await page.waitForTimeout(40);
+        }
+      };
+      await zoomTo(0.22);
+      await page.waitForTimeout(1500);
+      const dark = resolve(outDir, 'portrait-dark.png');
+      await page.screenshot({ path: dark });
+      console.log(dark);
+      const panel = async (action) => {
+        await page.locator('.kl-tune-button').click();
+        await page.locator(`[data-action="${action}"]`).click();
+        await page.getByRole('button', { name: 'Close' }).click();
+      };
+      await panel('beacon');
+      await panel('pool');
+      await zoomTo(1);
+      await page.waitForTimeout(1200);
+      const feeding = resolve(outDir, 'portrait-beacon-feeding.png');
+      await page.screenshot({ path: feeding });
+      console.log(feeding);
+      await page.waitForTimeout(3500);
+      const moment = resolve(outDir, 'portrait-beacon-moment.png');
+      await page.screenshot({ path: moment });
+      console.log(moment);
+      await page.waitForTimeout(6000);
+      const lit = resolve(outDir, 'portrait-beacon-lit.png');
+      await page.screenshot({ path: lit });
+      console.log(lit);
+      await zoomTo(0.22);
+      await page.waitForTimeout(1500);
+      const map = resolve(outDir, 'portrait-beacon-map.png');
+      await page.screenshot({ path: map });
+      console.log(map);
+    }
   }
 
   // The render passes: the sky (PH3.2, UI-015 rev 7, on by default) in each style, off, and

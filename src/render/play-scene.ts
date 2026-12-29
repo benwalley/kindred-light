@@ -1,4 +1,4 @@
-import { Container, Graphics, Sprite, type Texture } from 'pixi.js';
+import { Container, Graphics, RendererType, Sprite, type Texture } from 'pixi.js';
 import { tuningSpec, type Tuning } from '../config/tuning';
 import type { SwipeReading } from '../input/swipe';
 import { slowFling, type FlingVelocity } from '../input/fling';
@@ -11,9 +11,11 @@ import {
   createRockList,
   GONE,
   HEARTH_LOOK,
+  homeRadius,
   LIGHT_MAX,
   litZone,
   MAX_GROUPS,
+  sightRadius,
   START_PLANET_LOOK,
   type HealPlace,
   type GroupList,
@@ -37,6 +39,8 @@ import type { FlockView } from './flock-view';
 import { groupColour } from './group-colours';
 import { easeShownLight, lightDim, lightSize, poolFill, rushOf } from './light-look';
 import { createHud } from './hud';
+import { createBeaconMoment, createBeaconsLayer } from './beacons-layer';
+import { createDarkness } from './effects/darkness';
 import { createEffects, type SkyDraws } from './effects/effects';
 import type { Tier } from './quality/tiers';
 import {
@@ -208,6 +212,12 @@ export interface PlayScene {
   found(spark: number): void;
   /** Spark `spark` just gathered loose light mote `mote` (a `MoteTaken` event): Absorb (UI-014). */
   gathered(spark: number, mote: number): void;
+  /** Beacon `id` was just lit (a `BeaconLit` event): it flares, and the moment begins (WLD-13). */
+  beaconLit(id: number): void;
+  /** Light just left the pool for beacon `id` (a `BeaconFed` event): it flies from you to it. */
+  beaconFed(id: number): void;
+  /** A finger touched the screen: a beacon moment's zoom out eases back at once. */
+  interrupt(): void;
   /** Whether screen point `x`, `y` is on the edge arrow pointing to your leader (Send). */
   onArrow(x: number, y: number): boolean;
   /** Glides the camera to your leader (a tap on the edge arrow). */
@@ -704,6 +714,16 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
     glowTexture: sharpGlow,
     ...(options.tier ? { tier: options.tier } : {}),
   });
+  // Beacons and the dark (PH4.3, UI-017 rev 3): the dark covers everything you have never seen,
+  // beacons included; your lines, sparks and marks, and the light flowing into a beacon, show over it.
+  const darkness = createDarkness({
+    queries,
+    tuning,
+    webgl: display.renderer.type === RendererType.WEBGL,
+  });
+  const beacons = createBeaconsLayer({ queries, tuning });
+  const moment = createBeaconMoment(tuning);
+  const sightGroups = createGroupList();
   const root = new Container({ label: 'play' });
   root.addChild(
     fx.back,
@@ -714,9 +734,12 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
     startGlows,
     outlines,
     fx.darkness,
-    under,
     moteOrbs,
     moteHearts,
+    beacons.under,
+    darkness.mesh,
+    beacons.over,
+    under,
     fx.trails,
     selection,
     sparks,
@@ -836,6 +859,47 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
    * between the last two steps; they fade out zoomed out to the map. Then the gathered ones
    * being drawn into their sparks (Absorb), which flash as each arrives.
    */
+  /**
+   * Beacons, then the dark over everything you have never seen (PH4.3, WLD-14 to WLD-16): bright
+   * round your planet, round each of your groups as far as it sees (`sightRadius`, the reach the
+   * sim remembers) and round each lit beacon as far as its light has grown.
+   */
+  const drawDark = (
+    w: number,
+    h: number,
+    zoom: number,
+    sx: (x: number) => number,
+    sy: (y: number) => number,
+    youX: number,
+    youY: number,
+    seconds: number,
+    reduced: boolean,
+  ): void => {
+    const { sight, field } = tuning;
+    darkness.clearSources();
+    darkness.source(field.startPlanetX, field.startPlanetY, homeRadius(sight, field));
+    queries.getGroups(sightGroups);
+    for (let k = 0; k < sightGroups.count; k++) {
+      darkness.source(
+        sightGroups.cx[k] ?? 0,
+        sightGroups.cy[k] ?? 0,
+        sightRadius(sight, sightGroups.spread[k] ?? 0),
+      );
+    }
+    const view = {
+      camX: camera.x,
+      camY: camera.y,
+      zoom,
+      w,
+      h,
+      seconds,
+      reduced,
+      zoomOut: tuning.beacons.zoomOut >= 0.5,
+    };
+    beacons.draw(view, sx, sy, youX, youY, (x, y, r) => darkness.source(x, y, r));
+    darkness.frame(camera.x, camera.y, zoom, w, h, seconds, reduced);
+  };
+
   const drawMotes = (
     w: number,
     h: number,
@@ -1242,6 +1306,19 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
         return;
       }
     },
+    beaconLit(id) {
+      beacons.lit(id);
+      if (tuning.beacons.zoomOut >= 0.5 && !options.reducedMotion()) {
+        const { cssWidth: w, cssHeight: h } = display.size;
+        moment.start(camera.zoom, w, h);
+      }
+    },
+    beaconFed(id) {
+      beacons.fed(id);
+    },
+    interrupt() {
+      moment.cancel();
+    },
     onArrow(x, y) {
       return mode === 'send' && arrow.on && Math.hypot(x - arrow.x, y - arrow.y) < EDGE_HIT;
     },
@@ -1311,7 +1388,9 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
     draw(alpha, seconds) {
       const { cssWidth: w, cssHeight: h } = display.size;
       const reduced = options.reducedMotion();
-      camera.zoom = clampZoom(camera.zoom, tuning.camera);
+      // The beacon moment eases the camera out past the farthest zoom, then back (WLD-13).
+      const momentZoom = moment.step(seconds);
+      camera.zoom = Number.isNaN(momentZoom) ? clampZoom(camera.zoom, tuning.camera) : momentZoom;
       const zoom = camera.zoom;
       queries.getLeader(leader);
       queries.getOrder(order);
@@ -1371,6 +1450,7 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
 
       drawPlanets(w, h, zoom, sx, sy, reduced ? 0 : Math.sin(clock * HEARTH_BREATHE_PACE));
       drawMotes(w, h, zoom, sx, sy, alpha, seconds, reduced);
+      drawDark(w, h, zoom, sx, sy, lx, ly, seconds, reduced);
 
       // Followers, then the leader. In Send the selected group glows cool under its sparks.
       const count = flock.count;
@@ -1822,6 +1902,8 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
       unsubscribeResize();
       hud.destroy();
       fx.destroy();
+      beacons.destroy();
+      darkness.destroy();
       root.destroy({ children: true });
       for (const texture of [
         sparkTexture,

@@ -7,7 +7,8 @@ import type { SystemContract } from '../system';
  * `flock.maxSpeed`, the limit for any spark, and keeps it out of planets: a spark that reaches
  * a surface is put back on it and bounces (PH1.10, DEC-0044). Integrate owns velocity, so the
  * bounce is its to make (MOD-02); each touch is told with a `Contact` event (spark, planet,
- * speed into the surface) for the Impact model (PH2.2) and the hit flashes.
+ * speed into the surface) for the Impact model (PH2.2) and the hit flashes. The debug
+ * `debugJump` command moves your group to a point (PH4.3).
  */
 export const integrateContract: SystemContract = {
   name: 'integrate',
@@ -25,9 +26,10 @@ export const integrateContract: SystemContract = {
     'rocks',
     'rockSlot',
     'group',
+    'leader',
   ],
   writes: ['posX', 'posY', 'velX', 'velY'],
-  commands: [],
+  commands: ['debugJump'],
   consumes: [],
   emits: [EventType.Contact],
   tuning: ['flock', 'rock'],

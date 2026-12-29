@@ -2,8 +2,8 @@
 title: World generation
 status: approved
 owner: Lead developer
-last_updated: 2026-12-28
-decisions: [DEC-0003, DEC-0004, DEC-0011, DEC-0107, DEC-0111, DEC-0112]
+last_updated: 2026-12-29
+decisions: [DEC-0003, DEC-0004, DEC-0011, DEC-0107, DEC-0111, DEC-0112, DEC-0115, DEC-0118]
 ---
 
 # World generation
@@ -42,6 +42,8 @@ Mockup UI-016 rev 2 (DEC-0111) sets what PH4.2 generates; `prototypes/rings/ring
 ## Regions
 
 A region is a group of chunks sharing one beacon. Region boundaries come from a coarse deterministic grid (or Voronoi on a coarse seed lattice) so they are stable and roughly evenly sized. Region size is a tuning value set in PH4.
+
+**As built (PH4.3, DEC-0118):** regions are the cells of a square grid `beacons.spacing` (3) screens wide, cell (0, 0) spanning half a cell either side of the origin where you start: home's region, which has no beacon (home is its light). `BeaconSites` (`src/sim/beacons/sites.ts`) places each other cell's beacon from the `beacons` stream with the cell as its coordinates: a point at random in the cell's middle half, tried up to 10 times until it is `beacons.clear` (240) px clear of every planet and rock the field gathers there, else the last try (GEN-07's one beacon a region holds by construction). No trigonometry (SIM-03). Places are worked out on demand and remembered in a 64-cell table, forgotten when the seed or any planet or beacon placement tuning changes. The save keeps only each beacon's light and which are lit (GEN-04).
 
 ## Debug tooling
 
