@@ -38,6 +38,7 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Docs
 
+- **PH4.3 and PH4.4 confirmed** (DEC-0122): the owner confirmed beacons and the dark with the smoke wave, and your first planet, on the phone (2026-12-29).
 - **Home built** (DEC-0122): simulation, modularity, architecture, rendering, tuning-reference, flock-and-light, world, controls, outposts, phases and ui-mockups updated for the Home system, `HELD` sparks, `putOn` and `takeOff`, healing in home's light and the wave; UI-019 rev 7 approved.
 - **The planet card** (DEC-0119, CTL-23, partly answers OQ-34): in Lead, tap the planet you are orbiting to choose how many sparks go onto it or come off; taken off they make a group or join one orbiting there. One spark settles your first planet: a gold ring closes round it and it glows as home (Glow), and new sparks bud on it (Bud) and wait in one tight ring just above its surface, which passing groups no longer take in. P1 and STD-D01: Lead stays gestures only, save this tap (amends DEC-0067). OUT-01, OUT-02 and WLD-20 updated.
 - **A wave of energy** (DEC-0120, WLD-13): when a beacon lights or a planet is settled, the light spreads as a glowing, spell-like wave in one strong colour; chosen in UI-019 rev 2, then PH4.3's beacons change to it.
