@@ -13,14 +13,11 @@
  * passing group takes them in. Taken off, they come back into play as sim sparks.
  */
 import { Container, Graphics, Sprite, Texture } from 'pixi.js';
+import * as Smoke from './smoke';
 
 export type StartId = 'beside' | 'near' | 'far';
-export type WaveId = 'shimmer' | 'crackle' | 'swirl';
-export type ColourId = 'blue' | 'green' | 'purple' | 'gold';
 
 export const CONFIG = {
-  wave: 'shimmer' as WaveId,
-  colour: 'blue' as ColourId,
   /** Seconds between new sparks. */
   every: 10,
   /** How many sparks it holds: it buds none while this many are on it (OUT-15). */
@@ -32,13 +29,6 @@ export const CONFIG = {
   /** The wave: seconds it takes to spread, and how long it waits (for the zoom out). */
   waveTime: 2.8,
   waveDelay: 1,
-};
-
-export const COLOURS: Record<ColourId, { main: number; hot: number; deep: number }> = {
-  blue: { main: 0x4fb4ff, hot: 0xdff3ff, deep: 0x2a5cff },
-  green: { main: 0x3dffa0, hot: 0xe2fff0, deep: 0x00b38a },
-  purple: { main: 0xb36bff, hot: 0xf1e2ff, deep: 0x6a2cff },
-  gold: { main: 0xffbf47, hot: 0xfff3d6, deep: 0xff7a1a },
 };
 
 /** The planet's looks in the play scene (sim/rocks.ts, render/textures.ts). */
@@ -68,16 +58,15 @@ const overG = new Graphics();
 const WAVES = new Container({ label: 'ui019 waves', blendMode: 'add' });
 const waveG = new Graphics();
 const glowTex = radial();
-const bandTex = band();
 const aura = new Sprite({ texture: glowTex, anchor: 0.5, blendMode: 'add', alpha: 0 });
 const flareSprite = new Sprite({ texture: glowTex, anchor: 0.5, blendMode: 'add', alpha: 0 });
 const SPARK_GLOWS = new Container({ blendMode: 'add' });
 const sparkGlows: Sprite[] = [];
 const budSprites: Sprite[] = [];
-const bandSprites: Sprite[] = [];
+const moteSprites: Sprite[] = [];
 UNDER.addChild(aura, SPARK_GLOWS, sparkG, underG);
 WAVES.addChild(waveG);
-OVER.addChild(flareSprite, WAVES, overG);
+OVER.addChild(flareSprite, Smoke.LAYER, WAVES, overG);
 
 function radial(): Texture {
   const size = 128;
@@ -89,27 +78,6 @@ function radial(): Texture {
     g.addColorStop(0, 'rgba(255,255,255,1)');
     g.addColorStop(0.25, 'rgba(255,255,255,0.45)');
     g.addColorStop(0.6, 'rgba(255,255,255,0.1)');
-    g.addColorStop(1, 'rgba(255,255,255,0)');
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, size, size);
-  }
-  return Texture.from(canvas);
-}
-
-/** A glowing band at the edge of a disc: the wave's body, scaled to its front. */
-function band(): Texture {
-  const size = 512;
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = size;
-  const ctx = canvas.getContext('2d');
-  if (ctx) {
-    const g = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
-    g.addColorStop(0, 'rgba(255,255,255,0)');
-    g.addColorStop(0.55, 'rgba(255,255,255,0.03)');
-    g.addColorStop(0.8, 'rgba(255,255,255,0.16)');
-    g.addColorStop(0.92, 'rgba(255,255,255,0.55)');
-    g.addColorStop(0.965, 'rgba(255,255,255,1)');
-    g.addColorStop(0.985, 'rgba(255,255,255,0.35)');
     g.addColorStop(1, 'rgba(255,255,255,0)');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, size, size);
@@ -369,107 +337,34 @@ export function step(dt: number, orbiting: boolean): void {
 /* ============ drawing ============ */
 
 let used = 0;
-let bands = 0;
+let motes = 0;
 let frameClock = 0;
 
 /**
- * A wave of energy (DEC-0120): its middle `x`, `y` and front `r`, screen px; `front` 1 as it
- * starts to 0 as it ends; `id` keeps each wave's own pattern. Drawn into this frame's waves.
+ * A wave of energy (DEC-0120, rev 3): smoke, no lines (smoke.ts), with soft motes of light drifting
+ * behind its front, gold and blue. Its middle `x`, `y` and front `r`, screen px; `front` 1 as it
+ * starts to 0 as it ends; `id` keeps each wave's own pattern.
  */
 export function wave(x: number, y: number, r: number, front: number, zoom: number, id: number): void {
   if (front <= 0 || r <= 1) return;
-  const c = COLOURS[CONFIG.colour];
-  const k = 1 - front;
-  const fade = Math.min(1, front * 2.2) * Math.min(1, k * 8 + 0.15);
+  Smoke.draw(x, y, r, front, frameClock, id);
+  const life = Math.min(1, (1 - front) * 8) * Math.min(1, front * 2.2);
   const z = Math.min(1.6, Math.max(0.5, zoom));
-  // The body: a glowing band at the front, a fainter one trailing inside.
-  const b1 = pooled(bandSprites, WAVES, bands++, bandTex);
-  b1.position.set(x, y);
-  b1.width = b1.height = r * 2.06;
-  b1.tint = c.main;
-  b1.alpha = 0.95 * fade;
-  const b2 = pooled(bandSprites, WAVES, bands++, bandTex);
-  b2.position.set(x, y);
-  b2.width = b2.height = r * 1.7;
-  b2.tint = c.deep;
-  b2.alpha = 0.45 * fade;
-  // The hot edge.
-  waveG.circle(x, y, r).stroke({ width: 2.4, color: c.hot, alpha: 0.95 * fade });
-  waveG.circle(x, y, r * 0.992).stroke({ width: 7, color: c.main, alpha: 0.35 * fade });
-  const t = frameClock;
-  if (CONFIG.wave === 'shimmer') {
-    // Motes of light riding the front and spilling behind it, twinkling.
-    const count = Math.min(220, Math.max(60, Math.round(r * 0.45)));
-    for (let i = 0; i < count; i++) {
-      const h1 = hash(id * 977 + i, 1);
-      const h2 = hash(id * 977 + i, 2);
-      const h3 = hash(id * 977 + i, 3);
-      const a = h1 * TAU + t * (0.12 + 0.2 * h3) * (h2 < 0.5 ? -1 : 1);
-      const lag = h2 * h2 * 0.16;
-      const rr = r * (1.01 - lag) + Math.sin(t * 3 + i) * 2;
-      const tw = 0.5 + 0.5 * Math.sin(t * (9 + 10 * h3) + i * 1.7);
-      const size = (0.8 + 1.8 * h3) * z * (0.6 + 0.6 * tw);
-      waveG.circle(x + Math.cos(a) * rr, y + Math.sin(a) * rr, size).fill({ color: h3 > 0.7 ? c.hot : c.main, alpha: fade * (0.35 + 0.65 * tw) * (1 - lag * 3) });
-    }
-  } else if (CONFIG.wave === 'crackle') {
-    // Arcs of lightning flickering along the front, some reaching inward.
-    const flick = Math.floor(t * 18);
-    const bolts = Math.min(40, Math.max(14, Math.round(r / 18)));
-    for (let i = 0; i < bolts; i++) {
-      if (hash(id * 131 + i, flick) < 0.25) continue;
-      const a0 = (i / bolts) * TAU + hash(id + i, 7) * 0.3;
-      const span = (0.12 + 0.2 * hash(i, flick + 3)) * Math.min(1, 160 / r + 0.25);
-      const inward = hash(i, flick + 5) < 0.3;
-      const steps = 7;
-      let px = 0;
-      let py = 0;
-      for (let s = 0; s <= steps; s++) {
-        const u = s / steps;
-        const a = a0 + span * u;
-        const jag = (hash(i * 31 + s, flick) - 0.5) * 0.07 * r * Math.min(1, 60 / Math.max(20, r) + 0.3);
-        const rr = inward ? r * (1 - 0.28 * u) + jag : r + jag;
-        const qx = x + Math.cos(a) * rr;
-        const qy = y + Math.sin(a) * rr;
-        if (s === 0) {
-          px = qx;
-          py = qy;
-          continue;
-        }
-        waveG.moveTo(px, py).lineTo(qx, qy).stroke({ width: 5 * z, color: c.main, alpha: 0.22 * fade });
-        waveG.moveTo(px, py).lineTo(qx, qy).stroke({ width: 1.4 * z, color: c.hot, alpha: 0.95 * fade });
-        px = qx;
-        py = qy;
-      }
-    }
-  } else {
-    // Swirl: streaks spiralling out from the middle to the front, turning as it grows.
-    const arms = 7;
-    for (let i = 0; i < arms; i++) {
-      const a0 = (i / arms) * TAU + t * 0.9;
-      const segs = 22;
-      let px = x;
-      let py = y;
-      for (let s = 1; s <= segs; s++) {
-        const u = s / segs;
-        const a = a0 + 2.4 * u * u;
-        const rr = r * (0.25 + 0.77 * u);
-        const qx = x + Math.cos(a) * rr;
-        const qy = y + Math.sin(a) * rr;
-        if (s > 2) {
-          const al = fade * u * u;
-          waveG.moveTo(px, py).lineTo(qx, qy).stroke({ width: (1 + 6 * u) * z, color: c.main, alpha: 0.25 * al });
-          waveG.moveTo(px, py).lineTo(qx, qy).stroke({ width: (0.6 + 1.6 * u) * z, color: c.hot, alpha: 0.85 * al });
-        }
-        px = qx;
-        py = qy;
-      }
-    }
-    // A few sparks flung off the front.
-    for (let i = 0; i < 40; i++) {
-      const a = hash(id + i, 11) * TAU + t * 0.9;
-      const rr = r * (1 + 0.05 * hash(i, 12));
-      waveG.circle(x + Math.cos(a) * rr, y + Math.sin(a) * rr, (0.8 + 1.4 * hash(i, 13)) * z).fill({ color: c.hot, alpha: 0.8 * fade });
-    }
+  const count = Math.min(90, Math.max(30, Math.round(r * 0.25)));
+  for (let i = 0; i < count; i++) {
+    const h1 = hash(id * 977 + i, 1);
+    const h2 = hash(id * 977 + i, 2);
+    const h3 = hash(id * 977 + i, 3);
+    // Each drifts on its own slow eddy, lagging behind the front, fading as it falls back.
+    const lag = 0.03 + h2 * h2 * 0.3;
+    const a = h1 * TAU + 0.25 * Math.sin(frameClock * (0.4 + h3) + i) + frameClock * 0.05 * (h3 - 0.5);
+    const rr = r * (1 - lag) + 6 * Math.sin(frameClock * (0.7 + h2) + i * 2.1);
+    const tw = 0.6 + 0.4 * Math.sin(frameClock * (2 + 3 * h3) + i * 1.7);
+    const m = pooled(moteSprites, WAVES, motes++);
+    m.position.set(x + Math.cos(a) * rr, y + Math.sin(a) * rr);
+    m.width = m.height = (5 + 9 * h3) * z;
+    m.tint = h1 < Smoke.SMOKE.blue ? 0x8cc4ff : 0xffcf7a;
+    m.alpha = life * tw * (1 - lag * 2.5) * 0.8;
   }
 }
 
@@ -486,13 +381,13 @@ export function frame(
   overG.clear();
   waveG.clear();
   used = 0;
-  bands = 0;
+  motes = 0;
+  Smoke.begin();
   let buds = 0;
   const x = sx(home.x);
   const y = sy(home.y);
   const r = home.r * zoom;
   const z = Math.min(1.6, Math.max(0.35, zoom));
-  const c = COLOURS[CONFIG.colour];
   const breathe = reduced ? 0 : Math.sin(frameClock * 1.3);
 
   // You can tap it: while you orbit it, a faint dotted ring (the card opens from a tap on it).
@@ -523,7 +418,7 @@ export function frame(
       flareSprite.position.set(x, y);
       flareSprite.width = flareSprite.height = r * (2.6 + 5 * f);
       flareSprite.alpha = (reduced ? 0.5 : 1) * (f < 0.18 ? f / 0.18 : 1 - (f - 0.18) / 0.82);
-      flareSprite.tint = c.hot;
+      flareSprite.tint = 0xfff0dc;
     }
     // Glow (UI-019 rev 1): gold, a warm light round it, breathing.
     aura.position.set(x, y);
@@ -589,7 +484,8 @@ export function frame(
   hideFrom(budSprites, buds);
 }
 
-/** After the beacons have drawn (their waves go in through `wave`): hide unused bands. */
+/** After the beacons have drawn (their waves go in through `wave`): hide what wasn't used. */
 export function endFrame(): void {
-  hideFrom(bandSprites, bands);
+  hideFrom(moteSprites, motes);
+  Smoke.end();
 }

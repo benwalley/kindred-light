@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Your first planet</title>
-<meta name="claude:search" content="An interactive mockup of the real Kindred Light game: a new game with a small flock of ten gold sparks in a dark starry sky near one empty planet. Orbit it and tap it to open a small card that puts sparks on it or takes them off; one spark settles it as home, which glows gold, sends out a glowing wave of energy and buds new sparks into a tight ring round it. Switches for the wave's look and colour, plus a Show me autopilot.">
+<meta name="claude:search" content="An interactive mockup of the real Kindred Light game: a new game with a small flock of ten gold sparks in a dark starry sky near one empty planet. Orbit it and tap it to open a small card that puts sparks on it or takes them off; one spark settles it as home, which glows gold, sends out a soft wave of smoke edged in gold and blue, and buds new sparks into a tight ring round it. Switches for the smoke's style, plus a Show me autopilot.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600&display=swap">
 <style>
 /* VOICE  the real game, with a quiet panel to compare
-   IDEA   rev 2: the planet card (tap the planet you orbit), one spark settles home, a tight ring of sparks, and a wave of energy
+   IDEA   rev 3: the wave of energy as smoke, coloured only at its edge, gold and blue; the planet card, one spark settles home, a tight ring
    PICTURE the game itself as built through PH4.3; the planet's settling, home's look and new sparks from settle.ts
    COLOUR the game's; the panel as UI-017
    TYPE   Figtree for the few labels */
@@ -93,7 +93,7 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radiu
 <body>
 <div id="game" aria-label="The game: you and nine gold sparks in a dark starry sky near one empty planet; orbit it and tap it to put sparks on it; settled, it glows gold as home, sends out a wave of energy and buds new sparks into a tight ring round it."></div>
 <div class="top">
-  <div><div class="ttl">Your first planet</div><div class="sub">Mockup UI-019 rev 2</div>
+  <div><div class="ttl">Your first planet</div><div class="sub">Mockup UI-019 rev 3</div>
   <div class="chip" aria-live="polite"><div id="where">&nbsp;</div><div><span id="flock"></span> · <b id="fps">0</b> fps</div></div></div>
 </div>
 <div class="hint" id="hint"></div>
@@ -109,7 +109,11 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radiu
 </div>
 <div class="sheet" id="sheet" role="dialog" aria-label="Options">
   <p class="note">Rev 2, as you asked (DEC-0119): <b>orbit the planet in Lead and tap it</b> to open its card. Put sparks on it, or take its sparks off into a new group or a group orbiting there. <b>One spark settles</b> your first planet: it flies down into a ring just above the surface, a <b>gold ring closes</b> round the planet, then it <b>glows</b> as home and its light spreads as a <b>wave of energy</b> (DEC-0120). Home <b>buds</b> a new spark into its ring every 10 s while fewer than 20 are on it. The planet’s sparks sit in one tight ring, evenly spaced, each at its own pace; a group passing by doesn’t take them.</p>
-  <p class="note" id="note-wave"></p>
+  <p class="note"><b>Rev 3, the wave</b> (as you asked): no hard line and no ring. It is smoke: a soft band that rolls out to the light’s edge, broken up by noise that curls back on itself, with faint grey smoke thinning behind it and soft motes drifting in it. Only its <b>outer edge</b> is coloured, <b>gold and blue mixed</b>. It plays when home is settled and when a beacon lights.</p>
+  <p class="note" id="note-smoke"></p>
+  <div class="row"><label for="s-blue">Gold ↔ blue</label><input id="s-blue" type="range" min="0" max="1" step="0.05"><output id="o-blue"></output></div>
+  <div class="row"><label for="s-trail">Trail</label><input id="s-trail" type="range" min="0" max="1" step="0.05"><output id="o-trail"></output></div>
+  <p class="note">Gold ↔ blue: how much of the edge is each. Trail: how much faint uncoloured smoke follows behind the edge.</p>
   <p class="note">Orbiting: in Lead, drift in slowly and let go near it; its orbit takes you (CTL-20). A faint dotted ring shows round an empty planet while you orbit it, to say it can be tapped. A tap anywhere else in Lead still does nothing, and a double tap still switches to Send.</p>
   <div class="grp">Home</div>
   <div class="row"><label for="s-every">Buds</label><input id="s-every" type="range" min="2" max="60" step="1"><output id="o-every"></output></div>
@@ -132,11 +136,8 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radiu
   <p class="note">This is the game itself, as built through PH4.3, with the planet card, home and the wave added. Feeding home to raise its limit (OUT-14) and attacking or helping other planets with the same card come later. Nothing is kept when you reload: each load is a new game.</p>
 </div>
 <div class="dock" id="dock">
-  <div class="seg" role="group" aria-label="How the wave looks">
-    <span>Wave</span><button data-wave="shimmer">Shimmer</button><button data-wave="crackle">Crackle</button><button data-wave="swirl">Swirl</button>
-  </div>
-  <div class="seg four" role="group" aria-label="The wave's colour">
-    <span>Colour</span><button data-colour="blue">Blue</button><button data-colour="green">Green</button><button data-colour="purple">Purple</button><button data-colour="gold">Gold</button>
+  <div class="seg" role="group" aria-label="How the wave of smoke looks">
+    <span>Smoke</span><button data-smoke="billow">Billow</button><button data-smoke="wisps">Wisps</button><button data-smoke="veil">Veil</button>
   </div>
   <div class="acts">
     <button class="act tog" id="pilot" aria-pressed="false">Show me</button>

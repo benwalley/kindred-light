@@ -1,5 +1,5 @@
 /**
- * Mockup UI-019 rev 2: your first planet (PH4.4, WLD-20, OUT-02, DEC-0110, DEC-0119, DEC-0120). This
+ * Mockup UI-019 rev 3: your first planet (PH4.4, WLD-20, OUT-02, DEC-0110, DEC-0119, DEC-0120). This
  * is the real game, booted as src/main.ts boots it, as built through PH4.3: the sim, the rings,
  * the Aurora sky, the Orbits flock, Lead and Send, loose motes and the pool, beacons and the dark.
  * A new game: you and 9 sparks near one empty planet, the only thing close by; no hearth and no
@@ -8,8 +8,8 @@
  * The planet card (DEC-0119): in Lead, while you orbit the planet (CTL-20), tap it. Put sparks on
  * it (one settles it: a gold ring closes, then it glows as home and its light spreads as a wave of
  * energy), or take its sparks off into a new group or a group orbiting there. Home buds a spark
- * every 10 s while fewer than 20 are on it. Two switches: the wave's look (Shimmer, Crackle,
- * Swirl) and its colour (Blue, Green, Purple, Gold), for settling home and for lighting a beacon.
+ * every 10 s while fewer than 20 are on it. Rev 3: the wave is smoke, no lines, coloured only at
+ * its outer edge, gold and blue mixed (smoke.ts): Billow, Wisps or Veil, on home and lit beacons.
  * Built by build.mjs.
  */
 import { RendererType } from 'pixi.js';
@@ -23,12 +23,12 @@ import { createBeaconList, createGroupList, createLeaderSummary, createSim } fro
 import { nextGroupColour, nextGroupName } from '../../src/sim/groups/names';
 import { createState, GroupKind, MAX_GROUPS } from '../../src/sim/state';
 import * as H from './settle';
+import * as Smoke from './smoke';
 
-const KEY = 'ui019r2';
+const KEY = 'ui019r3';
 const SEED = 20261228;
 const START_IDS: H.StartId[] = ['beside', 'near', 'far'];
-const WAVE_IDS: H.WaveId[] = ['shimmer', 'crackle', 'swirl'];
-const COLOUR_IDS: H.ColourId[] = ['blue', 'green', 'purple', 'gold'];
+const SMOKE_IDS: Smoke.SmokeId[] = ['billow', 'wisps', 'veil'];
 /** You and 9 others (DEC-0110: about 10). */
 const SPARKS = 10;
 /** Sparks kept out of play for home to make: more than the most `holds` can be. */
@@ -39,8 +39,9 @@ const ORBIT_NEAR = 75;
 
 const DEF = {
   start: 'near' as H.StartId,
-  wave: 'shimmer' as H.WaveId,
-  colour: 'blue' as H.ColourId,
+  smoke: 'billow' as Smoke.SmokeId,
+  blue: 0.5,
+  trail: 0.6,
   zoomOut: true,
   every: 10,
   holds: 20,
@@ -53,8 +54,7 @@ try {
   const stored = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Partial<Options> | null;
   if (stored) P = { ...DEF, ...stored };
   if (!START_IDS.includes(P.start)) P.start = DEF.start;
-  if (!WAVE_IDS.includes(P.wave)) P.wave = DEF.wave;
-  if (!COLOUR_IDS.includes(P.colour)) P.colour = DEF.colour;
+  if (!SMOKE_IDS.includes(P.smoke)) P.smoke = DEF.smoke;
 } catch {
   /* no storage */
 }
@@ -66,9 +66,8 @@ const save = (): void => {
   }
 };
 const applyConfig = (): void => {
+  Object.assign(Smoke.SMOKE, { style: P.smoke, blue: P.blue, trail: P.trail });
   Object.assign(H.CONFIG, {
-    wave: P.wave,
-    colour: P.colour,
     every: P.every,
     holds: P.holds,
     settleTime: P.settleTime,
@@ -87,11 +86,11 @@ const NOTES = {
     near: 'Start: Near. You begin about 550 px away, inside your light but off screen: pinch out to find it.',
     far: 'Start: Far. You begin about 1,600 px away, drifting slowly toward it; it comes out of the dark as your light reaches it.',
   } satisfies Record<H.StartId, string>,
-  wave: {
-    shimmer: 'Wave: Shimmer. A glowing band of light rolls out, motes of light riding its front and spilling behind it, twinkling.',
-    crackle: 'Wave: Crackle. A glowing band rolls out with arcs of lightning flickering along its front, some reaching back inward.',
-    swirl: 'Wave: Swirl. Streaks of light spiral out from the middle to the glowing front, turning as it grows, sparks flung off its edge.',
-  } satisfies Record<H.WaveId, string>,
+  smoke: {
+    billow: 'Smoke: Billow. Thick rolling smoke, its coloured edge pushed in and out in puffs, faint grey smoke thinning behind it.',
+    wisps: 'Smoke: Wisps. Fibrous strands of coloured smoke stream outward past the front, stretched along the way it spreads.',
+    veil: 'Smoke: Veil. A thin haze with soft curtains of light folding along its edge, like an aurora seen from above.',
+  } satisfies Record<Smoke.SmokeId, string>,
 };
 
 function mockTuning(): ReturnType<typeof createTuning> {
@@ -558,7 +557,7 @@ async function boot(): Promise<void> {
   };
   const showNotes = (): void => {
     $('note-start').textContent = NOTES.start[P.start];
-    $('note-wave').textContent = NOTES.wave[P.wave];
+    $('note-smoke').textContent = NOTES.smoke[P.smoke];
   };
   let hintTimer = 0;
   function hint(text: string): void {
@@ -569,7 +568,7 @@ async function boot(): Promise<void> {
     clearTimeout(hintTimer);
     hintTimer = window.setTimeout(() => (h.style.opacity = '0'), 5200);
   }
-  type SegKey = 'start' | 'wave' | 'colour';
+  type SegKey = 'start' | 'smoke';
   const bindSeg = (attr: SegKey): void => {
     setPressed(attr, P[attr]);
     document.querySelectorAll<HTMLButtonElement>(`[data-${attr}]`).forEach((b) => {
@@ -582,14 +581,13 @@ async function boot(): Promise<void> {
           return;
         }
         applyConfig();
-        if (attr === 'wave') hint(NOTES.wave[P.wave]);
+        if (attr === 'smoke') hint(NOTES.smoke[P.smoke]);
         showNotes();
       });
     });
   };
   bindSeg('start');
-  bindSeg('wave');
-  bindSeg('colour');
+  bindSeg('smoke');
   showNotes();
   $('replay').addEventListener('click', () => {
     if (H.S.phase !== 'home') {
@@ -616,7 +614,7 @@ async function boot(): Promise<void> {
     px: (v: number) => `${Math.round(v).toLocaleString('en')} px`,
     secs: (v: number) => `${v.toFixed(1)} s`,
   };
-  type NumKey = 'every' | 'holds' | 'settleTime' | 'light';
+  type NumKey = 'every' | 'holds' | 'settleTime' | 'light' | 'blue' | 'trail';
   const slider = (id: string, key: NumKey, show: (v: number) => string): void => {
     const input = $(`s-${id}`) as HTMLInputElement;
     const out = $(`o-${id}`);
@@ -633,6 +631,8 @@ async function boot(): Promise<void> {
   slider('holds', 'holds', fmt.n);
   slider('settle', 'settleTime', fmt.secs);
   slider('light', 'light', fmt.px);
+  slider('blue', 'blue', (v) => (v < 0.1 ? 'all gold' : v > 0.9 ? 'all blue' : `${Math.round((1 - v) * 100)}% gold`));
+  slider('trail', 'trail', (v) => `${Math.round(v * 100)}%`);
 
   $('fill').addEventListener('click', () => {
     H.fill();
