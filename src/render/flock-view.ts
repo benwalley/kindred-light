@@ -30,6 +30,17 @@ export class FlockView {
     this.prevY.set(posY);
   }
 
+  /**
+   * Spark `i` jumped this step (taken off a planet, PH4.4): it is drawn where it is now, not on
+   * the way from where it was.
+   */
+  snap(i: number): void {
+    const { posX, posY } = this.queries.getSparkArrays();
+    if (i < 0 || i >= this.prevX.length) return;
+    this.prevX[i] = posX[i] ?? 0;
+    this.prevY[i] = posY[i] ?? 0;
+  }
+
   /** Spark `i`'s x, `alpha` of the way from before the last step to now. */
   x(i: number, alpha: number): number {
     const now = this.queries.getSparkArrays().posX[i] ?? 0;

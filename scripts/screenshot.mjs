@@ -80,8 +80,8 @@ try {
       const file = resolve(outDir, 'portrait-light-hit.png');
       await page.screenshot({ path: file });
       console.log(file);
-      // PH2.4 (UI-013, DEC-0094): the flock starts in the lit zone (the warm Wash), so the hurt
-      // sparks heal slowly, growing back and glimmering.
+      // PH2.4 (UI-013, DEC-0094): hurt sparks heal in home's light once it is settled (PH4.4,
+      // DEC-0122); a new game's home is not, so this shot shows them dimmed.
       await page.waitForTimeout(1500);
       const healing = resolve(outDir, 'portrait-healing.png');
       await page.screenshot({ path: healing });

@@ -18,15 +18,11 @@ export function sightRadius(sight: Tuning['sight'], spread: number): number {
   return Math.max(0, sight.reach) + Math.max(0, sight.spread) * Math.max(0, spread);
 }
 
-/** How far round your planet is lit (WLD-15): its surface plus `sight.homeLight`. */
-export function homeRadius(sight: Tuning['sight'], field: Tuning['field']): number {
-  return Math.max(0, field.startPlanetRadius) + Math.max(0, sight.homeLight);
-}
-
 /**
  * Sight (PH4.3, WLD-15 to WLD-17, DEC-0118). Every `sight.markEvery` seconds: one pass over the
  * sparks for each group's middle and spread, then each group marks the map round its middle
- * (`ExploredMap.mark`). Your planet is marked once, when the map is empty: you have been home.
+ * (`ExploredMap.mark`). Home's light is not marked (PH4.4, DEC-0122): like a lit beacon's, it is
+ * drawn as a light of its own, spreading from home once it is settled, and lights for good.
  *
  * How it scales (DEC-0079, WLD-17): a pass over the sparks every tenth of a second, and a mark
  * per group that touches only the few hundred cells round it; never the area explored, which only
@@ -40,11 +36,8 @@ export function createSight(): SimSystem {
   return {
     contract: sightContract,
     step(state: SimState, ctx) {
-      const { sight, field } = ctx.tuning;
+      const { sight } = ctx.tuning;
       const map = state.explored;
-      if (map.chunkCount === 0) {
-        map.mark(field.startPlanetX, field.startPlanetY, homeRadius(sight, field), SIGHT_RAMP);
-      }
       const every = Math.max(1, Math.round(sight.markEvery / ctx.dt));
       if (state.tick % every !== 0) return;
       sumX.fill(0);

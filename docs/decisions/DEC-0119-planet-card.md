@@ -54,5 +54,5 @@ How you send sparks into a planet, to claim, feed or attack it, has been open si
 - [x] Docs updated: vision (P1), development-standards (STD-D01), controls (CTL-23), outposts (OUT-01, OUT-02), world (WLD-20), ui-mockups (UI-019), phases (PH4.4)
 - [x] Open question partly answered: OQ-34
 - [x] Changelog line added
-- [ ] Mockup UI-019 rev 2: the planet card, the ring of sparks, the settling ring, Glow and Bud, the wave of energy (DEC-0120)
-- [ ] Build in PH4.4 once rev 2 is approved
+- [x] Mockup UI-019 rev 2: the planet card, the ring of sparks, the settling ring, Glow and Bud, the wave of energy (DEC-0120); revs 3 to 7, approved 2026-12-29
+- [x] Build in PH4.4 once approved (DEC-0122)

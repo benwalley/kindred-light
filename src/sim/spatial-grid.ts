@@ -51,6 +51,7 @@ export class SpatialGrid {
     cellSize: number,
     group?: Uint8Array,
     leaveOut = -1,
+    leaveOutToo = -1,
   ): void {
     if (count > this.order.length) this.grow(count);
     this.cellSize = cellSize;
@@ -58,7 +59,7 @@ export class SpatialGrid {
     const { start, cellX, cellY, slotOf, order, mask } = this;
     start.fill(0);
     for (let i = 0; i < count; i++) {
-      if (group !== undefined && group[i] === leaveOut) {
+      if (group !== undefined && (group[i] === leaveOut || group[i] === leaveOutToo)) {
         slotOf[i] = -1;
         continue;
       }

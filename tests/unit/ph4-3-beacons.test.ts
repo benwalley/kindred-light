@@ -214,11 +214,10 @@ describe('PH4.3 WLD-11: a lit beacon’s light heals', () => {
 
   it('LGT-10: places heals heal.beaconRate in a lit beacon’s light, within the cap', () => {
     const t = createTuning();
-    setTuningValue(t, 'heal.zoneRadius', 0);
-    expect(places.rate(1e5, 1e5, t.heal, t.field, true)).toBe(t.heal.beaconRate);
-    expect(places.rate(1e5, 1e5, t.heal, t.field, false)).toBe(0);
+    expect(places.rate(t.heal, { home: false, beacon: true })).toBe(t.heal.beaconRate);
+    expect(places.rate(t.heal, { home: false, beacon: false })).toBe(0);
     setTuningValue(t, 'heal.cap', 1);
-    expect(places.rate(1e5, 1e5, t.heal, t.field, true)).toBe(1);
+    expect(places.rate(t.heal, { home: false, beacon: true })).toBe(1);
   });
 });
 

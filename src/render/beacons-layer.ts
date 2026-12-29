@@ -1,6 +1,7 @@
 import { Container, Graphics, Sprite, Texture } from 'pixi.js';
 import type { Tuning } from '../config/tuning';
 import { createBeaconList, type SimQueries } from '../sim';
+import { spread, type SmokeWaves } from './effects/smoke-wave';
 
 /**
  * Beacons as mockup UI-017 rev 3 draws them (PH4.3, WLD-10 to WLD-13, DEC-0115, DEC-0116, DEC-0118), the
@@ -8,9 +9,11 @@ import { createBeaconList, type SimQueries } from '../sim';
  * white core in a whole gold ring with a slow tick round it, and a warm glow.
  *
  * `under` goes under the darkness, so a beacon shows only where you have been (WLD-14); `over`
- * goes over it: the light you pour in, flying from you to the beacon, and the bright front of a
- * newly lit beacon's light as it grows out (the Wave). `draw` also says where each lit beacon's
- * light reaches this frame (`light`), growing from nothing after it was lit, for the darkness.
+ * goes over it: the light you pour in, flying from you to the beacon. A newly lit beacon's light
+ * spreads as the wave of energy (`waves`, DEC-0120, UI-019 rev 7), on the wave's curve. A filling
+ * beacon shows a spark of light inside that grows brighter until it fills the middle as it lights
+ * (WLD-12, DEC-0121). `draw` also says where each lit beacon's light reaches this frame (`light`),
+ * growing from nothing after it was lit, for the darkness.
  *
  * How it scales (DEC-0079): only beacons whose light could reach the screen are looked at, a few
  * cells' worth at the farthest zoom.
@@ -45,8 +48,6 @@ export interface BeaconView {
   readonly h: number;
   readonly seconds: number;
   readonly reduced: boolean;
-  /** Whether the moment's zoom out is on, so the Wave waits for it (`beacons.waveDelay`). */
-  readonly zoomOut: boolean;
 }
 
 /** Beacon radius, world px; never drawn under this many screen px. */
@@ -66,9 +67,9 @@ const FEED_HOLD = 0.15;
 const DEAD = 0x8c88aa;
 const DEAD_CORE = 0x17152b;
 const GOLD = 0xffd27a;
+const WARM = 0xffe6b8;
 const LIT = 0xfff3dc;
 
-const easeOut = (t: number): number => 1 - (1 - t) * (1 - t) * (1 - t);
 const clamp01 = (v: number): number => Math.max(0, Math.min(1, v));
 
 function glowTexture(): Texture {
@@ -92,8 +93,10 @@ function glowTexture(): Texture {
 export function createBeaconsLayer(options: {
   readonly queries: SimQueries;
   readonly tuning: Tuning;
+  /** The waves of energy, shared with home's (DEC-0120). */
+  readonly waves: SmokeWaves;
 }): BeaconsLayer {
-  const { queries, tuning } = options;
+  const { queries, tuning, waves } = options;
   const under = new Container({ label: 'beacons' });
   const glows = new Container({ label: 'beacon glows', blendMode: 'add' });
   const shapes = new Graphics({ label: 'beacon shapes' });
@@ -132,15 +135,12 @@ export function createBeaconsLayer(options: {
     s.tint = tint;
   };
 
-  /** How far a lit beacon's light has grown, 0 to 1, and its front, 1 at the start to 0. */
-  const shapeOf = (id: number, view: BeaconView): { scale: number; front: number } => {
-    const t0 = since.get(id);
-    if (t0 === undefined || view.reduced) return { scale: 1, front: 0 };
-    const { waveTime, waveDelay } = tuning.beacons;
-    const t = t0 - (view.zoomOut ? waveDelay : 0);
-    if (t < 0) return { scale: 0, front: 0 };
-    const k = clamp01(t / Math.max(0.01, waveTime));
-    return { scale: easeOut(k), front: k < 1 ? 1 - k : 0 };
+  /** How far a lit beacon's light has grown, 0 to 1, and how far through its time it is. */
+  const shapeOf = (id: number, view: BeaconView): { scale: number; k: number } => {
+    const t = since.get(id);
+    if (t === undefined || view.reduced) return { scale: 1, k: 1 };
+    const k = clamp01(t / Math.max(0.01, tuning.wave.time));
+    return { scale: spread(tuning.wave, k), k };
   };
 
   const drawRing = (
@@ -153,6 +153,18 @@ export function createBeaconsLayer(options: {
   ): void => {
     const core = rad * 0.5;
     shapes.circle(x, y, core).fill({ color: lit ? LIT : DEAD_CORE, alpha: 1 });
+    if (!lit && fill > 0) {
+      // A spark of light inside (WLD-12, DEC-0121): it grows and brightens as the beacon fills,
+      // until it fills the whole middle as it lights.
+      const f = Math.min(1, fill);
+      const tw = reduced ? 1 : 0.88 + 0.12 * Math.sin(clock * 5 + f * 3);
+      const glowR = core * (0.25 + 0.75 * f);
+      shapes.circle(x, y, glowR).fill({ color: GOLD, alpha: (0.1 + 0.35 * f) * tw });
+      shapes.circle(x, y, glowR * 0.62).fill({ color: WARM, alpha: (0.18 + 0.5 * f) * tw });
+      shapes
+        .circle(x, y, Math.max(1.3, core * (0.1 + 0.45 * f)))
+        .fill({ color: LIT, alpha: Math.min(1, 0.65 + 0.45 * f) });
+    }
     if (!lit) shapes.circle(x, y, core).stroke({ width: 1.2, color: DEAD, alpha: 0.6 });
     const ringR = rad * 1.05;
     const width = Math.max(2, rad * 0.22);
@@ -240,10 +252,11 @@ export function createBeaconsLayer(options: {
       shapes.clear();
       fronts.clear();
       used = 0;
-      const { radius, waveTime, waveDelay } = tuning.beacons;
+      const { radius } = tuning.beacons;
+      const waveTime = tuning.wave.time;
       for (const [id, t] of since) {
         const next = t + seconds;
-        if (next > waveDelay + waveTime + FLARE_TIME) since.delete(id);
+        if (next > Math.max(waveTime, FLARE_TIME)) since.delete(id);
         else since.set(id, next);
       }
       const reach = Math.max(0, radius);
@@ -268,10 +281,8 @@ export function createBeaconsLayer(options: {
         if (lit) {
           const shape = shapeOf(id, view);
           if (shape.scale > 0) light(wx, wy, reach * shape.scale);
-          if (shape.front > 0 && shape.scale > 0) {
-            fronts
-              .circle(sx(wx), sy(wy), reach * shape.scale * zoom)
-              .stroke({ width: 2, color: LIT, alpha: 0.6 * shape.front });
+          if (shape.k < 1 && shape.scale > 0) {
+            waves.draw(sx(wx), sy(wy), reach * shape.scale * zoom, shape.k, zoom, id);
           }
         }
         // Drawn only if it could be on screen.
@@ -304,16 +315,20 @@ export function createBeaconsLayer(options: {
 }
 
 /**
- * The beacon moment's zoom out (WLD-13, VIS-R03, DEC-0115): after a beacon lights, the camera
- * eases out until the beacon's whole light fits the screen, holds while the light grows, and
- * eases back, in log zoom so it feels even. A touch ends it early (it eases back from there).
- * Time never slows (DEC-0046). None with reduced motion (STD-12).
+ * The moment's zoom out (WLD-13, VIS-R03, DEC-0115, DEC-0120, UI-019 rev 7): as a beacon lights or
+ * home is settled, the camera eases out with its light, keeping the light's edge just inside the
+ * screen as it spreads (on the wave's curve, `spread`), holds `wave.hold` once it has spread and
+ * eases back over `wave.back`, in log zoom so it feels even. A touch ends it early (it eases back
+ * from there). Time never slows (DEC-0046). None with reduced motion (STD-12).
  */
 export interface BeaconMoment {
   /** Whether the moment is under way. */
   readonly on: boolean;
-  /** Starts the moment from `zoom`, for a screen `w` × `h` CSS px. */
-  start(zoom: number, w: number, h: number): void;
+  /**
+   * Starts the moment from `zoom`, for a screen `w` × `h` CSS px and a light reaching `reach`
+   * world px from where the camera is.
+   */
+  start(zoom: number, w: number, h: number, reach: number): void;
   /** A touch: ease back now. */
   cancel(): void;
   /** Moves the moment on by `seconds`; the zoom to draw at, or NaN when it is not on. */
@@ -332,17 +347,19 @@ export function createBeaconMoment(tuning: Tuning): BeaconMoment {
   const lerpLog = (a: number, b: number, k: number): number =>
     Math.exp(Math.log(a) + (Math.log(b) - Math.log(a)) * ease(clamp01(k)));
   const zoomAt = (time: number): number => {
-    const { outTime, holdTime } = tuning.beacons;
-    if (time < outTime) return lerpLog(from, to, time / Math.max(0.01, outTime));
-    if (time < outTime + holdTime) return to;
-    return lerpLog(to, from, (time - outTime - holdTime) / Math.max(0.01, tuning.beacons.backTime));
+    const { wave } = tuning;
+    const out = Math.max(0.01, wave.time);
+    // Out with the light: `to` fits its whole reach, so at each moment it fits what has spread.
+    if (time < out) return Math.min(from, to / Math.max(1e-3, spread(wave, time / out)));
+    if (time < out + wave.hold) return to;
+    return lerpLog(to, from, (time - out - wave.hold) / Math.max(0.01, wave.back));
   };
   return {
     get on() {
       return on;
     },
-    start(zoom, w, h) {
-      const fit = Math.min(w, h) / 2 / (Math.max(1, tuning.beacons.radius) * 1.1);
+    start(zoom, w, h, reach) {
+      const fit = Math.min(w, h) / 2 / (Math.max(1, reach) * 1.1);
       if (!(fit < zoom)) return;
       on = true;
       t = 0;
@@ -358,14 +375,13 @@ export function createBeaconMoment(tuning: Tuning): BeaconMoment {
     step(seconds) {
       if (!on) return Number.NaN;
       t += seconds;
-      const back = tuning.beacons.backTime;
+      const { wave } = tuning;
       if (!Number.isNaN(cutAt)) {
-        const k = (t - cutAt) / Math.max(0.01, back);
+        const k = (t - cutAt) / Math.max(0.01, wave.back);
         if (k >= 1) on = false;
         return lerpLog(cutZoom, from, k);
       }
-      const { outTime, holdTime } = tuning.beacons;
-      if (t >= outTime + holdTime + back) {
+      if (t >= Math.max(0.01, wave.time) + wave.hold + wave.back) {
         on = false;
         return from;
       }

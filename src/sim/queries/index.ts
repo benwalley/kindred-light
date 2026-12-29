@@ -6,7 +6,16 @@ import { pickSpread } from '../groups/pick';
 import { BeaconSites, cellOf, cellPx, fillOf } from '../beacons/sites';
 import { MoteField, type MoteList } from '../motes/field';
 import { RockField, type RockList } from '../rocks';
-import { GONE, GroupKind, inGroup, MAX_GROUPS, type OrderKind, type SimState } from '../state';
+import {
+  GONE,
+  GroupKind,
+  inGroup,
+  MAX_GROUPS,
+  outOfPlay,
+  type Home,
+  type OrderKind,
+  type SimState,
+} from '../state';
 import { len } from '../vec';
 
 /**
@@ -31,8 +40,18 @@ export interface SimQueries {
   getSparkCount(): number;
   /** Whether spark `i` went out (LGT-04, DEC-0089): it is gone from play and not drawn. */
   isOut(i: number): boolean;
-  /** Sparks still in play, yours included: every slot but those that went out (DEC-0089). */
+  /**
+   * Sparks still in play, yours included: every slot but those that went out (DEC-0089) and
+   * those on a planet (`HELD`, PH4.4).
+   */
   countLit(): number;
+  /** Whether spark `i` is in play: neither gone nor on a planet (PH4.4, DEC-0122). */
+  inPlay(i: number): boolean;
+  /**
+   * Home, your first planet (PH4.4, DEC-0122): its phase, the gold settling ring, when it was
+   * settled and the sparks on it, landing and budding. The live state: read only.
+   */
+  getHome(): Readonly<Home>;
   /**
    * The renderer's fast path to the spark arrays (MOD-06): the live arrays, valid up to
    * `getSparkCount()`. Read only; render code reaches them through one adapter
@@ -280,9 +299,11 @@ export function createQueries(
     getActiveSystems: activeSystems,
     getSparkCount: () => state.sparkCount,
     isOut: (i) => state.group[i] === GONE,
+    inPlay: (i) => i >= 0 && i < state.sparkCount && !outOfPlay(state.group[i] ?? 0),
+    getHome: () => state.home,
     countLit() {
       let lit = 0;
-      for (let i = 0; i < state.sparkCount; i++) if (state.group[i] !== GONE) lit++;
+      for (let i = 0; i < state.sparkCount; i++) if (!outOfPlay(state.group[i] ?? 0)) lit++;
       return lit;
     },
     // The state's arrays are replaced only when it grows (not yet), so this stays current.

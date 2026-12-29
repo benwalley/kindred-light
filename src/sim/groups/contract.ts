@@ -10,15 +10,23 @@ import type { SystemContract } from '../system';
  * Your own group's `send` and `stop` stay Input apply's. PH2.2 (DEC-0089): a spark knocked loose
  * by a hit (`Scattered`) drifts on its momentum for a while before it flies back (DEC-0090), and
  * one that went out (`SparkOut`) is gone. PH2.3 (DEC-0093): a waiting spark taken back into a
- * group is announced with `Gathered`, for the glint when found (UI-012).
+ * group is announced with `Gathered`, for the glint when found (UI-012). PH4.4 (DEC-0122): sparks
+ * Home puts on a planet or buds (`PutOn`, `Budded`) are out of play (`HELD`); sparks it takes off
+ * (`TakeOff`) join the group the `takeOff` command names, or a new one going where it says.
  */
 export const groupsContract: SystemContract = {
   name: 'groups',
   summary: 'Splits, sends, stops, calls back, merges and names groups (CTL-16, FLK-86)',
   reads: ['sparkCount', 'leader', 'seed', 'posX', 'posY', 'lateral'],
   writes: ['group', 'groups', 'loose'],
-  commands: ['send', 'join', 'split', 'merge', 'stop', 'name', 'colour', 'debugLeave'],
-  consumes: [EventType.Scattered, EventType.SparkOut],
+  commands: ['send', 'join', 'split', 'merge', 'stop', 'name', 'colour', 'debugLeave', 'takeOff'],
+  consumes: [
+    EventType.Scattered,
+    EventType.SparkOut,
+    EventType.PutOn,
+    EventType.TakeOff,
+    EventType.Budded,
+  ],
   emits: [EventType.Gathered],
   tuning: ['send', 'field', 'group', 'orbit', 'follow', 'flock'],
   content: ['rings.order', 'rings.toScreens'],

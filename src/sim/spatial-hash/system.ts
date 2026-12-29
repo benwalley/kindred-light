@@ -1,4 +1,4 @@
-import { GONE, type SimState } from '../state';
+import { GONE, HELD, type SimState } from '../state';
 import type { SimSystem } from '../system';
 import { spatialHashContract } from './contract';
 
@@ -12,6 +12,7 @@ export const spatialHash: SimSystem = {
       ctx.tuning.flock.cellSize,
       state.group,
       GONE,
+      HELD,
     );
   },
 };

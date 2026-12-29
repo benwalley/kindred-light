@@ -2,7 +2,16 @@ import type { Tuning } from '../../config/tuning';
 import { flockRadius } from '../plume';
 import { clearOfRocks, createRockList, RockField } from '../rocks';
 import { EventType } from '../events';
-import { GONE, GroupKind, inGroup, LONE, MAX_GROUPS, type SimState } from '../state';
+import {
+  GONE,
+  GroupKind,
+  HELD,
+  inGroup,
+  LONE,
+  MAX_GROUPS,
+  outOfPlay,
+  type SimState,
+} from '../state';
 import type { SimSystem, StepContext } from '../system';
 import { len } from '../vec';
 import { groupsContract } from './contract';
@@ -54,6 +63,14 @@ export function groupRadius(tuning: Tuning, followers: number): number {
  *    a stop and it waits there. A waiting spark rejoins the nearest group whose edge comes within
  *    `group.gatherReach` of it, and says so with `Gathered` (the glint when found, UI-012).
  *
+ * Home's sparks (PH4.4, DEC-0122), from Home's turn just before:
+ * - `PutOn`, `Budded`: the spark is on a planet, flying down to it or budding (`HELD`): out of
+ *   play, kept by the planet, until it is taken off.
+ * - `TakeOff`, with the `takeOff` command that took them: the sparks join group `into` if it is in
+ *   use, or else make a new group going to the command's point (clear of planets, as a send is),
+ *   led by the first of them, with the next star name and the first colour not in use. With no
+ *   free slot they join yours. Integrate sets them off from the ring.
+ *
  * Before all that, this step's news from last step's hits (PH2.2, DEC-0089):
  * - `SparkOut`: the spark is `GONE`, out of play for good (LGT-04). If it led a group you sent,
  *   the member nearest it leads instead; a group with nobody left frees its slot.
@@ -69,6 +86,8 @@ export function createGroupsSystem(): SimSystem {
   const point = { x: 0, y: 0 };
   let picked = new Int32Array(0);
   const merging: number[] = [];
+  /** Sparks Home took off a planet this step, in the order of its `takeOff` commands. */
+  const offs: number[] = [];
   // Each group's edge plus `group.gatherReach`, px, or -1 for a free slot (DEC-0078).
   const edge = new Float64Array(MAX_GROUPS);
   const names: string[] = [];
@@ -86,7 +105,8 @@ export function createGroupsSystem(): SimSystem {
       groups.leader[0] = you;
       groups.colour[0] = 0;
       groups.into[0] = -1;
-      hits(state, ctx);
+      offs.length = 0;
+      hits(state, ctx, offs);
       count(state);
 
       /** The point a send aims at: clear of any planet (DEC-0044). */
@@ -135,6 +155,7 @@ export function createGroupsSystem(): SimSystem {
       };
 
       const { commands } = ctx;
+      let offsUsed = 0;
       for (let c = 0; c < commands.length; c++) {
         const command = commands[c];
         if (!command) continue;
@@ -202,6 +223,34 @@ export function createGroupsSystem(): SimSystem {
           case 'debugLeave':
             leaveNear(state, command.x, command.y, command.count, tuning.group.scatterWait);
             break;
+          case 'takeOff': {
+            // Home took these off in this command's order (PH4.4): as many as it said.
+            const m = Math.min(Math.max(0, Math.floor(command.count)), offs.length - offsUsed);
+            if (m <= 0) break;
+            const into = command.into;
+            let slot = into !== 0 && inUse(into) ? into : -1;
+            if (into === 0) slot = 0;
+            if (slot < 0 && Number.isFinite(command.x) && Number.isFinite(command.y)) {
+              slot = freeSlot();
+              if (slot > 0) {
+                aim(command.x, command.y);
+                groups.name[slot] = nextGroupName(groups);
+                groups.colour[slot] = nextGroupColour(groups, slot);
+                groups.leader[slot] = offs[offsUsed] ?? -1;
+                groups.size[slot] = 0;
+                goTo(slot);
+              }
+            }
+            if (slot < 0) slot = 0;
+            for (let k = 0; k < m; k++) {
+              const i = offs[offsUsed++] ?? -1;
+              if (i < 0 || i >= n || group[i] !== HELD) continue;
+              group[i] = slot;
+              state.loose[i] = 0;
+              groups.size[slot] = (groups.size[slot] ?? 0) + 1;
+            }
+            break;
+          }
           case 'colour': {
             const { group: g, colour } = command;
             if (g === 0 || !inUse(g)) break;
@@ -261,7 +310,7 @@ export function createGroupsSystem(): SimSystem {
       const { loose } = state;
       for (let i = 0; i < n; i++) {
         const g = group[i] ?? 0;
-        if (g === GONE) continue;
+        if (outOfPlay(g)) continue;
         // Knocked loose: it drifts until its time is up (FLK-12, DEC-0090).
         const wait = loose[i] ?? 0;
         if (wait > 0) loose[i] = Math.max(0, wait - dt);
@@ -315,7 +364,7 @@ function free(groups: SimState['groups'], g: number): void {
  * loose drift for a while. Looks only at this step's events, never every spark, except to find a new leader
  * for a sent group whose leader went out (rare: Send never goes past the safe speed).
  */
-function hits(state: SimState, ctx: StepContext): void {
+function hits(state: SimState, ctx: StepContext, offs: number[]): void {
   const { group, groups, loose } = state;
   const n = state.sparkCount;
   const { events } = ctx;
@@ -323,7 +372,19 @@ function hits(state: SimState, ctx: StepContext): void {
     const i = events.sparkId;
     if (i < 0 || i >= n) continue;
     const g = group[i] ?? 0;
-    if (g === GONE) continue;
+    // Home's sparks (PH4.4): on a planet or budding, out of play; taken off, they join a group
+    // with the `takeOff` command. Home never takes your spark or a group's leader.
+    if (events.type === EventType.PutOn || events.type === EventType.Budded) {
+      if (i === state.leader) continue;
+      group[i] = HELD;
+      loose[i] = 0;
+      continue;
+    }
+    if (events.type === EventType.TakeOff) {
+      if (g === HELD) offs.push(i);
+      continue;
+    }
+    if (outOfPlay(g)) continue;
     if (events.type === EventType.SparkOut) {
       // Your spark never goes out (LGT-08): Light keeps it at `light.youMin`.
       if (i === state.leader) continue;

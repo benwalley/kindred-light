@@ -47,6 +47,14 @@
  * - `debugJump` (debug builds only, PH4.3, DEC-0118): your group moves, as it is, so your spark is
  *   at world point `x`, `y`, at rest. The tuning panel's Jump to a beacon sends it.
  *
+ * - `putOn` (PH4.4, DEC-0119, DEC-0122): from the planet card (CTL-23), `count` sparks of group
+ *   `group` (never its leader; for yours never you) fly down onto planet `rockId` and join its
+ *   ring, as many as it has room for (`home.holds`). For now only home, the start planet, takes
+ *   sparks. Replaces OUT-01's old `leave`.
+ * - `takeOff` (PH4.4): `count` of planet `rockId`'s sparks come off it into group `into`, if
+ *   that group is in use, or else a new group going to world point `x`, `y` (a clear place beside
+ *   it, chosen by the app). Replaces OUT-01's old `recall`.
+ *
  * Which groups are selected is view state, not a command: it never changes what a step does,
  * and each command names its groups (DEC-0068, DEC-0072). The how-many card's `count` on `send`
  * and `join` went with DEC-0072: you split first, then send.
@@ -100,10 +108,20 @@ export type Command =
   | { readonly t: 'give'; readonly tick: number; readonly rockId: number; readonly amount: number }
   | { readonly t: 'attack'; readonly tick: number; readonly rockId: number }
   | {
-      readonly t: 'leave' | 'recall';
+      readonly t: 'putOn';
+      readonly tick: number;
+      readonly rockId: number;
+      readonly group: number;
+      readonly count: number;
+    }
+  | {
+      readonly t: 'takeOff';
       readonly tick: number;
       readonly rockId: number;
       readonly count: number;
+      readonly into: number;
+      readonly x: number;
+      readonly y: number;
     };
 
 export type CommandType = Command['t'];

@@ -3,7 +3,7 @@ title: Starting numbers (tuning reference)
 status: living
 owner: Lead developer
 last_updated: 2026-12-29
-decisions: [DEC-0016, DEC-0017, DEC-0022, DEC-0025, DEC-0032, DEC-0033, DEC-0035, DEC-0038, DEC-0039, DEC-0040, DEC-0042, DEC-0043, DEC-0044, DEC-0046, DEC-0047, DEC-0054, DEC-0055, DEC-0056, DEC-0057, DEC-0058, DEC-0061, DEC-0065, DEC-0068, DEC-0071, DEC-0072, DEC-0073, DEC-0076, DEC-0078, DEC-0080, DEC-0082, DEC-0083, DEC-0084, DEC-0085, DEC-0086, DEC-0089, DEC-0090, DEC-0094, DEC-0095, DEC-0098, DEC-0104, DEC-0105, DEC-0107, DEC-0111, DEC-0113, DEC-0115, DEC-0116, DEC-0117, DEC-0118]
+decisions: [DEC-0016, DEC-0017, DEC-0022, DEC-0025, DEC-0032, DEC-0033, DEC-0035, DEC-0038, DEC-0039, DEC-0040, DEC-0042, DEC-0043, DEC-0044, DEC-0046, DEC-0047, DEC-0054, DEC-0055, DEC-0056, DEC-0057, DEC-0058, DEC-0061, DEC-0065, DEC-0068, DEC-0071, DEC-0072, DEC-0073, DEC-0076, DEC-0078, DEC-0080, DEC-0082, DEC-0083, DEC-0084, DEC-0085, DEC-0086, DEC-0089, DEC-0090, DEC-0094, DEC-0095, DEC-0098, DEC-0104, DEC-0105, DEC-0107, DEC-0111, DEC-0113, DEC-0115, DEC-0116, DEC-0117, DEC-0118, DEC-0122]
 ---
 
 # Starting numbers
@@ -227,8 +227,7 @@ All are on the debug tuning panel.
 | `impact.model` | The impact rules (MOD-03): 0 `bands` | 0 | 0 (PH2.2) |
 | `scatter.glowTime` | Scattered spark glows before dimming | 60 s | — |
 | `scatter.regatherRadius` | Flock pull-back distance | 60 px | — |
-| `heal.*` | Rates per source and cap (PH2.4, LGT-10, UI-013, DEC-0094): `zoneRate` (lit zone), `hearthRate` (hearth), `cap`; `zoneRadius` (the lit zone round the start planet), `hearthReach` (past the hearth's surface); `model` (0 `places`); `beaconRate` (in a lit beacon's light, PH4.3, WLD-11). Home, outposts and Menders come later | 2 light/s, 10 light/s, 15 light/s; 700 px, 160 px | `beaconRate` 2 light/s (PH4.3, DEC-0118) |
-| `field.hearthX`, `field.hearthY`, `field.hearthRadius` | The hearth planet in the PH1 test field (PH2.4, DEC-0095) | 1,000 px, −900 px, 60 px | — |
+| `heal.*` | Rates per source and cap (PH2.4, LGT-10, UI-013, DEC-0094): `homeRate` (in home's light once settled, PH4.4, DEC-0122; was `zoneRate`, the lit zone's), `cap`; `model` (0 `places`); `beaconRate` (in a lit beacon's light, PH4.3, WLD-11). The lit zone and the hearth went with PH4.4. Outposts and Menders come later | 2 light/s, 15 light/s | `beaconRate` 2 light/s (PH4.3, DEC-0118) |
 | `motes.tileSize` | Loose light is placed tile by tile from the seed, each tile this wide (DEC-0098) | 1,000 px | 1,000 (PH2.5) |
 | `motes.driftChance`, `motes.driftSize`, `motes.driftRadius` | Chance a tile holds a drift, motes in it, how wide it spreads (LGT-13, UI-014) | 0.45, 20, 140 px | 0.45, 20, 140 (PH2.5) |
 | `motes.loneChance` | Chance of each of 8 lone motes in a tile | 0.3 | 0.3 (PH2.5) |
@@ -252,8 +251,9 @@ All are on the debug tuning panel.
 | `beacons.cost`, `beacons.firstFill` | Light that lights a beacon for good; the first beacon, nearest home, starts this full (WLD-10) | 3,000, 0.5 | 3,000, 0.5 (PH4.3, UI-017) |
 | `beacons.rate`, `beacons.reach`, `beacons.stopSpeed` | Feeding: light a second from the pool; how close your spark must be; slower than this counts as stopped (WLD-10, UI-017 Stop) | 500 light/s, 260 px, 30 px/s | 500, 260, 30 (PH4.3, UI-017) |
 | `beacons.radius` | A lit beacon lights everything this far round it, for good (WLD-11) | 2,600 px | 2,600 (PH4.3, UI-017 rev 2) |
-| `beacons.zoomOut`, `outTime`, `holdTime`, `backTime` | The moment: the camera eases out to show a lit beacon's light, holds, eases back (WLD-13, VIS-R03) | on, 1.2 s, 3.4 s, 1.8 s | on, 1.2, 3.4, 1.8 (PH4.3, UI-017) |
-| `beacons.waveTime`, `beacons.waveDelay` | The Wave: how long the light takes to grow out; with the zoom out it waits this long first (WLD-13) | 2.8 s, 1 s | 2.8, 1 (PH4.3, UI-017) |
+| `wave.zoomOut`, `wave.hold`, `wave.back` | The moment, for a lit beacon and for home settled (WLD-13, DEC-0120): the camera zooms out with the light as it spreads, holds, then eases back. Replaces `beacons.zoomOut`, `outTime`, `holdTime`, `backTime` | on, 0.5 s, 1.8 s | The owner's (UI-019 rev 7, DEC-0122) |
+| `wave.time`, `wave.burst`, `wave.fade`, `wave.trail` | The smoke wave (Wisps): how long the light takes to spread, how fast it bursts out (gentler at first with more), how long the smoke fades over before it ends with the light, how long the blue trail is. Replaces `beacons.waveTime`, `waveDelay` | 2 s, 1.9, 1.5 s, 100% | The owner's (UI-019 rev 7, DEC-0122) |
+| `home.*` | Home (PH4.4, OUT-02, DEC-0119, DEC-0122): `need` (sparks to settle the first planet), `settleTime`, `holds` (its limit), `every`, `firstBud`, `budTime` (budding), `landSpeed`, `landMin`, `landMax` (flying down), `ringGap`, `ringTurn` (its ring), `takeOffSpeed`, `orbitReach` (where a tap in Lead opens its card), `joinReach` (groups it offers to join), `newGap` (how far out a new group goes) | 1, 2.5 s, 20, 10 s, 3 s, 2.6 s, 320 px/s, 1.1 s, 14 s, 4 px, 0.32 rad/s, 40 px/s, 75 px, 260 px, 170 px | UI-019 rev 7 |
 | `sight.reach`, `sight.spread` | You see this far round each group's middle, plus this many times its sparks' spread (WLD-16; upgradable later, PRG-09) | 1,250 px, 1.5 | 625, 1.5 (PH4.3, DEC-0116) |
 | `sight.homeLight` | Your planet lights this far past its surface (WLD-15) | 1,500 px | 1,500 (PH4.3, UI-017) |
 | `sight.markEvery` | How often where your groups can see is added to where you have been (WLD-17) | 0.1 s | 0.1 (PH4.3, DEC-0118) |

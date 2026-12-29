@@ -10,15 +10,14 @@ import { len } from './vec';
  * as in mockup UI-003 rev 2: each `field.tileSize` tile has a planet by `field.firstChance` and
  * a second by `field.secondChance`, `field.minRadius` plus up to `field.radiusRange` wide
  * (small ones commoner), centred in the middle 60% of the tile. None comes within
- * `field.clearStart` (plus its radius) of where the flock starts, and a warm planet sits near
- * the start (`field.startPlanet*`, where home goes in PH4.4). The hearth (`field.hearth*`,
- * PH2.4, DEC-0095) sits about 1,500 px away; tile planets keep `field.startPlanetGap` clear of
- * both. Nothing about planets is saved:
- * the same seed and tuning always give the same field.
+ * `field.clearStart` (plus its radius) of where the flock starts, and your first planet sits
+ * near the start (`field.startPlanet*`), empty until you settle it as home (PH4.4, WLD-20); tile
+ * planets keep `field.startPlanetGap` clear of it. The hearth (PH2.4) went with PH4.4 (DEC-0122).
+ * Nothing about planets is saved: the same seed and tuning always give the same field.
  *
  * **The rings** (PH4.2, DEC-0111): with `field.layout` 1, the game's default, the planets and rock
- * fields come from `RingsField` (rings-field.ts) instead of the tiles; the start planet and the
- * hearth stay until PH4.4. Layout 0 keeps the test field, for tests that were written for it.
+ * fields come from `RingsField` (rings-field.ts) instead of the tiles, with your first planet as
+ * ever. Layout 0 keeps the test field, for tests that were written for it.
  *
  * Code that needs planets gathers the ones near a box into a `RockList`, a reused structure of
  * arrays, so nothing allocates once it is big enough (SIM-05). The functions below work on one
@@ -33,20 +32,18 @@ export interface RockList {
   /** Stable ID (from its tile), for events. */
   id: Uint32Array;
   /**
-   * How it looks: 0 to 2 a test-field hue (`ROCK_HUES`), 3 the warm start planet, 4 the hearth,
-   * then the rings' hues and the rocks of rock fields (rings-field.ts).
+   * How it looks: 0 to 2 a test-field hue (`ROCK_HUES`), 3 your first planet, 4 none (it was the
+   * hearth's, PH2.4 to PH4.3), then the rings' hues and the rocks of rock fields (rings-field.ts).
    */
   look: Uint8Array;
   count: number;
 }
 
-/** Looks a planet can have: three cool hues, the warm start planet (UI-003) and the hearth (UI-013). */
+/** Looks a planet can have: three cool hues, then your first planet (UI-003, UI-019). */
 export const ROCK_HUES = 3;
 export const START_PLANET_LOOK = 3;
-export const HEARTH_LOOK = 4;
-/** The start planet's and the hearth's IDs; tile planets' IDs come from their tile. */
+/** Your first planet's ID; tile planets' IDs come from their tile (0xfffffffd was the hearth's). */
 export const START_PLANET_ID = 0xfffffffe;
-export const HEARTH_ID = 0xfffffffd;
 
 /** A list with no planets, for a group slot with none (read-only: never write to it). */
 export const NO_ROCKS: Readonly<RockList> = createRockList(0);
@@ -117,9 +114,6 @@ export const PLANET_KEYS = [
   'startPlanetY',
   'startPlanetRadius',
   'startPlanetGap',
-  'hearthX',
-  'hearthY',
-  'hearthRadius',
   'screen',
   'band',
   'homeClear',
@@ -206,15 +200,6 @@ export class RockField {
         push(out, sx, sy, startR, START_PLANET_ID, START_PLANET_LOOK);
       }
     }
-    const hearthR = field.hearthRadius;
-    if (hearthR > 0) {
-      const pad = padPx + hearthR * (1 + padRadii);
-      const hx = field.hearthX;
-      const hy = field.hearthY;
-      if (hx + pad >= minX && hx - pad <= maxX && hy + pad >= minY && hy - pad <= maxY) {
-        push(out, hx, hy, hearthR, HEARTH_ID, HEARTH_LOOK);
-      }
-    }
     if (field.layout >= 1) {
       this.checkCache(seed, field);
       this.out = out;
@@ -298,9 +283,6 @@ export class RockField {
       const startR = field.startPlanetRadius;
       const startGap = startR + r + field.startPlanetGap;
       if (startR > 0 && closer(x, y, field.startPlanetX, field.startPlanetY, startGap)) continue;
-      const hearthR = field.hearthRadius;
-      const hearthGap = hearthR + r + field.startPlanetGap;
-      if (hearthR > 0 && closer(x, y, field.hearthX, field.hearthY, hearthGap)) continue;
       let apart = true;
       for (let j = 0; j < made; j++) {
         const gap = (this.cacheR[base + j] ?? 0) + r + field.gap;

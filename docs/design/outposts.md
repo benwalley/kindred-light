@@ -3,7 +3,7 @@ title: Outposts
 status: approved
 owner: Project owner
 last_updated: 2026-12-29
-decisions: [DEC-0019, DEC-0020, DEC-0021, DEC-0064, DEC-0107, DEC-0110, DEC-0119, DEC-0121]
+decisions: [DEC-0019, DEC-0020, DEC-0021, DEC-0064, DEC-0107, DEC-0110, DEC-0119, DEC-0121, DEC-0122]
 ---
 
 # Outposts: settling the world
@@ -16,7 +16,7 @@ You don't just carry the flock through the world, you settle it. Leave part of y
 
 | ID | Rule |
 |---|---|
-| OUT-01 | **Settling** (changed by DEC-0119): orbit an empty planet, tap it and put sparks onto it with its planet card (CTL-23); one spark settles your first planet, a gold ring closes round it and it glows as home (WLD-20). Was:  hold on an empty rock the flock rests on and drag toward the rock. The drag length sets how many sparks stay. Drag toward the flock on your own outpost to call sparks back. |
+| OUT-01 | **Settling** (changed by DEC-0119): orbit an empty planet, tap it and put sparks onto it with its planet card (CTL-23; the `putOn` and `takeOff` commands, DEC-0122); one spark settles your first planet, a gold ring closes round it and it glows as home (WLD-20). Was:  hold on an empty rock the flock rests on and drag toward the rock. The drag length sets how many sparks stay. Drag toward the flock on your own outpost to call sparks back. |
 | OUT-02 | **Making sparks:** an outpost makes new sparks while the game is open, wherever you are, up to its limit: how many it can hold (DEC-0064). It makes them faster at a higher level and when it holds more light. New sparks wait round it in one ring just above its surface, nearly touching it, small and moving almost as one (DEC-0121), until you take them off with its planet card (CTL-23, DEC-0119); a group passing by doesn't take them. Was: it grew only while you played in its region. |
 | OUT-03 | **What an outpost does:** lights a small area for good, heals your flock when you rest there, and counts as a lit place to return to. |
 | OUT-04 | **Light lines:** two outposts close enough together form a faint line of light between them. Lines are safe corridors with a gentle current, so your settled network becomes your fast way around. |

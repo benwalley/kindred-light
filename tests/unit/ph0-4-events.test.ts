@@ -56,6 +56,11 @@ describe('PH0.4 event types (MOD-05)', () => {
       'MoteTaken',
       'BeaconFeed',
       'BeaconFed',
+      'PutOn',
+      'TakeOff',
+      'Landed',
+      'Budded',
+      'HomeSettled',
     ]);
   });
 

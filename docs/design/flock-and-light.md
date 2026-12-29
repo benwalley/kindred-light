@@ -3,7 +3,7 @@ title: Flock, impacts, light and healing
 status: approved
 owner: Project owner
 last_updated: 2026-12-29
-decisions: [DEC-0013, DEC-0016, DEC-0017, DEC-0019, DEC-0020, DEC-0021, DEC-0032, DEC-0035, DEC-0036, DEC-0038, DEC-0043, DEC-0044, DEC-0047, DEC-0048, DEC-0054, DEC-0055, DEC-0056, DEC-0057, DEC-0064, DEC-0068, DEC-0071, DEC-0072, DEC-0075, DEC-0078, DEC-0083, DEC-0084, DEC-0085, DEC-0086, DEC-0088, DEC-0089, DEC-0090, DEC-0091, DEC-0092, DEC-0093, DEC-0094, DEC-0095, DEC-0096, DEC-0097, DEC-0098, DEC-0107, DEC-0109, DEC-0115]
+decisions: [DEC-0013, DEC-0016, DEC-0017, DEC-0019, DEC-0020, DEC-0021, DEC-0032, DEC-0035, DEC-0036, DEC-0038, DEC-0043, DEC-0044, DEC-0047, DEC-0048, DEC-0054, DEC-0055, DEC-0056, DEC-0057, DEC-0064, DEC-0068, DEC-0071, DEC-0072, DEC-0075, DEC-0078, DEC-0083, DEC-0084, DEC-0085, DEC-0086, DEC-0088, DEC-0089, DEC-0090, DEC-0091, DEC-0092, DEC-0093, DEC-0094, DEC-0095, DEC-0096, DEC-0097, DEC-0098, DEC-0107, DEC-0109, DEC-0115, DEC-0122]
 ---
 
 # Flock, impacts, light and healing
@@ -173,8 +173,8 @@ Sparks that leave the flock live their own stories (DEC-0019). The player never 
 
 | ID | Rule |
 |---|---|
-| LGT-10 | Healing sources stack additively up to a per-second cap (tuning value) so no combination is instant except spending light. As built (PH2.4, DEC-0094, DEC-0095): a lit zone heals `heal.zoneRate` (2 light a second, empty to full in 50 s), the hearth `heal.hearthRate` (10 a second) within `heal.hearthReach` (160 px) of its surface, added up to `heal.cap` (15). For now the lit zone is a circle round the warm start planet and the hearth a planet about 1,500 px away. |
-| LGT-12 | **Healing shows** (mockup UI-013, DEC-0094): a lit zone is a soft warm pool of light fading at its edge (Wash); a hearth is lit warm from within and breathes slowly (Glow); a healing spark grows back (LGT-09) and twinkles a little brighter and whiter until it is full (Glimmer), steady with reduced motion. Wisps of light from the hearth were tried and turned down for now (UI-013 revs 2 and 3, DEC-0096). |
+| LGT-10 | Healing sources stack additively up to a per-second cap (tuning value) so no combination is instant except spending light. As built (PH4.4, DEC-0122): home's light heals `heal.homeRate` (2 light a second, empty to full in 50 s) once home is settled, and a lit beacon's light `heal.beaconRate` (PH4.3), added up to `heal.cap` (15). The lit zone and the hearth of PH2.4 (DEC-0094, DEC-0095) went with PH4.4. |
+| LGT-12 | **Healing shows** (mockup UI-013, DEC-0094): home's light (and a lit beacon's) is bright against the dark (WLD-15); home glows warm from within (Glow, UI-019); a healing spark grows back (LGT-09) and twinkles a little brighter and whiter until it is full (Glimmer), steady with reduced motion. Wisps of light from the hearth were tried and turned down for now (UI-013 revs 2 and 3, DEC-0096). |
 | LGT-11 | Healing never happens while the app is closed (NO-06). |
 
 ## Collected light
@@ -189,7 +189,7 @@ Loose light motes drift in the world; the flock collects them by passing through
 
 As built (PH2.5, DEC-0098): motes lie in tiles of `motes.tileSize` (1,000 px), a drift in about half of them (`motes.driftChance`) and a few lone motes, none within `motes.clearStart` (900 px) of the start; any spark in play gathers, sent or waiting on its own; spending can be switched to `none` (`motes.spend`) so the pool only fills.
 
-A gathered mote is gone for good (DEC-0109, closes [OQ-36](../open-questions.md#oq-36)): fresh loose light is always farther out, and near home the flock heals at the lit zone, the hearth and, from PH4.3, lit regions.
+A gathered mote is gone for good (DEC-0109, closes [OQ-36](../open-questions.md#oq-36)): fresh loose light is always farther out, and near home the flock heals in home's light and lit beacons' (PH4.4, DEC-0122).
 
 ## Future extensions
 

@@ -95,6 +95,28 @@ export const EventType = {
    * adds it to the beacon's light, and the renderer draws light flowing in (UI-017).
    */
   BeaconFed: 34,
+  /**
+   * Home: spark `sparkId` left its group to fly down onto planet `rockId` (PH4.4, DEC-0122);
+   * Groups takes it out of play (`HELD`). `value` is the seconds it takes to land.
+   */
+  PutOn: 35,
+  /**
+   * Home: spark `sparkId` came off planet `rockId` from `value` rad round its ring (PH4.4);
+   * Groups puts it into a group as the `takeOff` command says, Integrate sets it off from there.
+   */
+  TakeOff: 36,
+  /** Home: spark `sparkId` landed on planet `rockId` and joined its ring (the renderer glints). */
+  Landed: 37,
+  /**
+   * Home: planet `rockId` began a new spark, `sparkId`, budding on its surface `value` of a turn
+   * round (Bud, OUT-02); Groups keeps it out of play (`HELD`) until it is taken off.
+   */
+  Budded: 38,
+  /**
+   * Home: planet `rockId` was just settled as home (WLD-20, DEC-0119): the renderer flares, its
+   * light spreads as the wave and the moment's zoom out begins (DEC-0120).
+   */
+  HomeSettled: 39,
 } as const;
 
 export type EventTypeName = keyof typeof EventType;

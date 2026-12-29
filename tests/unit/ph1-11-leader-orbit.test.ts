@@ -6,7 +6,7 @@ import { orbitHold, type Vec } from '../../src/sim/motion';
 import { gameSystems } from '../../src/sim/pipeline';
 import { createRockList } from '../../src/sim/rocks';
 import { createState, type SimState } from '../../src/sim/state';
-import { kick } from '../support/space';
+import { kick, nearStart } from '../support/space';
 
 /**
  * CTL-20 (DEC-0061): in Lead the leader never rests on a planet. Kicked at the warm start
@@ -14,6 +14,7 @@ import { kick } from '../support/space';
  * the orbit go for `lead.orbitRelease` (DEC-0080), and a big enough one frees it.
  */
 function toStartPlanet(tuning: Tuning, strength: number) {
+  nearStart(tuning);
   const f = tuning.field;
   const state = createState({ sparks: 100, seed: 3, startRadius: 60 });
   const sim = createSim({ tuning, state, checks: false, systems: gameSystems() });

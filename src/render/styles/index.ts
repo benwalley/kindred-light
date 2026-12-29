@@ -26,7 +26,7 @@ export interface Style {
   readonly stars: Rgb;
   /** Unlit areas under the light map, times `fx.ambient` (VIS-03). */
   readonly ambient: Rgb;
-  /** The light that sparks, hearths and the lit zone throw on the light map (VIS-03). */
+  /** The light that sparks, home and lit beacons throw on the light map (VIS-03). */
   readonly light: Rgb;
   /** Spark trails (VIS-07). */
   readonly trail: Rgb;

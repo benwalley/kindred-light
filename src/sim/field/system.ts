@@ -1,5 +1,5 @@
 import { avoidReach, createRockList, RockField } from '../rocks';
-import { GONE, type SimState } from '../state';
+import { outOfPlay, type SimState } from '../state';
 import type { SimSystem } from '../system';
 import { fieldContract } from './contract';
 
@@ -59,8 +59,8 @@ export function createField(): SimSystem {
       slotOf.fill(-1);
       let lists = 0;
       for (let i = 0; i < n; i++) {
-        // A spark that went out looks at no planets (DEC-0089): no list for where it was.
-        if (group[i] === GONE) {
+        // A spark out of play looks at no planets (DEC-0089, DEC-0122): no list for where it was.
+        if (outOfPlay(group[i] ?? 0)) {
           rockSlot[i] = NO_LIST;
           continue;
         }

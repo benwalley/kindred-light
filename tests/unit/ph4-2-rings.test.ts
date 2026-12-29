@@ -11,13 +11,7 @@ import {
   RingsField,
   ROCK_LOOK,
 } from '../../src/sim/rings-field';
-import {
-  createRockList,
-  HEARTH_ID,
-  RockField,
-  START_PLANET_ID,
-  type RockList,
-} from '../../src/sim/rocks';
+import { createRockList, RockField, START_PLANET_ID, type RockList } from '../../src/sim/rocks';
 
 /** Everything in a square `half` px round (`x`, `y`). */
 function gather(
@@ -99,9 +93,9 @@ describe('PH4.2 GEN-01: the rings come from the seed (DEC-0111, UI-016 rev 2)', 
     expect(other.map((b) => b.x)).not.toEqual(planets.map((b) => b.x));
   });
 
-  it('DEC-0110: nothing but the start planet and the hearth lies within homeClear of home', () => {
+  it('DEC-0110, DEC-0122: nothing but the start planet lies within homeClear of home', () => {
     const near = world.filter((b) => dist(b) < field.homeClear * screen);
-    expect(near.map((b) => b.id).sort()).toEqual([START_PLANET_ID, HEARTH_ID].sort());
+    expect(near.map((b) => b.id)).toEqual([START_PLANET_ID]);
     for (const p of [...planets, ...rocks])
       expect(dist(p)).toBeGreaterThan(field.homeClear * screen + p.r - 1e-6);
   });

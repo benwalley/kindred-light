@@ -19,7 +19,9 @@
  * from DEC-0072 each group has a name and a colour. PH2.1 (DEC-0086): each spark's light.
  * PH2.2 (DEC-0089): sparks that went out (`GONE`) and how long a scattered spark stays loose.
  * PH2.5 (DEC-0098): the motes already gathered, and the pool of gathered light. PH4.3
- * (DEC-0118): each beacon's light, the beacons lit, and where you have been.
+ * (DEC-0118): each beacon's light, the beacons lit, and where you have been. PH4.4 (DEC-0122):
+ * home, your first planet: whether it is settled and the sparks on it (`HELD`), with room in the
+ * spark arrays for the sparks it makes.
  */
 
 import { createRng } from './rng';
@@ -142,6 +144,71 @@ export interface SimState {
   beaconsLit: IdSet;
   /** Where you have been, for good (Sight, PH4.3, WLD-15, WLD-17). */
   explored: ExploredMap;
+  /**
+   * Home, your first planet (Home, PH4.4, WLD-20, OUT-02, DEC-0119, DEC-0122): empty, settling or
+   * settled, the sparks on it and flying down to it (`HELD`), and the sparks it is making.
+   */
+  home: Home;
+}
+
+/** Where home is in its life (DEC-0119). */
+export const HomePhase = {
+  /** An empty planet: nothing on it yet. */
+  empty: 0,
+  /** Enough sparks are on it: the gold settling ring is closing. */
+  settling: 1,
+  /** Settled: it lights round it, heals in its light and makes sparks (WLD-20, OUT-02). */
+  home: 2,
+} as const;
+export type HomePhaseId = (typeof HomePhase)[keyof typeof HomePhase];
+
+/**
+ * Home's state (PH4.4, DEC-0122). The planet itself is the start planet (`field.startPlanet*`),
+ * from tuning like every planet; only what changes is kept. Every list is bounded by
+ * `home.holds` (OUT-15), so nothing here grows with play time (DEC-0079).
+ */
+export interface Home {
+  phase: HomePhaseId;
+  /** The gold settling ring, 0 to 1 (`settling`). */
+  progress: number;
+  /** The tick it was settled, or -1. */
+  settledAt: number;
+  /** Seconds until it next buds a spark (`home`). */
+  next: number;
+  /** The sparks on its ring, oldest first, each `HELD`. */
+  readonly ring: number[];
+  /** Sparks flying down to it, each `HELD`: the spark, where it set off and its ticks. */
+  readonly landing: Landing[];
+  /** Sparks budding on its surface, each `HELD`: the spark and the tick it pops into the ring. */
+  readonly buds: Bud[];
+}
+
+export interface Landing {
+  spark: number;
+  x: number;
+  y: number;
+  from: number;
+  to: number;
+}
+
+export interface Bud {
+  spark: number;
+  /** Where on the surface it swells, 0 to 1 of a turn (from the seed). */
+  at: number;
+  from: number;
+  to: number;
+}
+
+export function createHome(): Home {
+  return {
+    phase: HomePhase.empty,
+    progress: 0,
+    settledAt: -1,
+    next: 0,
+    ring: [],
+    landing: [],
+    buds: [],
+  };
 }
 
 /**
@@ -166,7 +233,20 @@ export const LONE = 255;
  */
 export const GONE = 254;
 
-/** Whether `group` value `g` names a group slot, not `LONE` or `GONE`. */
+/**
+ * The `group` of a spark on a planet, or flying down to one, or not yet made (PH4.4, DEC-0122):
+ * out of play like `GONE` (every system skips it), but kept: the planet's sparks (OUT-02), taken
+ * off with its planet card (CTL-23). The spark arrays' spare room is `HELD` too, so a spark home
+ * makes is one more of the sparks in use. Never a slot.
+ */
+export const HELD = 253;
+
+/** Whether `group` value `g` is out of play: gone (`GONE`) or on a planet (`HELD`). */
+export function outOfPlay(g: number): boolean {
+  return g === GONE || g === HELD;
+}
+
+/** Whether `group` value `g` names a group slot, not `LONE`, `GONE` or `HELD`. */
 export function inGroup(g: number): boolean {
   return g < MAX_GROUPS;
 }
@@ -374,20 +454,23 @@ export const STATE_FIELDS = {
   beaconFill: { saved: true, note: 'Light poured into each unlit beacon (PH4.3, WLD-12)' },
   beaconsLit: { saved: true, note: 'The beacons lit for good (PH4.3, WLD-10)' },
   explored: { saved: true, note: 'Where you have been, a coarse grid in chunks (PH4.3, WLD-17)' },
+  home: {
+    saved: true,
+    note: 'Home: settled or not, the sparks on it and those it is making (PH4.4, DEC-0122)',
+  },
 } as const satisfies Record<string, FieldInfo>;
 
 export type StateField = keyof typeof STATE_FIELDS;
 
 /**
  * Fields no system writes. The pipeline advances `tick`. The rest are set when the state is
- * made or loaded and nothing changes them yet: the systems that add and lose sparks (PH2) and
- * choose leaders (DEC-0036) take over `sparkCount`, `leader` and each new spark's place, and
- * the pipeline check will then insist this list lets go of them.
+ * made or loaded and nothing changes them yet. Home adds sparks (PH4.4) and owns `sparkCount`;
+ * each spark's place is made with the state for its spare room too, so it needs no writer. The
+ * systems that choose leaders (DEC-0036) will take over `leader`.
  */
 export const PIPELINE_WRITES: readonly StateField[] = [
   'tick',
   'seed',
-  'sparkCount',
   'leader',
   'placeAngle',
   'placeShare',
@@ -400,7 +483,10 @@ export const DEFAULT_SEED = 1;
 export interface StateOptions {
   /** Sparks to start with, the leader included. Defaults to the leader alone. */
   readonly sparks?: number;
-  /** Room in the spark arrays. Defaults to `sparks`. */
+  /**
+   * Room in the spark arrays. Defaults to `sparks`. The room past `sparks` is `HELD`, at full
+   * light, each with its place in the swarm, for the sparks home makes (PH4.4, DEC-0122).
+   */
   readonly capacity?: number;
   /** The world's seed (SIM-06). */
   readonly seed?: number;
@@ -467,6 +553,7 @@ export function createState(options: StateOptions = {}): SimState {
     beaconFill: new Map(),
     beaconsLit: new IdSet(),
     explored: new ExploredMap(),
+    home: createHome(),
   };
   const rng = createRng(seed, 'spawn');
   const radius = options.startRadius ?? 0;
@@ -481,8 +568,24 @@ export function createState(options: StateOptions = {}): SimState {
     state.placeShare[i] = rng.next() ** PLACE_SHARE_POWER;
     state.lateral[i] = rng.next() * 2 - 1;
   }
+  // The spare room (PH4.4): out of play until home makes a spark there. Drawn after the sparks
+  // in use, so a world's first sparks are the same with or without it.
+  for (let i = sparks; i < capacity; i++) {
+    state.group[i] = HELD;
+    state.placeAngle[i] = rng.next() * TAU;
+    state.placeShare[i] = rng.next() ** PLACE_SHARE_POWER;
+    state.lateral[i] = rng.next() * 2 - 1;
+  }
   return state;
 }
+
+/**
+ * Spare room in a new world's spark arrays for the sparks home makes (PH4.4, DEC-0122): a
+ * capacity, not a feel number. Home makes a spark in the place of one that went out (`GONE`)
+ * first, so the room is used only while your sparks outnumber any before; played for months, the
+ * arrays never grow.
+ */
+export const SPARK_ROOM = 256;
 
 const TAU = Math.PI * 2;
 /** How places spread over the swarm (UI-003 rev 2): the shape of the swarm, not a feel number. */

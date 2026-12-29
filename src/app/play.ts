@@ -7,6 +7,7 @@ import { FlockView } from '../render/flock-view';
 import { createPlayScene } from '../render/play-scene';
 import type { Tier } from '../render/quality/tiers';
 import { createGroupUi, type ChooserRow } from '../render/group-ui';
+import { createPlanetCard, type PlanetCardChoice } from '../render/planet-card';
 import { holdProgress, holdStage } from '../input/hold';
 import type { MarkerPlace, SceneSkyDraws } from '../render/play-scene';
 import {
@@ -14,7 +15,10 @@ import {
   createLeaderSummary,
   EventType,
   GroupKind,
+  HomePhase,
+  homeRoom,
   MAX_GROUPS,
+  START_PLANET_ID,
   type GroupList,
   type PlayMode,
   type Sim,
@@ -47,6 +51,11 @@ import { splitPlace } from './split-place';
  *   - The **floating buttons**: Split (one group), Merge (several), Info (one).
  *   Switching to Lead closes everything and selects your group again. Which groups are
  *   selected is view state, never a command (DEC-0068).
+ * - **The planet card** (CTL-23, DEC-0119, DEC-0121, PH4.4): in Lead, a single tap on home while
+ *   your spark orbits it (within `home.orbitReach` of its surface); in Send, a tap on home from
+ *   anywhere. Both wait out a double tap, so switching mode never opens it. Put sparks on (yours,
+ *   or in Send a group's: `putOn`) or take its sparks off into a group orbiting there or a new
+ *   group beside it (`takeOff`). Switching mode closes it, and so in Lead does leaving orbit.
  * - Camera and zoom are view state, never commands (CTL-08). A cancelled touch, or one that
  *   becomes a pinch, commits nothing.
  */
@@ -66,7 +75,13 @@ export interface Play {
   readonly skyDraws: SceneSkyDraws;
   /** The selected groups (0 yours), and which popups are open, for debug tools and tests. */
   readonly selected: readonly number[];
-  readonly panels: { split: boolean; info: boolean; chooser: boolean; toast: boolean };
+  readonly panels: {
+    split: boolean;
+    info: boolean;
+    chooser: boolean;
+    toast: boolean;
+    card: boolean;
+  };
   /** The screen point over world point `x`, `y`, for debug tools and tests. */
   toScreen(x: number, y: number): { x: number; y: number };
   /** Queues a command for the next step, for debug tools (the panel's Hit and Heal, PH2.1). */
@@ -83,6 +98,9 @@ interface Press {
   /** The chooser opened from it: lifting does nothing more. */
   choosing: boolean;
 }
+
+/** In Lead, the planet card closes this long after your spark leaves orbit round home, s. */
+const CARD_AWAY = 1.2;
 
 /** The last tap in Send, so a second can undo it and stop a group or switch mode. */
 interface LastTap {
@@ -112,6 +130,11 @@ export function startPlay(
   const gathered = sim.createEventReader([EventType.Gathered]);
   const motesTaken = sim.createEventReader([EventType.MoteTaken]);
   const beaconEvents = sim.createEventReader([EventType.BeaconFed, EventType.BeaconLit]);
+  const homeEvents = sim.createEventReader([
+    EventType.TakeOff,
+    EventType.Landed,
+    EventType.HomeSettled,
+  ]);
   const taps = createTapSorter(tuning.input);
   const point = { x: 0, y: 0 };
   const place = { x: 0, y: 0 };
@@ -148,6 +171,23 @@ export function startPlay(
   const lastInto = new Int8Array(MAX_GROUPS).fill(-1);
   /** Which sparks the split card would take, for its preview glow (UI-007). */
   let chosen = new Uint8Array(0);
+  /**
+   * The planet card (CTL-23): open or not, where it was opened (Lead while orbiting, Send from
+   * anywhere), which way, how many (remembered each way), whose sparks go on in Send, where
+   * sparks taken off go (a group, or -1 for a new one), and how long it has been out of orbit.
+   */
+  const card = {
+    open: false,
+    mode: 'lead' as PlayMode,
+    dir: 'on' as 'on' | 'off',
+    n: 1,
+    lastN: { on: 1, off: 1 },
+    from: 0,
+    dest: -1,
+    away: 0,
+  };
+  /** A tap on home in Send, waiting out a double tap: when, and the selection before it. */
+  let planetTap: { time: number; selected: number[]; tap: LastTap } | undefined;
 
   const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
   const applyMotion = (): void => {
@@ -183,6 +223,7 @@ export function startPlay(
       const id = list[0];
       if (list.length !== 1 || id === undefined || sizeOf(id) < 2) return;
       closeInfo();
+      closeCard();
       splitting = { group: id, share: 0.5, colour: sim.queries.getNextGroupColour() };
     },
     merge() {
@@ -247,6 +288,183 @@ export function startPlay(
   const closeChooser = (): void => {
     chooser = undefined;
     ui.hideChooser();
+  };
+
+  /* ---------- The planet card (CTL-23, DEC-0119, DEC-0121) ---------- */
+  const planetCard = createPlanetCard(host, {
+    dir(dir) {
+      card.dir = dir;
+      card.n = card.lastN[dir];
+    },
+    from(id) {
+      card.from = id;
+    },
+    count(n) {
+      card.n = n;
+      card.lastN[card.dir] = n;
+    },
+    quick(share) {
+      card.n = Math.max(1, Math.round(cardMost() * share));
+      card.lastN[card.dir] = card.n;
+    },
+    dest(id) {
+      card.dest = id;
+    },
+    go: () => cardGo(),
+    close: () => closeCard(),
+  });
+  /** How far your spark is from home's surface, px (Infinity with no home). */
+  const fromHome = (x: number, y: number): number => {
+    const { field } = tuning;
+    if (!(field.startPlanetRadius > 0)) return Infinity;
+    return Math.hypot(x - field.startPlanetX, y - field.startPlanetY) - field.startPlanetRadius;
+  };
+  /** In Lead, your spark orbits home: close to its surface (CTL-20). */
+  const orbitingHome = (): boolean => {
+    sim.queries.getLeader(leaderNow);
+    return (
+      scene.mode === 'lead' &&
+      leaderNow.index >= 0 &&
+      fromHome(leaderNow.x, leaderNow.y) < tuning.home.orbitReach
+    );
+  };
+  /** Sparks of group `id` that can go onto a planet: all but its leader (for yours, you). */
+  const free = (id: number): number => Math.max(0, sizeOf(id) - 1);
+  /** In Send, your groups with sparks that can go on, yours first. */
+  const sources = (): PlanetCardChoice[] => {
+    const out: PlanetCardChoice[] = [];
+    for (let k = 0; k < groups.count; k++) {
+      const id = groups.id[k] ?? 0;
+      const n = free(id);
+      if (n > 0) out.push({ id, label: `${id === 0 ? 'Your flock' : nameOf(id)} · ${n}` });
+    }
+    return out.sort((a, b) => a.id - b.id);
+  };
+  /** Your groups orbiting home (their middle near it), which sparks taken off can join. */
+  const groupsHere = (): PlanetCardChoice[] => {
+    const out: PlanetCardChoice[] = [];
+    for (let k = 0; k < groups.count; k++) {
+      const id = groups.id[k] ?? 0;
+      if (fromHome(groups.cx[k] ?? 0, groups.cy[k] ?? 0) > tuning.home.joinReach) continue;
+      out.push({ id, label: `Join ${id === 0 ? 'your flock' : nameOf(id)}` });
+    }
+    return out.sort((a, b) => a.id - b.id);
+  };
+  /** The group whose sparks go on: yours in Lead, the one chosen in Send. */
+  const cardSource = (): number => (card.mode === 'send' ? card.from : 0);
+  /** How many can go on or come off now. */
+  const cardMost = (): number => {
+    const home = sim.queries.getHome();
+    return card.dir === 'on'
+      ? Math.min(free(cardSource()), homeRoom(home, tuning.home))
+      : home.ring.length;
+  };
+  const openCard = (mode: PlayMode, selectedBefore: readonly number[]): void => {
+    const home = sim.queries.getHome();
+    card.open = true;
+    card.mode = mode;
+    card.away = 0;
+    if (mode === 'send') {
+      const have = sources();
+      const pick = have.find((g) => selectedBefore.includes(g.id)) ?? have[0];
+      card.from = pick?.id ?? 0;
+      closeInfo();
+      closeSplit();
+      closeChooser();
+    }
+    card.dir = home.ring.length > 0 && home.phase === HomePhase.home ? 'off' : 'on';
+    card.n = card.lastN[card.dir];
+    card.dest = -2;
+  };
+  const closeCard = (): void => {
+    card.open = false;
+    planetCard.hide();
+  };
+  const paintCard = (): void => {
+    const home = sim.queries.getHome();
+    const need = Math.max(1, Math.round(tuning.home.need));
+    const holds = Math.round(tuning.home.holds);
+    const on = home.ring.length;
+    const coming = on + home.landing.length;
+    const empty = home.phase === HomePhase.empty;
+    if (on === 0) card.dir = 'on';
+    const from = card.mode === 'send' && card.dir === 'on' ? sources() : [];
+    if (from.length > 0 && !from.some((g) => g.id === card.from)) card.from = from[0]?.id ?? 0;
+    const max = cardMost();
+    card.n = Math.max(max > 0 ? 1 : 0, Math.min(card.n, max));
+    let dest: PlanetCardChoice[] = [];
+    if (card.dir === 'off') {
+      dest = [...groupsHere(), { id: -1, label: 'New group' }];
+      if (!dest.some((g) => g.id === card.dest)) card.dest = dest[0]?.id ?? -1;
+    }
+    const n = card.n;
+    const go =
+      card.dir === 'off'
+        ? `Take ${n} off`
+        : !empty
+          ? `Put ${n} on`
+          : coming + n >= need
+            ? n === 1
+              ? 'Settle it with 1 spark'
+              : `Settle it with ${n}`
+            : `Put ${n} on · ${need - coming - n} more needed`;
+    const full = homeRoom(home, tuning.home) === 0;
+    const note =
+      card.dir === 'on' && max === 0
+        ? full
+          ? 'It’s full.'
+          : card.mode === 'send'
+            ? 'None of your groups has sparks to put on (your own spark stays with you).'
+            : 'No sparks with you to put on (your own spark stays with you).'
+        : card.mode === 'send' && card.dir === 'on'
+          ? 'They fly there at a safe speed and settle into its ring.'
+          : '';
+    planetCard.show({
+      title: empty ? 'An empty planet' : home.phase === HomePhase.settling ? 'Settling…' : 'Home',
+      sub: empty
+        ? coming > 0
+          ? `${coming} of ${need} on their way or on it`
+          : 'Put sparks on it to make it yours.'
+        : `${on} on it · holds ${holds}${home.phase === HomePhase.home ? ` · buds one every ${Math.round(tuning.home.every)} s` : ''}`,
+      need: empty ? need : undefined,
+      dir: card.dir,
+      offDisabled: on === 0,
+      from,
+      fromId: card.from,
+      max,
+      n,
+      dest,
+      destId: card.dest,
+      go,
+      goDisabled: n < 1,
+      note,
+    });
+  };
+  /** The card's button: put sparks on, or take them off (PH4.4). */
+  const cardGo = (): void => {
+    if (card.n < 1) return;
+    if (card.dir === 'on') {
+      queue.push({ t: 'putOn', rockId: START_PLANET_ID, group: cardSource(), count: card.n });
+      return;
+    }
+    // A new group goes beside home, a quarter turn round from you, well clear of its surface.
+    const { field } = tuning;
+    sim.queries.getLeader(leaderNow);
+    const a =
+      Math.atan2(leaderNow.y - field.startPlanetY, leaderNow.x - field.startPlanetX) + Math.PI / 2;
+    const d = field.startPlanetRadius + tuning.home.newGap;
+    queue.push({
+      t: 'takeOff',
+      rockId: START_PLANET_ID,
+      count: card.n,
+      into: card.dest,
+      x: field.startPlanetX + Math.cos(a) * d,
+      y: field.startPlanetY + Math.sin(a) * d,
+    });
+    if (card.dest < 0) {
+      sim.queries.getGroups(groups);
+      splitBefore = new Set(Array.from(groups.id.subarray(0, groups.count)));
+    }
   };
 
   /**
@@ -344,6 +562,8 @@ export function startPlay(
     scene.setMode(next, x, y);
     taps.clear();
     lastTap = undefined;
+    planetTap = undefined;
+    closeCard();
     press = undefined;
     selected = new Set([0]);
     closeInfo();
@@ -382,9 +602,19 @@ export function startPlay(
         return;
       }
     }
-    lastTap = { time, x, y, group: hit, selected: [...selected], info: infoGroup };
+    const tap: LastTap = { time, x, y, group: hit, selected: [...selected], info: infoGroup };
+    lastTap = tap;
     if (scene.onArrow(x, y)) {
       scene.recentre();
+      return;
+    }
+    // A tap on home opens its card once a double tap can no longer come (CTL-23, DEC-0121).
+    if (hit < 0 && scene.onHome(x, y)) {
+      planetTap = { time, selected: [...selected], tap };
+      return;
+    }
+    if (card.open) {
+      closeCard();
       return;
     }
     if (hit >= 0) {
@@ -568,6 +798,17 @@ export function startPlay(
       // A loose light mote gathered: drawn into the spark that touched it (Absorb, UI-014).
       motesTaken.open();
       while (motesTaken.next()) scene.gathered(motesTaken.sparkId, motesTaken.rockId);
+      // Home (PH4.4): a spark taken off is drawn from the ring, not on its way from where it was
+      // put on; one that joins the ring glints; settled, home flares and its moment begins.
+      homeEvents.open();
+      while (homeEvents.next()) {
+        if (homeEvents.type === EventType.TakeOff) flock.snap(homeEvents.sparkId);
+        else if (homeEvents.type === EventType.Landed) scene.homeLanded(homeEvents.sparkId);
+        else {
+          scene.homeSettled();
+          closeCard();
+        }
+      }
       // Light poured into a beacon flies to it; a beacon lit flares and the moment begins (UI-017).
       beaconEvents.open();
       while (beaconEvents.next()) {
@@ -594,6 +835,25 @@ export function startPlay(
       followGroups();
       const send = scene.mode === 'send';
       const list = selectedList();
+
+      // The planet card (CTL-23): a single tap on home in Lead while orbiting it, or in Send.
+      if (!send) {
+        const single = taps.due(now);
+        if (single && scene.onHome(single.x, single.y) && orbitingHome()) openCard('lead', []);
+      } else if (planetTap && now - planetTap.time >= tuning.input.doubleTapWindow) {
+        const waited = planetTap;
+        planetTap = undefined;
+        // Only if no second tap came: a double tap switches mode instead.
+        if (lastTap === waited.tap) openCard('send', waited.selected);
+      }
+      if (card.open) {
+        if (card.mode !== scene.mode) closeCard();
+        else if (card.mode === 'lead' && !orbitingHome()) {
+          card.away += seconds;
+          if (card.away > CARD_AWAY) closeCard();
+        } else card.away = 0;
+      }
+      if (card.open) paintCard();
 
       // A hold (UI-007): the toast and the lines from the groups to the finger, then the chooser.
       let holding: number[] | undefined;
@@ -677,7 +937,11 @@ export function startPlay(
       const one = list.length === 1;
       if (infoGroup >= 0 && !(one && list[0] === infoGroup)) closeInfo();
       ui.buttons(
-        !send || list.length === 0 || splitting || chooser ? 'none' : one ? 'split' : 'merge',
+        !send || list.length === 0 || splitting || chooser || card.open
+          ? 'none'
+          : one
+            ? 'split'
+            : 'merge',
         infoGroup >= 0,
       );
       scene.setSelection(selected);
@@ -719,6 +983,7 @@ export function startPlay(
         info: ui.infoOpen,
         chooser: ui.chooserOpen,
         toast: !!press && !press.choosing && gesture.active,
+        card: card.open,
       };
     },
     toScreen(x, y) {
@@ -729,6 +994,7 @@ export function startPlay(
     queue: (command) => queue.push(command),
     destroy() {
       ui.destroy();
+      planetCard.destroy();
       gesture.destroy();
       motionQuery.removeEventListener('change', applyMotion);
       scene.destroy();

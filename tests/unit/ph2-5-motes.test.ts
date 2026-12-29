@@ -27,8 +27,6 @@ function oneMoteATile(t: Tuning): void {
   setTuningValue(t, 'motes.loneChance', 0);
   setTuningValue(t, 'motes.wander', 0);
   setTuningValue(t, 'motes.clearStart', 0);
-  // No lit zone either: its healing (PH2.4) would mix with the pool's.
-  setTuningValue(t, 'heal.zoneRadius', 0);
 }
 
 function world(setup: (t: Tuning) => void = oneMoteATile, isEnabled?: (name: string) => boolean) {

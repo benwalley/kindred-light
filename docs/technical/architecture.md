@@ -2,8 +2,8 @@
 title: Technical architecture
 status: approved
 owner: Lead developer
-last_updated: 2026-12-28
-decisions: [DEC-0001, DEC-0002, DEC-0003, DEC-0004, DEC-0011, DEC-0014, DEC-0016, DEC-0020, DEC-0023, DEC-0025, DEC-0026, DEC-0033, DEC-0035, DEC-0039, DEC-0043, DEC-0044, DEC-0046, DEC-0069, DEC-0071, DEC-0076, DEC-0079, DEC-0080, DEC-0082, DEC-0104, DEC-0107, DEC-0108]
+last_updated: 2026-12-29
+decisions: [DEC-0001, DEC-0002, DEC-0003, DEC-0004, DEC-0011, DEC-0014, DEC-0016, DEC-0020, DEC-0023, DEC-0025, DEC-0026, DEC-0033, DEC-0035, DEC-0039, DEC-0043, DEC-0044, DEC-0046, DEC-0069, DEC-0071, DEC-0076, DEC-0079, DEC-0080, DEC-0082, DEC-0104, DEC-0107, DEC-0108, DEC-0122]
 ---
 
 # Technical architecture
@@ -111,7 +111,7 @@ tests/
 
 ## Frame loop
 
-1. Read input and turn it into one command (thrust, send, select, split, give, attack, leave, recall).
+1. Read input and turn it into one command (thrust, send, select, split, give, attack, putOn, takeOff).
 2. Run fixed 120 Hz simulation steps for the elapsed time (capped, so a slow frame never explodes the physics). While the finger is down, sim time advances at the slow-motion factor.
 3. Render the latest state: background, world, light map, sparks, bloom, UI. Optionally interpolate positions between the last two steps for smoothness.
 4. Every 5 seconds, and when the app is hidden (`visibilitychange` / `pagehide`), save changed chunks and flock state.
@@ -135,7 +135,7 @@ The loop lives in `app/loop.ts` and the step arithmetic in `app/fixed-step.ts`, 
 | Double tap | `mode(lead or send)` at once; the screen switches too (CTL-13, DEC-0043) |
 | Tap (Send) | After the double-tap window: `send(x, y)` to the world point under it, or the camera glides to the leader if it is on the edge arrow (CTL-15). |
 | Drag (Send) | Moves the camera; view state only. A touch that has left the dead zone stays a drag (CTL-02) |
-| Hold on a rock + drag | Orbiting a settlement: `give(rockId, amount)` / `attack(rockId)`. Resting on an empty rock or your outpost: `leave(rockId, count)` / `recall(rockId, count)` |
+| Hold on a rock + drag | Orbiting a settlement: `give(rockId, amount)` / `attack(rockId)`. On your planet, from its card (CTL-23, DEC-0122): `putOn(rockId, group, count)` / `takeOff(rockId, count, into, x, y)` |
 | Pinch / Journal | View state only (zoom about the leader in Lead, about the fingers in Send, CTL-17) or the sim pauses; no sim command |
 
 Input uses Pointer Events with `touch-action: none` on the canvas. As built in PH1.7 (DEC-0039): `input/gesture.ts` follows the first finger as a swipe or tap; a second finger cancels the swipe and starts a pinch, and no swipe starts again until every finger has lifted; the mouse wheel zooms too, for testing on a computer. `input/swipe.ts` reads a swipe (dead zone, strength), `input/taps.ts` sorts taps into double and single taps on the page clock (PH1.9), and `app/play.ts` turns them into slow time, the camera, zoom and commands, which wait in `app/command-queue.ts` for the next step. A cancelled touch commits nothing.

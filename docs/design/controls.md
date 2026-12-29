@@ -3,7 +3,7 @@ title: Controls and gestures
 status: approved
 owner: Project owner
 last_updated: 2026-12-29
-decisions: [DEC-0018, DEC-0020, DEC-0035, DEC-0036, DEC-0038, DEC-0039, DEC-0040, DEC-0043, DEC-0044, DEC-0046, DEC-0058, DEC-0061, DEC-0062, DEC-0065, DEC-0066, DEC-0067, DEC-0068, DEC-0069, DEC-0070, DEC-0072, DEC-0073, DEC-0074, DEC-0080, DEC-0082, DEC-0113, DEC-0117, DEC-0119, DEC-0121]
+decisions: [DEC-0018, DEC-0020, DEC-0035, DEC-0036, DEC-0038, DEC-0039, DEC-0040, DEC-0043, DEC-0044, DEC-0046, DEC-0058, DEC-0061, DEC-0062, DEC-0065, DEC-0066, DEC-0067, DEC-0068, DEC-0069, DEC-0070, DEC-0072, DEC-0073, DEC-0074, DEC-0080, DEC-0082, DEC-0113, DEC-0117, DEC-0119, DEC-0121, DEC-0122]
 ---
 
 # Controls and gestures
@@ -67,7 +67,7 @@ Every group shows a **marker**, in Lead as well as Send (DEC-0074): a small circ
 | CTL-05 | A swipe's push applies the moment the finger lifts. |
 | CTL-06 | Give and leave/recall drag length sets the amount; how an attack is confirmed so it never happens by accident is decided with the orbit mockup before PH6.2. The amount is shown by a light stream between flock and rock, never a number. |
 | CTL-07 | Hold-and-drag only starts when the flock is resting on that rock (empty rocks, your outposts) or orbiting it (settlements), so it can never fire by accident while just passing by. |
-| CTL-08 | Every gesture is turned into a single command before reaching the simulation (`thrust`, `brake`, `send`, `join`, `split`, `merge`, `stop`, `name`, `colour`, `give`, `attack`, `leave`, `recall`); selecting is view state (DEC-0072). The sim never sees raw touches. Moving the camera and zooming are view state, not sim commands. Switching mode is a command (`mode`), because Lead and Send move the group differently (DEC-0043). See [architecture](../technical/architecture.md#input). |
+| CTL-08 | Every gesture is turned into a single command before reaching the simulation (`thrust`, `brake`, `send`, `join`, `split`, `merge`, `stop`, `name`, `colour`, `give`, `attack`, `putOn`, `takeOff`; DEC-0122); selecting is view state (DEC-0072). The sim never sees raw touches. Moving the camera and zooming are view state, not sim commands. Switching mode is a command (`mode`), because Lead and Send move the group differently (DEC-0043). See [architecture](../technical/architecture.md#input). |
 | CTL-09 | Touch targets outside play (the Journal glyph, Journal rows) are at least 44 px. |
 | CTL-10 | Removed: the grab's reach grew while the finger held still (DEC-0035). |
 | CTL-11 | A hold that starts on a rock and then drags is give/attack (or leave/recall on your own and empty rocks); a long press that doesn't drag opens a card (DEC-0018, DEC-0035). |

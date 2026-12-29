@@ -68,7 +68,6 @@ describe('PH2.3 FLK-10: a waiting spark keeps its light (DEC-0091)', () => {
     setTuningValue(tuning, 'field.firstChance', 0);
     setTuningValue(tuning, 'field.secondChance', 0);
     setTuningValue(tuning, 'field.startPlanetRadius', 0);
-    setTuningValue(tuning, 'field.hearthRadius', 0);
     const sim = createSim({ tuning, sparks: 40, seed: 5, ...(isEnabled ? { isEnabled } : {}) });
     for (let k = 0; k < 240; k++) sim.step();
     const state = sim.queries.getSparkArrays() as unknown as State;

@@ -1,5 +1,5 @@
 import { EventType } from '../events';
-import { GONE, type SimState } from '../state';
+import { outOfPlay, type SimState } from '../state';
 import type { SimSystem } from '../system';
 import { motesContract } from './contract';
 import { MoteField, PER_TILE } from './field';
@@ -69,7 +69,7 @@ export function createMotes(): SimSystem {
       const margin = reach + Math.max(0, motes.wander);
       const { posX, posY, grid, group } = state;
       for (let i = 0; i < n; i++) {
-        if (group[i] === GONE) continue;
+        if (outOfPlay(group[i] ?? 0)) continue;
         const x = posX[i] ?? 0;
         const y = posY[i] ?? 0;
         const tx0 = Math.floor((x - margin) / size);

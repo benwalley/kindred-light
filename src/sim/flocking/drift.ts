@@ -1,5 +1,5 @@
 import { flockRadius, plumeShape, type PlumeShape } from '../plume';
-import { GONE } from '../state';
+import { outOfPlay } from '../state';
 import { len } from '../vec';
 import type { FlockingModel } from './model';
 
@@ -75,7 +75,7 @@ export function createDriftModel(): FlockingModel {
       let maxY = ly;
       // Sparks that went out stay where they were (DEC-0089): they are not part of the flock.
       for (let i = 0; i < n; i++) {
-        if (group[i] === GONE) continue;
+        if (outOfPlay(group[i] ?? 0)) continue;
         const x = posX[i] ?? 0;
         const y = posY[i] ?? 0;
         if (x < minX) minX = x;
@@ -91,7 +91,7 @@ export function createDriftModel(): FlockingModel {
       sumY.fill(0);
       const inv = 1 / size;
       for (let i = 0; i < n; i++) {
-        if (group[i] === GONE) {
+        if (outOfPlay(group[i] ?? 0)) {
           cell[i] = -1;
           continue;
         }
@@ -157,7 +157,7 @@ export function createDriftModel(): FlockingModel {
       }
 
       for (let i = 0; i < n; i++) {
-        if (group[i] === GONE) {
+        if (outOfPlay(group[i] ?? 0)) {
           density[i] = 0;
           turnRate[i] = 0;
           continue;

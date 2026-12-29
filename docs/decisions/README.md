@@ -47,3 +47,4 @@ Full records for decisions big enough to need context, options and consequences.
 | [DEC-0110 Settle a planet, mine glowing rocks, then talk or take](DEC-0110-settle-mine-talk-or-take.md) | Accepted |
 | [DEC-0115 Beacons and the dark, as mockup UI-017 rev 2](DEC-0115-beacons-and-the-dark.md) | Accepted |
 | [DEC-0119 Tap the planet you orbit to put sparks on it or take them off](DEC-0119-planet-card.md) | Accepted |
+| [DEC-0122 PH4.4 builds home; the hearth and the lit zone go](DEC-0122-home-built.md) | Accepted |

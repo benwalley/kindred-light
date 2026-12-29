@@ -8,7 +8,8 @@ import type { SystemContract } from '../system';
  * a surface is put back on it and bounces (PH1.10, DEC-0044). Integrate owns velocity, so the
  * bounce is its to make (MOD-02); each touch is told with a `Contact` event (spark, planet,
  * speed into the surface) for the Impact model (PH2.2) and the hit flashes. The debug
- * `debugJump` command moves your group to a point (PH4.3).
+ * `debugJump` command moves your group to a point (PH4.3). PH4.4 (DEC-0122): a spark Home takes
+ * off a planet (`TakeOff`) sets off from its place on the planet's ring.
  */
 export const integrateContract: SystemContract = {
   name: 'integrate',
@@ -30,9 +31,9 @@ export const integrateContract: SystemContract = {
   ],
   writes: ['posX', 'posY', 'velX', 'velY'],
   commands: ['debugJump'],
-  consumes: [],
+  consumes: [EventType.TakeOff],
   emits: [EventType.Contact],
-  tuning: ['flock', 'rock'],
+  tuning: ['flock', 'rock', 'field', 'home'],
   content: [],
   optional: false,
 };

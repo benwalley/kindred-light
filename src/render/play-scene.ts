@@ -9,15 +9,11 @@ import {
   createMoteList,
   createOrderSummary,
   createRockList,
-  GONE,
-  HEARTH_LOOK,
-  homeRadius,
   LIGHT_MAX,
-  litZone,
   MAX_GROUPS,
+  outOfPlay,
   sightRadius,
   START_PLANET_LOOK,
-  type HealPlace,
   type GroupList,
   type PlayMode,
   type SimQueries,
@@ -41,6 +37,8 @@ import { easeShownLight, lightDim, lightSize, poolFill, rushOf } from './light-l
 import { createHud } from './hud';
 import { createBeaconMoment, createBeaconsLayer } from './beacons-layer';
 import { createDarkness } from './effects/darkness';
+import { createSmokeWaves } from './effects/smoke-wave';
+import { createHomeLayer } from './home-layer';
 import { createEffects, type SkyDraws } from './effects/effects';
 import type { Tier } from './quality/tiers';
 import {
@@ -57,7 +55,6 @@ import {
   RING_PLANET_LIGHT,
   ROCK_HUE,
   planetTexture,
-  poolTexture,
   RUSH_AMBER,
   softGlowTexture,
   SPARK_GOLD,
@@ -67,7 +64,6 @@ import {
   STAR_TILE,
   STAR_TINT,
   starTile,
-  ZONE_WARM,
 } from './textures';
 
 /**
@@ -216,7 +212,16 @@ export interface PlayScene {
   beaconLit(id: number): void;
   /** Light just left the pool for beacon `id` (a `BeaconFed` event): it flies from you to it. */
   beaconFed(id: number): void;
-  /** A finger touched the screen: a beacon moment's zoom out eases back at once. */
+  /**
+   * Home was just settled (a `HomeSettled` event, PH4.4): it flares, its light spreads as the
+   * wave and the moment begins (DEC-0120).
+   */
+  homeSettled(): void;
+  /** Spark `spark` just joined home's ring (a `Landed` event): it glints. */
+  homeLanded(spark: number): void;
+  /** Whether screen point `x`, `y` is on home, your first planet, or just round it (CTL-23). */
+  onHome(x: number, y: number): boolean;
+  /** A finger touched the screen: a moment's zoom out eases back at once. */
   interrupt(): void;
   /** Whether screen point `x`, `y` is on the edge arrow pointing to your leader (Send). */
   onArrow(x: number, y: number): boolean;
@@ -432,25 +437,8 @@ const MAP_SPAN = 0.18;
 /** The start planet's warm glow: half-size in radii, brightness (UI-003's home). */
 const START_GLOW_RADII = 1.4;
 const START_GLOW_ALPHA = 0.3;
-/**
- * The lit zone's Wash (PH2.4, UI-013, DEC-0094): a warm pool drawn this many of the zone's radii
- * across (its edge in the fade), this bright, added over the stars.
- */
-const ZONE_WASH_ACROSS = 2.1;
-const ZONE_WASH_ALPHA = 0.11;
-/**
- * The hearth's Glow (UI-013, DEC-0094): a warm light round it and a bright core, each this many
- * radii across and this bright, breathing by this share at this pace (rad/s; still with reduced
- * motion); its outline wider and brighter than other planets'.
- */
-const HEARTH_AURA_ACROSS = 6.4;
-const HEARTH_AURA_ALPHA = 0.5;
-const HEARTH_CORE_ACROSS = 2.6;
-const HEARTH_CORE_ALPHA = 0.95;
-const HEARTH_BREATHE = 0.12;
-const HEARTH_BREATHE_PACE = 1.3;
-const HEARTH_OUTLINE_WIDTH = 1.6;
-const HEARTH_OUTLINE_ALPHA = 0.85;
+/** A tap this far past home's edge, screen px, still counts as on it (CTL-23). */
+const HOME_HIT = 26;
 /**
  * Glimmer (PH2.4, UI-013, DEC-0094): while a spark heals (its drawn light still rising to the
  * sim's, as light-look.ts decides, LGT-12), it twinkles up to this much whiter, its dot this
@@ -512,17 +500,12 @@ const POOL_HALO_MORE = 0.35;
 const POOL_HALO_TINT = [251, 228, 184] as const;
 const POOL_EASE = 3;
 /**
- * Light on the light map (PH3.1, VIS-03; off unless `fx.lightMap`): the start planet's and
- * the hearth's reach in their radii and strength, the lit zone's in its radius, your spark's
- * reach in `fx.lightReach` and strength (times your light), and your trail's half-width in
- * your core's.
+ * Light on the light map (PH3.1, VIS-03; off unless `fx.lightMap`): home's reach in its radii
+ * and strength, your spark's reach in `fx.lightReach` and strength (times your light), and your
+ * trail's half-width in your core's.
  */
 const START_LIGHT_RADII = 4;
 const START_LIGHT = 0.8;
-const HEARTH_LIGHT_RADII = 6;
-const HEARTH_LIGHT = 1;
-const ZONE_LIGHT_RADII = 1.8;
-const ZONE_LIGHT = 0.6;
 const LEADER_LIGHT_REACH = 2.5;
 const LEADER_LIGHT = 0.9;
 const LEADER_TRAIL_HALF = 0.5;
@@ -642,8 +625,6 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
     ...RING_PLANET_HUES.map((hue) => planetTexture(hue, RING_PLANET_LIGHT)),
     planetTexture(ROCK_HUE),
   ];
-  const hearthAuraTexture = glowTexture(HEARTH_HUE);
-  const hearthCoreTexture = glowTexture(LEADER_GOLD);
   const halo = haloTexture(HALO_LILAC);
   /** Outline colour of each look, in the same order. */
   const planetColors = [
@@ -667,13 +648,7 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
   const halos = new Container({ label: 'halos' });
   const bodies = new Container({ label: 'planets' });
   const startGlows = new Container({ label: 'start glow', blendMode: 'add' });
-  // The lit zone's Wash (PH2.4, UI-013): one warm pool over the stars, under the planets.
-  const zoneLayer = new Container({ label: 'lit zone', blendMode: 'add' });
-  const wash = new Sprite({ texture: poolTexture(), anchor: 0.5, tint: rgbHex(ZONE_WARM) });
-  wash.alpha = ZONE_WASH_ALPHA;
-  zoneLayer.addChild(wash);
-  const zone: HealPlace = { x: 0, y: 0, r: 0 };
-  /** Seconds drawn so far, for the hearth's breathing and the glimmer (UI-013). */
+  /** Seconds drawn so far, for the glimmer (UI-013). */
   let clock = 0;
   const outlines = new Graphics({ label: 'outlines' });
   const under = new Graphics({ label: 'lines' });
@@ -721,23 +696,32 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
     tuning,
     webgl: display.renderer.type === RendererType.WEBGL,
   });
-  const beacons = createBeaconsLayer({ queries, tuning });
+  // The waves of energy as a beacon lights or home is settled (DEC-0120), and home (PH4.4).
+  const smokeWaves = createSmokeWaves({
+    tuning,
+    webgl: display.renderer.type === RendererType.WEBGL,
+    glow: coreTexture,
+  });
+  const beacons = createBeaconsLayer({ queries, tuning, waves: smokeWaves });
+  const home = createHomeLayer({ queries, tuning, waves: smokeWaves, glow: coreTexture });
   const moment = createBeaconMoment(tuning);
   const sightGroups = createGroupList();
   const root = new Container({ label: 'play' });
   root.addChild(
     fx.back,
     stars,
-    zoneLayer,
     halos,
     bodies,
     startGlows,
     outlines,
+    home.under,
     fx.darkness,
     moteOrbs,
     moteHearts,
     beacons.under,
     darkness.mesh,
+    home.over,
+    smokeWaves.layer,
     beacons.over,
     under,
     fx.trails,
@@ -874,10 +858,13 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
     youY: number,
     seconds: number,
     reduced: boolean,
+    alpha: number,
   ): void => {
     const { sight, field } = tuning;
     darkness.clearSources();
-    darkness.source(field.startPlanetX, field.startPlanetY, homeRadius(sight, field));
+    // Home's light (PH4.4): none until it is settled, then spreading as the wave (DEC-0120).
+    const homeReach = home.light(alpha);
+    if (homeReach > 0) darkness.source(field.startPlanetX, field.startPlanetY, homeReach);
     queries.getGroups(sightGroups);
     for (let k = 0; k < sightGroups.count; k++) {
       darkness.source(
@@ -894,7 +881,6 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
       h,
       seconds,
       reduced,
-      zoomOut: tuning.beacons.zoomOut >= 0.5,
     };
     beacons.draw(view, sx, sy, youX, youY, (x, y, r) => darkness.source(x, y, r));
     darkness.frame(camera.x, camera.y, zoom, w, h, seconds, reduced);
@@ -1125,8 +1111,9 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
   camera.y = leader.y;
 
   /**
-   * The planets in view (PH1.10, UI-003): halo, body, the start planet's glow, then outlines.
-   * Placed in screen px like everything else.
+   * The planets in view (PH1.10, UI-003): halo, body, home's warm glow, then outlines. Your
+   * first planet is drawn empty (rose) until it is home (`home.look`, PH4.4). Placed in screen px
+   * like everything else.
    */
   const drawPlanets = (
     w: number,
@@ -1134,8 +1121,6 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
     zoom: number,
     sx: (x: number) => number,
     sy: (y: number) => number,
-    /** The hearth's breathing, -1 to 1 (0 with reduced motion). */
-    breath: number,
   ): void => {
     const halfW = w / 2 / zoom;
     const halfH = h / 2 / zoom;
@@ -1156,7 +1141,7 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
       const x = sx(rocks.x[k] ?? 0);
       const y = sy(rocks.y[k] ?? 0);
       const r = (rocks.r[k] ?? 0) * zoom;
-      const look = rocks.look[k] ?? 0;
+      const look = home.look(rocks.look[k] ?? 0);
       if (haloAlpha > 0) {
         const ring = pooled(haloSprites, halos, haloCount++, halo);
         ring.position.set(x, y);
@@ -1173,24 +1158,10 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
         warm.alpha = START_GLOW_ALPHA;
         fx.light(x, y, r * START_LIGHT_RADII, START_LIGHT);
       }
-      const isHearth = look === HEARTH_LOOK;
-      if (isHearth) {
-        // The hearth's Glow (PH2.4, UI-013): lit warm from within, breathing slowly.
-        const breathe = 1 + HEARTH_BREATHE * breath;
-        const aura = pooled(startSprites, startGlows, starts++, hearthAuraTexture);
-        aura.position.set(x, y);
-        aura.width = aura.height = r * HEARTH_AURA_ACROSS;
-        aura.alpha = Math.min(1, HEARTH_AURA_ALPHA * breathe);
-        const core = pooled(startSprites, startGlows, starts++, hearthCoreTexture);
-        core.position.set(x, y);
-        core.width = core.height = r * HEARTH_CORE_ACROSS * breathe;
-        core.alpha = HEARTH_CORE_ALPHA;
-        fx.light(x, y, r * HEARTH_LIGHT_RADII * breathe, HEARTH_LIGHT);
-      }
       outlines.circle(x, y, r).stroke({
-        width: (isHearth ? HEARTH_OUTLINE_WIDTH : OUTLINE_WIDTH) + map,
+        width: OUTLINE_WIDTH + map,
         color: planetColors[look] ?? INK,
-        alpha: isHearth ? HEARTH_OUTLINE_ALPHA : OUTLINE_ALPHA + map * OUTLINE_MAP_ALPHA,
+        alpha: OUTLINE_ALPHA + map * OUTLINE_MAP_ALPHA,
       });
     }
     hideFrom(haloSprites, haloCount);
@@ -1308,10 +1279,28 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
     },
     beaconLit(id) {
       beacons.lit(id);
-      if (tuning.beacons.zoomOut >= 0.5 && !options.reducedMotion()) {
+      if (tuning.wave.zoomOut >= 0.5 && !options.reducedMotion()) {
         const { cssWidth: w, cssHeight: h } = display.size;
-        moment.start(camera.zoom, w, h);
+        moment.start(camera.zoom, w, h, tuning.beacons.radius);
       }
+    },
+    homeSettled() {
+      if (tuning.wave.zoomOut >= 0.5 && !options.reducedMotion()) {
+        const { cssWidth: w, cssHeight: h } = display.size;
+        const { field, sight } = tuning;
+        moment.start(camera.zoom, w, h, field.startPlanetRadius + Math.max(0, sight.homeLight));
+      }
+    },
+    homeLanded(spark) {
+      home.landed(spark);
+    },
+    onHome(x, y) {
+      const { field } = tuning;
+      if (!(field.startPlanetRadius > 0)) return false;
+      const { cssWidth: w, cssHeight: h } = display.size;
+      const hx = worldToScreenX(camera, field.startPlanetX, w);
+      const hy = worldToScreenY(camera, field.startPlanetY, h);
+      return Math.hypot(x - hx, y - hy) < field.startPlanetRadius * camera.zoom + HOME_HIT;
     },
     beaconFed(id) {
       beacons.fed(id);
@@ -1440,17 +1429,13 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
           wrapTile(-camera.y * STAR_PARALLAX * zoom),
         );
       clock += seconds;
-      // The lit zone's Wash (PH2.4, UI-013): where the sim heals (`litZone`), its edge in the fade.
-      litZone(tuning.heal, tuning.field, zone);
-      wash.visible = zone.r > 0;
-      wash.position.set(sx(zone.x), sy(zone.y));
-      wash.width = wash.height = zone.r * zoom * ZONE_WASH_ACROSS;
-      if (zone.r > 0)
-        fx.light(sx(zone.x), sy(zone.y), zone.r * zoom * ZONE_LIGHT_RADII, ZONE_LIGHT);
 
-      drawPlanets(w, h, zoom, sx, sy, reduced ? 0 : Math.sin(clock * HEARTH_BREATHE_PACE));
+      drawPlanets(w, h, zoom, sx, sy);
+      smokeWaves.begin(seconds);
+      home.draw(sx, sy, zoom, alpha, seconds, reduced);
       drawMotes(w, h, zoom, sx, sy, alpha, seconds, reduced);
-      drawDark(w, h, zoom, sx, sy, lx, ly, seconds, reduced);
+      drawDark(w, h, zoom, sx, sy, lx, ly, seconds, reduced, alpha);
+      smokeWaves.end();
 
       // Followers, then the leader. In Send the selected group glows cool under its sparks.
       const count = flock.count;
@@ -1520,7 +1505,7 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
       if (orbitsLook) {
         let members = 0;
         for (let i = 0; i < count; i++) {
-          if (i === li || sparkGroup[i] === GONE) continue;
+          if (i === li || outOfPlay(sparkGroup[i] ?? 0)) continue;
           meanDensity += density[i] ?? 0;
           meanVX += velX[i] ?? 0;
           meanVY += velY[i] ?? 0;
@@ -1544,8 +1529,8 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
         const hitFlash = flashes[i];
         const wave = waves[i];
         if (!rush || !hitFlash || !wave) continue;
-        // A spark that went out is never drawn again (DEC-0089).
-        spark.visible = i < count && i !== li && sparkGroup[i] !== GONE;
+        // A spark out of play is not drawn: gone (DEC-0089), or on a planet, drawn by home (PH4.4).
+        spark.visible = i < count && i !== li && !outOfPlay(sparkGroup[i] ?? 0);
         const g = sparkGroup[i] ?? 0;
         const inSplit = splitting !== undefined && g === splitting.group;
         const isChosen = inSplit && splitting.chosen[i] === 1;
@@ -1903,6 +1888,8 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
       hud.destroy();
       fx.destroy();
       beacons.destroy();
+      home.destroy();
+      smokeWaves.destroy();
       darkness.destroy();
       root.destroy({ children: true });
       for (const texture of [

@@ -1,7 +1,7 @@
 import type { Tuning } from '../../config/tuning';
 import type { Command } from '../commands';
 import { EventType, NO_ID } from '../events';
-import { GONE, LIGHT_MAX, type SimState } from '../state';
+import { LIGHT_MAX, outOfPlay, type SimState } from '../state';
 import type { SimSystem, StepContext } from '../system';
 import { lightContract } from './contract';
 import { spendModelFor, type SpendModel } from './spend';
@@ -23,7 +23,7 @@ function change(
   /** The planet that hit it, or NO_ID. */
   rock: number,
 ): void {
-  if (i < 0 || i >= state.sparkCount || state.group[i] === GONE) return;
+  if (i < 0 || i >= state.sparkCount || outOfPlay(state.group[i] ?? 0)) return;
   const before = state.light[i] ?? LIGHT_MAX;
   let after = Math.min(LIGHT_MAX, Math.max(0, before + amount));
   if (i === state.leader && after < before) after = Math.max(after, Math.min(before, light.youMin));
@@ -118,7 +118,7 @@ function spend(state: SimState, model: SpendModel, ctx: StepContext): void {
   const { group, light } = state;
   const n = state.sparkCount;
   for (let i = state.tick % slices; i < n && state.pool > 0; i += slices) {
-    if (group[i] === GONE) continue;
+    if (outOfPlay(group[i] ?? 0)) continue;
     const now = light[i] ?? LIGHT_MAX;
     const missing = LIGHT_MAX - now;
     if (!(missing > 0)) continue;

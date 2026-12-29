@@ -1,4 +1,4 @@
-import { GONE } from '../state';
+import { outOfPlay } from '../state';
 import type { FlockingModel } from './model';
 
 /**
@@ -28,7 +28,7 @@ export const crowdModel: FlockingModel = {
 
     for (let i = 0; i < n; i++) {
       // Sparks that went out are not part of the flock (DEC-0089).
-      if (i === li || view.group[i] === GONE) continue;
+      if (i === li || outOfPlay(view.group[i] ?? 0)) continue;
       const x = posX[i] ?? 0;
       const y = posY[i] ?? 0;
       const cx = cellX[i] ?? 0;

@@ -19,7 +19,7 @@ import { hashName, RngStream, type Rng } from './rng';
  * have a grid of their own, `field.spacing` screens wide: a cell holds a field by
  * `field.rockFieldChance`, dropped where it would come within `field.rockFieldClear` of a planet
  * or within `field.homeClear` of home. Nothing lies within `field.homeClear` screens of home but
- * the start planet (and the hearth, until PH4.4).
+ * your first planet (WLD-20).
  *
  * Scale (DEC-0079): a cell depends only on the seed, its grid and its coordinates (GEN-01,
  * GEN-02), so cells are made in any order, only near where they are asked for, and remembered in a
@@ -28,7 +28,7 @@ import { hashName, RngStream, type Rng } from './rng';
  * same world (SIM-03).
  */
 
-/** Looks (`RockList.look`): after the test field's three hues, start planet and hearth. */
+/** Looks (`RockList.look`): after the test field's three hues, your first planet and one unused. */
 export const RING_LOOK0 = 5;
 /** Hues each ring's planets are drawn from. */
 export const RING_HUES = 3;
@@ -173,7 +173,7 @@ function bodyId(grid: number, cx: number, cy: number, k: number): number {
   let h = fmix(Math.imul(grid + 1, 0x9e3779b1) + k);
   h = fmix(h ^ cx);
   h = fmix(Math.imul(h ^ cy, 0x27d4eb2f));
-  // The top two IDs are the start planet's and the hearth's.
+  // The top two IDs are kept: your first planet's, and the hearth's that was.
   return h >= 0xfffffffd ? 0xfffffffc : h;
 }
 
@@ -447,14 +447,12 @@ function groupReach(field: Tuning['field'], ring: number): number {
   return most + 2 * companion + field.companionGap + field.companionGapRange;
 }
 
-/** Whether a disc comes too near the start planet or the hearth. */
+/** Whether a disc comes too near your first planet. */
 function nearFixed(field: Tuning['field'], x: number, y: number, r: number): boolean {
   const s = field.startPlanetRadius;
-  if (s > 0 && closer(x, y, field.startPlanetX, field.startPlanetY, s + r + field.startPlanetGap)) {
-    return true;
-  }
-  const h = field.hearthRadius;
-  return h > 0 && closer(x, y, field.hearthX, field.hearthY, h + r + field.startPlanetGap);
+  return (
+    s > 0 && closer(x, y, field.startPlanetX, field.startPlanetY, s + r + field.startPlanetGap)
+  );
 }
 
 /** Whether any of cell (`cx`, `cy`) can hold ring `ring`'s planets (its band and groups too). */

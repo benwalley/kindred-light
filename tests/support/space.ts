@@ -10,7 +10,6 @@ export function emptySpace(tuning: Tuning): Tuning {
   setTuningValue(tuning, 'field.firstChance', 0);
   setTuningValue(tuning, 'field.secondChance', 0);
   setTuningValue(tuning, 'field.startPlanetRadius', 0);
-  setTuningValue(tuning, 'field.hearthRadius', 0);
   // Nor the rings' planets and rock fields (PH4.2).
   setTuningValue(tuning, 'field.planetChance', 0);
   setTuningValue(tuning, 'field.rockFieldChance', 0);
@@ -22,11 +21,23 @@ export function emptySpace(tuning: Tuning): Tuning {
 
 /**
  * The PH1 test field (layout 0, PH1.10): a planet every few hundred px, for tests of flying
- * through planets that the rings, a planet every few screens (PH4.2), would leave in open space.
- * Returns the same tuning.
+ * through planets that the rings, a planet every few screens (PH4.2), would leave in open space,
+ * with the start planet where PH1 had it, its surface about 160 px from where you start (your
+ * first planet is about 550 px off since PH4.4). Returns the same tuning.
  */
 export function testField(tuning: Tuning): Tuning {
   setTuningValue(tuning, 'field.layout', 0);
+  return nearStart(tuning);
+}
+
+/**
+ * The start planet where PH1 had it (UI-003): its surface about 160 px from where you start, for
+ * tests that fly to it. Since PH4.4 your first planet is about 550 px off (UI-019 Near). Returns
+ * the same tuning.
+ */
+export function nearStart(tuning: Tuning): Tuning {
+  setTuningValue(tuning, 'field.startPlanetX', -150);
+  setTuningValue(tuning, 'field.startPlanetY', 150);
   return tuning;
 }
 

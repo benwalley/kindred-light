@@ -1,7 +1,7 @@
 import { EventType } from '../events';
 import { moveSpark } from '../motion';
 import { NO_ROCKS, touchRocks, type Touch } from '../rocks';
-import { GONE, type SimState } from '../state';
+import { outOfPlay, type SimState } from '../state';
 import type { SimSystem } from '../system';
 import { integrateContract } from './contract';
 
@@ -9,7 +9,9 @@ import { integrateContract } from './contract';
  * Integrate: each spark's accelerations, added in one fixed order (the heading line adds the
  * leader's the same way), move it; then it touches any planet it reached (rocks.ts) and a
  * `Contact` event says how fast it was going into the surface. A spark that went out (`GONE`,
- * DEC-0089) doesn't move.
+ * DEC-0089) or is on a planet (`HELD`, PH4.4) doesn't move. A spark taken off home (`TakeOff`,
+ * DEC-0122) first sets off from its place on home's ring, just above the surface, outward at
+ * `home.takeOffSpeed`.
  */
 /**
  * The debug `debugJump` command (PH4.3, DEC-0118): your group moves as it is, so your spark is at
@@ -40,9 +42,23 @@ export function createIntegrate(): SimSystem {
       const rock = ctx.tuning.rock;
       for (const command of ctx.commands)
         if (command.t === 'debugJump') jump(state, command.x, command.y);
+      const { events } = ctx;
+      while (events.next()) {
+        // Taken off home (PH4.4): from its place on the ring, outward.
+        const i = events.sparkId;
+        if (events.type !== EventType.TakeOff || i < 0 || i >= state.sparkCount) continue;
+        const { field, home } = ctx.tuning;
+        const ux = Math.cos(events.value);
+        const uy = Math.sin(events.value);
+        const r = field.startPlanetRadius + home.ringGap;
+        posX[i] = field.startPlanetX + ux * r;
+        posY[i] = field.startPlanetY + uy * r;
+        velX[i] = ux * home.takeOffSpeed;
+        velY[i] = uy * home.takeOffSpeed;
+      }
       for (let i = 0; i < state.sparkCount; i++) {
-        // A spark that went out stays where it was, still, out of play (DEC-0089).
-        if (group[i] === GONE) {
+        // A spark that went out, or is on a planet, stays where it was, still, out of play.
+        if (outOfPlay(group[i] ?? 0)) {
           velX[i] = 0;
           velY[i] = 0;
           continue;

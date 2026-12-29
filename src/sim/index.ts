@@ -17,7 +17,14 @@ import { EventReader, type EventTypeId } from './events';
 import { CORE_INVARIANTS } from './invariants';
 import { createPipeline, SYSTEMS } from './pipeline';
 import { createQueries, type SimQueries } from './queries';
-import { createState, DEFAULT_SEED, PIPELINE_WRITES, STATE_FIELDS, type SimState } from './state';
+import {
+  createState,
+  DEFAULT_SEED,
+  PIPELINE_WRITES,
+  SPARK_ROOM,
+  STATE_FIELDS,
+  type SimState,
+} from './state';
 import type { SimSystem } from './system';
 
 export interface SimOptions {
@@ -65,10 +72,13 @@ export interface Sim {
 export function createSim(options: SimOptions): Sim {
   const { tuning } = options;
   const checks = options.checks ?? false;
+  const sparks = Math.max(1, Math.round(options.sparks ?? tuning.flock.count));
   const state =
     options.state ??
     createState({
-      sparks: Math.max(1, Math.round(options.sparks ?? tuning.flock.count)),
+      sparks,
+      // Room for the sparks home makes (PH4.4, DEC-0122).
+      capacity: sparks + SPARK_ROOM,
       seed: options.seed ?? DEFAULT_SEED,
       startRadius: tuning.flock.startRadius,
       startX: tuning.flock.startX,
@@ -132,10 +142,19 @@ export {
   type SimQueries,
 } from './queries';
 export type { OrderKind } from './state';
-export { GONE, GroupKind, LIGHT_MAX, MAX_GROUPS, YOUR_GROUP_NAME } from './state';
+export {
+  GONE,
+  GroupKind,
+  HELD,
+  HomePhase,
+  LIGHT_MAX,
+  MAX_GROUPS,
+  outOfPlay,
+  YOUR_GROUP_NAME,
+} from './state';
 export { GROUP_COLOUR_COUNT, GROUP_NAME_MAX } from './groups/names';
 export { createHeadingPath, type HeadingPath } from './heading';
-export { createRockList, HEARTH_LOOK, START_PLANET_LOOK, type RockList } from './rocks';
-export { hearthReach, litZone, type HealPlace } from './healing/model';
+export { createRockList, START_PLANET_ID, START_PLANET_LOOK, type RockList } from './rocks';
 export { createMoteList, type MoteList } from './motes/field';
-export { homeRadius, SIGHT_RAMP, sightRadius } from './sight/system';
+export { SIGHT_RAMP, sightRadius } from './sight/system';
+export { homeLight, homeRoom, ringAngle } from './home/ring';
