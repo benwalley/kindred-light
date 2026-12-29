@@ -19,8 +19,8 @@ import vert from '../../src/render/shaders/fullscreen.vert?raw';
 
 export type SmokeId = 'billow' | 'wisps' | 'veil';
 export const SMOKE = {
-  style: 'billow' as SmokeId,
-  /** 0 all gold, 1 all blue. */
+  style: 'wisps' as SmokeId,
+  /** 0 all gold, 1 all blue, 0.5 both mixed. */
   blue: 0.5,
   /** How much faint smoke trails behind the coloured edge, 0 to 1. */
   trail: 0.6,
@@ -91,13 +91,13 @@ void main() {
   }
   // Gold and blue, mixed by a slow noise round the edge.
   float m = smoothstep(0.32, 0.68, fbm(vec2(ang * 1.6, d * 1.2 - t * 0.2) + s * 0.5 + 3.0 * w));
-  m = clamp(m + (uBlue - 0.5) * 1.4, 0.0, 1.0);
+  m = mix(m, uBlue, abs(uBlue - 0.5) * 2.0);
   vec3 gold = vec3(1.0, 0.74, 0.32);
   vec3 blue = vec3(0.32, 0.66, 1.0);
   vec3 col = mix(gold, blue, m);
   vec3 hot = mix(col, vec3(1.0), 0.45);
-  // In fast, then fading as it spreads.
-  float life = smoothstep(0.0, 0.12, 1.0 - uFront) * smoothstep(0.0, 0.45, uFront);
+  // In fast, then gone before the light stops (rev 4: it no longer hangs at the edge).
+  float life = smoothstep(0.0, 0.12, 1.0 - uFront) * smoothstep(0.15, 0.55, uFront);
   float e = clamp(edge, 0.0, 1.0) * life;
   float sm = clamp(smoke, 0.0, 1.0) * uTrail * life * 0.32;
   vec3 rgb = mix(col, hot, smoothstep(0.55, 1.0, e)) * e + vec3(0.78, 0.8, 0.86) * sm;

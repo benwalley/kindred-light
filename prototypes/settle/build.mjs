@@ -37,7 +37,15 @@ const hooks = {
         '            __ui019.wave(sx(wx), sy(wy), reach * shape.scale * zoom, shape.front, zoom, id);',
         file,
       );
-      return `import * as __ui019 from ${settle};\n${front}`;
+      // Rev 4: the zoom out runs with the light: it keeps the light's edge just inside the screen
+      // as it spreads (\`to\` fits its full reach; the wave's reach is easeOut of the time).
+      const zoomed = swap(
+        front,
+        '    if (time < outTime) return lerpLog(from, to, time / Math.max(0.01, outTime));',
+        '    if (time < outTime) return Math.min(from, to / Math.max(1e-3, easeOut(clamp01(time / Math.max(0.01, outTime)))));',
+        file,
+      );
+      return `import * as __ui019 from ${settle};\n${zoomed}`;
     }
     if (!file.endsWith('/src/render/play-scene.ts')) return undefined;
     let out = swap(code, '    outlines,\n    fx.darkness,', '    outlines,\n    __ui019.UNDER,\n    fx.darkness,', file);

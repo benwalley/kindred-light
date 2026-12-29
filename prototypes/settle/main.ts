@@ -1,5 +1,5 @@
 /**
- * Mockup UI-019 rev 3: your first planet (PH4.4, WLD-20, OUT-02, DEC-0110, DEC-0119, DEC-0120). This
+ * Mockup UI-019 rev 4: your first planet (PH4.4, WLD-20, OUT-02, DEC-0110, DEC-0119, DEC-0120). This
  * is the real game, booted as src/main.ts boots it, as built through PH4.3: the sim, the rings,
  * the Aurora sky, the Orbits flock, Lead and Send, loose motes and the pool, beacons and the dark.
  * A new game: you and 9 sparks near one empty planet, the only thing close by; no hearth and no
@@ -8,8 +8,9 @@
  * The planet card (DEC-0119): in Lead, while you orbit the planet (CTL-20), tap it. Put sparks on
  * it (one settles it: a gold ring closes, then it glows as home and its light spreads as a wave of
  * energy), or take its sparks off into a new group or a group orbiting there. Home buds a spark
- * every 10 s while fewer than 20 are on it. Rev 3: the wave is smoke, no lines, coloured only at
- * its outer edge, gold and blue mixed (smoke.ts): Billow, Wisps or Veil, on home and lit beacons.
+ * every 10 s while fewer than 20 are on it. The wave is smoke coloured only at its outer edge
+ * (smoke.ts). Rev 4: Wisps only; it fades out before the light stops; the zoom out runs with the
+ * light instead of first; and the edge is Gold, Blue or Both. On home and lit beacons.
  * Built by build.mjs.
  */
 import { RendererType } from 'pixi.js';
@@ -25,10 +26,14 @@ import { createState, GroupKind, MAX_GROUPS } from '../../src/sim/state';
 import * as H from './settle';
 import * as Smoke from './smoke';
 
-const KEY = 'ui019r3';
+const KEY = 'ui019r4';
 const SEED = 20261228;
 const START_IDS: H.StartId[] = ['beside', 'near', 'far'];
-const SMOKE_IDS: Smoke.SmokeId[] = ['billow', 'wisps', 'veil'];
+type ColourId = 'gold' | 'blue' | 'both';
+const COLOUR_IDS: ColourId[] = ['gold', 'blue', 'both'];
+const BLUE_OF: Record<ColourId, number> = { gold: 0, blue: 1, both: 0.5 };
+/** After the light has spread and the zoom with it, the view holds this long, s, then eases back. */
+const HOLD = 2.2;
 /** You and 9 others (DEC-0110: about 10). */
 const SPARKS = 10;
 /** Sparks kept out of play for home to make: more than the most `holds` can be. */
@@ -39,8 +44,7 @@ const ORBIT_NEAR = 75;
 
 const DEF = {
   start: 'near' as H.StartId,
-  smoke: 'billow' as Smoke.SmokeId,
-  blue: 0.5,
+  colour: 'both' as ColourId,
   trail: 0.6,
   zoomOut: true,
   every: 10,
@@ -54,7 +58,7 @@ try {
   const stored = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Partial<Options> | null;
   if (stored) P = { ...DEF, ...stored };
   if (!START_IDS.includes(P.start)) P.start = DEF.start;
-  if (!SMOKE_IDS.includes(P.smoke)) P.smoke = DEF.smoke;
+  if (!COLOUR_IDS.includes(P.colour)) P.colour = DEF.colour;
 } catch {
   /* no storage */
 }
@@ -66,7 +70,7 @@ const save = (): void => {
   }
 };
 const applyConfig = (): void => {
-  Object.assign(Smoke.SMOKE, { style: P.smoke, blue: P.blue, trail: P.trail });
+  Object.assign(Smoke.SMOKE, { style: 'wisps', blue: BLUE_OF[P.colour], trail: P.trail });
   Object.assign(H.CONFIG, {
     every: P.every,
     holds: P.holds,
@@ -86,11 +90,11 @@ const NOTES = {
     near: 'Start: Near. You begin about 550 px away, inside your light but off screen: pinch out to find it.',
     far: 'Start: Far. You begin about 1,600 px away, drifting slowly toward it; it comes out of the dark as your light reaches it.',
   } satisfies Record<H.StartId, string>,
-  smoke: {
-    billow: 'Smoke: Billow. Thick rolling smoke, its coloured edge pushed in and out in puffs, faint grey smoke thinning behind it.',
-    wisps: 'Smoke: Wisps. Fibrous strands of coloured smoke stream outward past the front, stretched along the way it spreads.',
-    veil: 'Smoke: Veil. A thin haze with soft curtains of light folding along its edge, like an aurora seen from above.',
-  } satisfies Record<Smoke.SmokeId, string>,
+  colour: {
+    gold: 'Colour: Gold. The wisps’ edge is all warm gold, the colour of your sparks.',
+    blue: 'Colour: Blue. The wisps’ edge is all cool blue, against the gold of your sparks and home.',
+    both: 'Colour: Both. Gold and blue mixed along the edge, in patches that drift as it spreads.',
+  } satisfies Record<ColourId, string>,
 };
 
 function mockTuning(): ReturnType<typeof createTuning> {
@@ -108,8 +112,12 @@ async function boot(): Promise<void> {
   const host = $('game');
   const display = await createDisplay(host);
   const tuning = mockTuning();
-  // The beacons' wave takes as long as home's.
-  (tuning.beacons as { waveTime: number }).waveTime = H.CONFIG.waveTime;
+  // The beacons' wave takes as long as home's, and the zoom out runs with it (rev 4), not before it.
+  const bt = tuning.beacons as { waveTime: number; waveDelay: number; outTime: number; holdTime: number };
+  bt.waveTime = H.CONFIG.waveTime;
+  bt.waveDelay = 0;
+  bt.outTime = H.CONFIG.waveTime;
+  bt.holdTime = HOLD;
   const zoom = Number(params.get('zoom'));
   if (zoom > 0) (tuning.camera as { zoomStart: number }).zoomStart = zoom;
   const state = createState({
@@ -211,11 +219,16 @@ async function boot(): Promise<void> {
     zoomMove.last = now;
     const { t, from, to } = zoomMove;
     const ease = (u: number): number => u * u * (3 - 2 * u);
-    const out = 1.2;
-    const hold = 3.4;
+    // Rev 4: out with the light, keeping its edge just inside the screen as it spreads.
+    const out = H.CONFIG.waveTime;
+    const hold = HOLD;
     const back = 1.8;
     let k: number;
-    if (t < out) k = ease(t / out);
+    if (H.lightNow() < H.CONFIG.light && t < out + 1) {
+      camera.zoom = Math.min(from, (to * (homeW.r + H.CONFIG.light)) / (homeW.r + H.lightNow()));
+      zoomMove.t = Math.min(zoomMove.t, out);
+      return;
+    } else if (t < out) k = 1;
     else if (t < out + hold) k = 1;
     else if (t < out + hold + back) k = 1 - ease((t - out - hold) / back);
     else {
@@ -557,7 +570,7 @@ async function boot(): Promise<void> {
   };
   const showNotes = (): void => {
     $('note-start').textContent = NOTES.start[P.start];
-    $('note-smoke').textContent = NOTES.smoke[P.smoke];
+    $('note-colour').textContent = NOTES.colour[P.colour];
   };
   let hintTimer = 0;
   function hint(text: string): void {
@@ -568,7 +581,7 @@ async function boot(): Promise<void> {
     clearTimeout(hintTimer);
     hintTimer = window.setTimeout(() => (h.style.opacity = '0'), 5200);
   }
-  type SegKey = 'start' | 'smoke';
+  type SegKey = 'start' | 'colour';
   const bindSeg = (attr: SegKey): void => {
     setPressed(attr, P[attr]);
     document.querySelectorAll<HTMLButtonElement>(`[data-${attr}]`).forEach((b) => {
@@ -581,13 +594,13 @@ async function boot(): Promise<void> {
           return;
         }
         applyConfig();
-        if (attr === 'smoke') hint(NOTES.smoke[P.smoke]);
+        if (attr === 'colour') hint(NOTES.colour[P.colour]);
         showNotes();
       });
     });
   };
   bindSeg('start');
-  bindSeg('smoke');
+  bindSeg('colour');
   showNotes();
   $('replay').addEventListener('click', () => {
     if (H.S.phase !== 'home') {
@@ -614,7 +627,7 @@ async function boot(): Promise<void> {
     px: (v: number) => `${Math.round(v).toLocaleString('en')} px`,
     secs: (v: number) => `${v.toFixed(1)} s`,
   };
-  type NumKey = 'every' | 'holds' | 'settleTime' | 'light' | 'blue' | 'trail';
+  type NumKey = 'every' | 'holds' | 'settleTime' | 'light' | 'trail';
   const slider = (id: string, key: NumKey, show: (v: number) => string): void => {
     const input = $(`s-${id}`) as HTMLInputElement;
     const out = $(`o-${id}`);
@@ -631,7 +644,6 @@ async function boot(): Promise<void> {
   slider('holds', 'holds', fmt.n);
   slider('settle', 'settleTime', fmt.secs);
   slider('light', 'light', fmt.px);
-  slider('blue', 'blue', (v) => (v < 0.1 ? 'all gold' : v > 0.9 ? 'all blue' : `${Math.round((1 - v) * 100)}% gold`));
   slider('trail', 'trail', (v) => `${Math.round(v * 100)}%`);
 
   $('fill').addEventListener('click', () => {

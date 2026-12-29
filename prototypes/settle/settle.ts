@@ -28,7 +28,7 @@ export const CONFIG = {
   light: 1500,
   /** The wave: seconds it takes to spread, and how long it waits (for the zoom out). */
   waveTime: 2.8,
-  waveDelay: 1,
+  waveDelay: 0,
 };
 
 /** The planet's looks in the play scene (sim/rocks.ts, render/textures.ts). */
@@ -348,7 +348,8 @@ let frameClock = 0;
 export function wave(x: number, y: number, r: number, front: number, zoom: number, id: number): void {
   if (front <= 0 || r <= 1) return;
   Smoke.draw(x, y, r, front, frameClock, id);
-  const life = Math.min(1, (1 - front) * 8) * Math.min(1, front * 2.2);
+  if (front < 0.15) return;
+  const life = Math.min(1, (1 - front) * 8) * Math.max(0, Math.min(1, (front - 0.15) / 0.4));
   const z = Math.min(1.6, Math.max(0.5, zoom));
   const count = Math.min(90, Math.max(30, Math.round(r * 0.25)));
   for (let i = 0; i < count; i++) {
