@@ -1,0 +1,68 @@
+// Builds mockup UI-019 (your first planet, PH4.4) into one page: bundles main.ts (the real game:
+// src/sim, src/render, src/app, PixiJS) and puts it into shell.html. Only the play scene changes
+// as it is bundled, and only here: settle.ts's UNDER layer goes under the dark, just over the
+// planets' outlines, and its OVER layer over the dark; the start planet's look comes from
+// settle.ts (empty rose, then home), and settle.ts draws each frame just after the planets.
+// Home heals with the lit zone's rule, so the zone's Wash is hidden.
+// Run from the repo root: node prototypes/settle/build.mjs
+import { build } from 'vite';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { tmpdir } from 'node:os';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const outDir = join(tmpdir(), 'ui019-build');
+const settle = JSON.stringify(join(here, 'settle.ts'));
+
+/** Replaces `from` in `code` exactly once, or stops the build. */
+function swap(code, from, to, file) {
+  const at = code.indexOf(from);
+  if (at < 0 || code.indexOf(from, at + 1) >= 0) throw new Error(`UI-019: can't find one "${from.slice(0, 50)}" in ${file}`);
+  return code.slice(0, at) + to + code.slice(at + from.length);
+}
+
+const hooks = {
+  name: 'ui019-settle',
+  enforce: 'pre',
+  transform(code, id) {
+    const file = id.split('?')[0].replaceAll('\\', '/');
+    if (!file.endsWith('/src/render/play-scene.ts')) return undefined;
+    let out = swap(code, '    outlines,\n    fx.darkness,', '    outlines,\n    __ui019.UNDER,\n    fx.darkness,', file);
+    out = swap(out, '    darkness.mesh,\n    beacons.over,', '    darkness.mesh,\n    __ui019.OVER,\n    beacons.over,', file);
+    out = swap(
+      out,
+      'const camera = createCamera(clampZoom(tuning.camera.zoomStart, tuning.camera));',
+      'const camera = createCamera(clampZoom(tuning.camera.zoomStart, tuning.camera));\n  __ui019.setCamera(camera);',
+      file,
+    );
+    out = swap(out, 'const look = rocks.look[k] ?? 0;', 'const look = __ui019.look(rocks.look[k] ?? 0);', file);
+    out = swap(
+      out,
+      'drawPlanets(w, h, zoom, sx, sy, reduced ? 0 : Math.sin(clock * HEARTH_BREATHE_PACE));',
+      'drawPlanets(w, h, zoom, sx, sy, reduced ? 0 : Math.sin(clock * HEARTH_BREATHE_PACE));\n      __ui019.frame(sx, sy, zoom, seconds, reduced);',
+      file,
+    );
+    // Home heals in its light (the lit zone's rule) without the lit zone's Wash over everything.
+    out = swap(out, 'wash.visible = zone.r > 0;', 'wash.visible = false;', file);
+    return `import * as __ui019 from ${settle};\n${out}`;
+  },
+};
+
+await build({
+  configFile: false,
+  logLevel: 'warn',
+  plugins: [hooks],
+  define: { 'import.meta.env.DEV': 'false', 'import.meta.env.BASE_URL': '"/ui019/"' },
+  build: {
+    outDir,
+    emptyOutDir: true,
+    minify: true,
+    lib: { entry: join(here, 'main.ts'), formats: ['iife'], name: 'UI019', fileName: () => 'main.js' },
+  },
+});
+const js = readFileSync(join(outDir, 'main.js'), 'utf8').replace(/<\/script/gi, '<\\/script');
+const shell = readFileSync(join(here, 'shell.html'), 'utf8');
+const out = join(here, '..', 'settle-mockup.html');
+writeFileSync(out, shell.replace('/*BUNDLE*/', () => js));
+console.log(`wrote ${out} (${Math.round((shell.length + js.length) / 1024)} KB)`);

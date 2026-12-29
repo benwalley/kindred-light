@@ -30,6 +30,7 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Docs
 
+- Mockup **UI-019**, your first planet (PH4.4, WLD-20, OUT-02, DEC-0110): the real game as built through PH4.3, starting with you and 9 sparks near one empty planet, with no hearth or lit zone; Start Beside, Near, Far; Settle Stop, Orbit, Land; Home Glow, Rim, Lights; New Rise, Bud, Flare; how often home makes sparks, how many it holds, sparks that stay when you settle, and a Show me autopilot. Awaiting the owner.
 - **Darker, closer light** (DEC-0116): you light about half as far round your groups (625 px), places you have been stay as bright as where you are, and nothing shows in the dark, beacons included, until your light reaches it. Mockup UI-017 rev 3.
 - **Beacons and the dark** (PH4.3, DEC-0114, DEC-0115): space you have never been near is black however far you zoom out; where you have been stays dim; round your groups and your planet it is bright, with a cloud edge. Beacons, dead lights out in the dark, light a round area for good once you stop beside them and pour your pool in, with a wave and a zoom out. Mockup **UI-017** rev 2 approved with the Ring look and Stop to feed (rev 1: Dark None, Dim, Dark; Beacon Ember, Ring, Crystal; Feed Near, Stop, Card; Moment Wave, Fade). New rules WLD-14 to WLD-17; new question OQ-42.
 - **The kick's new number** (DEC-0113): controls, the tuning reference and AGENTS.md say a full swipe adds 5.1 px/s, about 83 to top speed. PH4.2 is done (the owner closed it).

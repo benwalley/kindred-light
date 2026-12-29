@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Your first planet</title>
+<meta name="claude:search" content="An interactive mockup of the real Kindred Light game: a new game with a small flock of ten gold sparks in a dark starry sky near one empty planet. Settle it and it becomes home: it turns gold, lights round it with a wave and makes new sparks that wait in orbit until your flock passes. Switches for where you start, how you settle, how home looks and how new sparks come out, plus the numbers and a Show me autopilot.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600&display=swap">
+<style>
+/* VOICE  the real game, with a quiet panel to compare
+   IDEA   rev 1: a new game: you and 9 sparks near one empty planet; settle it and it is home, making sparks
+   PICTURE the game itself as built through PH4.3; the planet's settling, home's look and new sparks from settle.ts
+   COLOUR the game's; the panel as UI-017
+   TYPE   Figtree for the few labels */
+:root{color-scheme:dark;--bg:#05060f;--ink:#e9e6f5;--dim:#8f8ca8;--glass:rgba(20,22,44,.8);--edge:rgba(255,255,255,.12);--gold:#ffd89a;--cool:#bfe6ff}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;background:var(--bg);overflow:hidden;overscroll-behavior:none}
+body{color:var(--ink);font:15px/1.4 Figtree,system-ui,sans-serif;-webkit-user-select:none;user-select:none}
+#game{position:fixed;inset:0;overflow:hidden;touch-action:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#game>canvas{display:block}
+.top{position:fixed;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:max(14px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-inset-left));pointer-events:none;z-index:3}
+.ttl{font-weight:600;font-size:17px;opacity:.9}
+.sub{font-size:13px;color:var(--dim);margin-top:2px}
+.chip{display:inline-block;margin-top:8px;font-size:13px;padding:6px 10px;border-radius:12px;background:var(--glass);border:1px solid var(--edge);color:var(--dim);max-width:min(60vw,250px);font-variant-numeric:tabular-nums}
+.chip b{color:var(--ink);font-weight:600}
+.dock{position:fixed;left:50%;transform:translateX(-50%);bottom:max(14px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:5px;padding:6px;border-radius:16px;background:var(--glass);border:1px solid var(--edge);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);width:min(440px,calc(100% - 16px));z-index:4}
+.seg{display:grid;grid-template-columns:4.6em repeat(3,1fr);align-items:center;background:rgba(255,255,255,.06);border-radius:11px;padding:3px}
+.seg.two{grid-template-columns:4.6em repeat(2,1fr)}
+.seg span{font-size:12px;color:var(--dim);padding-left:7px}
+.seg button{min-height:36px;font-size:14px}
+.acts{display:flex;gap:6px}
+.acts button{flex:1}
+button{font:inherit;color:var(--ink);background:transparent;border:0;min-height:44px;padding:0 10px;border-radius:9px;cursor:pointer;white-space:nowrap;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:2px solid var(--cool);outline-offset:2px}
+.seg button[aria-pressed=true],.tog[aria-pressed=true]{background:rgba(255,216,154,.16);color:var(--gold);font-weight:600}
+.act{background:rgba(255,255,255,.06)}
+.act:active,.seg button:active{transform:scale(.97)}
+.hint{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(max(14px,env(safe-area-inset-bottom)) + 222px);font-size:13px;background:rgba(5,6,15,.72);padding:6px 12px;border-radius:12px;width:max-content;max-width:calc(100% - 24px);text-align:center;transition:opacity .8s;pointer-events:none;z-index:3}
+.sheet{position:fixed;left:50%;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 210px);transform:translate(-50%,12px);width:min(440px,calc(100% - 16px));max-height:calc(100% - max(14px,env(safe-area-inset-bottom)) - 290px);overflow-y:auto;background:var(--glass);border:1px solid var(--edge);border-radius:16px;padding:12px 16px 10px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:5}
+.sheet.on{opacity:1;pointer-events:auto;transform:translate(-50%,0)}
+.row{display:grid;grid-template-columns:6.5em minmax(0,1fr) 6.6em;align-items:center;gap:8px;min-height:40px;font-size:14px}
+.row output{font-size:13px;color:var(--dim);text-align:right;font-variant-numeric:tabular-nums}
+.grp{font-size:12px;color:var(--dim);margin:10px 0 0}
+.note{font-size:13px;color:var(--dim);margin:4px 0 6px;line-height:1.45}
+.foot{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:28px;background:transparent}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:4px;background:rgba(255,255,255,.16)}
+input[type=range]::-moz-range-track{height:4px;border-radius:4px;background:rgba(255,255,255,.16)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-9px;border-radius:50%;background:var(--gold);box-shadow:0 0 12px var(--gold)}
+input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radius:50%;background:var(--gold)}
+.map{position:fixed;inset:0;background:var(--bg);opacity:0;pointer-events:none;transition:opacity .25s;z-index:6}
+.map.on{opacity:1;pointer-events:auto}
+.map canvas{position:absolute;inset:0;width:100%;height:100%}
+.map .bar{position:absolute;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;gap:8px;padding:48px 16px max(14px,env(safe-area-inset-bottom));background:linear-gradient(rgba(5,6,15,0),rgba(5,6,15,.92) 40%)}
+.map .note{max-width:420px;text-align:center}
+.map .act{min-width:120px}
+@media(max-width:380px){.seg button{padding:0 3px;font-size:13px}.seg{grid-template-columns:3.9em repeat(3,1fr)}.seg.two{grid-template-columns:3.9em repeat(2,1fr)}}
+@media(prefers-reduced-motion:reduce){.sheet,.hint,.map{transition:none}}
+.card{position:fixed;left:0;top:0;width:200px;padding:10px 12px 8px;border-radius:14px;background:var(--glass);border:1px solid var(--edge);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);opacity:0;pointer-events:none;transition:opacity .15s;z-index:4}
+.card.on{opacity:1;pointer-events:auto}
+.card .hd{display:flex;justify-content:space-between;align-items:center;font-weight:600;font-size:14px}
+.card .hd button{min-height:32px;padding:0 6px;color:var(--dim)}
+.segs{display:grid;grid-template-columns:repeat(12,1fr);gap:3px;margin:8px 0 6px}
+.segs i{display:block;height:6px;border-radius:3px;background:linear-gradient(90deg,var(--gold) calc(var(--f,0)*100%),rgba(255,255,255,.14) calc(var(--f,0)*100%))}
+.card .act{width:100%;min-height:40px}
+.card .act:disabled{opacity:.5}
+.card .note{margin:6px 0 0;font-size:12px}
+.chip #beacon{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+</style>
+</head>
+<body>
+<div id="game" aria-label="The game: you and nine gold sparks in a dark starry sky near one empty planet; settle it and it becomes home, lighting round it and making new sparks that wait in orbit."></div>
+<div class="top">
+  <div><div class="ttl">Your first planet</div><div class="sub">Mockup UI-019 rev 1</div>
+  <div class="chip" aria-live="polite"><div id="where">&nbsp;</div><div><span id="flock"></span> · <b id="fps">0</b> fps</div></div></div>
+</div>
+<div class="hint" id="hint"></div>
+<div class="sheet" id="sheet" role="dialog" aria-label="Options">
+  <p class="note">A new game, as DEC-0110 says: you and 9 sparks near <b>one empty planet</b>, the only thing close by. No hearth, no lit zone: it is dark but for your own light. Settle the planet and it is <b>home</b>: it turns your gold, lights round it for good with the Wave (as a beacon does), heals your flock in its light, and makes new sparks while the game is open. New sparks wait in orbit round it; any of your groups that passes close takes them in, with the found glint (FLK-11). A full home makes nothing until some leave (OUT-15).</p>
+  <p class="note" id="note-start"></p>
+  <p class="note" id="note-settle"></p>
+  <p class="note" id="note-home"></p>
+  <p class="note" id="note-birth"></p>
+  <div class="grp">Making sparks</div>
+  <div class="row"><label for="s-every">How often</label><input id="s-every" type="range" min="2" max="60" step="1"><output id="o-every"></output></div>
+  <div class="row"><label for="s-holds">Holds</label><input id="s-holds" type="range" min="5" max="50" step="1"><output id="o-holds"></output></div>
+  <p class="note">How often: a new spark this often while fewer than Holds wait. At every 10 s and 20 held, a full home takes about 3 minutes. Feeding home to raise these (OUT-14) comes later (PH7).</p>
+  <div class="grp">Settling</div>
+  <div class="row"><label for="s-stay">Stay</label><input id="s-stay" type="range" min="0" max="5" step="1"><output id="o-stay"></output></div>
+  <div class="row"><label for="s-reach">Reach</label><input id="s-reach" type="range" min="60" max="400" step="10"><output id="o-reach"></output></div>
+  <div class="row"><label for="s-hold">Stop for</label><input id="s-hold" type="range" min="0.5" max="5" step="0.5"><output id="o-hold"></output></div>
+  <p class="note">Stay: sparks that dive into the planet when you settle it, as its first people (none: settling costs nothing). Reach: how close Stop and Orbit count, px past its surface. Stop for: how long you stay stopped beside it.</p>
+  <div class="grp">Home’s light</div>
+  <div class="row"><label for="s-light">Lights</label><input id="s-light" type="range" min="300" max="3000" step="50"><output id="o-light"></output></div>
+  <div class="seg two" role="group" aria-label="Zoom out when you settle"><span>Zoom</span><button class="tog" id="zoomout" aria-pressed="true">Zoom out when settled</button><span></span></div>
+  <p class="note">Lights: how far home lights, px past its surface (1,500 as built). When you settle it the camera eases out to show its light grow and eases back, as when a beacon lights; touch to stop it. With reduced motion there is no zoom and the light is there at once.</p>
+  <div class="foot">
+    <button class="act" id="settlenow">Settle / empty</button>
+    <button class="act" id="fill">Fill home</button>
+    <button class="act" id="restart">Start over</button>
+    <button class="act" id="reset">Reset all</button>
+  </div>
+  <p class="note">This is the game itself, as built through PH4.3, with the settling added: the sky, the rings, the flock, Lead and Send, motes, the pool, beacons and the dark are as built. Home’s spark count and limit are numbers for now; showing them (a card in Send, the map) is for later. The Gloom coming for your planet is PH5. Nothing is kept when you reload: each load is a new game.</p>
+</div>
+<div class="dock" id="dock">
+  <div class="seg" role="group" aria-label="How far away you start">
+    <span>Start</span><button data-start="beside">Beside</button><button data-start="near">Near</button><button data-start="far">Far</button>
+  </div>
+  <div class="seg" role="group" aria-label="How you settle the planet">
+    <span>Settle</span><button data-settle="stop">Stop</button><button data-settle="orbit">Orbit</button><button data-settle="land">Land</button>
+  </div>
+  <div class="seg" role="group" aria-label="How home looks">
+    <span>Home</span><button data-home="glow">Glow</button><button data-home="rim">Rim</button><button data-home="lights">Lights</button>
+  </div>
+  <div class="seg" role="group" aria-label="How new sparks come out">
+    <span>New</span><button data-birth="rise">Rise</button><button data-birth="bud">Bud</button><button data-birth="flare">Flare</button>
+  </div>
+  <div class="acts">
+    <button class="act tog" id="pilot" aria-pressed="false">Show me</button>
+    <button class="act" id="opts" aria-expanded="false">More</button>
+  </div>
+</div>
+<script>
+/*BUNDLE*/
+</script>
+</body>
+</html>
