@@ -119,9 +119,11 @@ describe('PH1.7 CTL-14, DEC-0080: a swipe is a small kick to the speed, and noth
     expect(leader().velX).toBeCloseTo(2 * KICK, 5);
   });
 
-  it('about 200 full swipes take the leader from rest to lead.topSpeed, which holds', () => {
+  it('DEC-0113: about 83 full swipes take the leader from rest to lead.topSpeed, which holds', () => {
     const { run, leader, tuning } = newSim();
-    for (let k = 0; k < 195; k++) run(12, (tick) => [thrust(tick, RIGHT, 1)]);
+    const swipes = Math.ceil(tuning.lead.topSpeed / tuning.lead.kick);
+    expect(swipes).toBe(83);
+    for (let k = 0; k < swipes - 2; k++) run(12, (tick) => [thrust(tick, RIGHT, 1)]);
     expect(leader().speed).toBeLessThan(tuning.lead.topSpeed);
     expect(leader().speed).toBeGreaterThan(tuning.lead.topSpeed * 0.95);
     for (let k = 0; k < 10; k++) run(12, (tick) => [thrust(tick, RIGHT, 1)]);

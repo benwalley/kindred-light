@@ -48,8 +48,8 @@ export interface LeadSettings {
  * The leader's steering in Lead for one step (CTL-14), as an acceleration written into `out`.
  *
  * A swipe is a small kick (DEC-0080): this step's pushes add `kick`, px/s, to its velocity at
- * once, and then nothing more: it does not keep speeding up. About 200 full swipes take it from
- * rest to `lead.topSpeed`, which holds its speed. Swipes against its way slow it. While
+ * once, and then nothing more: it does not keep speeding up. About `lead.topSpeed / kick` full
+ * swipes (about 83, DEC-0113) take it from rest to `lead.topSpeed`, which holds its speed. Swipes against its way slow it. While
  * `braking` (a finger held still, CTL-21, DEC-0082) its speed drops by `lead.brake` px/s² until
  * it stops, along the way it was going. Between swipes it coasts, slowed only by `lead.drag` (0: there is no friction in space, DEC-0040).
  * The acceleration is whatever makes that change in one step of `dt`, so Integrate, which owns

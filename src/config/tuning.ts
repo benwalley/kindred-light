@@ -85,8 +85,8 @@ export const tuningSpec = {
       max: 140,
       step: 0.1,
       unit: 'px/s',
-      ref: 'CTL-14, DEC-0080',
-      note: 'Speed a full-length swipe adds at once, then nothing more (about 200 swipes to top speed)',
+      ref: 'CTL-14, DEC-0080, DEC-0113',
+      note: 'Speed a full-length swipe adds at once, then nothing more (about 83 swipes to top speed)',
     }),
     brake: num(60, {
       min: 5,

@@ -370,8 +370,8 @@ describe('STD-02: tuning file', () => {
     expect(tuning.sim.maxStepsPerFrame).toBe(4);
     // PH1.7 (DEC-0038, UI-003 rev 2, the Fall prototype's swipe).
     expect(tuning.lead.topSpeed).toBe(420);
-    // DEC-0080: a swipe is a small kick; about 200 full swipes reach the top speed.
-    expect(tuning.lead.kick).toBe(2.1);
+    // DEC-0080, DEC-0113: a swipe is a small kick; about 83 full swipes reach the top speed.
+    expect(tuning.lead.kick).toBe(5.1);
     expect(tuning.lead.orbitRelease).toBe(2);
     // DEC-0082: hold a finger still to brake, at the heavy rocket's 60 px/s².
     expect(tuning.lead.brake).toBe(60);

@@ -18,8 +18,13 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 - **The rings** (PH4.2, DEC-0111, DEC-0112): the world is now generated from the seed as mockup UI-016 rev 2 showed: rings 1 to 3 round home, planets small and warm near home, sea blue in ring 2, big and violet from ring 3, about 3.6 screens apart, now and then two or three together, with fields of small grey rocks between; nothing but the start planet and hearth within 1.5 screens of home. Every number is in `tuning.field` and on the debug panel; `field.layout` 0 brings back the PH1 test field.
 - **Content registries** (PH4.1, DEC-0108, DEC-0011): `src/content/` holds the rings 1 to 7 (where each starts and ends, a species then a monster in turn) and the planet kinds (planet, hearth, home) as checked data with stable IDs, a strings table for their names, and the saved ID table that PH4.5's saves will use so reordering content never breaks a save. A test checks the data on every commit, and a system can only list content fields that exist. Nothing on screen changes; world generation (PH4.2) is the first to read it.
 
+### Tuning
+
+- **A full swipe adds 5.1 px/s** (CTL-14, DEC-0113): `lead.kick` 2.1 → 5.1, so about 83 full swipes take you from rest to top speed, not about 200.
+
 ### Docs
 
+- **The kick's new number** (DEC-0113): controls, the tuning reference and AGENTS.md say a full swipe adds 5.1 px/s, about 83 to top speed. PH4.2 is done (the owner closed it).
 - **The opening and the loop** (DEC-0110): start with about 10 sparks near one empty planet you settle as home; mine glowing rocks for lasting upgrades; roaming Gloom swarms that come for your planet and can take it (with a warning); at a planet of sparks, beat the Gloom, then talk (they may let you land, charge and trust you) or take it (it becomes yours, some join you Bound), and betrayal after landing is twice as easy; few planets, very far apart, with rock fields between. New questions: glowing rocks (OQ-40), talking (OQ-41).
 - Mockup **UI-016**, the rings (PH4.2, DEC-0107): the real game with its planets swapped; Planets Even, Grows, Clusters; Colour Same, Rings, Deepen; Edge Blend, Sharp; scale, a Tour and a plain map. Rev 2 (DEC-0110): Grows, Rings and Blend kept; starts with 10 sparks by one empty planet; Spread Apart, Far, Very far; Rocks None, Some, Many; Groups None, Rare, Some. **Approved** with Very far, Some, Rare (DEC-0111).
 - **Gathered loose motes are gone for good** (DEC-0109, closes OQ-36): fresh light is always farther out, as PH2.5 built it.

@@ -3,7 +3,7 @@ title: Starting numbers (tuning reference)
 status: living
 owner: Lead developer
 last_updated: 2026-12-28
-decisions: [DEC-0016, DEC-0017, DEC-0022, DEC-0025, DEC-0032, DEC-0033, DEC-0035, DEC-0038, DEC-0039, DEC-0040, DEC-0042, DEC-0043, DEC-0044, DEC-0046, DEC-0047, DEC-0054, DEC-0055, DEC-0056, DEC-0057, DEC-0058, DEC-0061, DEC-0065, DEC-0068, DEC-0071, DEC-0072, DEC-0073, DEC-0076, DEC-0078, DEC-0080, DEC-0082, DEC-0083, DEC-0084, DEC-0085, DEC-0086, DEC-0089, DEC-0090, DEC-0094, DEC-0095, DEC-0098, DEC-0104, DEC-0105, DEC-0107, DEC-0111]
+decisions: [DEC-0016, DEC-0017, DEC-0022, DEC-0025, DEC-0032, DEC-0033, DEC-0035, DEC-0038, DEC-0039, DEC-0040, DEC-0042, DEC-0043, DEC-0044, DEC-0046, DEC-0047, DEC-0054, DEC-0055, DEC-0056, DEC-0057, DEC-0058, DEC-0061, DEC-0065, DEC-0068, DEC-0071, DEC-0072, DEC-0073, DEC-0076, DEC-0078, DEC-0080, DEC-0082, DEC-0083, DEC-0084, DEC-0085, DEC-0086, DEC-0089, DEC-0090, DEC-0094, DEC-0095, DEC-0098, DEC-0104, DEC-0105, DEC-0107, DEC-0111, DEC-0113]
 ---
 
 # Starting numbers
@@ -19,7 +19,7 @@ Units: px are CSS pixels at the reference zoom; s is simulation seconds.
 | Key | Meaning | Start | Current | Source |
 |---|---|---|---|---|
 | `lead.topSpeed` | The leader's top speed in Lead | about 420 px/s | 420 | DEC-0038, UI-003 rev 2 |
-| `lead.kick` | Speed a full-length swipe adds at once, then nothing more (CTL-14) | about 200 full swipes to top speed | 2.1 px/s (was thrust that stayed on: `lead.thrust` 25 px/s², `lead.maxThrust` 125 px/s², DEC-0065) | DEC-0080 |
+| `lead.kick` | Speed a full-length swipe adds at once, then nothing more (CTL-14) | about 83 full swipes to top speed | 5.1 px/s (DEC-0113; was 2.1, about 200 swipes; before that thrust that stayed on: `lead.thrust` 25 px/s², `lead.maxThrust` 125 px/s², DEC-0065) | DEC-0080, DEC-0113 |
 | `lead.brake` | How hard holding a finger still slows the leader in Lead (CTL-21) | the heavy rocket | 60 px/s² (from 60 px/s to a stop in 1 s) | DEC-0082, UI-010 |
 | `lead.acceleration` | The leader's engine in Send: the hardest it slows and stops (CTL-13, CTL-15) | a heavy rocket | 60 px/s² (top speed to a stop in 7 s) | DEC-0046, DEC-0065 |
 | `input.swipeDeadZone`, `input.swipeFullLength`, `input.swipeFullSnap`, `input.swipeMinStrength` | The swipe-length curve, now for kicks (CTL-02, CTL-14) | 16 px, 150 px, 0.9, 0.08 | 16, 150, 0.9, 0.08 | Fall prototype, DEC-0038 |

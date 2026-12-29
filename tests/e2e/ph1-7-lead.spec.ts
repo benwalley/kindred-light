@@ -91,11 +91,11 @@ test('PH1.7 CTL-14, DEC-0046, DEC-0080: a swipe never slows time and gives a sma
   expect((await leader(page))?.speed).toBe(0);
   await page.mouse.up();
 
-  // Lifted: a full push to the right (205 px is past full at 150 px) adds lead.kick, 2.1 px/s,
+  // Lifted: a full push to the right (205 px is past full at 150 px) adds lead.kick, 5.1 px/s (DEC-0113),
   // at once, and nothing more: the leader coasts at that speed (DEC-0040).
   await expect.poll(velX).toBeGreaterThan(2);
   const kicked = await velX();
-  expect(kicked).toBeCloseTo(2.1, 3);
+  expect(kicked).toBeCloseTo(5.1, 3);
   await page.waitForTimeout(800);
   expect(await velX()).toBeCloseTo(kicked, 3);
   expect(Math.abs((await leader(page))?.velY ?? 1)).toBeLessThan(1e-3);
