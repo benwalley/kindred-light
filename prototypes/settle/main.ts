@@ -1,5 +1,5 @@
 /**
- * Mockup UI-019 rev 5: your first planet (PH4.4, WLD-20, OUT-02, DEC-0110, DEC-0119, DEC-0120). This
+ * Mockup UI-019 rev 6: your first planet (PH4.4, WLD-20, OUT-02, DEC-0110, DEC-0119, DEC-0120). This
  * is the real game, booted as src/main.ts boots it, as built through PH4.3: the sim, the rings,
  * the Aurora sky, the Orbits flock, Lead and Send, loose motes and the pool, beacons and the dark.
  * A new game: you and 9 sparks near one empty planet, the only thing close by; no hearth and no
@@ -12,7 +12,7 @@
  * (smoke.ts). Rev 4: Wisps only; it fades out before the light stops; the zoom out runs with the
  * light instead of first; and the edge is Gold, Blue or Both. Rev 5: it bursts out a little
  * more gently, fades a second sooner, the view comes back 1.5 s sooner, and the edge is gold with
- * a full blue trail. On home and lit beacons. Also rev 5: the card stays in one place, shows how many
+ * a full blue trail. Rev 6: the smoke ends exactly as the light reaches its edge. On home and lit beacons. Also rev 5: the card stays in one place, shows how many
  * it takes to take the planet, and opens from a tap in Send too; the planet's sparks are smaller
  * and move almost as one; no ring on its edge; a spark of light grows inside a filling beacon.
  * Built by build.mjs.
@@ -30,7 +30,7 @@ import { createState, GroupKind, MAX_GROUPS } from '../../src/sim/state';
 import * as H from './settle';
 import * as Smoke from './smoke';
 
-const KEY = 'ui019r5';
+const KEY = 'ui019r6';
 const SEED = 20261228;
 const START_IDS: H.StartId[] = ['beside', 'near', 'far'];
 /** You and 9 others (DEC-0110: about 10). */
@@ -50,9 +50,8 @@ const DEF = {
   spread: 2.4,
   /** Sparks it takes to settle the planet (the first needs 1). */
   need: 1,
-  /** The wave starts to fade this long after it starts, s, and takes fadeLen to go. */
-  fadeAt: 0.3,
-  fadeLen: 1.1,
+  /** The wave fades over its last this many seconds, gone exactly as the light reaches its edge. */
+  fadeLen: 0.8,
   /** After the light has spread and the zoom with it, the view holds this long, s, then eases back. */
   hold: 0.7,
   zoomOut: true,
@@ -80,7 +79,7 @@ const save = (): void => {
 /** The game's beacon numbers, once booted, so the sliders reach them too. */
 let beaconTuning: { holdTime: number; waveTime: number; outTime: number } | null = null;
 const applyConfig = (): void => {
-  Object.assign(Smoke.SMOKE, { style: 'wisps', blue: 0, trail: P.trail, fadeAt: P.fadeAt, fadeLen: P.fadeLen });
+  Object.assign(Smoke.SMOKE, { style: 'wisps', blue: 0, trail: P.trail, fadeLen: P.fadeLen });
   Smoke.SMOKE.waveTime = P.spread;
   if (beaconTuning) Object.assign(beaconTuning, { holdTime: P.hold, waveTime: P.spread, outTime: P.spread });
   Object.assign(H.CONFIG, {
@@ -698,7 +697,7 @@ async function boot(): Promise<void> {
     px: (v: number) => `${Math.round(v).toLocaleString('en')} px`,
     secs: (v: number) => `${v.toFixed(1)} s`,
   };
-  type NumKey = 'every' | 'holds' | 'settleTime' | 'light' | 'trail' | 'burst' | 'fadeAt' | 'fadeLen' | 'hold' | 'spread' | 'need';
+  type NumKey = 'every' | 'holds' | 'settleTime' | 'light' | 'trail' | 'burst' | 'fadeLen' | 'hold' | 'spread' | 'need';
   const slider = (id: string, key: NumKey, show: (v: number) => string): void => {
     const input = $(`s-${id}`) as HTMLInputElement;
     const out = $(`o-${id}`);
@@ -719,7 +718,6 @@ async function boot(): Promise<void> {
   slider('burst', 'burst', (v) => (v >= 2.95 ? 'fast (rev 4)' : v <= 1.15 ? 'even' : v <= 1.75 ? 'gentle' : 'quick'));
   slider('spread', 'spread', fmt.secs);
   slider('need', 'need', (v) => `${Math.round(v)} ${Math.round(v) === 1 ? 'spark' : 'sparks'}`);
-  slider('fade', 'fadeAt', fmt.secs);
   slider('fadelen', 'fadeLen', fmt.secs);
   slider('hold', 'hold', fmt.secs);
 

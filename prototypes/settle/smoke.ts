@@ -24,19 +24,23 @@ export const SMOKE = {
   blue: 0.5,
   /** How much blue smoke trails behind the gold edge, 0 to 1 (rev 5: full, and blue). */
   trail: 1,
-  /** Seconds after it starts that it begins to fade, and how long it takes to go (rev 5). */
-  fadeAt: 0.3,
-  fadeLen: 1.1,
+  /** It fades over this many seconds, ending exactly as the light reaches its edge (rev 6). */
+  fadeLen: 0.8,
   /** The wave's whole time, s (CONFIG.waveTime), to turn those into parts of it. */
   waveTime: 2.8,
 };
 
+/** The part of the wave's time it fades over: its last `fadeLen` s, gone exactly as it ends. */
+function fadeSpan(): [number, number] {
+  return [Math.max(0, 1 - SMOKE.fadeLen / SMOKE.waveTime), 1];
+}
+
 /** How much of the wave shows at `k` of its time, 0 to 1 (the shader's own, for the motes). */
 export function lifeAt(k: number): number {
-  const a = SMOKE.fadeAt / SMOKE.waveTime;
-  const b = (SMOKE.fadeAt + SMOKE.fadeLen) / SMOKE.waveTime;
+  const [a, b] = fadeSpan();
   const u = Math.min(1, Math.max(0, (k - a) / Math.max(1e-3, b - a)));
-  return 1 - u * u * (3 - 2 * u);
+  // Stays visible to the last moment (rev 6), the same curve as the shader's.
+  return 1 - u * u;
 }
 
 const STYLE_ID: Record<SmokeId, number> = { billow: 0, wisps: 1, veil: 2 };
@@ -112,7 +116,8 @@ void main() {
   vec3 col = mix(gold, blue, m);
   vec3 hot = mix(col, vec3(1.0), 0.45);
   // In fast, then gone well before the light stops (rev 5: from uFadeA to uFadeB of its time).
-  float life = smoothstep(0.0, 0.12, 1.0 - uFront) * (1.0 - smoothstep(uFadeA, uFadeB, 1.0 - uFront));
+  float fu = clamp((1.0 - uFront - uFadeA) / max(1e-3, uFadeB - uFadeA), 0.0, 1.0);
+  float life = smoothstep(0.0, 0.12, 1.0 - uFront) * (1.0 - fu * fu);
   float e = clamp(edge, 0.0, 1.0) * life;
   // The trail behind the gold edge is blue (rev 5).
   float sm = clamp(smoke, 0.0, 1.0) * uTrail * life * 0.95;
@@ -183,8 +188,7 @@ export function draw(x: number, y: number, r: number, front: number, time: numbe
   u['uStyle'] = STYLE_ID[SMOKE.style];
   u['uBlue'] = SMOKE.blue;
   u['uTrail'] = SMOKE.trail;
-  u['uFadeA'] = SMOKE.fadeAt / SMOKE.waveTime;
-  u['uFadeB'] = (SMOKE.fadeAt + SMOKE.fadeLen) / SMOKE.waveTime;
+  [u['uFadeA'], u['uFadeB']] = fadeSpan();
   // At least ~18 screen px of softness, so a small wave never shows a line.
   u['uSoft'] = Math.min(0.4, Math.max(0.08, 18 / Math.max(1, r)));
   quad.uniforms.update();
