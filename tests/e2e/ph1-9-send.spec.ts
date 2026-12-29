@@ -92,19 +92,53 @@ test('CTL-22 DEC-0117: in Send a pan lifted while moving slides on and stops; on
   await expect.poll(() => mode(page)).toBe('send');
   const origin = () => page.evaluate(() => window.klDebug?.toScreen(0, 0) ?? { x: 0, y: 0 });
 
-  /** Drags right at about 1,500 px/s for 160 ms; lifts at once or after `pause` ms. */
-  const pan = async (pause: number): Promise<number> => {
-    await page.mouse.move(80, 600);
-    await page.mouse.down();
-    for (let k = 1; k <= 10; k++) {
-      await page.mouse.move(80 + k * 24, 600);
-      await page.waitForTimeout(16);
-    }
-    if (pause > 0) await page.waitForTimeout(pause);
-    const before = (await origin()).x;
-    await page.mouse.up();
-    return before;
-  };
+  /**
+   * Drags right at 3,000 px/s for 80 ms (24 px every 8 ms), then lifts at once or after `pause`
+   * ms, and returns where the world's origin was on screen just before the lift. The pointer
+   * events are sent from one synchronous loop in the page, timed by busy-waiting, so a busy
+   * machine can't stretch the gaps between them past `camera.flingWindow` (0.08 s): Playwright's
+   * own `mouse.move` calls took about 33 ms each in headless Chrome, and longer under load.
+   */
+  const pan = (pause: number): Promise<number> =>
+    page.evaluate(async (pause) => {
+      const x0 = 80;
+      const y = 600;
+      const target = document.elementFromPoint(x0, y) ?? document.body;
+      const send = (type: string, x: number): void => {
+        target.dispatchEvent(
+          new PointerEvent(type, {
+            pointerId: 7,
+            pointerType: 'touch',
+            isPrimary: true,
+            clientX: x,
+            clientY: y,
+            button: 0,
+            buttons: type === 'pointerup' ? 0 : 1,
+            bubbles: true,
+            cancelable: true,
+          }),
+        );
+      };
+      const busy = (ms: number): void => {
+        const end = performance.now() + ms;
+        while (performance.now() < end) {
+          // Wait without yielding, so nothing else runs between the events.
+        }
+      };
+      send('pointerdown', x0);
+      let x = x0;
+      for (let k = 1; k <= 10; k++) {
+        busy(8);
+        x += 24;
+        send('pointermove', x);
+      }
+      // A pause only grows on a busy machine, so the paused lift stays a no-slide lift.
+      if (pause > 0) await new Promise((done) => setTimeout(done, pause));
+      else busy(4);
+      const before = window.klDebug?.toScreen(0, 0).x ?? 0;
+      send('pointerup', x);
+      return before;
+    }, pause);
 
   // Lifted while moving: the world keeps moving right after the finger has gone, then stops.
   const lifted = await pan(0);
