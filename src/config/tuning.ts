@@ -80,7 +80,7 @@ export const tuningSpec = {
     }),
   },
   lead: {
-    kick: num(2.1, {
+    kick: num(5.1, {
       min: 0.5,
       max: 140,
       step: 0.1,
