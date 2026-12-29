@@ -3,7 +3,7 @@ title: Controls and gestures
 status: approved
 owner: Project owner
 last_updated: 2026-12-29
-decisions: [DEC-0018, DEC-0020, DEC-0035, DEC-0036, DEC-0038, DEC-0039, DEC-0040, DEC-0043, DEC-0044, DEC-0046, DEC-0058, DEC-0061, DEC-0062, DEC-0065, DEC-0066, DEC-0067, DEC-0068, DEC-0069, DEC-0070, DEC-0072, DEC-0073, DEC-0074, DEC-0080, DEC-0082, DEC-0113, DEC-0117]
+decisions: [DEC-0018, DEC-0020, DEC-0035, DEC-0036, DEC-0038, DEC-0039, DEC-0040, DEC-0043, DEC-0044, DEC-0046, DEC-0058, DEC-0061, DEC-0062, DEC-0065, DEC-0066, DEC-0067, DEC-0068, DEC-0069, DEC-0070, DEC-0072, DEC-0073, DEC-0074, DEC-0080, DEC-0082, DEC-0113, DEC-0117, DEC-0119]
 ---
 
 # Controls and gestures
@@ -18,6 +18,7 @@ You move the flock in one of two ways (DEC-0035). In **Lead**, you fly: your lea
 |---|---|
 | Swipe anywhere | Pushes the leader in the swipe's direction. **The swipe's length sets the push's strength:** a short swipe nudges, a swipe to the full-length tick (about 150 px) pushes fully (DEC-0038). While your finger is down, a gold thread along the swipe shows its strength; time never slows, as when steering a car (DEC-0046). **A swipe is a small kick** (DEC-0080): a full swipe adds about 5.1 px/s to your speed at once, along it, and then you coast; you don't keep speeding up. About 83 full swipes take you from rest to top speed (DEC-0113). Swipes add up: a swipe across turns you a little, and a swipe back takes speed off. The leader never slows on its own: there is no friction in space (DEC-0040). (DEC-0065's thrust that stayed on is gone.) |
 | Hold still | Brakes: hold a finger still anywhere for a moment and you slow to a stop; lift to coast at what speed is left (CTL-21, DEC-0082). The toast at the top says "Braking", and cool chevrons show ahead of you. Move the finger and it becomes a swipe. |
+| Tap the planet you orbit | Opens its **planet card** (CTL-23, DEC-0119): put sparks on it, or take its sparks off. Anywhere else a single tap does nothing. |
 | Double tap | Switch to Send. |
 | Pinch | Zoom in or out; the camera stays on the leader. Play starts zoomed fully in (DEC-0080). |
 
@@ -79,6 +80,7 @@ Every group shows a **marker**, in Lead as well as Send (DEC-0074): a small circ
 | CTL-19 | **Time never slows** (DEC-0046): flying is steering in real time, like a car. Was: while a finger is down in Lead, time eased to about 30% (DEC-0038); `time.slowFactor` stays on the tuning panel, at 1. |
 | CTL-21 | **Hold to brake** (DEC-0082, mockup UI-010): in Lead a finger held still for `input.brakeHold` (0.25 s) sends `brake` on, and the leader slows at `lead.brake` (60 px/s², the heavy rocket) along its way until it stops; lifting, or moving the finger past the dead zone, sends `brake` off and it coasts on (a moved finger carries on as a swipe). A hold that braked is never a tap. Ignored in Send; switching mode ends it. While braking a planet's orbit lets the leader go (CTL-20). Shown by the cool toast "Braking · lift to coast" ("Stopped" once still) with a bar for the speed shed, and cool chevrons ahead of the speed ring. |
 | CTL-20 | **The leader never rests on a planet** (DEC-0061): in Lead, with no push for `lead.orbitRelease` (2 s, DEC-0080), a leader drifting slowly near a planet (within `lead.orbitReach` of its surface, slower than `lead.orbitCatch` × the orbit's speed) is taken by its engine into a circular orbit `lead.orbitAltitude` above it, the way round it was going, and the flock orbits with it. A push lets it go for `lead.orbitRelease`; a swipe adds far less speed than a planet's pull takes away (DEC-0080), so leaving takes many swipes in a row. Flown in fast, it still hits (FLK-83), then lifts into orbit. |
+| CTL-23 | **The planet card** (DEC-0119, mockup UI-019): in Lead, while your leader orbits a planet (CTL-20), a tap on that planet opens a small card beside it: how many of your sparks go **onto** it, or how many of its sparks come **off**, with a slider and ¼, ½, ¾, All. Sparks taken off make a new group beside it or join a group orbiting there. On an empty planet one spark settles it (WLD-20). The same card will attach to and help other planets (OQ-34, OQ-41). Its look and wording are UI-019's. Amends DEC-0067: Lead stays gestures only, save this tap. |
 | CTL-22 | **A flung camera slides** (DEC-0117): in Send, a drag lifted while the finger is still moving (faster than `camera.flingMin`, 150 px/s, over the last `camera.flingWindow`, 0.08 s) keeps the camera moving that way at the finger's speed (at most `camera.flingMax`), slowing at `camera.flingFriction` (3 per s) so it slides about speed ÷ 3 px and stops below `camera.flingStop`. A finger that paused before lifting doesn't slide. A new touch, the edge arrow or switching mode stops it; reduced motion turns it off. View state only, like every camera move (CTL-08). |
 
 ## Reference feel

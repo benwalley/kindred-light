@@ -3,7 +3,7 @@ title: The world
 status: approved
 owner: Project owner
 last_updated: 2026-12-29
-decisions: [DEC-0011, DEC-0017, DEC-0019, DEC-0020, DEC-0022, DEC-0035, DEC-0037, DEC-0044, DEC-0061, DEC-0064, DEC-0079, DEC-0094, DEC-0098, DEC-0107, DEC-0109, DEC-0110, DEC-0111, DEC-0114, DEC-0115, DEC-0116, DEC-0118]
+decisions: [DEC-0011, DEC-0017, DEC-0019, DEC-0020, DEC-0022, DEC-0035, DEC-0037, DEC-0044, DEC-0061, DEC-0064, DEC-0079, DEC-0094, DEC-0098, DEC-0107, DEC-0109, DEC-0110, DEC-0111, DEC-0114, DEC-0115, DEC-0116, DEC-0118, DEC-0119, DEC-0120]
 ---
 
 # The world
@@ -82,7 +82,7 @@ Every rock draws sparks in a little, so a flock can land on it, be caught in orb
 | WLD-10 | Each region has one beacon: placed from the seed about one every 3 screens, clear of planets and rocks, none in home's own area; the first, nearest home, starts half full (DEC-0115). Like everything else, a beacon shows only once your light has reached it (WLD-14, DEC-0116). **Feeding:** stop beside it, within its reach (about 260 px), and the collected-light pool flows into it (about 500 light a second) while you stay; passing by takes nothing. About 3,000 light lights it for good. |
 | WLD-11 | A lit beacon lights a roundish area about 2,600 px round it, with the darkness's cloud edge, as bright as round your groups (WLD-15): the Gloom cannot grow there and your flock heals slowly there. Until beacons are built (PH4.3), one lit zone round the warm start planet heals (PH2.4, LGT-10, DEC-0094). |
 | WLD-12 | A half-fed beacon keeps its progress forever: its ring of 12 segments shows how full it is (mockup UI-017, Ring), and it shows as unfinished business on the map. |
-| WLD-13 | Lighting a beacon is a big moment: it flares, the camera eases out to show its whole light, the light grows out from it with a bright ring at its front (the Wave), and the camera eases back; a swell of sound comes with audio ([progression.md](progression.md#the-big-moments)). Time never slows (DEC-0046): the zoom out stands in for a slow-down (DEC-0115). |
+| WLD-13 | Lighting a beacon is a big moment: it flares, the camera eases out to show its whole light, the light grows out from it as a wave of energy in one strong colour (DEC-0120; was a thin bright ring at its front, the Wave; its look is chosen in UI-019 rev 2), and the camera eases back; settling a planet has the same wave; a swell of sound comes with audio ([progression.md](progression.md#the-big-moments)). Time never slows (DEC-0046): the zoom out stands in for a slow-down (DEC-0115). |
 
 ## Darkness and sight
 
@@ -99,7 +99,7 @@ Mockup UI-017 rev 2 (DEC-0114, DEC-0115).
 
 | ID | Rule |
 |---|---|
-| WLD-20 | Home is found, not given: a new game starts with you and about 10 sparks near one empty planet, the only thing close by; settling it makes it home, in your colour, and the origin of the world seed. It makes sparks whenever you hold it, up to its limit (DEC-0110, DEC-0064). |
+| WLD-20 | Home is found, not given: a new game starts with you and about 10 sparks near one empty planet, the only thing close by; you settle it by orbiting it and sending one spark onto it with its planet card (CTL-23, DEC-0119): a gold ring closes round it, it glows, and it is home, in your colour, and the origin of the world seed. It makes sparks whenever you hold it, up to its limit (DEC-0110, DEC-0064). |
 | WLD-21 | Home grows as species settle there, increasing healing speed and how many sparks the flock can hold (flock capacity). |
 | WLD-22 | The memory sky above home shows lost veterans as named stars ([progression.md](progression.md)). |
 
