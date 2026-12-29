@@ -45,7 +45,21 @@ const hooks = {
         '    if (time < outTime) return Math.min(from, to / Math.max(1e-3, easeOut(clamp01(time / Math.max(0.01, outTime)))));',
         file,
       );
-      return `import * as __ui019 from ${settle};\n${zoomed}`;
+      // Rev 5: the beacons' light bursts out on home's curve (\`burst\`), and the zoom with it.
+      const spreadOut = swap(
+        swap(zoomed, 'to / Math.max(1e-3, easeOut(clamp01(', 'to / Math.max(1e-3, __ui019.spread((', file),
+        '    return { scale: easeOut(k), front: k < 1 ? 1 - k : 0 };',
+        '    return { scale: __ui019.spread(k), front: k < 1 ? 1 - k : 0 };',
+        file,
+      );
+      // Rev 5: a spark of light inside the beacon grows as it fills, until it fills the middle.
+      const cored = swap(
+        spreadOut,
+        '    shapes.circle(x, y, core).fill({ color: lit ? LIT : DEAD_CORE, alpha: 1 });',
+        '    __ui019.beaconCore(shapes, x, y, core, fill, lit, clock, reduced);',
+        file,
+      );
+      return `import * as __ui019 from ${settle};\n${cored}`;
     }
     if (!file.endsWith('/src/render/play-scene.ts')) return undefined;
     let out = swap(code, '    outlines,\n    fx.darkness,', '    outlines,\n    __ui019.UNDER,\n    fx.darkness,', file);
@@ -56,6 +70,8 @@ const hooks = {
       'const camera = createCamera(clampZoom(tuning.camera.zoomStart, tuning.camera));\n  __ui019.setCamera(camera);',
       file,
     );
+    // Rev 5: the planet card in Send puts on sparks from the selected groups.
+    out = swap(out, '      selectedGroups = next;', '      selectedGroups = next;\n      __ui019.setSelected(next);', file);
     out = swap(out, 'const look = rocks.look[k] ?? 0;', 'const look = __ui019.look(rocks.look[k] ?? 0);', file);
     out = swap(
       out,

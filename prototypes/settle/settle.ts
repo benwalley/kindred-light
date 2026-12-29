@@ -29,7 +29,50 @@ export const CONFIG = {
   /** The wave: seconds it takes to spread, and how long it waits (for the zoom out). */
   waveTime: 2.8,
   waveDelay: 0,
+  /** How the light bursts out (rev 5): the power of its ease-out; 3 starts fastest, 1 is even. */
+  burst: 2,
+  /** How many sparks it takes to settle it (rev 5; the first planet needs 1). */
+  need: 1,
 };
+
+/** Sparks flying to the planet from afar go about this fast, px/s (a safe speed). */
+const LANDER_SPEED = 320;
+
+/** The groups selected in Send (the play scene's, through build.mjs). */
+export let selected: ReadonlySet<number> = new Set([0]);
+export function setSelected(next: ReadonlySet<number>): void {
+  selected = next;
+}
+
+/**
+ * Inside a beacon (rev 5): a spark of light that grows and brightens as the beacon fills, until
+ * it fills the whole middle as it lights. Drawn in place of the beacon's plain core.
+ */
+export function beaconCore(
+  g: Graphics,
+  x: number,
+  y: number,
+  core: number,
+  fill: number,
+  lit: boolean,
+  clock: number,
+  reduced: boolean,
+): void {
+  g.circle(x, y, core).fill({ color: lit ? 0xfff3dc : 0x17152b, alpha: 1 });
+  if (lit || fill <= 0) return;
+  const f = Math.min(1, fill);
+  const tw = reduced ? 1 : 0.88 + 0.12 * Math.sin(clock * 5 + f * 3);
+  const halo = core * (0.25 + 0.75 * f);
+  g.circle(x, y, halo).fill({ color: 0xffd27a, alpha: (0.1 + 0.35 * f) * tw });
+  g.circle(x, y, halo * 0.62).fill({ color: 0xffe6b8, alpha: (0.18 + 0.5 * f) * tw });
+  g.circle(x, y, Math.max(1.3, core * (0.1 + 0.45 * f))).fill({ color: 0xfff3dc, alpha: Math.min(1, 0.65 + 0.45 * f) });
+}
+
+/** How far the light has spread, 0 to 1, at `k` of its time: fast first, easing to a stop. */
+export function spread(k: number): number {
+  const u = Math.min(1, Math.max(0, k));
+  return 1 - (1 - u) ** CONFIG.burst;
+}
 
 /** The planet's looks in the play scene (sim/rocks.ts, render/textures.ts). */
 const START_LOOK = 3;
@@ -146,6 +189,8 @@ interface Lander {
   y: number;
   age: number;
   delay: number;
+  /** Seconds its flight takes: longer from farther (rev 5: from anywhere in Send), at a safe pace. */
+  dur: number;
 }
 interface Bud {
   a: number;
@@ -195,7 +240,7 @@ export function lightNow(): number {
   if (S.phase !== 'home') return 0;
   const t = Math.max(0, (S.since - CONFIG.waveDelay) / CONFIG.waveTime);
   if (t >= 1) return CONFIG.light;
-  return CONFIG.light * (1 - (1 - t) ** 3);
+  return CONFIG.light * spread(t);
 }
 
 let justSettled = false;
@@ -210,7 +255,10 @@ export function putOn(ids: number[]): void {
   if (!sparks) return;
   const ss = sparks;
   ids.slice(0, room()).forEach((i, k) => {
-    S.landers.push({ x: ss.posX[i] ?? 0, y: ss.posY[i] ?? 0, age: 0, delay: k * 0.12 });
+    const x = ss.posX[i] ?? 0;
+    const y = ss.posY[i] ?? 0;
+    const dur = Math.min(14, Math.max(1.1, Math.hypot(x - home.x, y - home.y) / LANDER_SPEED));
+    S.landers.push({ x, y, age: 0, delay: k * 0.12, dur });
     ss.group[i] = GONE;
     reserve.push(i);
   });
@@ -268,7 +316,8 @@ export function fill(): void {
 }
 
 function newOnRing(): OnRing {
-  return { slot: 0, pace: 0.6 + Math.random() * 0.9, phase: Math.random() * TAU, age: 0 };
+  // Rev 5: almost the same speed as each other, some ever so slightly ahead or behind for a while.
+  return { slot: 0, pace: 0.08 + Math.random() * 0.14, phase: Math.random() * TAU, age: 0 };
 }
 /** Spreads the ring's slots evenly again (each eases to its new slot). */
 function respace(): void {
@@ -278,7 +327,7 @@ function respace(): void {
 function ringAngles(): number[] {
   const n = S.ring.length;
   const spacing = n > 0 ? TAU / n : TAU;
-  const wobble = Math.min(0.22, spacing * 0.22);
+  const wobble = Math.min(0.06, spacing * 0.07);
   return S.ring.map((o) => S.clock * RING_TURN + o.slot + wobble * Math.sin(S.clock * o.pace + o.phase));
 }
 
@@ -290,12 +339,12 @@ export function step(dt: number, orbiting: boolean): void {
   const flying: Lander[] = [];
   for (const l of S.landers) {
     l.age += dt;
-    if (l.age < l.delay + 1.1) {
+    if (l.age < l.delay + l.dur) {
       flying.push(l);
       continue;
     }
     S.ring.push(newOnRing());
-    if (S.phase === 'empty') S.phase = 'settling';
+    if (S.phase === 'empty' && S.ring.length >= CONFIG.need) S.phase = 'settling';
   }
   S.landers = flying;
   // The ring's slots ease toward an even spacing.
@@ -348,8 +397,8 @@ let frameClock = 0;
 export function wave(x: number, y: number, r: number, front: number, zoom: number, id: number): void {
   if (front <= 0 || r <= 1) return;
   Smoke.draw(x, y, r, front, frameClock, id);
-  if (front < 0.15) return;
-  const life = Math.min(1, (1 - front) * 8) * Math.max(0, Math.min(1, (front - 0.15) / 0.4));
+  const life = Math.min(1, (1 - front) * 8) * Smoke.lifeAt(1 - front);
+  if (life <= 0) return;
   const z = Math.min(1.6, Math.max(0.5, zoom));
   const count = Math.min(90, Math.max(30, Math.round(r * 0.25)));
   for (let i = 0; i < count; i++) {
@@ -364,7 +413,8 @@ export function wave(x: number, y: number, r: number, front: number, zoom: numbe
     const m = pooled(moteSprites, WAVES, motes++);
     m.position.set(x + Math.cos(a) * rr, y + Math.sin(a) * rr);
     m.width = m.height = (5 + 9 * h3) * z;
-    m.tint = h1 < Smoke.SMOKE.blue ? 0x8cc4ff : 0xffcf7a;
+    // Gold riding the front, blue falling back into the trail (rev 5).
+    m.tint = lag < 0.08 ? 0xffcf7a : 0x8cc4ff;
     m.alpha = life * tw * (1 - lag * 2.5) * 0.8;
   }
 }
@@ -391,14 +441,6 @@ export function frame(
   const z = Math.min(1.6, Math.max(0.35, zoom));
   const breathe = reduced ? 0 : Math.sin(frameClock * 1.3);
 
-  // You can tap it: while you orbit it, a faint dotted ring (the card opens from a tap on it).
-  if (S.orbiting && S.phase === 'empty') {
-    const dots = 36;
-    for (let i = 0; i < dots; i++) {
-      const a = (i / dots) * TAU + frameClock * 0.15;
-      underG.circle(x + Math.cos(a) * (r + 9 * z), y + Math.sin(a) * (r + 9 * z), 1.1).fill({ color: WARM, alpha: 0.45 });
-    }
-  }
   if (S.phase === 'settling') {
     const ringR = r + Math.max(6, 10 * z);
     underG.circle(x, y, ringR).stroke({ width: 1.2, color: GOLD, alpha: 0.2 });
@@ -426,7 +468,6 @@ export function frame(
     aura.tint = GOLD;
     aura.width = aura.height = r * (4.4 + 0.25 * breathe);
     aura.alpha = Math.min(1, 0.5 + 0.06 * breathe) * Math.min(1, t / 0.5);
-    underG.circle(x, y, r).stroke({ width: 1.6, color: WARM, alpha: 0.9 });
     // Its light spreading, as a wave of energy.
     const wt = (t - CONFIG.waveDelay) / CONFIG.waveTime;
     if (wt > 0 && wt < 1 && !reduced) wave(x, y, (home.r + lightNow()) * zoom, 1 - wt, zoom, 7);
@@ -438,16 +479,17 @@ export function frame(
   // The ring of sparks on it: one tight ring, evenly spaced, each at its own pace.
   const angles = ringAngles();
   const ringR = r + RING_GAP * zoom;
-  const dot = Math.max(1.1, 1.7 * z);
+  // Rev 5: smaller than your flock's sparks.
+  const dot = Math.max(0.7, 1.0 * z);
   S.ring.forEach((o, k) => {
     const a = angles[k] ?? 0;
     const px = x + Math.cos(a) * ringR;
     const py = y + Math.sin(a) * ringR;
     const g = pooled(sparkGlows, SPARK_GLOWS, used++);
     g.position.set(px, py);
-    g.width = g.height = Math.max(7, 11 * z);
+    g.width = g.height = Math.max(4, 6.5 * z);
     g.tint = GOLD;
-    g.alpha = 0.75;
+    g.alpha = 0.65;
     sparkG.circle(px, py, dot).fill({ color: SPARK_CORE, alpha: 1 });
     if (o.age < 0.6) {
       const u = o.age / 0.6;
@@ -468,7 +510,7 @@ export function frame(
   }
   // Sparks flying down from your flock into the ring.
   for (const l of S.landers) {
-    const u = Math.max(0, Math.min(1, (l.age - l.delay) / 1.1));
+    const u = Math.max(0, Math.min(1, (l.age - l.delay) / l.dur));
     const e = u * u * (3 - 2 * u);
     const a = Math.atan2(l.y - home.y, l.x - home.x) + 0.6 * e;
     const rr = Math.hypot(l.x - home.x, l.y - home.y) * (1 - e) + (home.r + RING_GAP) * e;
@@ -476,10 +518,10 @@ export function frame(
     const py = sy(home.y + Math.sin(a) * rr);
     const g = pooled(sparkGlows, SPARK_GLOWS, used++);
     g.position.set(px, py);
-    g.width = g.height = Math.max(8, 13 * z);
+    g.width = g.height = Math.max(6, 10 * z);
     g.tint = GOLD;
     g.alpha = 0.85;
-    sparkG.circle(px, py, dot * 1.1).fill({ color: SPARK_CORE, alpha: 1 });
+    sparkG.circle(px, py, dot * 1.4).fill({ color: SPARK_CORE, alpha: 1 });
   }
   hideFrom(sparkGlows, used);
   hideFrom(budSprites, buds);

@@ -22,9 +22,22 @@ export const SMOKE = {
   style: 'wisps' as SmokeId,
   /** 0 all gold, 1 all blue, 0.5 both mixed. */
   blue: 0.5,
-  /** How much faint smoke trails behind the coloured edge, 0 to 1. */
-  trail: 0.6,
+  /** How much blue smoke trails behind the gold edge, 0 to 1 (rev 5: full, and blue). */
+  trail: 1,
+  /** Seconds after it starts that it begins to fade, and how long it takes to go (rev 5). */
+  fadeAt: 0.3,
+  fadeLen: 1.1,
+  /** The wave's whole time, s (CONFIG.waveTime), to turn those into parts of it. */
+  waveTime: 2.8,
 };
+
+/** How much of the wave shows at `k` of its time, 0 to 1 (the shader's own, for the motes). */
+export function lifeAt(k: number): number {
+  const a = SMOKE.fadeAt / SMOKE.waveTime;
+  const b = (SMOKE.fadeAt + SMOKE.fadeLen) / SMOKE.waveTime;
+  const u = Math.min(1, Math.max(0, (k - a) / Math.max(1e-3, b - a)));
+  return 1 - u * u * (3 - 2 * u);
+}
 
 const STYLE_ID: Record<SmokeId, number> = { billow: 0, wisps: 1, veil: 2 };
 /** The quad reaches this far past the front, in fronts: room for wisps and the soft edge. */
@@ -40,6 +53,8 @@ uniform float uSeed;
 uniform float uStyle;   // 0 billow, 1 wisps, 2 veil
 uniform float uBlue;    // 0 gold, 1 blue
 uniform float uTrail;
+uniform float uFadeA;  // the part of its time it starts to fade at
+uniform float uFadeB;  // and is gone at
 uniform float uSoft;    // the edge's softness, in fronts (wider when the wave is small on screen)
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -96,11 +111,12 @@ void main() {
   vec3 blue = vec3(0.32, 0.66, 1.0);
   vec3 col = mix(gold, blue, m);
   vec3 hot = mix(col, vec3(1.0), 0.45);
-  // In fast, then gone before the light stops (rev 4: it no longer hangs at the edge).
-  float life = smoothstep(0.0, 0.12, 1.0 - uFront) * smoothstep(0.15, 0.55, uFront);
+  // In fast, then gone well before the light stops (rev 5: from uFadeA to uFadeB of its time).
+  float life = smoothstep(0.0, 0.12, 1.0 - uFront) * (1.0 - smoothstep(uFadeA, uFadeB, 1.0 - uFront));
   float e = clamp(edge, 0.0, 1.0) * life;
-  float sm = clamp(smoke, 0.0, 1.0) * uTrail * life * 0.32;
-  vec3 rgb = mix(col, hot, smoothstep(0.55, 1.0, e)) * e + vec3(0.78, 0.8, 0.86) * sm;
+  // The trail behind the gold edge is blue (rev 5).
+  float sm = clamp(smoke, 0.0, 1.0) * uTrail * life * 0.95;
+  vec3 rgb = mix(col, hot, smoothstep(0.55, 1.0, e)) * e + blue * sm;
   float a = clamp(e * 0.85 + sm, 0.0, 1.0);
   finalColor = vec4(rgb, a);
 }
@@ -130,7 +146,9 @@ function makeQuad(): Quad {
     uSeed: f1(0),
     uStyle: f1(0),
     uBlue: f1(0.5),
-    uTrail: f1(0.6),
+    uTrail: f1(1),
+    uFadeA: f1(0.1),
+    uFadeB: f1(0.5),
     uSoft: f1(0.1),
   });
   const shader = Shader.from({ gl: { vertex: vert, fragment: frag }, resources: { smokeUniforms: uniforms } });
@@ -165,6 +183,8 @@ export function draw(x: number, y: number, r: number, front: number, time: numbe
   u['uStyle'] = STYLE_ID[SMOKE.style];
   u['uBlue'] = SMOKE.blue;
   u['uTrail'] = SMOKE.trail;
+  u['uFadeA'] = SMOKE.fadeAt / SMOKE.waveTime;
+  u['uFadeB'] = (SMOKE.fadeAt + SMOKE.fadeLen) / SMOKE.waveTime;
   // At least ~18 screen px of softness, so a small wave never shows a line.
   u['uSoft'] = Math.min(0.4, Math.max(0.08, 18 / Math.max(1, r)));
   quad.uniforms.update();

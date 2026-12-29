@@ -1,5 +1,5 @@
 /**
- * Mockup UI-019 rev 4: your first planet (PH4.4, WLD-20, OUT-02, DEC-0110, DEC-0119, DEC-0120). This
+ * Mockup UI-019 rev 5: your first planet (PH4.4, WLD-20, OUT-02, DEC-0110, DEC-0119, DEC-0120). This
  * is the real game, booted as src/main.ts boots it, as built through PH4.3: the sim, the rings,
  * the Aurora sky, the Orbits flock, Lead and Send, loose motes and the pool, beacons and the dark.
  * A new game: you and 9 sparks near one empty planet, the only thing close by; no hearth and no
@@ -10,7 +10,11 @@
  * energy), or take its sparks off into a new group or a group orbiting there. Home buds a spark
  * every 10 s while fewer than 20 are on it. The wave is smoke coloured only at its outer edge
  * (smoke.ts). Rev 4: Wisps only; it fades out before the light stops; the zoom out runs with the
- * light instead of first; and the edge is Gold, Blue or Both. On home and lit beacons.
+ * light instead of first; and the edge is Gold, Blue or Both. Rev 5: it bursts out a little
+ * more gently, fades a second sooner, the view comes back 1.5 s sooner, and the edge is gold with
+ * a full blue trail. On home and lit beacons. Also rev 5: the card stays in one place, shows how many
+ * it takes to take the planet, and opens from a tap in Send too; the planet's sparks are smaller
+ * and move almost as one; no ring on its edge; a spark of light grows inside a filling beacon.
  * Built by build.mjs.
  */
 import { RendererType } from 'pixi.js';
@@ -26,14 +30,9 @@ import { createState, GroupKind, MAX_GROUPS } from '../../src/sim/state';
 import * as H from './settle';
 import * as Smoke from './smoke';
 
-const KEY = 'ui019r4';
+const KEY = 'ui019r5';
 const SEED = 20261228;
 const START_IDS: H.StartId[] = ['beside', 'near', 'far'];
-type ColourId = 'gold' | 'blue' | 'both';
-const COLOUR_IDS: ColourId[] = ['gold', 'blue', 'both'];
-const BLUE_OF: Record<ColourId, number> = { gold: 0, blue: 1, both: 0.5 };
-/** After the light has spread and the zoom with it, the view holds this long, s, then eases back. */
-const HOLD = 2.2;
 /** You and 9 others (DEC-0110: about 10). */
 const SPARKS = 10;
 /** Sparks kept out of play for home to make: more than the most `holds` can be. */
@@ -44,8 +43,18 @@ const ORBIT_NEAR = 75;
 
 const DEF = {
   start: 'near' as H.StartId,
-  colour: 'both' as ColourId,
-  trail: 0.6,
+  trail: 1,
+  /** How the light bursts out: 3 was rev 4's (fast first, slow to finish), 1 is even. */
+  burst: 1.5,
+  /** Seconds the light takes to spread (rev 4's 2.8). */
+  spread: 2.4,
+  /** Sparks it takes to settle the planet (the first needs 1). */
+  need: 1,
+  /** The wave starts to fade this long after it starts, s, and takes fadeLen to go. */
+  fadeAt: 0.3,
+  fadeLen: 1.1,
+  /** After the light has spread and the zoom with it, the view holds this long, s, then eases back. */
+  hold: 0.7,
   zoomOut: true,
   every: 10,
   holds: 20,
@@ -58,7 +67,6 @@ try {
   const stored = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Partial<Options> | null;
   if (stored) P = { ...DEF, ...stored };
   if (!START_IDS.includes(P.start)) P.start = DEF.start;
-  if (!COLOUR_IDS.includes(P.colour)) P.colour = DEF.colour;
 } catch {
   /* no storage */
 }
@@ -69,9 +77,16 @@ const save = (): void => {
     /* no storage */
   }
 };
+/** The game's beacon numbers, once booted, so the sliders reach them too. */
+let beaconTuning: { holdTime: number; waveTime: number; outTime: number } | null = null;
 const applyConfig = (): void => {
-  Object.assign(Smoke.SMOKE, { style: 'wisps', blue: BLUE_OF[P.colour], trail: P.trail });
+  Object.assign(Smoke.SMOKE, { style: 'wisps', blue: 0, trail: P.trail, fadeAt: P.fadeAt, fadeLen: P.fadeLen });
+  Smoke.SMOKE.waveTime = P.spread;
+  if (beaconTuning) Object.assign(beaconTuning, { holdTime: P.hold, waveTime: P.spread, outTime: P.spread });
   Object.assign(H.CONFIG, {
+    burst: P.burst,
+    waveTime: P.spread,
+    need: P.need,
     every: P.every,
     holds: P.holds,
     settleTime: P.settleTime,
@@ -90,11 +105,6 @@ const NOTES = {
     near: 'Start: Near. You begin about 550 px away, inside your light but off screen: pinch out to find it.',
     far: 'Start: Far. You begin about 1,600 px away, drifting slowly toward it; it comes out of the dark as your light reaches it.',
   } satisfies Record<H.StartId, string>,
-  colour: {
-    gold: 'Colour: Gold. The wisps’ edge is all warm gold, the colour of your sparks.',
-    blue: 'Colour: Blue. The wisps’ edge is all cool blue, against the gold of your sparks and home.',
-    both: 'Colour: Both. Gold and blue mixed along the edge, in patches that drift as it spreads.',
-  } satisfies Record<ColourId, string>,
 };
 
 function mockTuning(): ReturnType<typeof createTuning> {
@@ -114,10 +124,9 @@ async function boot(): Promise<void> {
   const tuning = mockTuning();
   // The beacons' wave takes as long as home's, and the zoom out runs with it (rev 4), not before it.
   const bt = tuning.beacons as { waveTime: number; waveDelay: number; outTime: number; holdTime: number };
-  bt.waveTime = H.CONFIG.waveTime;
   bt.waveDelay = 0;
-  bt.outTime = H.CONFIG.waveTime;
-  bt.holdTime = HOLD;
+  beaconTuning = bt;
+  applyConfig();
   const zoom = Number(params.get('zoom'));
   if (zoom > 0) (tuning.camera as { zoomStart: number }).zoomStart = zoom;
   const state = createState({
@@ -221,7 +230,7 @@ async function boot(): Promise<void> {
     const ease = (u: number): number => u * u * (3 - 2 * u);
     // Rev 4: out with the light, keeping its edge just inside the screen as it spreads.
     const out = H.CONFIG.waveTime;
-    const hold = HOLD;
+    const hold = P.hold;
     const back = 1.8;
     let k: number;
     if (H.lightNow() < H.CONFIG.light && t < out + 1) {
@@ -241,13 +250,39 @@ async function boot(): Promise<void> {
   window.addEventListener('pointerdown', () => zoomMove.on && endZoom(), { capture: true });
 
   /* ============ the planet card (DEC-0119) ============ */
-  const card = { open: false, dir: 'on' as 'on' | 'off', n: 1, dest: 0, lastN: { on: 1, off: 1 } };
+  const card = {
+    open: false,
+    dir: 'on' as 'on' | 'off',
+    n: 1,
+    dest: 0,
+    lastN: { on: 1, off: 1 },
+    /** Where it was opened: in Lead while orbiting, or in Send from anywhere (rev 5). */
+    mode: 'lead' as 'lead' | 'send',
+    /** In Send, the group whose sparks go on. */
+    from: 0,
+  };
+  const sparksOf = (g: number): number[] => {
+    const out: number[] = [];
+    for (let i = 0; i < state.sparkCount; i++) if (state.group[i] === g && i !== state.leader) out.push(i);
+    return out;
+  };
+  /** In Send, your groups with sparks that can go on (your own spark stays with you). */
+  const sources = (): { id: number; name: string; n: number }[] => {
+    sim.queries.getGroups(groups);
+    const out: { id: number; name: string; n: number }[] = [];
+    for (let k = 0; k < groups.count; k++) {
+      const id = groups.id[k] ?? 0;
+      const n = sparksOf(id).length;
+      if (n > 0) out.push({ id, name: state.groups.name[id] || (id === 0 ? 'Your flock' : 'Group'), n });
+    }
+    out.sort((a, b) => a.id - b.id);
+    return out;
+  };
   const cardEl = $('card');
   const nInput = $('card-n') as HTMLInputElement;
   /** Your sparks that can go onto it: your flock's, not you (DEC-0084: your spark stays). */
   const yourFollowers = (): number[] => {
-    const out: number[] = [];
-    for (let i = 0; i < state.sparkCount; i++) if (state.group[i] === 0 && i !== state.leader) out.push(i);
+    const out = sparksOf(card.mode === 'send' ? card.from : 0);
     out.sort((a, b) => surfaceOf(state.posX[a] ?? 0, state.posY[a] ?? 0) - surfaceOf(state.posX[b] ?? 0, state.posY[b] ?? 0));
     return out;
   };
@@ -264,8 +299,14 @@ async function boot(): Promise<void> {
     return out;
   };
   const most = (): number => (card.dir === 'on' ? Math.min(yourFollowers().length, H.room()) : H.onPlanet());
-  function openCard(dir?: 'on' | 'off'): void {
+  function openCard(dir?: 'on' | 'off', selectedNow?: ReadonlySet<number>): void {
     card.open = true;
+    card.mode = play.mode === 'send' ? 'send' : 'lead';
+    if (card.mode === 'send') {
+      const have = sources();
+      const pick = have.find((g) => selectedNow?.has(g.id)) ?? have[0];
+      card.from = pick?.id ?? 0;
+    }
     card.dir = dir ?? (H.onPlanet() > 0 && H.S.phase === 'home' ? 'off' : 'on');
     card.n = card.lastN[card.dir];
     card.dest = 0;
@@ -280,10 +321,36 @@ async function boot(): Promise<void> {
     if (!card.open) return;
     const S = H.S;
     $('card-title').textContent = S.phase === 'empty' ? 'An empty planet' : S.phase === 'settling' ? 'Settling…' : 'Home';
+    const need = P.need;
+    const coming = H.onPlanet() + H.S.landers.length;
     $('card-sub').textContent =
       S.phase === 'empty'
-        ? 'Put a spark on it to make it yours.'
+        ? coming > 0
+          ? `${coming} of ${need} on their way or on it`
+          : 'Put sparks on it to make it yours.'
         : `${H.onPlanet()} on it · holds ${P.holds}${S.phase === 'home' ? ` · buds one every ${Math.round(P.every)} s` : ''}`;
+    // How many it takes to take it (rev 5).
+    const needEl = $('card-need');
+    needEl.style.display = S.phase === 'empty' ? '' : 'none';
+    needEl.innerHTML = `<span>To take it</span><b>${need} ${need === 1 ? 'spark' : 'sparks'}</b>`;
+    // In Send, which group's sparks go on.
+    const fromEl = $('card-from');
+    if (card.mode === 'send' && card.dir === 'on') {
+      const have = sources();
+      if (!have.some((g) => g.id === card.from)) card.from = have[0]?.id ?? 0;
+      fromEl.innerHTML = '';
+      for (const g of have) {
+        const b = document.createElement('button');
+        b.textContent = `${g.name} · ${g.n}`;
+        b.setAttribute('aria-pressed', String(card.from === g.id));
+        b.addEventListener('click', () => {
+          card.from = g.id;
+          paintCard();
+        });
+        fromEl.appendChild(b);
+      }
+      fromEl.style.display = have.length > 0 ? '' : 'none';
+    } else fromEl.style.display = 'none';
     document.querySelectorAll<HTMLButtonElement>('[data-dir]').forEach((b) => {
       b.setAttribute('aria-pressed', String(b.dataset['dir'] === card.dir));
       b.disabled = b.dataset['dir'] === 'off' && H.onPlanet() === 0;
@@ -316,32 +383,31 @@ async function boot(): Promise<void> {
     go.textContent =
       card.dir === 'on'
         ? S.phase === 'empty'
-          ? card.n === 1
-            ? 'Settle it with 1 spark'
-            : `Settle it with ${card.n}`
+          ? coming + card.n >= need
+            ? card.n === 1
+              ? 'Settle it with 1 spark'
+              : `Settle it with ${card.n}`
+            : `Put ${card.n} on · ${need - coming - card.n} more needed`
           : `Put ${card.n} on`
         : `Take ${card.n} off`;
     $('card-note').textContent =
       card.dir === 'on' && max === 0
         ? H.room() === 0
           ? 'It’s full.'
-          : 'No sparks with you to put on (your own spark stays with you).'
-        : '';
+          : card.mode === 'send'
+            ? 'None of your groups has sparks to put on (your own spark stays with you).'
+            : 'No sparks with you to put on (your own spark stays with you).'
+        : card.mode === 'send' && card.dir === 'on'
+          ? 'They fly there at a safe speed and settle into its ring.'
+          : '';
     placeCard();
   }
+  /** Rev 5: always in one place, just above the dock, whatever the planet does (it may cover it). */
   function placeCard(): void {
-    const at = play.toScreen(homeW.x, homeW.y);
     const wCard = cardEl.offsetWidth;
     const hCard = cardEl.offsetHeight;
-    const camera = H.getCamera();
-    const r = homeW.r * (camera?.zoom ?? 1);
-    const x = Math.max(8, Math.min(innerWidth - wCard - 8, at.x - wCard / 2));
-    // Above the planet if it fits under the chip, else below it, clear of the dock.
-    const top = 70;
-    const bottom = innerHeight - $('dock').offsetHeight - 24;
-    const above = at.y - r - hCard - 14;
-    const below = at.y + r + 14;
-    const y = above >= top ? above : below + hCard <= bottom ? below : Math.max(top, Math.min(bottom - hCard, below));
+    const x = (innerWidth - wCard) / 2;
+    const y = Math.max(70, innerHeight - $('dock').offsetHeight - hCard - 26);
     cardEl.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
   }
   document.querySelectorAll<HTMLButtonElement>('[data-dir]').forEach((b) =>
@@ -422,15 +488,19 @@ async function boot(): Promise<void> {
       const p = press;
       press = undefined;
       if (performance.now() - p.t > 300 || Math.hypot(e.clientX - p.x, e.clientY - p.y) > 12) return;
-      if (play.mode !== 'lead' || !orbitingNow()) return;
+      // In Lead while you orbit it; in Send from anywhere (rev 5).
+      const mode = play.mode;
+      if (mode === 'lead' && !orbitingNow()) return;
       const at = play.toScreen(homeW.x, homeW.y);
       const r = homeW.r * (H.getCamera()?.zoom ?? 1);
       if (Math.hypot(e.clientX - at.x, e.clientY - at.y) > r + 26) return;
-      // Wait out a double tap, so switching to Send never opens the card.
+      // The selection as it was before the game sees this tap.
+      const selectedNow = new Set(H.selected);
+      // Wait out a double tap, so switching mode never opens the card.
       const t = performance.now();
       lastTap = t;
       setTimeout(() => {
-        if (lastTap === t && play.mode === 'lead') openCard();
+        if (lastTap === t && play.mode === mode) openCard(undefined, selectedNow);
       }, 300);
     },
     { capture: true },
@@ -438,8 +508,12 @@ async function boot(): Promise<void> {
   let notOrbiting = 0;
   setInterval(() => {
     if (!card.open) return;
-    // Leaving orbit closes it.
-    if (!orbitingNow() && !pilot.on) {
+    // Switching mode closes it; in Lead, so does leaving orbit.
+    if (play.mode !== card.mode && !pilot.on) {
+      closeCard();
+      return;
+    }
+    if (card.mode === 'lead' && !orbitingNow() && !pilot.on) {
       notOrbiting += 0.1;
       if (notOrbiting > 1.2) closeCard();
     } else notOrbiting = 0;
@@ -570,7 +644,6 @@ async function boot(): Promise<void> {
   };
   const showNotes = (): void => {
     $('note-start').textContent = NOTES.start[P.start];
-    $('note-colour').textContent = NOTES.colour[P.colour];
   };
   let hintTimer = 0;
   function hint(text: string): void {
@@ -581,7 +654,7 @@ async function boot(): Promise<void> {
     clearTimeout(hintTimer);
     hintTimer = window.setTimeout(() => (h.style.opacity = '0'), 5200);
   }
-  type SegKey = 'start' | 'colour';
+  type SegKey = 'start';
   const bindSeg = (attr: SegKey): void => {
     setPressed(attr, P[attr]);
     document.querySelectorAll<HTMLButtonElement>(`[data-${attr}]`).forEach((b) => {
@@ -594,13 +667,11 @@ async function boot(): Promise<void> {
           return;
         }
         applyConfig();
-        if (attr === 'colour') hint(NOTES.colour[P.colour]);
         showNotes();
       });
     });
   };
   bindSeg('start');
-  bindSeg('colour');
   showNotes();
   $('replay').addEventListener('click', () => {
     if (H.S.phase !== 'home') {
@@ -627,7 +698,7 @@ async function boot(): Promise<void> {
     px: (v: number) => `${Math.round(v).toLocaleString('en')} px`,
     secs: (v: number) => `${v.toFixed(1)} s`,
   };
-  type NumKey = 'every' | 'holds' | 'settleTime' | 'light' | 'trail';
+  type NumKey = 'every' | 'holds' | 'settleTime' | 'light' | 'trail' | 'burst' | 'fadeAt' | 'fadeLen' | 'hold' | 'spread' | 'need';
   const slider = (id: string, key: NumKey, show: (v: number) => string): void => {
     const input = $(`s-${id}`) as HTMLInputElement;
     const out = $(`o-${id}`);
@@ -645,6 +716,12 @@ async function boot(): Promise<void> {
   slider('settle', 'settleTime', fmt.secs);
   slider('light', 'light', fmt.px);
   slider('trail', 'trail', (v) => `${Math.round(v * 100)}%`);
+  slider('burst', 'burst', (v) => (v >= 2.95 ? 'fast (rev 4)' : v <= 1.15 ? 'even' : v <= 1.75 ? 'gentle' : 'quick'));
+  slider('spread', 'spread', fmt.secs);
+  slider('need', 'need', (v) => `${Math.round(v)} ${Math.round(v) === 1 ? 'spark' : 'sparks'}`);
+  slider('fade', 'fadeAt', fmt.secs);
+  slider('fadelen', 'fadeLen', fmt.secs);
+  slider('hold', 'hold', fmt.secs);
 
   $('fill').addEventListener('click', () => {
     H.fill();
