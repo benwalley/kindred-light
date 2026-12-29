@@ -1,5 +1,5 @@
 /**
- * Mockup UI-017 rev 2: beacons and the dark (PH4.3, WLD-10 to WLD-13, DEC-0114). This is the real
+ * Mockup UI-017 rev 3: beacons and the dark (PH4.3, WLD-10 to WLD-13, DEC-0114). This is the real
  * game, booted as src/main.ts boots it: the sim, the rings (UI-016 rev 2 as built), the Aurora sky,
  * the Orbits flock, Lead and Send, loose motes and the pool. Two layers are added by build.mjs:
  * darkness.ts (mockup UI-018's, as the owner chose: the Cloud edge, Dim where you have been, black
@@ -22,7 +22,7 @@ import { createState } from '../../src/sim/state';
 import * as B from './beacons';
 import { DARK, OPTS } from './darkness';
 
-const KEY = 'ui017r2';
+const KEY = 'ui017r3';
 const SEED = 20261228;
 const LOOK_IDS: B.LookId[] = ['ember', 'ring', 'crystal'];
 const FEED_IDS: B.FeedId[] = ['near', 'stop', 'card'];
@@ -37,10 +37,10 @@ const DEF = {
   cost: 3000,
   rate: 500,
   reach: 260,
-  /** You see this far round each group, px (UI-018's sight, level 2). */
-  sight: 1250,
-  /** Where you have been: this much of the light (UI-018's Dim). */
-  beenLight: 0.42,
+  /** You see this far round each group, px (rev 3: half of rev 2's 1,250). */
+  sight: 625,
+  /** Where you have been: this much of the light (rev 3: as bright as where you are). */
+  beenLight: 1,
   /** Round your planet, px past its surface. */
   planetLight: 1500,
   sparks: '10',

@@ -72,7 +72,7 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radiu
 <body>
 <div id="game" aria-label="The game: a small flock of gold sparks follows your bright gold spark; it is bright round you and your planet, dim where you have been and black beyond, and dead beacons wait out in the dark to be fed and lit."></div>
 <div class="top">
-  <div><div class="ttl">Beacons and the dark</div><div class="sub">Mockup UI-017 rev 2</div>
+  <div><div class="ttl">Beacons and the dark</div><div class="sub">Mockup UI-017 rev 3</div>
   <div class="chip" aria-live="polite"><div id="where">&nbsp;</div><div><span id="beacon"></span> · <b id="fps">0</b> fps</div></div></div>
 </div>
 <div class="hint" id="hint"></div>
@@ -83,13 +83,13 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radiu
   <p class="note" id="card-note"></p>
 </div>
 <div class="sheet" id="sheet" role="dialog" aria-label="Options">
-  <p class="note">Rev 2, as you chose: the dark is UI-018’s, with the <b>Cloud</b> edge, places you have been <b>Dim</b>, and the unknown black; round your groups and your planet it is bright, far out. A lit beacon lights a round area with the same edge, and lights with the <b>Wave</b>: the light grows out from it, a thin bright ring at its front.</p>
+  <p class="note">Rev 3, as you asked: you light about half as far round your groups (625 px), places you have been stay <b>as bright as where you are</b>, and <b>nothing</b> shows in the black, beacons included, until your light reaches it. The <b>Cloud</b> edge stays. A lit beacon lights a round area with the same edge, and lights with the <b>Wave</b>: the light grows out from it, a thin bright ring at its front.</p>
   <p class="note" id="note-look"></p>
   <p class="note" id="note-feed"></p>
   <div class="grp">Beacons</div>
   <div class="row"><label for="s-size">Apart</label><input id="s-size" type="range" min="1.5" max="6" step="0.25"><output id="o-size"></output></div>
   <div class="row"><label for="s-radius">Lights</label><input id="s-radius" type="range" min="600" max="5000" step="50"><output id="o-radius"></output></div>
-  <p class="note">Apart: about how far apart beacons are, in screens of 1,300 px (planets are about 3.6 apart). Lights: how far a lit beacon lights, px from it. A dead beacon glints even in the black, so you can find it.</p>
+  <p class="note">Apart: about how far apart beacons are, in screens of 1,300 px (planets are about 3.6 apart). Lights: how far a lit beacon lights, px from it. A beacon shows only once your light has reached it: nothing shows in the dark.</p>
   <div class="grp">Feeding</div>
   <div class="row"><label for="s-cost">To light</label><input id="s-cost" type="range" min="500" max="10000" step="250"><output id="o-cost"></output></div>
   <div class="row"><label for="s-rate">Pours</label><input id="s-rate" type="range" min="100" max="2000" step="50"><output id="o-rate"></output></div>
@@ -97,7 +97,7 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radiu
   <p class="note">To light: the light a beacon takes. A mote is 100 and a drift of motes about 2,000, so 3,000 is about a drift and a half. Pours: how fast it goes in. Reach: how close your spark must be. Near a beacon the pool goes to it; elsewhere it still heals hurt sparks on its own (LGT-15). A half-fed beacon keeps its light for good (WLD-12). The numbers on the chip are only for this mockup (NO-09).</p>
   <div class="grp">The dark</div>
   <div class="row"><label for="s-sight">Sight</label><input id="s-sight" type="range" min="400" max="3000" step="50"><output id="o-sight"></output></div>
-  <div class="row"><label for="s-been">Been</label><input id="s-been" type="range" min="0.1" max="0.9" step="0.01"><output id="o-been"></output></div>
+  <div class="row"><label for="s-been">Been</label><input id="s-been" type="range" min="0.1" max="1" step="0.01"><output id="o-been"></output></div>
   <div class="row"><label for="s-planet">Home</label><input id="s-planet" type="range" min="300" max="3000" step="50"><output id="o-planet"></output></div>
   <p class="note">Sight: how far it is bright round each of your groups. Been: how much light places you have been keep. Home: how far it is bright round your planet. <button class="act" id="forget" style="min-height:32px">Forget where I’ve been</button></p>
   <div class="grp">Moment</div>

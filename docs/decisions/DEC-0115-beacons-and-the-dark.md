@@ -10,6 +10,8 @@ affects: [docs/design/world.md, docs/design/visual-direction.md, docs/design/flo
 
 # DEC-0115: Beacons and the dark, as mockup UI-017 rev 2
 
+> **Amended (DEC-0116, 2026-12-29):** sight is about 625 px (half), where you have been is as bright as where you are (not Dim), and nothing shows in the dark, beacons included (mockup UI-017 rev 3).
+
 ## Context
 
 PH4.3 adds beacons that light a region for good, and the darkness outside lit areas (WLD-10 to WLD-13, VIS-03). On 2026-12-28 the owner asked for the world to be "completely dark where you haven't explored. So if you zoom out you can't see what's out there" (DEC-0114). Two mockups were made at once: UI-017 rev 1 (beacons, with a Dark switch that dimmed everything outside lit beacon regions) and UI-018 (darkness where you haven't been: Edge, Been, Memory). After seeing both, the owner (2026-12-29): "I like the look of beacons on Dim and the wave movement. However UI 18 has a cloud edge that I like better. And I want to implement the functionality where everywhere you've been is dim, and around you is lit in a large area. Beacons should light in a roundish circle as well." UI-017 rev 2 put those together, and the owner approved it with the Ring look and Stop to feed: "Looks good with ring and stop." UI-018 was dropped at the owner's word; its darkness lives on in UI-017 rev 2.

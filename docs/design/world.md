@@ -3,7 +3,7 @@ title: The world
 status: approved
 owner: Project owner
 last_updated: 2026-12-29
-decisions: [DEC-0011, DEC-0017, DEC-0019, DEC-0020, DEC-0022, DEC-0035, DEC-0037, DEC-0044, DEC-0061, DEC-0064, DEC-0079, DEC-0094, DEC-0098, DEC-0107, DEC-0109, DEC-0110, DEC-0111, DEC-0114, DEC-0115]
+decisions: [DEC-0011, DEC-0017, DEC-0019, DEC-0020, DEC-0022, DEC-0035, DEC-0037, DEC-0044, DEC-0061, DEC-0064, DEC-0079, DEC-0094, DEC-0098, DEC-0107, DEC-0109, DEC-0110, DEC-0111, DEC-0114, DEC-0115, DEC-0116]
 ---
 
 # The world
@@ -79,7 +79,7 @@ Every rock draws sparks in a little, so a flock can land on it, be caught in orb
 
 | ID | Rule |
 |---|---|
-| WLD-10 | Each region has one beacon: placed from the seed about one every 3 screens, clear of planets and rocks, none in home's own area; the first, nearest home, starts half full (DEC-0115). A dead beacon glints even in the dark, so it can be found. **Feeding:** stop beside it, within its reach (about 260 px), and the collected-light pool flows into it (about 500 light a second) while you stay; passing by takes nothing. About 3,000 light lights it for good. |
+| WLD-10 | Each region has one beacon: placed from the seed about one every 3 screens, clear of planets and rocks, none in home's own area; the first, nearest home, starts half full (DEC-0115). Like everything else, a beacon shows only once your light has reached it (WLD-14, DEC-0116). **Feeding:** stop beside it, within its reach (about 260 px), and the collected-light pool flows into it (about 500 light a second) while you stay; passing by takes nothing. About 3,000 light lights it for good. |
 | WLD-11 | A lit beacon lights a roundish area about 2,600 px across its middle, with the darkness's cloud edge, as bright as round your groups (WLD-15): the Gloom cannot grow there and your flock heals slowly there. Until beacons are built (PH4.3), one lit zone round the warm start planet heals (PH2.4, LGT-10, DEC-0094). |
 | WLD-12 | A half-fed beacon keeps its progress forever: its ring of 12 segments shows how full it is (mockup UI-017, Ring), and it shows as unfinished business on the map. |
 | WLD-13 | Lighting a beacon is a big moment: it flares, the camera eases out to show its whole light, the light grows out from it with a bright ring at its front (the Wave), and the camera eases back; a swell of sound comes with audio ([progression.md](progression.md#the-big-moments)). Time never slows (DEC-0046): the zoom out stands in for a slow-down (DEC-0115). |
@@ -90,9 +90,9 @@ Mockup UI-017 rev 2 (DEC-0114, DEC-0115).
 
 | ID | Rule |
 |---|---|
-| WLD-14 | **The unknown is dark** (DEC-0114). Space you have never been near is completely dark: you can't see what is there (the sky, planets, rocks, motes), however far you zoom out. Your sparks, lines, marks and beacons always show. |
-| WLD-15 | **Where you have been stays dim, for good** (about 42% of full light); round your groups, your planets and lit beacons it is bright. The edge of light is a cloud: ragged and slowly drifting (DEC-0115). Whether you will one day see only where you are now is open ([OQ-42](../open-questions.md#oq-42)). |
-| WLD-16 | **Sight:** it is bright a set distance round each of your groups, about 1,250 px, and sending a group out explores too. Sight can be upgraded (PRG-09). |
+| WLD-14 | **The unknown is dark** (DEC-0114). Space you have never been near is completely dark: you can't see what is there (the sky, planets, rocks, motes), however far you zoom out. Nothing else shows there, beacons included; seeing indicators in the dark may come as an upgrade ([OQ-40](../open-questions.md#oq-40), DEC-0116). Your sparks, lines and marks always show. |
+| WLD-15 | **Where you have been stays lit, for good, as bright as where you are** (DEC-0116); so it is round your groups, your planets and lit beacons. The edge of light is a cloud: ragged and slowly drifting (DEC-0115). Whether you will one day see only where you are now is open ([OQ-42](../open-questions.md#oq-42)). |
+| WLD-16 | **Sight:** it is bright a set distance round each of your groups, about 625 px (DEC-0116), and sending a group out explores too. Sight can be upgraded (PRG-09). |
 | WLD-17 | The map of where you have been grows only with the area flown, kept coarse and in chunks only where you have been, so a save stays small after months (WS-05, DEC-0079). |
 
 ## Home

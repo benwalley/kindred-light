@@ -275,7 +275,10 @@ const beaconLayer = new Container({ label: 'ui017 beacons' });
 const glowLayer = new Container({ label: 'ui017 glows', blendMode: 'add' });
 const shapes = new Graphics();
 const fronts = new Graphics({ blendMode: 'add' });
-beaconLayer.addChild(glowLayer, shapes, fronts);
+beaconLayer.addChild(glowLayer, shapes);
+/** Over the darkness: the wave's front and the light you pour in. */
+const frontLayer = new Container({ label: 'ui017 fronts' });
+frontLayer.addChild(fronts);
 const glowSprites: Sprite[] = [];
 let glowTex: Texture | undefined;
 let usedGlows = 0;
@@ -289,10 +292,14 @@ export function setCamera(c: CameraLike): void {
 }
 export const getCamera = (): CameraLike | undefined => camera;
 
-/** Puts the beacons over the darkness, so a dead beacon glints even where you have never been. */
+/**
+ * Puts the beacons under the darkness, so nothing shows where you have never been (rev 3), and the
+ * wave's front over it.
+ */
 export function attach(root: Container): void {
   const dark = root.children.findIndex((c) => c.label === 'UI-017 darkness');
-  root.addChildAt(beaconLayer, dark >= 0 ? dark + 1 : root.children.length);
+  root.addChildAt(frontLayer, dark >= 0 ? dark + 1 : root.children.length);
+  root.addChildAt(beaconLayer, dark >= 0 ? dark : root.children.length);
 }
 
 function glowTexture(): Texture {
@@ -413,7 +420,7 @@ function drawBeacon(r: Region, fx: FxLike, x: number, y: number, zoom: number, r
   const breathe = reduced ? 0 : Math.sin(clock * 1.6 + r.cx * 1.3 + r.cy * 0.7);
   const flare = r.lit && r.since < FLARE_TIME ? 1 - r.since / FLARE_TIME : 0;
   const feedingThis = feeding.region === r;
-  // Light on the light map: a dead beacon glints so it can be found in the dark.
+  // Light on the light map (off here: the darkness is darkness.ts's).
   fx.light(x, y, rad * (r.lit ? 10 : 4 + 4 * f), r.lit ? 1 : 0.18 + 0.4 * f);
   if (flare > 0) {
     fx.light(x, y, rad * 40 * (1 - flare * 0.5), flare);
