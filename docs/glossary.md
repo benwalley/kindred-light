@@ -3,7 +3,7 @@ title: Glossary
 status: living
 owner: Project owner
 last_updated: 2026-12-30
-decisions: [DEC-0035, DEC-0036, DEC-0037, DEC-0038, DEC-0043, DEC-0064, DEC-0072, DEC-0107, DEC-0110, DEC-0127, DEC-0131, DEC-0132, DEC-0134, DEC-0135]
+decisions: [DEC-0035, DEC-0036, DEC-0037, DEC-0038, DEC-0043, DEC-0064, DEC-0072, DEC-0107, DEC-0110, DEC-0127, DEC-0131, DEC-0132, DEC-0134, DEC-0135, DEC-0136]
 ---
 
 # Glossary
@@ -63,7 +63,7 @@ Names marked *(working)* are not final ([OQ-01](open-questions.md)). When a name
 | **Settlement** | A rock with a hearth and a species living on it. |
 | **Hearth** | A settlement's light. You give to it from orbit. |
 | **Gloom** | The rival that expands, and always the enemy: holds planets that make shades and sends them to take planets and attack yours and your groups (DEC-0064, DEC-0134). |
-| **Shade** | One unit of the Gloom's swarm (DEC-0134; was "dark mote"). Where a spark meets a shade the shade is gone and the spark dims (LGT-33). |
+| **Shade** | One unit of the Gloom's swarm (DEC-0134; was "dark mote"): like a spark, but dark. A spark and a shade that meet drain each other's light until one goes out (LGT-33, DEC-0136). |
 | **Gloom planet** | A planet the Gloom holds (was "Gloom rock"). It makes shades; attack it from its planet card and it is freed when its last shade is gone (GLM-10, GLM-33). |
 | **Held** | Sparks of a people the Gloom keeps dim on their own planet (DEC-0135). Once you beat the Gloom there you take the planet, leave them, or give them light (GLM-41). |
 | **Shadow** | The dark over a Gloom planet: the shades it holds, shrinking as they go (GLM-11). |
