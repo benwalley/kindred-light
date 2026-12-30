@@ -72,6 +72,14 @@ declare global {
         starTile: number;
       };
       quality(): QualityReading;
+      save(): {
+        status: string;
+        note: string;
+        writes: number;
+        failures: number;
+        lastTick: number;
+        lastError: string;
+      };
     };
   }
 }

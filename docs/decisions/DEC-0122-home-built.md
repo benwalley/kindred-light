@@ -50,4 +50,4 @@ The owner approved mockup UI-019 rev 7 on 2026-12-29: the planet card (DEC-0119,
 - [x] Docs updated: simulation, modularity, architecture, tuning-reference, flock-and-light, world, controls, outposts, phases, ui-mockups
 - [x] Changelog line added
 - [x] Code and tests: `sim/home/`, `tests/unit/ph4-4-home.test.ts`, the healing tests and contract
-- [ ] Save `home` in PH4.5
+- [x] Save `home` in PH4.5 (DEC-0123)

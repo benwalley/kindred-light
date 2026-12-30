@@ -3,7 +3,7 @@ title: Save system
 status: approved
 owner: Lead developer
 last_updated: 2026-12-29
-decisions: [DEC-0004, DEC-0014, DEC-0016, DEC-0028, DEC-0098, DEC-0104, DEC-0114, DEC-0115, DEC-0118]
+decisions: [DEC-0004, DEC-0014, DEC-0016, DEC-0028, DEC-0098, DEC-0104, DEC-0114, DEC-0115, DEC-0118, DEC-0123]
 ---
 
 # Save system
@@ -28,17 +28,18 @@ One persistent world per device, saved locally in IndexedDB. A broken save would
 
 Each simulation system owns its part of the save (MOD-10). The save is a set of **sections**, each with its own version and migrations, plus a global `schemaVersion` that changes only when the overall layout changes.
 
-| Section | Owner system | Example contents |
-|---|---|---|
-| `flock` | Flock / light | Spark arrays, collected light |
-| `world` | World / chunks | Seed, generator version, chunk deltas |
-| `explored` | Sight (PH4.3) | Where you have been (WLD-17, DEC-0114): a coarse grid in chunks, only where you have been, written only as it changes; the one section that grows with the area flown, kept small (WS-05). As built (DEC-0118): the sim field `explored`, 128 px cells, a byte each, in 64 × 64 chunks (4 KiB a chunk). |
-| `beacons` | Beacons (PH4.3) | Each beacon's light so far and whether it is lit, by its cell (WLD-12, DEC-0115); only beacons you have fed As built (DEC-0118): the sim fields `beaconFill` (beacon ID to light, unlit beacons only) and `beaconsLit` (IDs); a beacon ID is its cell, packed. |
-| `gloom` | Gloom | Clouds, shadow, captured sparks |
-| `social` | Social | Trust, kin reputation, waiting joiners |
-| `outposts` | Outposts | Outposts, keepers, light lines |
-| `veterans` | Veterans | Veteran table, memory sky |
-| `journal` | Journal timeline | Timeline entries |
+**As built (PH4.5, DEC-0123)**, in `src/save/schema.ts`; a test checks every saved state field (`STATE_FIELDS`) is in exactly one section:
+
+| Section | Owner | Holds | Written |
+|---|---|---|---|
+| `world` | the pipeline | `tick`, `seed` | whole, every write |
+| `flock` | Light, Groups and the flocking systems | `sparkCount`, `leader`, every saved spark array (the spare room too), the flock's shape, trail, path and plume, `orbitFree`, `braking`, `order`, `group`, `groups`, `loose`, `light`, `pool` | whole, every write (its size is the spark count, never play time) |
+| `motes` | Motes (optional) | the motes gathered, as their IDs in the order gathered (`IdSet` keeps that order) | pages of `MOTE_PAGE` (4,096) IDs: only the page(s) that grew |
+| `beacons` | Beacons (optional) | `beaconFill` (beacon ID and light, unlit beacons you have fed) and `beaconsLit` | whole (a few numbers) |
+| `explored` | Sight (optional) | where you have been: 128 px cells, a byte each, in 64 × 64 chunks (4 KiB a chunk) | only the chunks changed since the last write (`ExploredMap.takeChanged`); rewritten whole after a debug clear |
+| `home` | Home (optional) | home's phase, settling, next bud, ring, landings and buds | whole |
+
+Planned with the systems that bring them: `gloom`, `social`, `outposts`, `veterans`, `journal`.
 
 | ID | Rule |
 |---|---|
@@ -47,19 +48,24 @@ Each simulation system owns its part of the save (MOD-10). The save is a set of 
 | SAV-12 | If a system is disabled (MOD-07), its section is kept untouched and restored when the system is turned back on. |
 | SAV-13 | A section that can't be read is quarantined into the backup store and the system starts from its default state, with a calm note in the Journal. The rest of the world still loads. |
 
+**Loading** (`load.ts`) makes a fresh state and fills every field in place, checked: a typed array must be the same kind and length, an object must have every key the state has. A save from a **newer** build (or storage that can't be read) is neither loaded nor written over: the game plays a world that isn't saved (`data-save="readOnly"`). An older save is copied to the backup store, then migrated section by section. An optional section that can't be read starts fresh and the save is backed up (SAV-13; the note goes to the console until the Journal exists). A save whose `world` or `flock` can't be read, or that can't be migrated, is backed up and a new world begins (`recovered`). A loaded world always opens in Lead.
+
+**Writing** (`saver.ts`, `app/world.ts`): every 5 s while playing (`SAVE_EVERY`) and at once on `visibilitychange` to hidden and on `pagehide`, between steps, so a save is always a whole step's state; one write at a time, and a failed write makes the next one whole. `?debug&sparks=N` worlds are never loaded or saved (`off`). The tuning panel's **New world** forgets the world (backups are kept); `klDebug.save()` reports what the saver has done.
+
 ## Stores (IndexedDB object stores)
+
+**As built (PH4.5, DEC-0123):** one database per build path, `kindred-light` for main or `kindred-light@<base>` for a preview (SAV-09), version 1. Every write is one transaction over the first four stores.
 
 | Store | Key | Contents |
 |---|---|---|
-| `meta` | `"world"` | `schemaVersion`, `generatorVersion`, seed, created/last played (for display only, never for game logic), play time |
-| `flock` | `"flock"` | Packed spark arrays (as `ArrayBuffer`s), including each spark's own pull (`gravX/Y`) and stream factor (DEC-0016); veteran table, collected light (`pool`, PH2.5, DEC-0098). Groups and `held` are rebuilt, not saved |
-| `chunks` (motes) | `"cx,cy"` | The loose light motes gathered (PH2.5, DEC-0098): until chunks exist the sim keeps their IDs in one set, `motesTaken`; at PH4.5 each chunk's delta holds those gathered in it. The motes themselves are never saved: the seed places them |
-| `chunks` | `"cx,cy"` | Delta for that chunk |
-| `social` | `"kin"` / settlement ID | Kin reputation, per-settlement trust and history |
-| `memory` | veteran ID | Lost veterans and their stories |
-| `journal` | sequence | Timeline entries for colonies and sparks |
-| `backup` | version | Copy of the save before the last migration |
+| `meta` | `"world"` | `schemaVersion`, `generatorVersion`, `created` and `lastPlayed` (ms, for display only, never for game logic), `playTime` (s of sim time), each section's version |
+| `sections` | section name | `world`, `flock`, `beacons`, `home` whole; the headers of `motes` (the count) and `explored` (cell and chunk sizes) |
+| `explored` | chunk key | one chunk of where you have been (`Uint8Array`, 4,096 cells) |
+| `motes` | page number | up to 4,096 gathered mote IDs (`Uint32Array`), oldest first |
+| `backup` | time (ms) | a whole save, kept before a migration or when part of it couldn't be read; the last five are kept |
 | `prefs` | key | Device preferences (SAV-06). **Not in IndexedDB** (DEC-0104): one JSON object in localStorage per build path (`kindred-light:prefs`, `@<base>` for a preview, as DEC-0028 keeps tuning edits), read synchronously at boot so the first frame already follows it (`platform/device-prefs.ts`). Since PH3.3 it holds `quality`: `{v: 1, tier, at}`, the tier the quality governor last decided. Storage that is missing, blocked or full is ignored: the game starts from its defaults |
+
+Planned with their systems: `chunks` (world chunk deltas: freed rocks, settlements' light and trust, GEN-04), `social`, `memory`, `journal`.
 
 ## Platform risk: browser storage eviction
 
@@ -70,12 +76,12 @@ Browsers may clear site storage under pressure, and Safari on iOS may clear scri
 3. Offer save export/import as a file ([EP-033](../roadmap/backlog.md)).
 4. Consider an optional cloud save only with a decision on accounts ([EP-034](../roadmap/backlog.md), [OQ-09](../open-questions.md)).
 
-Verify current browser behavior at PH4 and PH9 and record findings in [DECISIONS.md](../DECISIONS.md).
+Verify current browser behavior at PH4 and PH9 and record findings in [DECISIONS.md](../DECISIONS.md). **PH4.5 (DEC-0123), from WebKit's notes and bug tracker:** since iOS 17 a home-screen web app has the same quotas as the site in Safari, and Safari grants `navigator.storage.persist()` by its own heuristics (such as being on the home screen); the 7-day removal of script-written storage is reported not to apply to home-screen apps, though a WebKit bug about it is still open. The game asks to keep storage once home is settled (SAV-07, `platform/storage.ts`). Still to check on the test phone at the PH4 gate.
 
 ## Writing a migration (checklist)
 
-1. Bump `schemaVersion` in `save/schema.ts`.
-2. Add `save/migrations/vN-to-vN+1.ts` (pure function, old shape in, new shape out).
-3. Add a golden save `tests/saves/vN.json` captured from the previous build if one doesn't exist yet.
-4. Add a test that loads every golden save and migrates it to the latest version.
+1. Bump the section's `version` in `save/schema.ts` (or `SCHEMA_VERSION` if the overall layout changes).
+2. Add its migration from the old version to the section's `migrations` (a pure function that changes the save in place), one per version step.
+3. Bump `SCHEMA_VERSION` too, so the new versions get a golden save, and capture it: `UPDATE_GOLDEN=1 npx vitest run tests/unit/ph4-5-save.test.ts` writes `tests/saves/v<schema>.json` if it is missing. Never rewrite an old golden save: it stands for saves already on phones.
+4. The golden-save test loads every golden save, migrates it to the latest version and plays it on with the debug checks.
 5. Note the change under "Save format" in [CHANGELOG.md](../CHANGELOG.md).

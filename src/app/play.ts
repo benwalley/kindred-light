@@ -13,6 +13,7 @@ import type { MarkerPlace, SceneSkyDraws } from '../render/play-scene';
 import {
   createGroupList,
   createLeaderSummary,
+  createOrderSummary,
   EventType,
   GroupKind,
   HomePhase,
@@ -123,6 +124,10 @@ export function startPlay(
   tier?: () => Tier,
 ): Play {
   const queue = new CommandQueue();
+  // Play always opens in Lead, on your spark: a world saved in Send (PH4.5) is put back to Lead.
+  if (sim.queries.getOrder(createOrderSummary()).kind !== 'lead') {
+    queue.push({ t: 'mode', mode: 'lead' });
+  }
   const flock = new FlockView(sim.queries);
   const thrusts = sim.createEventReader([EventType.Thrust]);
   const contacts = sim.createEventReader([EventType.Contact]);

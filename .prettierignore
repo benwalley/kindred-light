@@ -10,3 +10,6 @@ prototypes/
 
 # Local Claude Code settings (personal, git-ignored).
 .claude/
+
+# Golden saves stand for saves already on phones: never reformat them (SAV-02).
+tests/saves/

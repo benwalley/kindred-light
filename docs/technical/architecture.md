@@ -3,7 +3,7 @@ title: Technical architecture
 status: approved
 owner: Lead developer
 last_updated: 2026-12-29
-decisions: [DEC-0001, DEC-0002, DEC-0003, DEC-0004, DEC-0011, DEC-0014, DEC-0016, DEC-0020, DEC-0023, DEC-0025, DEC-0026, DEC-0033, DEC-0035, DEC-0039, DEC-0043, DEC-0044, DEC-0046, DEC-0069, DEC-0071, DEC-0076, DEC-0079, DEC-0080, DEC-0082, DEC-0104, DEC-0107, DEC-0108, DEC-0122]
+decisions: [DEC-0001, DEC-0002, DEC-0003, DEC-0004, DEC-0011, DEC-0014, DEC-0016, DEC-0020, DEC-0023, DEC-0025, DEC-0026, DEC-0033, DEC-0035, DEC-0039, DEC-0043, DEC-0044, DEC-0046, DEC-0069, DEC-0071, DEC-0076, DEC-0079, DEC-0080, DEC-0082, DEC-0104, DEC-0107, DEC-0108, DEC-0122, DEC-0123]
 ---
 
 # Technical architecture
@@ -96,7 +96,7 @@ src/
     quality/       + what each quality tier draws: caps on the fx values (PH3.3)
   input/             swipe, tap, hold, grab, give/attack gesture
   platform/        + audio, haptics, storage persistence, PWA install, visibility, device preferences (SAV-06)
-  save/              IndexedDB, schema versions, migrations
+  save/            + IndexedDB, schema and section versions, migrations, the saver (PH4.5, DEC-0123)
   ui/                home screen, map, Journal, settings (minimal DOM)
   debug/           + performance overlay, tuning panel (excluded from release bundle where possible)
 tests/

@@ -8,6 +8,9 @@
  * in chunks of `CHUNK` × `CHUNK` cells; a mark touches only the cells round one place; reading a
  * window costs its size, never the world's. `version` changes whenever a cell does, so a reader
  * rebuilds only after a change.
+ *
+ * The save (PH4.5, DEC-0123) writes only the chunks that changed since it last looked
+ * (`takeChanged`), so a save costs what changed, never the area flown.
  */
 export const CHUNK = 64;
 
@@ -20,6 +23,10 @@ export class ExploredMap {
   version = 0;
   /** Cells at or past the edge of sight, for debug tools and tests. */
   cellsSeen = 0;
+  /** Changes whenever the map is cleared (not saved; the save then rewrites it whole). */
+  cleared = 0;
+  /** Chunks changed since the save last looked (not saved). */
+  private readonly changed = new Set<number>();
 
   constructor(
     /** World px per cell. */
@@ -88,6 +95,7 @@ export class ExploredMap {
           if (old < EDGE && v >= EDGE) this.cellsSeen++;
           c[k] = v;
           this.version++;
+          this.changed.add(this.key(kx, ky));
         }
       }
     }
@@ -126,7 +134,37 @@ export class ExploredMap {
   /** Forgets everywhere you have been (a debug press). */
   clear(): void {
     this.chunks.clear();
+    this.changed.clear();
     this.cellsSeen = 0;
+    this.version++;
+    this.cleared++;
+  }
+
+  /** Every chunk, by its key (the save, PH4.5). */
+  entries(): IterableIterator<[number, Uint8Array]> {
+    return this.chunks.entries();
+  }
+
+  /** The chunk with key `key`, if it has been made. */
+  chunk(key: number): Uint8Array | undefined {
+    return this.chunks.get(key);
+  }
+
+  /** The keys of the chunks changed since the last call, which forgets them (the save). */
+  takeChanged(): number[] {
+    const keys = [...this.changed];
+    this.changed.clear();
+    return keys;
+  }
+
+  /** Puts back a saved chunk (the save): a copy of `cells`, not counted as a change. */
+  restore(key: number, cells: Uint8Array): void {
+    if (cells.length !== CHUNK * CHUNK)
+      throw new Error(`explored chunk ${key}: ${cells.length} cells`);
+    const old = this.chunks.get(key);
+    if (old) for (const v of old) if (v >= EDGE) this.cellsSeen--;
+    this.chunks.set(key, cells.slice());
+    for (const v of cells) if (v >= EDGE) this.cellsSeen++;
     this.version++;
   }
 }

@@ -15,6 +15,7 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Added
 
+- **The world is saved** (PH4.5, P4, DEC-0123): your world is kept on this device as you play, every few seconds and whenever you leave the page, and carries on where you left it when you come back. Each preview build keeps its own. The tuning panel's New world starts again.
 - **Your first planet** (PH4.4, WLD-20, OUT-02, DEC-0119, DEC-0121, DEC-0122, mockup UI-019 rev 7): a new game starts with you and 10 sparks about 550 px from one empty planet. Orbit it in Lead and tap it, or tap it in Send from anywhere, to open its card at the bottom of the screen: put sparks on (one settles it), or take its sparks off into a new group or a group nearby. A gold ring closes, it glows as home, its light spreads as a wave of smoke, gold at the edge with a blue trail, and lifts the dark for good; it heals your flock in its light and buds a new spark every 10 s up to 20, which wait in a tight ring round it. Numbers are `home.*` on the tuning panel.
 - **Beacons and the dark** (PH4.3, WLD-10 to WLD-17, DEC-0114 to DEC-0116, DEC-0118, mockup UI-017 rev 3): space you have never seen is black, however far you zoom out; round your groups (about 625 px), your planet and lit beacons it is bright, and everywhere you have been stays as bright, for good, with a slowly drifting cloud edge. Beacons stand in the dark, one about every 3 screens (the first, nearest home, half full): stop beside one and your pool of gathered light pours in, filling its ring; at 3,000 light it lights for good, flares, the camera eases out to show its light grow across 2,600 px, and eases back. Its light heals your flock. Numbers are under `beacons.*`, `sight.*` and `heal.beaconRate`; the tuning panel has Fill the pool and Jump to a beacon.
 - **A flung camera slides in Send** (CTL-22, DEC-0117): lift a pan while your finger is still moving and the camera slides on that way, slowing to a stop; touch to catch it. A finger that paused before lifting stops dead, as before. The numbers are `camera.fling*` on the tuning panel.
@@ -28,6 +29,7 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Save format
 
+- **The first save format** (PH4.5, DEC-0123): IndexedDB, schema 1, sections `world`, `flock`, `motes`, `beacons`, `explored` and `home`, each version 1; golden save `tests/saves/v1.json`.
 - **Home** (PH4.4, DEC-0122): the world now holds `home` (settled or not, its ring, sparks landing and buds), and the spark arrays keep 256 spare slots for buds. Nothing is saved yet (PH4.5).
 - **Beacons and where you have been** (PH4.3, DEC-0118): the world now holds `beaconFill`, `beaconsLit` and `explored`. Nothing is saved yet (PH4.5).
 
@@ -38,6 +40,7 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Docs
 
+- **Save system as built** (DEC-0123): save-system's sections and stores, loading and writing; browser eviction findings; architecture, modularity and phases updated.
 - **PH4.3 and PH4.4 confirmed** (DEC-0122): the owner confirmed beacons and the dark with the smoke wave, and your first planet, on the phone (2026-12-29).
 - **Home built** (DEC-0122): simulation, modularity, architecture, rendering, tuning-reference, flock-and-light, world, controls, outposts, phases and ui-mockups updated for the Home system, `HELD` sparks, `putOn` and `takeOff`, healing in home's light and the wave; UI-019 rev 7 approved.
 - **The planet card** (DEC-0119, CTL-23, partly answers OQ-34): in Lead, tap the planet you are orbiting to choose how many sparks go onto it or come off; taken off they make a group or join one orbiting there. One spark settles your first planet: a gold ring closes round it and it glows as home (Glow), and new sparks bud on it (Bud) and wait in one tight ring just above its surface, which passing groups no longer take in. P1 and STD-D01: Lead stays gestures only, save this tap (amends DEC-0067). OUT-01, OUT-02 and WLD-20 updated.

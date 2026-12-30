@@ -69,19 +69,33 @@ export interface Sim {
   createEventReader(types: Iterable<EventTypeId>): EventReader;
 }
 
+/**
+ * A new world's state: `flock.count` sparks (or `sparks`) from `seed`, scattered as
+ * `flock.startRadius` and `flock.startX` say, with room for the sparks home makes (PH4.4).
+ */
+export function createWorldState(
+  tuning: Tuning,
+  options: { readonly sparks?: number; readonly seed?: number } = {},
+): SimState {
+  const sparks = Math.max(1, Math.round(options.sparks ?? tuning.flock.count));
+  return createState({
+    sparks,
+    // Room for the sparks home makes (PH4.4, DEC-0122).
+    capacity: sparks + SPARK_ROOM,
+    seed: options.seed ?? DEFAULT_SEED,
+    startRadius: tuning.flock.startRadius,
+    startX: tuning.flock.startX,
+  });
+}
+
 export function createSim(options: SimOptions): Sim {
   const { tuning } = options;
   const checks = options.checks ?? false;
-  const sparks = Math.max(1, Math.round(options.sparks ?? tuning.flock.count));
   const state =
     options.state ??
-    createState({
-      sparks,
-      // Room for the sparks home makes (PH4.4, DEC-0122).
-      capacity: sparks + SPARK_ROOM,
-      seed: options.seed ?? DEFAULT_SEED,
-      startRadius: tuning.flock.startRadius,
-      startX: tuning.flock.startX,
+    createWorldState(tuning, {
+      ...(options.sparks === undefined ? {} : { sparks: options.sparks }),
+      ...(options.seed === undefined ? {} : { seed: options.seed }),
     });
   const pipeline = createPipeline({
     systems: options.systems ?? SYSTEMS,
@@ -117,7 +131,7 @@ export function createSim(options: SimOptions): Sim {
 }
 
 /** Reads `tuning.systems.<name>.enabled` without allocating (MOD-07). */
-function tuningSwitch(tuning: Tuning): (name: string) => boolean {
+export function tuningSwitch(tuning: Tuning): (name: string) => boolean {
   const systems: unknown = (tuning as unknown as Record<string, unknown>)['systems'];
   return (name) => {
     if (typeof systems !== 'object' || systems === null) return true;

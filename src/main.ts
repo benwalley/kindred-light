@@ -1,6 +1,7 @@
 import { RendererType } from 'pixi.js';
 import { createLoop } from './app/loop';
 import { startPlay, type Play } from './app/play';
+import { openWorld } from './app/world';
 import { createQuality } from './app/quality/quality';
 import { createTuning } from './config/tuning';
 import { findTuningSpec } from './config/tuning-paths';
@@ -11,14 +12,16 @@ import { createDisplay } from './render/display';
 import { createSim } from './sim';
 
 /**
- * Boot: create the full-screen canvas (PH0.2), the live tuning values, the simulation (PH0.4),
+ * Boot: create the full-screen canvas (PH0.2), the live tuning values, the world (loaded from the
+ * save or new, PH4.5), the simulation (PH0.4),
  * the fixed-step game loop (PH0.3) and play (PH1.7: Lead, gestures, commands, the play screen), then
  * start the loop. With `?debug` the developer tools (performance overlay, tuning panel,
  * display check) are loaded too, as a separate download.
  *
  * `data-boot` on <html> tells the smoke tests how boot went: `ok` or `error`. `data-sim` says
  * whether the simulation is `running` or `halted` by a debug check (MOD-09). `data-tier` is the
- * quality tier drawn (PH3.3).
+ * quality tier drawn (PH3.3). `data-save` is how the world began: `new`, `loaded`, `recovered`,
+ * `readOnly` or `off` (PH4.5, DEC-0123).
  */
 async function boot(): Promise<void> {
   const host = document.getElementById('game');
@@ -41,11 +44,17 @@ async function boot(): Promise<void> {
   const asked = debugEnabled ? debugSparkCount(window.location.search) : undefined;
   const sparks =
     asked === undefined ? undefined : Math.min(asked, findTuningSpec('flock.count')?.max ?? asked);
+  // The saved world, or a new one (PH4.5); ?debug&sparks=N is a throwaway world, never saved.
+  const world = await openWorld(tuning, {
+    base: import.meta.env.BASE_URL,
+    ...(sparks === undefined ? {} : { sparks }),
+  });
+  document.documentElement.dataset['save'] = world.status;
   // Debug checks (invariants, contracts) run in the dev server and with ?debug (MOD-09).
   const sim = createSim({
     tuning,
+    state: world.state,
     checks: import.meta.env.DEV || debugEnabled,
-    ...(sparks === undefined ? {} : { sparks }),
   });
 
   const loop = createLoop(
@@ -63,6 +72,8 @@ async function boot(): Promise<void> {
       },
       // Frames start only after loop.start(), so `play` and `debug` are set by then.
       render: (alpha) => {
+        // Between steps: a save is always a whole step's state (SAV-04).
+        world.afterSteps();
         play.render(alpha);
         debug?.beforeRender(alpha);
         display.render();
@@ -92,6 +103,7 @@ async function boot(): Promise<void> {
     sim,
     play,
     quality,
+    world,
   );
   loop.start();
 

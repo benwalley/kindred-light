@@ -1,6 +1,7 @@
 import type { PendingCommand } from '../app/command-queue';
 import type { Loop } from '../app/loop';
 import type { Quality } from '../app/quality/quality';
+import type { World } from '../app/world';
 import type { Tuning } from '../config/tuning';
 import type { Display } from '../render/display';
 import type { SceneSkyDraws } from '../render/play-scene';
@@ -37,8 +38,9 @@ export interface DebugTools {
  * (every group, PH1.12), `.selected()`, `.panels()` (which of the groups' popups are open,
  * DEC-0072), `.toScreen(x, y)`, `.light()` (your spark's light, the flock's mean and lowest,
  * PH2.1), `.skyDraws()` (the nebula cache's draws, PH3.2), `.quality()` (the tier and what the
- * governor is doing, PH3.3), `.beacon()` (the beacon Jump to a beacon goes to) and `.explored()`
- * (the map of where you have been, and the pool, PH4.3).
+ * governor is doing, PH3.3), `.beacon()` (the beacon Jump to a beacon goes to), `.explored()`
+ * (the map of where you have been, and the pool, PH4.3) and `.save()` (how the world began and
+ * what the saver has done, PH4.5).
  */
 export interface DebugHook {
   leader(): { x: number; y: number; velX: number; velY: number; speed: number };
@@ -69,6 +71,15 @@ export interface DebugHook {
   beacon(): { x: number; y: number; fill: number; lit: boolean } | null;
   /** The chunks of the map of where you have been, and the pool (PH4.3). */
   explored(): { chunks: number; pool: number };
+  /** How the world began (`new`, `loaded`, ...) and what the saver has done (PH4.5). */
+  save(): {
+    status: string;
+    note: string;
+    writes: number;
+    failures: number;
+    lastTick: number;
+    lastError: string;
+  };
 }
 
 /** `Jump to a beacon` stops you this far below it, px, inside its reach (PH4.3). */
@@ -150,6 +161,7 @@ export function startDebugTools(
   sim: Sim,
   play: PlayView,
   quality?: Quality,
+  world?: Pick<World, 'status' | 'note' | 'report' | 'newWorld'>,
 ): DebugTools {
   // Saved edits were applied at boot, before the sim and play were made (main.ts).
   const drawCalls = countDrawCalls(display.renderer);
@@ -230,6 +242,16 @@ export function startDebugTools(
           play.queue({ t: 'debugLight', x, y, radius: HEAL_RADIUS, amount: 100, falloff: 0 });
         },
       },
+      ...(world
+        ? [
+            {
+              label: 'New world',
+              name: 'new-world',
+              // Forgets the saved world and starts a new one (PH4.5); backups are kept.
+              run: () => void world.newWorld(),
+            },
+          ]
+        : []),
       ...(quality
         ? [
             {
@@ -283,6 +305,14 @@ export function startDebugTools(
       return nearestBeacon(sim, tuning, x, y) ?? null;
     },
     explored: () => ({ chunks: sim.queries.getExploredChunks(), pool: sim.queries.getLightPool() }),
+    save: () => ({
+      status: world?.status ?? 'off',
+      note: world?.note ?? '',
+      writes: world?.report?.writes ?? 0,
+      failures: world?.report?.failures ?? 0,
+      lastTick: world?.report?.lastTick ?? 0,
+      lastError: world?.report?.lastError ?? '',
+    }),
     quality(): QualityReport {
       const status = quality?.status;
       const remembered = quality?.remembered;
