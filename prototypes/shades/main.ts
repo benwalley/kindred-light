@@ -1,5 +1,5 @@
 /**
- * Mockup UI-023 rev 1: the shades (PH5.1, VIS-06, DEC-0136, DEC-0137). The first of the pieces
+ * Mockup UI-023 rev 2: the shades (PH5.1, VIS-06, DEC-0136, DEC-0137). The first of the pieces
  * UI-022 was split into, each approved before the next (the fight, then the smoke). The owner:
  * "the shades should orbit a planet they take exactly like we orbit our planets, and the taken
  * should also orbit but even closer to the planet and very slowly", and earlier: "The shades should
@@ -12,6 +12,11 @@
  * `home.ringTurn`, each spark with its own tiny drift). Shades ring a Gloom planet the same way;
  * the Held ring theirs closer in and slower. A group of yours and a band of shades fly a slow loop
  * below. Nothing here fights.
+ *
+ * Rev 2 (the owner's settings as the defaults: Violet, darkness ×2.5 at full, no violet edge, ring
+ * 6 px up turning at 0.34, 30 shades, the Held 1 px up, dim): a shade in flight's violet core fades
+ * out softly toward its edge (`soft`), and a shade on a planet's ring has a slightly bigger core of
+ * its own (`ringCore`).
  *
  * Built by build.mjs into prototypes/shades-mockup.html.
  */
@@ -34,20 +39,24 @@ import {
 import { createGloomSmoke } from '../gloom/look';
 
 const DEF = {
-  look: 'inverse',
+  look: 'violet',
   smoke: 'faint',
-  hue: 272,
-  bright: 0.6,
-  core: 1,
-  dark: 1.4,
-  black: 0.85,
-  fringe: 0.8,
-  gap: 4,
-  turn: 0.32,
-  hgap: -6,
+  hue: 266,
+  bright: 0.2,
+  /** Core size in flight, and on a planet's ring (rev 2: a little bigger there). */
+  core: 0.55,
+  ringCore: 1,
+  /** How softly a core in flight fades to its edge: the share of its radius that fades (rev 2). */
+  soft: 0.85,
+  dark: 2.5,
+  black: 1,
+  fringe: 0,
+  gap: 6,
+  turn: 0.34,
+  hgap: 1,
   hturn: 0.05,
-  held: 0.45,
-  count: 18,
+  held: 0.25,
+  count: 30,
 };
 type Opt = typeof DEF;
 
@@ -102,6 +111,17 @@ async function main(): Promise<void> {
   const sharpGlow = softGlowTexture();
   const dot = dotTexture();
   const homeGlowTex = glowTexture(LEADER_GOLD);
+  /** Core dots by how softly they fade to their edge, made as asked for. */
+  const coreTex = new Map<number, Texture>();
+  const coreTexture = (edge: number): Texture => {
+    const k = Math.round(clamp(edge, 0.3, 0.9) * 20) / 20;
+    let tex = coreTex.get(k);
+    if (!tex) {
+      tex = sparkDotTexture(k);
+      coreTex.set(k, tex);
+    }
+    return tex;
+  };
   const sparkLayer = new Container();
   const fx = createEffects({ renderer, tuning, sparks: sparkLayer, starTexture: dot, glowTexture: sharpGlow });
   const smoke = createGloomSmoke();
@@ -243,9 +263,13 @@ async function main(): Promise<void> {
   // ---------- Drawing ----------
   const coreCol = (): number => hsl(opt.hue, 0.85, 0.32 + 0.38 * opt.bright);
   const fringeCol = (): number => hsl(opt.hue, 0.7, 0.3);
-  /** One shade at screen `X`, `Y`: `d` the spark's dot radius there, `gs` its glow's width. */
-  function shade(X: number, Y: number, d: number, gs: number, seed: number): void {
+  /**
+   * One shade at screen `X`, `Y`: `d` the spark's dot radius there, `gs` its glow's width; `ring`
+   * when it is on a planet's ring (its own core size, the spark's own edge).
+   */
+  function shade(X: number, Y: number, d: number, gs: number, seed: number, ring: boolean): void {
     const col = coreCol();
+    const core = ring ? opt.ringCore : opt.core;
     const t = reduced ? 0 : now;
     const breathe = 1 + 0.06 * Math.sin(t * 1.3 + seed * 2.1);
     const fr = P.fringe.get();
@@ -261,7 +285,7 @@ async function main(): Promise<void> {
       g.alpha = 0.8 * opt.bright;
       const ink = P.ink.get();
       ink.position.set(X, Y);
-      ink.width = ink.height = d * 2 * opt.core * 1.3;
+      ink.width = ink.height = d * 2 * core * 1.3;
       ink.tint = 0x000000;
       ink.alpha = opt.black;
       return;
@@ -279,14 +303,16 @@ async function main(): Promise<void> {
       g.alpha = 0.35 * opt.bright;
       const c = P.core.get();
       c.position.set(X, Y);
-      c.width = c.height = d * 2 * opt.core;
+      c.texture = ring ? sharpDot : coreTexture(opt.soft);
+      // A softer core spreads its light further out: a little wider, so its middle keeps its size.
+      c.width = c.height = d * 2 * core * (ring ? 1 : 1 + (opt.soft - 0.6) * 0.8);
       c.tint = col;
       c.alpha = 0.5 + 0.5 * opt.bright;
     } else if (opt.look === 'inverse') {
       // The spark's own shapes, its colours swapped: a crisp dot, a dark glow.
-      crisp.circle(X, Y, Math.max(0.8, d * opt.core * 0.6)).fill({ color: col, alpha: 1 });
+      crisp.circle(X, Y, Math.max(0.8, d * core * 0.6)).fill({ color: col, alpha: 1 });
     } else {
-      const rr = Math.max(1.2, d * opt.core * 0.9);
+      const rr = Math.max(1.2, d * core * 0.9);
       crisp.circle(X, Y, rr).fill({ color: 0x000000, alpha: opt.black }).stroke({ width: Math.max(0.8, d * 0.3), color: col, alpha: 0.6 + 0.4 * opt.bright });
     }
   }
@@ -376,14 +402,14 @@ async function main(): Promise<void> {
           g.tint = RING_GOLD;
           g.alpha = 0.65;
           dots.circle(px, py, ringDot).fill({ color: SPARK_CORE, alpha: 1 });
-        } else shade(px, py, ringDot, ringGlow, k + i * 50);
+        } else shade(px, py, ringDot, ringGlow, k + i * 50, true);
       }
     });
     smoke.end();
     // In flight: the play scene's spark size at this zoom (~25 in a group).
     const size = 4.4 * (1000 / 100) ** 0.2 * 1.25 * Math.max(zoom, 2.6 / 4.4) * 0.9;
     for (const m of yours) spark(sx(m.x), sy(m.y), size, GROUP_COLOURS[0] ?? 0xffd89a);
-    for (const m of band) shade(sx(m.x), sy(m.y), Math.max(0.9, size * 0.3), size * 1.8, m.i + 500);
+    for (const m of band) shade(sx(m.x), sy(m.y), Math.max(0.9, size * 0.3), size * 1.8, m.i + 500, false);
     fx.end();
   }
   let lastT = performance.now();
@@ -477,6 +503,8 @@ async function main(): Promise<void> {
     hue: (v) => (v < 258 ? 'indigo' : v < 280 ? 'violet' : v < 296 ? 'purple' : 'magenta'),
     bright: pct,
     core: (v) => '×' + v,
+    ringCore: (v) => '×' + v,
+    soft: pct,
     dark: (v) => '×' + v,
     black: pct,
     fringe: pct,
@@ -529,11 +557,11 @@ async function main(): Promise<void> {
       const a = planets[1] as Planet;
       flyTo(a.x - a.r * 0.6, a.y, 3.2, 1.6);
       await sleep(2000, id);
-      for (const l of ['violet', 'eclipse', 'inverse', 'hollow']) {
+      for (const l of ['eclipse', 'inverse', 'hollow', 'violet']) {
         setLook(l);
         await sleep(2600, id);
       }
-      setLook('inverse');
+      setLook('violet');
       const b = planets[2] as Planet;
       flyTo(b.x - b.r * 0.5, b.y - b.r * 0.4, 2.8, 1.8);
       await sleep(5000, id);

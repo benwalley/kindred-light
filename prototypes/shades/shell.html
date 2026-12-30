@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600&display=swap">
 <style>
 /* VOICE  the game's: quiet, a few words; the panel speaks plainly
-   IDEA   UI-023 rev 1 (PH5.1, VIS-06, DEC-0136, DEC-0137): the shades alone. A shade beside a spark, ringing its planet as your sparks ring yours; the Held closer in and slower
+   IDEA   UI-023 rev 2 (PH5.1, VIS-06, DEC-0136, DEC-0137): the shades alone, with the owner's rev 1 settings; a soft core in flight, a bigger core on a planet. A shade beside a spark, ringing its planet as your sparks ring yours; the Held closer in and slower
    PICTURE the game's renderer: Aurora sky, Sharp sparks, home's ring of sparks; home, a Gloom planet, a Gloom planet keeping the Held, a group of yours and a band of shades in flight
    COLOUR the game's: gold for you and home; violet and black for the Gloom; lilac for the Held
    TYPE   Figtree */
@@ -83,11 +83,13 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radiu
 <body>
 <div id="game"></div>
 <div class="more" id="more" role="dialog" aria-label="Options">
-  <p class="note"><b>UI-023 rev 1, the shades (PH5.1, DEC-0136, DEC-0137).</b> The first of three pieces (then the fight, then the smoke). A shade is a spark, but dark. On a planet the Gloom holds, its shades <b>ring it the way your sparks ring Home</b>: one ring just above the surface, evenly spaced, slowly turning, each with a tiny drift of its own. On the right-hand planet <b>the Held</b> ring it closer in, turning very slowly, dim. Below, a band of shades flies beside a group of yours.</p>
-  <p class="note"><b>Violet</b>: a violet core in a soft blackness with a faint violet edge. <b>Eclipse</b>: a black core in a violet glow, a spark turned inside out. <b>Inverse</b>: the spark's own shapes with its colours swapped, a crisp purple dot in a black glow. <b>Hollow</b>: a black dot in a crisp violet ring. My pick: <b>Inverse</b>.</p>
+  <p class="note"><b>UI-023 rev 2, the shades (PH5.1, DEC-0136, DEC-0137).</b> The first of three pieces (then the fight, then the smoke). A shade is a spark, but dark. On a planet the Gloom holds, its shades <b>ring it the way your sparks ring Home</b>: one ring just above the surface, evenly spaced, slowly turning, each with a tiny drift of its own. On the right-hand planet <b>the Held</b> ring it closer in, turning very slowly, dim. Below, a band of shades flies beside a group of yours.</p>
+  <p class="note"><b>Violet</b>: a violet core in a soft blackness with a faint violet edge. <b>Eclipse</b>: a black core in a violet glow, a spark turned inside out. <b>Inverse</b>: the spark's own shapes with its colours swapped, a crisp purple dot in a black glow. <b>Hollow</b>: a black dot in a crisp violet ring. <b>Rev 2</b> starts from your settings (Violet), and a shade in flight's core now fades out softly toward its edge, while one on a planet's ring has a slightly bigger core of its own.</p>
   <div class="row"><label for="s-hue">Core colour</label><input id="s-hue" type="range" min="240" max="310" step="1"><output id="o-hue"></output></div>
   <div class="row"><label for="s-bright">Core brightness</label><input id="s-bright" type="range" min="0.2" max="1" step="0.05"><output id="o-bright"></output></div>
-  <div class="row"><label for="s-core">Core size</label><input id="s-core" type="range" min="0.5" max="2.5" step="0.05"><output id="o-core"></output></div>
+  <div class="row"><label for="s-core">Core size, flying</label><input id="s-core" type="range" min="0.3" max="2.5" step="0.05"><output id="o-core"></output></div>
+  <div class="row"><label for="s-soft">Core fades, flying</label><input id="s-soft" type="range" min="0.3" max="0.9" step="0.05"><output id="o-soft"></output></div>
+  <div class="row"><label for="s-ringCore">Core size, on a planet</label><input id="s-ringCore" type="range" min="0.3" max="2.5" step="0.05"><output id="o-ringCore"></output></div>
   <div class="row"><label for="s-dark">Darkness size</label><input id="s-dark" type="range" min="0.5" max="3" step="0.05"><output id="o-dark"></output></div>
   <div class="row"><label for="s-black">Darkness</label><input id="s-black" type="range" min="0" max="1" step="0.05"><output id="o-black"></output></div>
   <div class="row"><label for="s-fringe">Violet edge</label><input id="s-fringe" type="range" min="0" max="1.5" step="0.05"><output id="o-fringe"></output></div>
@@ -97,7 +99,7 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radiu
   <div class="row"><label for="s-hturn">Held turn</label><input id="s-hturn" type="range" min="0" max="0.3" step="0.01"><output id="o-hturn"></output></div>
   <div class="row"><label for="s-held">Held brightness</label><input id="s-held" type="range" min="0.1" max="1" step="0.05"><output id="o-held"></output></div>
   <div class="row"><label for="s-count">Shades on it</label><input id="s-count" type="range" min="2" max="40" step="1"><output id="o-count"></output></div>
-  <p class="note">Ring height and Ring turns start at Home's own (4 px above the surface, 0.32 a second), so the two rings match; Home's sparks keep the game's values. Sizes follow the zoom as the game's sparks do. Smoke here is only a backdrop: it is the third piece.</p>
+  <p class="note">Core fades: how much of a flying shade's core fades out toward its edge (a spark's fades 60%). Home's sparks keep the game's own ring (4 px above the surface, turning 0.32 a second). Sizes follow the zoom as the game's sparks do. Smoke here is only a backdrop: it is the third piece.</p>
 </div>
 <div class="dock" id="dock">
   <div class="seg" role="group" aria-label="Shade look" style="--n:4"><span>Shade</span><button data-o="look:violet">Violet</button><button data-o="look:eclipse">Eclipse</button><button data-o="look:inverse">Inverse</button><button data-o="look:hollow">Hollow</button></div>

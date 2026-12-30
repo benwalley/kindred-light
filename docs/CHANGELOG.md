@@ -15,6 +15,7 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Docs
 
+- **Mockup UI-023 rev 2, the shades** (PH5.1): the owner's rev 1 settings as defaults; a flying shade's violet core fades softly to its edge; shades on a planet have a slightly bigger core of their own; awaiting the owner's approval.
 - **Mockup UI-023 rev 1, the shades** (PH5.1, DEC-0137): the first of UI-022's pieces; shades ring a Gloom planet exactly as your sparks ring Home, the Held closer in and slower, a band of shades flying beside your sparks; four looks for a shade; awaiting the owner's approval.
 - **Shades ring their planet; defenders come out; longer fights** (DEC-0137): shades ring a Gloom planet as your sparks ring yours, the Held closer and very slowly; whenever attackers come near a planet its defenders come out to meet them and stay close to it; fights take longer and show who is winning; UI-022 split into three mockups made one at a time. gloom (GLM-10, GLM-37, GLM-43 to GLM-45, Look), flock-and-light (LGT-33), phases (PH5.1), DEC-0136 record.
 - **Mockup UI-022 rev 2, the Gloom and the fight** (PH5.1, DEC-0136): drawn with the game's own sky, sparks and wave of energy; sparks and shades lock together with electricity and drain each other until one goes out in a small puff of light; help or pull back mid-fight; shades as dark sparks; Gloom planets covered in dark smoke; three looks each for shades, electricity and smoke; awaiting the owner's approval.
