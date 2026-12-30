@@ -47,4 +47,4 @@ How it scales (DEC-0079): the map's marks cost the beacons in view (bounded by t
 
 ## Follow-up
 
-- [ ] Owner checks the map and the Journal on the phone.
+- [x] Owner checks the map and the Journal on the phone (confirmed 2026-12-29).

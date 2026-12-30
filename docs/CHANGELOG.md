@@ -42,6 +42,7 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Docs
 
+- **PH4.6 confirmed** (DEC-0126): the owner confirmed the map and the Journal on the phone (2026-12-29).
 - **PH4.6 built** (DEC-0126): controls (CTL-17's range and the drag on the map), information-and-journal, tuning-reference, rendering, architecture, modularity, phases and ui-mockups.
 - **The map and the Journal's look** (DEC-0125): from UI-020 the owner chose the World look, marks with words, the Journal as a sheet with tabs, pinch only, and only built pages shown; information-and-journal gains the World page; mockup rev 2 makes these the defaults.
 - **Mockup UI-020 rev 1** (PH4.6): the map (pinch out to see everywhere you have been, marks for what is still to do, cards in words) and the Journal shell with Settings and a World page; three map looks and three mark styles to choose from. Waiting for the owner.
