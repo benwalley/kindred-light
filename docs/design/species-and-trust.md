@@ -3,7 +3,7 @@ title: Species, trust and the social web
 status: approved
 owner: Project owner
 last_updated: 2026-12-30
-decisions: [DEC-0007, DEC-0019, DEC-0020, DEC-0021, DEC-0034, DEC-0064, DEC-0107, DEC-0110, DEC-0134]
+decisions: [DEC-0007, DEC-0019, DEC-0020, DEC-0021, DEC-0034, DEC-0064, DEC-0107, DEC-0110, DEC-0134, DEC-0135]
 ---
 
 # Species, trust and the social web
@@ -60,7 +60,7 @@ Each settlement has a trust value from −100 to +100, and each species has a **
 | ID | Rule |
 |---|---|
 | SOC-20 | When a settlement's trust passes 60, the whole settlement joins you willingly: as many as your flock capacity allows join now, and the rest wait (SOC-22). The rock becomes your outpost, already lit, and you can land on it (DEC-0020). |
-| SOC-21 | Freed settlements often send one or two right away as thanks. |
+| SOC-21 | **Freeing alone earns nothing** (DEC-0135): a settlement freed from the Gloom (its Held, GLM-39) gives no thanks for that alone; given light, it may trust you a little or a lot, or attack you, and may side with you later (GLM-42). (Was: freed settlements often sent one or two right away as thanks.) |
 | SOC-23 | A settlement that joined you is a planet you hold: it makes sparks for you like an outpost (OUT-02, DEC-0064). |
 | SOC-24 | **Friendly settlements share:** a settlement that trusts you but hasn't joined shares some of the sparks it makes, more the more it trusts you. They wait in orbit around it until you take them ([OQ-34](../open-questions.md), DEC-0064). |
 | SOC-22 | If the flock is at capacity, would-be joiners wait at their settlement and show as unfinished business on the map. |
@@ -87,7 +87,7 @@ You can't just land on someone else's home (DEC-0020). Approaching a settlement 
 | SOC-52 | If the Gloom holds their planet, you can attack it from the planet card and save them ([GLM-10](gloom.md#attacking-and-freeing-a-gloom-planet), DEC-0134). |
 | SOC-53 | You touch down on a populated rock once its residents let you in (DEC-0110), have joined you, or are gone. A planet whose population you destroy becomes yours, in your colour (DEC-0110). |
 | SOC-58 | **Betrayal is easier:** once a settlement has let you land, destroying it is twice as easy (DEC-0110). It still carries every cost of attacking (SOC-54). |
-| SOC-54 | **Attack is taking.** To keep P3 ("taking pays now, costs later"), it carries the largest kin loss, can make the species a rival at once, and strengthens the Gloom nearby. |
+| SOC-54 | **Attack is taking.** To keep P3 ("taking pays now, costs later"), it carries the largest kin loss, and can make the species a rival at once. (It no longer strengthens the Gloom nearby: there are no Gloom clouds, DEC-0134, DEC-0135.) |
 | SOC-55 | Orbiting a friendly settlement (trust above about 30) heals your flock. |
 | SOC-56 | **Bound sparks** fly with your flock like any spark. Whether they differ from willing sparks is open ([OQ-22](../open-questions.md)). |
 | SOC-57 | **Resettling:** any empty rock not held by you (destroyed settlements, and outposts you abandon) slowly draws wandering residents of a nearby species and becomes a settlement again. This happens only while you play nearby (WLD-30, NO-06). |

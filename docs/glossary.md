@@ -3,7 +3,7 @@ title: Glossary
 status: living
 owner: Project owner
 last_updated: 2026-12-30
-decisions: [DEC-0035, DEC-0036, DEC-0037, DEC-0038, DEC-0043, DEC-0064, DEC-0072, DEC-0107, DEC-0110, DEC-0127, DEC-0131, DEC-0132, DEC-0134]
+decisions: [DEC-0035, DEC-0036, DEC-0037, DEC-0038, DEC-0043, DEC-0064, DEC-0072, DEC-0107, DEC-0110, DEC-0127, DEC-0131, DEC-0132, DEC-0134, DEC-0135]
 ---
 
 # Glossary
@@ -65,6 +65,7 @@ Names marked *(working)* are not final ([OQ-01](open-questions.md)). When a name
 | **Gloom** | The rival that expands, and always the enemy: holds planets that make shades and sends them to take planets and attack yours and your groups (DEC-0064, DEC-0134). |
 | **Shade** | One unit of the Gloom's swarm (DEC-0134; was "dark mote"). Where a spark meets a shade the shade is gone and the spark dims (LGT-33). |
 | **Gloom planet** | A planet the Gloom holds (was "Gloom rock"). It makes shades; attack it from its planet card and it is freed when its last shade is gone (GLM-10, GLM-33). |
+| **Held** | Sparks of a people the Gloom keeps dim on their own planet (DEC-0135). Once you beat the Gloom there you take the planet, leave them, or give them light (GLM-41). |
 | **Shadow** | The dark over a Gloom planet: the shades it holds, shrinking as they go (GLM-11). |
 | **Species** | A people of sparks with one movement trait and one trust unlock. Glimmers, Clingers, Puffs, Stones, Menders, Beacons-folk *(working)*. |
 | **Trust** | A settlement's feeling toward you, −100 to +100, never shown as a number in play. |

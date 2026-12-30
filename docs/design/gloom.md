@@ -3,7 +3,7 @@ title: The Gloom
 status: approved
 owner: Project owner
 last_updated: 2026-12-30
-decisions: [DEC-0019, DEC-0020, DEC-0034, DEC-0064, DEC-0091, DEC-0110, DEC-0127, DEC-0134]
+decisions: [DEC-0019, DEC-0020, DEC-0034, DEC-0064, DEC-0091, DEC-0110, DEC-0127, DEC-0134, DEC-0135]
 ---
 
 # The Gloom
@@ -16,7 +16,7 @@ The Gloom is darkness that spreads. It is the game's one rival, a swarm of **sha
 |---|---|
 | GLM-36 | **Always the enemy** (DEC-0134): the Gloom is never befriended, freed or won over, and never talks. You free planets from it, never the Gloom itself. |
 | GLM-30 | **Gloom planets make shades**: each planet the Gloom holds makes shades up to a limit, as your planets make sparks (OUT-02). Some planets start Gloom-held, from the seed, and farther out there are more of them, holding more and stronger shades (DEC-0110). |
-| GLM-31 | **It expands:** the Gloom sends shades to take empty planets and to attack your planets and your groups. Settlements under attack come with species (PH6). |
+| GLM-31 | **It expands:** the Gloom sends shades to take empty planets and to attack your planets and your groups, and to take back planets of Held sparks you left free (GLM-41). |
 | GLM-32 | **Swarms cancel out:** where sparks and shades meet they wipe each other out, but not one for one: the shade is gone and the spark dims ([LGT-30](flock-and-light.md#fighting-the-glooms-swarm), LGT-33). |
 | GLM-33 | **Freeing a Gloom planet** means wiping out every shade it holds. When the last is gone the planet is freed, with the freeing moment (GLM-12). |
 | GLM-34 | **The only rival empire:** species never expand against you. You win them by kindness; attacking one stays a choice with its costs (SOC-54). |
@@ -28,12 +28,23 @@ The Gloom is darkness that spreads. It is the game's one rival, a swarm of **sha
 
 | ID | Rule |
 |---|---|
-| GLM-10 | **Attack from the planet card** (DEC-0134): orbit a Gloom planet (fly there in Lead, or send a group in Send), tap it to open its planet card, and choose how many sparks attack, as you choose how many go onto your own planet (DEC-0119). They dive in and fight its shades. The rest stay in orbit and fight any shades that come out at them. Bright sparks last longer (LGT-33). It is always light pushing back dark (GLM-23). Where people still live under the Gloom, you beat the Gloom first and then talk or take (DEC-0110, PH6). |
+| GLM-10 | **Attack from the planet card** (DEC-0134): orbit a Gloom planet (fly there in Lead, or send a group in Send), tap it to open its planet card, and choose how many sparks attack, as you choose how many go onto your own planet (DEC-0119). They dive in and fight its shades. The rest stay in orbit and fight any shades that come out at them. Bright sparks last longer (LGT-33). It is always light pushing back dark (GLM-23). Where Held sparks live under the Gloom, you beat the Gloom first and then choose what to do with them (GLM-41, DEC-0110, DEC-0135). |
 | GLM-11 | A Gloom planet's **shadow** is the shades it holds: it shows how many (how much of the planet is covered, how thick the writhing is), never as a number during play, and it shrinks as they go. Which side is stronger is readable before you commit (LGT-32). |
 | GLM-12 | When freed, the shadow shrinks and flees in a big, slowed-down burst of light. This is the game's signature moment and gets real effort ([progression.md](progression.md#the-big-moments)). |
-| GLM-13 | A freed settlement gives a small light gift, a large trust gain (kin gain too), and often sends one or two sparks to join you right away (PH6). |
-| GLM-16 | **A freed empty planet is empty again** (DEC-0134): settle it from its planet card, like home (DEC-0119), if you want it. |
-| GLM-14 | Removed (DEC-0134): there is no capture, so freeing a planet releases no sparks. |
+| GLM-13 | **Freeing alone earns nothing** (DEC-0135): a freed planet gives no gift, trust or sparks just for being freed; what follows is your choice (GLM-41) and how its people react (GLM-42). (Was: a small light gift, a large trust gain and often one or two sparks.) |
+| GLM-16 | **A freed planet with only shades is empty again** (DEC-0134): settle it from its planet card, like home (DEC-0119), if you want it. |
+| GLM-14 | Removed (DEC-0134): there is no capture, so freeing a planet releases no sparks of yours. |
+
+## Gloom planets with Held sparks
+
+DEC-0135. Some Gloom planets hold only shades; others also keep a people prisoner.
+
+| ID | Rule |
+|---|---|
+| GLM-39 | **The Held:** some Gloom planets also hold **Held** sparks, a people the Gloom keeps dim on their own planet. Which planets, and how many Held, comes from the seed. |
+| GLM-40 | **Only shades fight:** when you attack, the Held huddle dim and never fight, so you cannot harm them by accident. |
+| GLM-41 | **Then you choose,** from the planet card, once its last shade is gone. **Take it:** destroy the Held; the planet becomes yours in your colour and some of them join you as Bound (DEC-0110, SOC-51, SOC-53), with every cost of attacking (SOC-54). **Leave them:** they stay a free, dim settlement that brightens slowly on its own; the Gloom can come back for it (GLM-31), and you can come back later. **Give them light** (GLM-42). |
+| GLM-42 | **Giving the Held light:** they brighten by how much light you give. How they take it varies: they may trust you a little or a lot, or even attack you, and a planet that attacked you may still come to side with you in time. What decides it is [OQ-41](../open-questions.md#oq-41); their reaction is built with trust (PH6). |
 
 ## Strays and the Gloom
 

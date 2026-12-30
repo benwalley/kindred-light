@@ -3,7 +3,7 @@ title: Progression, veterans and stakes
 status: approved
 owner: Project owner
 last_updated: 2026-12-30
-decisions: [DEC-0020, DEC-0022, DEC-0035, DEC-0064, DEC-0107, DEC-0110, DEC-0114, DEC-0127, DEC-0129, DEC-0132, DEC-0134]
+decisions: [DEC-0020, DEC-0022, DEC-0035, DEC-0064, DEC-0107, DEC-0110, DEC-0114, DEC-0127, DEC-0129, DEC-0132, DEC-0134, DEC-0135]
 ---
 
 # Progression and stakes
@@ -52,7 +52,7 @@ The game never nags. It shows you unfinished business instead: a Gloom planet yo
 
 Design, tune and playtest these deliberately. Each gets the strongest light, a short slow-down and a swell of sound (VIS-R03).
 
-1. A large Gloom planet bursting free, and with species (PH6), its people pouring into your flock.
+1. A large Gloom planet bursting free, and its Held people lit again (DEC-0135).
 2. A beacon lighting a whole region and revealing what was hidden.
 3. The first slingshot round a planet with the whole flock (deep wells were dropped, DEC-0107).
 4. Bringing a badly dimmed flock home safely after a risky trip.
