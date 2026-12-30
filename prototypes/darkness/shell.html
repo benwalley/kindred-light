@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Darkness where you haven’t been</title>
+<meta name="claude:search" content="An interactive mockup of the real Kindred Light game with darkness where you have not been: a small flock of gold sparks lights a pool of deep blue starry sky round itself; behind it the trail of places it has been stays lit, dimmer; round your warm home planet and a friend’s planet it is bright; everywhere else is black, however far you zoom out. Switches for how the light’s edge looks, how places you have been look and whether they stay lit, plus a sight upgrade, sliders and a tour.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600&display=swap">
+<style>
+/* VOICE  the real game, with a quiet panel to compare
+   IDEA   rev 1: the unknown is black; where you have been stays lit; your planets are bright (DEC-0114)
+   PICTURE the game itself: Aurora sky, the Orbits flock, the rings of PH4.2, with darkness.ts over them
+   COLOUR the game's; the panel as UI-016
+   TYPE   Figtree for the few labels */
+:root{color-scheme:dark;--bg:#05060f;--ink:#e9e6f5;--dim:#8f8ca8;--glass:rgba(20,22,44,.8);--edge:rgba(255,255,255,.12);--gold:#ffd89a;--cool:#bfe6ff}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;background:var(--bg);overflow:hidden;overscroll-behavior:none}
+body{color:var(--ink);font:15px/1.4 Figtree,system-ui,sans-serif;-webkit-user-select:none;user-select:none}
+#game{position:fixed;inset:0;overflow:hidden;touch-action:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#game>canvas{display:block}
+.top{position:fixed;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:max(14px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-inset-left));pointer-events:none;z-index:3}
+.ttl{font-weight:600;font-size:17px;opacity:.9}
+.sub{font-size:13px;color:var(--dim);margin-top:2px}
+.chip{display:inline-block;margin-top:8px;font-size:13px;padding:6px 10px;border-radius:12px;background:var(--glass);border:1px solid var(--edge);color:var(--dim);max-width:min(60vw,250px);font-variant-numeric:tabular-nums}
+.chip b{color:var(--ink);font-weight:600}
+.dock{position:fixed;left:50%;transform:translateX(-50%);bottom:max(14px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:5px;padding:6px;border-radius:16px;background:var(--glass);border:1px solid var(--edge);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);width:min(440px,calc(100% - 16px));z-index:4}
+.seg{display:grid;grid-template-columns:4.6em repeat(3,1fr);align-items:center;background:rgba(255,255,255,.06);border-radius:11px;padding:3px}
+.seg.two{grid-template-columns:4.6em repeat(2,1fr)}
+.seg span{font-size:12px;color:var(--dim);padding-left:7px}
+.seg button{min-height:36px;font-size:14px}
+.acts{display:flex;gap:6px}
+.acts button{flex:1}
+button{font:inherit;color:var(--ink);background:transparent;border:0;min-height:44px;padding:0 10px;border-radius:9px;cursor:pointer;white-space:nowrap;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:2px solid var(--cool);outline-offset:2px}
+.seg button[aria-pressed=true],.tog[aria-pressed=true]{background:rgba(255,216,154,.16);color:var(--gold);font-weight:600}
+.act{background:rgba(255,255,255,.06)}
+.act:active,.seg button:active{transform:scale(.97)}
+.hint{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(max(14px,env(safe-area-inset-bottom)) + 214px);font-size:13px;background:rgba(5,6,15,.72);padding:6px 12px;border-radius:12px;width:max-content;max-width:calc(100% - 24px);text-align:center;transition:opacity .8s;pointer-events:none;z-index:3}
+.sheet{position:fixed;left:50%;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 200px);transform:translate(-50%,12px);width:min(440px,calc(100% - 16px));max-height:calc(100% - max(14px,env(safe-area-inset-bottom)) - 270px);overflow-y:auto;background:var(--glass);border:1px solid var(--edge);border-radius:16px;padding:12px 16px 10px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:5}
+.sheet.on{opacity:1;pointer-events:auto;transform:translate(-50%,0)}
+.row{display:grid;grid-template-columns:6.5em minmax(0,1fr) 6.6em;align-items:center;gap:8px;min-height:40px;font-size:14px}
+.row output{font-size:13px;color:var(--dim);text-align:right;font-variant-numeric:tabular-nums}
+.grp{font-size:12px;color:var(--dim);margin:10px 0 0}
+.note{font-size:13px;color:var(--dim);margin:4px 0 6px;line-height:1.45}
+.foot{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:28px;background:transparent}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:4px;background:rgba(255,255,255,.16)}
+input[type=range]::-moz-range-track{height:4px;border-radius:4px;background:rgba(255,255,255,.16)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-9px;border-radius:50%;background:var(--gold);box-shadow:0 0 12px var(--gold)}
+input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radius:50%;background:var(--gold)}
+.map{position:fixed;inset:0;background:var(--bg);opacity:0;pointer-events:none;transition:opacity .25s;z-index:6}
+.map.on{opacity:1;pointer-events:auto}
+.map canvas{position:absolute;inset:0;width:100%;height:100%}
+.map .bar{position:absolute;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;gap:8px;padding:48px 16px max(14px,env(safe-area-inset-bottom));background:linear-gradient(rgba(5,6,15,0),rgba(5,6,15,.92) 40%)}
+.map .note{max-width:420px;text-align:center}
+.map .act{min-width:120px}
+@media(max-width:380px){.seg button{padding:0 3px;font-size:13px}.seg{grid-template-columns:3.9em repeat(3,1fr)}.seg.two{grid-template-columns:3.9em repeat(2,1fr)}}
+@media(prefers-reduced-motion:reduce){.sheet,.hint,.map{transition:none}}
+
+.chip .l2{margin-top:2px}
+</style>
+</head>
+<body>
+<div id="game" aria-label="The game: a small flock of gold sparks follows your bright gold spark; round it a pool of deep blue starry sky is lit, places it has been stay dimly lit, home and a friend's planet are bright, and everywhere else is black."></div>
+<div class="top">
+  <div><div class="ttl">Darkness</div><div class="sub">Mockup UI-018 rev 1</div>
+  <div class="chip" aria-live="polite"><div id="sight">&nbsp;</div><div class="l2"><span id="seen"></span> · <b id="fps">0</b> fps</div></div></div>
+</div>
+<div class="hint" id="hint"></div>
+<div class="sheet" id="sheet" role="dialog" aria-label="Options">
+  <p class="note" id="note-edge"></p>
+  <p class="note" id="note-been"></p>
+  <p class="note" id="note-memory"></p>
+  <div class="grp">Light</div>
+  <div class="row"><label for="s-sight">Sight</label><input id="s-sight" type="range" min="400" max="4000" step="50"><output id="o-sight"></output></div>
+  <div class="row"><label for="s-planet">Planet light</label><input id="s-planet" type="range" min="300" max="4000" step="50"><output id="o-planet"></output></div>
+  <div class="row"><label for="s-beenlight">Been there</label><input id="s-beenlight" type="range" min="0.1" max="1" step="0.05"><output id="o-beenlight"></output></div>
+  <div class="row"><label for="s-dark">Unknown</label><input id="s-dark" type="range" min="0" max="0.3" step="0.01"><output id="o-dark"></output></div>
+  <div class="row"><label for="s-edgew">Edge width</label><input id="s-edgew" type="range" min="0.25" max="2" step="0.05"><output id="o-edgew"></output></div>
+  <p class="note">Sight: how far round your sparks you see (Sight + on the dock steps through five upgrade levels, 900 to 3,000 px). Planet light: how far past its surface your planet and a friend’s light space brightly. Been there: how bright a place you have been is (Dim and Veil). Unknown: how bright the unknown is; 0% is completely dark. Edge width: how wide the edge is, for each kind of edge.</p>
+  <div class="seg two" role="group" aria-label="Who sees"><span>Who sees</span><button data-from="all">Every group</button><button data-from="you">Only you</button></div>
+  <p class="note">Every group: a group you send off in Send lights its own way, so sending scouts explores. Only you: only your own spark sees.</p>
+  <div class="grp">Try it</div>
+  <div class="seg" role="group" aria-label="Sparks at the start"><span>Sparks</span><button data-sparks="10">10</button><button data-sparks="100">100</button><button data-sparks="1000">1000</button></div>
+  <div class="row"><label for="s-zoommin">Zoom out to</label><input id="s-zoommin" type="range" min="0.06" max="0.22" step="0.01"><output id="o-zoommin"></output></div>
+  <div class="row"><label for="s-cruise">Tour speed</label><input id="s-cruise" type="range" min="60" max="400" step="10"><output id="o-cruise"></output></div>
+  <p class="note">The game stops zooming out at 0.22×; here you can go farther (0.08×), to see how little of space you know. The map screen comes in PH4.6. The Tour flies past a friend’s planet, out into the dark and home, with ordinary swipes.</p>
+  <div class="foot">
+    <button class="act" id="forget">Forget where I’ve been</button>
+    <button class="act" id="reset">Reset all</button>
+  </div>
+  <p class="note">This is the game itself, with one layer added: the darkness. Your warm planet at home stands in for the home you settle (PH4.4); the ring planet nearest home stands in for a friend’s (PH6). Beacons (PH4.3) would light their region brightly too. Nothing in the darkness can be seen, not even loose motes; your sparks, lines and marks always show.</p>
+</div>
+<div class="dock" id="dock">
+  <div class="seg" role="group" aria-label="How the light meets the dark">
+    <span>Edge</span><button data-edge="crisp">Crisp</button><button data-edge="soft">Soft</button><button data-edge="cloud">Cloud</button>
+  </div>
+  <div class="seg" role="group" aria-label="How places you have been look">
+    <span>Been</span><button data-been="dim">Dim</button><button data-been="veil">Veil</button><button data-been="full">Full</button>
+  </div>
+  <div class="seg two" role="group" aria-label="Whether places you have been stay lit">
+    <span>Memory</span><button data-memory="remember">Remember</button><button data-memory="now">Now only</button>
+  </div>
+  <div class="acts">
+    <button class="act tog" id="tour" aria-pressed="false">Tour</button>
+    <button class="act" id="upgrade">Sight +</button>
+    <button class="act" id="opts" aria-expanded="false">More</button>
+  </div>
+</div>
+<script>
+/*BUNDLE*/
+</script>
+</body>
+</html>
