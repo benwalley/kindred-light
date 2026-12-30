@@ -15,6 +15,7 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Docs
 
+- **How a fight looks** (DEC-0141): mockup UI-024 rev 4 approved; its values recorded as the starting look (bunched defenders, close moving duels, ribbon beams at 40%, 48 sparks a second lasting 0.35 s, a burst for the loser, 1.5 light a second).
 - **Mockup UI-024 rev 4, the fight** (PH5.1): fewer, shorter-lived sparks where beams meet, with sliders for how many and how long they last; awaiting the owner's approval.
 - **Mockup UI-024 rev 3, the fight** (PH5.1, DEC-0140): defenders bunch in a short line on the side the attackers come from; more glitter where beams meet; the owner's fight speed, beam strength and Burst pop as defaults; awaiting the owner's approval.
 - **Defenders bunch on the attackers' side; duellists keep moving** (DEC-0140): GLM-44 now says how defenders gather, and the fight's chosen look (Tug, ribbons, Burst) is recorded.
