@@ -437,10 +437,12 @@ describe('PH1.7 state', () => {
     );
   });
 
-  it('MOD-09: the leader must be a spark in use', () => {
+  it('MOD-09 DEC-0131: the group you fly must be none (-1) or a group in use', () => {
     const tuning = createTuning();
     const state = createState();
-    state.leader = 1;
-    expect(() => createSim({ tuning, checks: true, state })).toThrow(/MOD-09 leader/);
+    state.led = 5;
+    expect(() => createSim({ tuning, checks: true, state })).toThrow(/MOD-09 led/);
+    state.led = -1;
+    expect(() => createSim({ tuning, checks: true, state })).not.toThrow();
   });
 });

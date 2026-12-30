@@ -44,7 +44,6 @@ const SPIN_FLOOR = 0.18;
 interface Orbits {
   seed: number;
   count: number;
-  leader: number;
   groups: number;
   /** Per group: spin (way / √size), node and its drift, slide and sway. */
   spin: Float32Array;
@@ -125,14 +124,17 @@ export function createOrbitModel(): SteeringModel {
   const sampleTX = new Float32Array(PATH_LENGTH);
   const sampleTY = new Float32Array(PATH_LENGTH);
 
-  function build(seed: number, count: number, leader: number, groupsPerRoot: number): Orbits {
-    const followers = leader >= 0 && leader < count ? count - 1 : count;
+  /**
+   * Every spark's orbit group, whoever leads (DEC-0131: a leader is an ordinary spark and can
+   * change), placed as they were when spark 0 led: spark `i` in group `(i - 1) mod groups`.
+   */
+  function build(seed: number, count: number, groupsPerRoot: number): Orbits {
+    const followers = Math.max(0, count - 1);
     const groups = Math.max(MIN_GROUPS, Math.round(Math.sqrt(followers) * groupsPerRoot));
     const f = (k: number) => new Float32Array(k);
     const o: Orbits = {
       seed,
       count,
-      leader,
       groups,
       spin: f(groups),
       node: f(groups),
@@ -182,10 +184,8 @@ export function createOrbitModel(): SteeringModel {
       o.swayRate[k] = (rng.next() < 0.5 ? -1 : 1) * (1 + 2 * rng.next());
       o.swayShare[k] = 0.3 + 0.7 * rng.next();
     }
-    let rank = 0;
     for (let i = 0; i < count; i++) {
-      if (i === leader) continue;
-      const k = rank++ % groups;
+      const k = (i + groups - 1) % groups;
       o.group[i] = k;
       rng.reset(seed, SPARKS, i);
       const p = (place[k] ?? 0) + (rng.next() - 0.5) * STRAY_PLACE;
@@ -209,9 +209,8 @@ export function createOrbitModel(): SteeringModel {
       const o = tuning.orbit;
       const agility = tuning.avoid.agility;
       const n = view.sparkCount;
-      const li = view.leader;
-      if (!orbits || orbits.seed !== view.seed || orbits.count !== n || orbits.leader !== li) {
-        orbits = build(view.seed, n, li, o.groupsPerRoot);
+      if (!orbits || orbits.seed !== view.seed || orbits.count !== n) {
+        orbits = build(view.seed, n, o.groupsPerRoot);
       }
       const ob = orbits;
       if (ob.tiltFor !== o.tilt) {

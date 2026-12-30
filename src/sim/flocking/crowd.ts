@@ -1,4 +1,4 @@
-import { outOfPlay } from '../state';
+import { ledLeader, outOfPlay } from '../state';
 import type { FlockingModel } from './model';
 
 /**
@@ -23,7 +23,8 @@ export const crowdModel: FlockingModel = {
     const { cellX, cellY, order, start } = grid;
     const rings = Math.max(1, Math.ceil(radius / grid.cellSize));
     const n = view.sparkCount;
-    const li = view.leader;
+    // The leader of the group you fly (DEC-0131); every leader is zeroed by the guarantees.
+    const li = ledLeader(view);
     const t = ctx.tick * ctx.dt;
 
     for (let i = 0; i < n; i++) {

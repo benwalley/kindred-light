@@ -29,13 +29,14 @@ test('PH1.12 CTL-16, DEC-0072: select, Split, hold to send, stop, Merge, choose 
   await doubleTap(page, 195, 422);
   await expect.poll(() => page.evaluate(() => window.klDebug?.mode())).toBe('send');
   await page.waitForTimeout(400);
-  // Your group is selected, so Split and Info float at the bottom right.
+  // The group you flew is selected, so Split and Info float at the bottom right.
   expect(await selected(page)).toEqual([0]);
   const splitButton = page.getByRole('button', { name: 'Split the selected group' });
   await expect(splitButton).toBeVisible();
   await expect(page.getByRole('button', { name: 'Info about the selected group' })).toBeVisible();
 
-  // Split half off: the new group is named after a star and selected.
+  // Split half off: the new group is named after the next star (the first, Vega, is ours;
+  // DEC-0131) and selected.
   await splitButton.click();
   const card = page.getByRole('dialog', { name: 'Split the group' });
   await expect(card).toBeVisible();
@@ -45,8 +46,9 @@ test('PH1.12 CTL-16, DEC-0072: select, Split, hold to send, stop, Merge, choose 
   await expect.poll(async () => (await groups(page)).length).toBe(2);
   const [mine, vega] = await groups(page);
   expect(mine?.size).toBe(50);
+  expect(mine?.name).toBe('Vega');
   expect(vega?.size).toBe(50);
-  expect(vega?.name).toBe('Vega');
+  expect(vega?.name).toBe('Lyra');
   await expect.poll(() => selected(page)).toEqual([vega?.id]);
   await page.waitForTimeout(2500);
 
@@ -85,16 +87,18 @@ test('PH1.12 CTL-16, DEC-0072: select, Split, hold to send, stop, Merge, choose 
     .toBe(false);
   expect((await selected(page)).length).toBe(2);
 
-  // Merge: it comes to you and joins your group; the info of the merged group opens.
+  // Merge: the others join the biggest (the first tapped of equals, here Lyra), renamed after
+  // them all (DEC-0131); the info of the merged group opens.
   await page.getByRole('button', { name: 'Merge the selected groups' }).click();
   const info = page.getByRole('dialog', { name: 'Group info' });
   await expect(info).toBeVisible();
   await expect.poll(async () => (await groups(page)).length, { timeout: 20_000 }).toBe(1);
-  await expect.poll(() => selected(page)).toEqual([0]);
+  await expect.poll(() => selected(page)).toEqual([vega?.id]);
+  expect((await groups(page))[0]?.name).toBe('Merged Lyra and Vega');
   await info.getByRole('button', { name: 'Close info' }).click();
   await expect(info).toBeHidden();
 
-  // Hold on: the chooser opens with your group ticked; Cancel sends no one.
+  // Hold on: the chooser opens with the merged group ticked; Cancel sends no one.
   await hold(page, 60, 700, 1600, false);
   await expect.poll(async () => (await panels(page))?.chooser).toBe(true);
   await page.mouse.up();
@@ -103,17 +107,20 @@ test('PH1.12 CTL-16, DEC-0072: select, Split, hold to send, stop, Merge, choose 
   await chooser.getByRole('button', { name: 'Cancel' }).click();
   await expect(chooser).toBeHidden();
 
-  // Info shows your group's name.
+  // Info shows its name.
   await page.getByRole('button', { name: 'Info about the selected group' }).click();
   await expect(info).toBeVisible();
-  await expect(info.getByRole('textbox', { name: 'Group name' })).toHaveValue('Your flock');
+  await expect(info.getByRole('textbox', { name: 'Group name' })).toHaveValue(
+    'Merged Lyra and Vega',
+  );
 
-  // Back in Lead everything closes and your group is selected. (Popups keep clear of the
-  // bottom 84 px, so a double tap there is on space.)
+  // Back in Lead you fly the selected group, everything closes and it stays selected (DEC-0131).
+  // (Popups keep clear of the bottom 84 px, so a double tap there is on space.)
   await doubleTap(page, 40, 800);
   await expect.poll(() => page.evaluate(() => window.klDebug?.mode())).toBe('lead');
   await expect(info).toBeHidden();
-  expect(await selected(page)).toEqual([0]);
+  expect(await selected(page)).toEqual([vega?.id]);
+  expect(await page.evaluate(() => window.klDebug?.order().kind)).toBe('lead');
 
   expect(errors).toEqual([]);
 });

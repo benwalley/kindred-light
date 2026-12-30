@@ -1,7 +1,7 @@
 import type { Tuning } from '../../config/tuning';
 import type { Vec } from '../motion';
 import { flowsRound, NO_ROCKS } from '../rocks';
-import type { SimState } from '../state';
+import { flying, ledLeader, type SimState } from '../state';
 import type { SimSystem } from '../system';
 import { avoidanceContract } from './contract';
 import { flowModel } from './flow';
@@ -33,14 +33,15 @@ export function createAvoidance(chosen?: AvoidanceModel): SimSystem {
   return {
     contract: avoidanceContract,
     step(state: SimState, ctx) {
-      const { posX, posY, velX, velY, avoidX, avoidY, rocks: rocksOf, rockSlot, leader } = state;
+      const { posX, posY, velX, velY, avoidX, avoidY, rocks: rocksOf, rockSlot } = state;
       const n = state.sparkCount;
       const avoid = ctx.tuning.avoid;
-      const flying = state.order.kind === 'lead';
+      // The leader of the group you fly in Lead flies by your pushes alone (DEC-0131).
+      const leader = flying(state) ? ledLeader(state) : -1;
       const model = chosen ?? avoidanceFor(avoid);
       for (let i = 0; i < n; i++) {
         const rocks = rocksOf[rockSlot[i] ?? 0] ?? NO_ROCKS;
-        if (rocks.count === 0 || (i === leader && flying)) {
+        if (rocks.count === 0 || i === leader) {
           avoidX[i] = 0;
           avoidY[i] = 0;
           continue;

@@ -57,24 +57,26 @@ import { splitPlace } from './split-place';
  * - **Send:** time never slows. A drag moves the camera and a pinch zooms about the fingers.
  *   - A **tap** acts at once: on a group or its marker it selects it (or takes it off); on
  *     space it deselects everything (or closes the info popup, the split card or the chooser
- *     first); on the edge arrow it glides the camera back to you. The second tap of a double
+ *     first); on the edge arrow it glides the camera back to the group you flew last. The second tap of a double
  *     tap undoes the first's selection before it stops a group or switches mode.
  *   - A **hold** on one spot, from `send.holdSend`: the toast says who would go, with lines
  *     from them to the finger; let go and the selected groups go there (`send`, one each), or
- *     on your spark come back to you (`join`). From `send.holdChoose` the chooser opens.
+ *     on a group they join it (`join`, DEC-0131). From `send.holdChoose` the chooser opens.
  *   - The **floating buttons**: Split (one group), Merge (several), Info (one).
- *   Switching to Lead closes everything and selects your group again. Which groups are
+ *   Switching to Lead flies the selected group (the biggest of several; with none, the one you
+ *   flew last; DEC-0131), closes everything and selects it. If the group you fly is gone, play
+ *   switches to Send; if everything is lost before home is settled, a new world begins. Which groups are
  *   selected is view state, never a command (DEC-0068).
  * - **The planet card** (CTL-23, DEC-0119, DEC-0121, PH4.4): in Lead, a single tap on home while
- *   your spark orbits it (within `home.orbitReach` of its surface); in Send, a tap on home from
- *   anywhere. Both wait out a double tap, so switching mode never opens it. Put sparks on (yours,
- *   or in Send a group's: `putOn`) or take its sparks off into a group orbiting there or a new
+ *   the leader of the group you fly orbits it (within `home.orbitReach` of its surface); in Send, a tap on home from
+ *   anywhere. Both wait out a double tap, so switching mode never opens it. Put sparks on (the group
+ *   you fly's, or in Send a chosen group's: `putOn`) or take its sparks off into a group orbiting there or a new
  *   group beside it (`takeOff`). Switching mode closes it, and so in Lead does leaving orbit.
  *   On home, its crystal row sets a crystal from your stores into it for good (`setCrystal`, PH4.7).
  * - **The glowing rocks' card** (PH4.7, DEC-0127, DEC-0128, UI-021 rev 2): in Lead, a single tap on
- *   a group of glowing rocks your spark is near (within `crystals.leadReach`); in Send, a tap on one
+ *   a group of glowing rocks the group you fly is near (within `crystals.leadReach`); in Send, a tap on one
  *   from anywhere, waiting out a double tap. Pick who goes and "Mine": the groups are sent there
- *   (`send`; in Lead, your own flock is already there) and set to mine it (`mine`). A crystal found
+ *   (`send`; in Lead, the group you fly is already there) and set to mine it (`mine`). A crystal found
  *   flies to the Journal glyph, which glows, with a short notice.
  * - Camera and zoom are view state, never commands (CTL-08). A cancelled touch, or one that
  *   becomes a pinch, commits nothing.
@@ -93,7 +95,7 @@ export interface Play {
    * frame (PH3.2, PH3.3): for the quality controller, debug tools and tests.
    */
   readonly skyDraws: SceneSkyDraws;
-  /** The selected groups (0 yours), and which popups are open, for debug tools and tests. */
+  /** The selected groups, and which popups are open, for debug tools and tests. */
   readonly selected: readonly number[];
   readonly panels: {
     split: boolean;
@@ -127,8 +129,10 @@ interface Press {
   choosing: boolean;
 }
 
-/** In Lead, the planet card closes this long after your spark leaves orbit round home, s. */
+/** In Lead, the planet card closes this long after the group you fly leaves orbit round home, s. */
 const CARD_AWAY = 1.2;
+/** Everything lost: the notice shows this long before the new world begins, ms (DEC-0131). */
+const LOST_WAIT = 3500;
 /** A tap finds glowing rocks this close to one, screen px (PH4.7). */
 const ROCK_HIT = 22;
 /** A found crystal reaches the Journal glyph this long after its rock is mined, ms (Rise). */
@@ -161,10 +165,12 @@ export function startPlay(
   extras: { quality?: Quality; world?: World; prefs?: DevicePrefs } = {},
 ): Play {
   const queue = new CommandQueue();
-  // Play always opens in Lead, on your spark: a world saved in Send (PH4.5) is put back to Lead.
+  // Play always opens in Lead, on the group you flew last: a world saved in Send (PH4.5) is put
+  // back to Lead (DEC-0131). With no group left, it switches to Send on the first frame.
   if (sim.queries.getOrder(createOrderSummary()).kind !== 'lead') {
     queue.push({ t: 'mode', mode: 'lead' });
   }
+  const startLed = sim.queries.getLeader(createLeaderSummary()).group;
   const flock = new FlockView(sim.queries);
   const thrusts = sim.createEventReader([EventType.Thrust]);
   const contacts = sim.createEventReader([EventType.Contact]);
@@ -183,14 +189,14 @@ export function startPlay(
   const place = { x: 0, y: 0 };
   const markerPlace: MarkerPlace = { x: 0, y: 0, gx: 0, gy: 0, r: 0 };
   const groups: GroupList = createGroupList();
-  /** The selected groups (CTL-16, DEC-0072): 0 is yours. */
-  let selected = new Set<number>([0]);
+  /** The selected groups (CTL-16, DEC-0072); no group is yours (DEC-0131). */
+  let selected = new Set<number>(startLed >= 0 ? [startLed] : []);
   /** The group whose info is open, or -1. */
   let infoGroup = -1;
   /** The split card: the group, the share splitting off and the new group's colour. */
   let splitting: { group: number; share: number; colour: number } | undefined;
-  /** The chooser: the world point it sends to, and whether it calls groups back instead. */
-  let chooser: { x: number; y: number; back: boolean } | undefined;
+  /** The chooser: the world point it sends to, or the group it calls groups to (-1 for none). */
+  let chooser: { x: number; y: number; into: number } | undefined;
   let press: Press | undefined;
   /**
    * Lead (CTL-21, DEC-0082): when the finger touched, page time ms, while it may still become a
@@ -201,6 +207,8 @@ export function startPlay(
   /** The speed when braking began, for the toast's bar. */
   let brakeFrom = 0;
   const leaderNow = createLeaderSummary();
+  /** The group you fly, or flew last (`led`, DEC-0131), or -1 with none. */
+  const ledId = (): number => sim.queries.getLeader(leaderNow).group;
   /** Ends braking, if it is on. */
   const stopBraking = (): void => {
     if (!braking) return;
@@ -237,7 +245,7 @@ export function startPlay(
   let planetTap: { time: number; selected: number[]; tap: LastTap } | undefined;
   /**
    * The glowing rocks' card (PH4.7): open or not, on which group of rocks, where it was opened,
-   * who is picked to go, and how long your spark has been away from them (Lead).
+   * who is picked to go, and how long the group you fly has been away from them (Lead).
    */
   const rocksCard = {
     open: false,
@@ -275,7 +283,7 @@ export function startPlay(
     return -1;
   };
   const sizeOf = (id: number): number => groups.size[indexOf(id)] ?? 0;
-  const nameOf = (id: number): string => (id === 0 ? 'your flock' : sim.queries.getGroupName(id));
+  const nameOf = (id: number): string => sim.queries.getGroupName(id);
   /** The selected groups still in use, in the order they were selected. */
   const selectedList = (): number[] => [...selected].filter((id) => indexOf(id) >= 0);
   /** "Vega", "Vega and Lyra", "3 groups". */
@@ -303,9 +311,9 @@ export function startPlay(
       const list = selectedList();
       if (list.length < 2) return;
       queue.push({ t: 'merge', groups: list });
-      // As the sim chooses: yours if among them, else the biggest (the first of equals).
-      let into = list.includes(0) ? 0 : (list[0] ?? 0);
-      if (into !== 0) for (const id of list) if (sizeOf(id) > sizeOf(into)) into = id;
+      // As the sim chooses: the biggest (the first of equals; DEC-0131).
+      let into = list[0] ?? 0;
+      for (const id of list) if (sizeOf(id) > sizeOf(into)) into = id;
       selected = new Set([into]);
       infoGroup = into;
     },
@@ -338,13 +346,13 @@ export function startPlay(
       if (infoGroup >= 0) queue.push({ t: 'name', group: infoGroup, name });
     },
     recolour(colour) {
-      if (infoGroup > 0) queue.push({ t: 'colour', group: infoGroup, colour });
+      if (infoGroup >= 0) queue.push({ t: 'colour', group: infoGroup, colour });
     },
     infoClose: () => closeInfo(),
     chooseGo(list) {
       if (!chooser) return;
       selected = new Set(list);
-      go(list, chooser.back, chooser.x, chooser.y);
+      go(list, chooser.into, chooser.x, chooser.y);
       closeChooser();
     },
     chooseCancel: () => closeChooser(),
@@ -401,13 +409,13 @@ export function startPlay(
   });
   /** Whether the glowing rocks and crystals are on (an optional system, MOD-07). */
   const crystalsOn = (): boolean => sim.queries.getActiveSystems().includes('crystals');
-  /** How far your spark is from home's surface, px (Infinity with no home). */
+  /** How far a point is from home's surface, px (Infinity with no home). */
   const fromHome = (x: number, y: number): number => {
     const { field } = tuning;
     if (!(field.startPlanetRadius > 0)) return Infinity;
     return Math.hypot(x - field.startPlanetX, y - field.startPlanetY) - field.startPlanetRadius;
   };
-  /** In Lead, your spark orbits home: close to its surface (CTL-20). */
+  /** In Lead, the leader of the group you fly orbits home: close to its surface (CTL-20). */
   const orbitingHome = (): boolean => {
     sim.queries.getLeader(leaderNow);
     return (
@@ -416,15 +424,15 @@ export function startPlay(
       fromHome(leaderNow.x, leaderNow.y) < tuning.home.orbitReach
     );
   };
-  /** Sparks of group `id` that can go onto a planet: all but its leader (for yours, you). */
+  /** Sparks of group `id` that can go onto a planet: all but its leader. */
   const free = (id: number): number => Math.max(0, sizeOf(id) - 1);
-  /** In Send, your groups with sparks that can go on, yours first. */
+  /** In Send, your groups with sparks that can go on, by slot. */
   const sources = (): PlanetCardChoice[] => {
     const out: PlanetCardChoice[] = [];
     for (let k = 0; k < groups.count; k++) {
       const id = groups.id[k] ?? 0;
       const n = free(id);
-      if (n > 0) out.push({ id, label: `${id === 0 ? 'Your flock' : nameOf(id)} · ${n}` });
+      if (n > 0) out.push({ id, label: `${nameOf(id)} · ${n}` });
     }
     return out.sort((a, b) => a.id - b.id);
   };
@@ -434,12 +442,12 @@ export function startPlay(
     for (let k = 0; k < groups.count; k++) {
       const id = groups.id[k] ?? 0;
       if (fromHome(groups.cx[k] ?? 0, groups.cy[k] ?? 0) > tuning.home.joinReach) continue;
-      out.push({ id, label: `Join ${id === 0 ? 'your flock' : nameOf(id)}` });
+      out.push({ id, label: `Join ${nameOf(id)}` });
     }
     return out.sort((a, b) => a.id - b.id);
   };
-  /** The group whose sparks go on: yours in Lead, the one chosen in Send. */
-  const cardSource = (): number => (card.mode === 'send' ? card.from : 0);
+  /** The group whose sparks go on: the one you fly in Lead, the one chosen in Send. */
+  const cardSource = (): number => (card.mode === 'send' ? card.from : ledId());
   /** How many can go on or come off now. */
   const cardMost = (): number => {
     const home = sim.queries.getHome();
@@ -507,8 +515,8 @@ export function startPlay(
         ? full
           ? 'It’s full.'
           : card.mode === 'send'
-            ? 'None of your groups has sparks to put on (your own spark stays with you).'
-            : 'No sparks with you to put on (your own spark stays with you).'
+            ? 'None of your groups has sparks to put on (each keeps its leader).'
+            : 'No sparks to put on (the group keeps its leader).'
         : card.mode === 'send' && card.dir === 'on'
           ? 'They fly there at a safe speed and settle into its ring.'
           : '';
@@ -566,7 +574,7 @@ export function startPlay(
       ROCK_HIT / Math.max(0.05, scene.camera.zoom),
     );
   };
-  /** In Lead, your spark is near group of rocks `site` (DEC-0128). */
+  /** In Lead, the leader of the group you fly is near group of rocks `site` (DEC-0128). */
   const nearRocks = (site: number): boolean => {
     sim.queries.getLeader(leaderNow);
     if (leaderNow.index < 0) return false;
@@ -584,13 +592,15 @@ export function startPlay(
     rocksCard.site = site;
     rocksCard.mode = mode;
     rocksCard.away = 0;
-    rocksCard.picked = new Set(mode === 'lead' ? [0] : selectedBefore.filter((id) => free(id) > 0));
+    rocksCard.picked = new Set(
+      mode === 'lead' ? [ledId()] : selectedBefore.filter((id) => free(id) > 0),
+    );
   };
   function closeRocks(): void {
     rocksCard.open = false;
     rockCard.hide();
   }
-  /** The groups picked that can go: each keeps its leader (for yours, you). */
+  /** The groups picked that can go: each keeps its leader. */
   const rockGoers = (waiting: ReadonlySet<number>): number[] =>
     [...rocksCard.picked].filter((id) => indexOf(id) >= 0 && free(id) > 0 && !waiting.has(id));
   const paintRocks = (): void => {
@@ -605,7 +615,7 @@ export function startPlay(
       const n = free(id);
       choices.push({
         id,
-        label: `${id === 0 ? 'You' : nameOf(id)} · ${n}`,
+        label: `${nameOf(id)} · ${n}`,
         colour: groupCss(groups.colour[k] ?? 0),
         pressed: goers.includes(id),
         disabled: n < 1 || waiting.has(id),
@@ -643,13 +653,14 @@ export function startPlay(
     const job = sim.queries.getCrystals().jobs.find((j) => j.site === s.id);
     const goers = rockGoers(new Set(job?.wait.map((w) => w.group) ?? []));
     if (goers.length === 0) return;
-    const lead = rocksCard.mode === 'lead';
+    // In Lead the group you fly is beside the rocks already (DEC-0128).
+    const here = rocksCard.mode === 'lead' ? ledId() : -1;
     for (const id of goers) {
-      if (lead && id === 0) continue;
+      if (id === here) continue;
       queue.push({ t: 'send', x: s.x, y: s.y, group: id });
     }
     queue.push({ t: 'mine', site: s.id, groups: goers });
-    if (!lead || goers.some((id) => id !== 0)) scene.sent(s.x, s.y);
+    if (goers.some((id) => id !== here)) scene.sent(s.x, s.y);
     closeRocks();
   };
   /** The card's button: put sparks on, or take them off (PH4.4). */
@@ -659,7 +670,7 @@ export function startPlay(
       queue.push({ t: 'putOn', rockId: START_PLANET_ID, group: cardSource(), count: card.n });
       return;
     }
-    // A new group goes beside home, a quarter turn round from you, well clear of its surface.
+    // A new group goes beside home, a quarter turn round from the group you fly, well clear of it.
     const { field } = tuning;
     sim.queries.getLeader(leaderNow);
     const a =
@@ -680,15 +691,14 @@ export function startPlay(
   };
 
   /**
-   * How many a split of `share` takes from group `id`, never its leader (for yours, never you),
+   * How many a split of `share` takes from group `id`, never its leader,
    * and where the new group goes, into `place` (DEC-0072, UI-007).
    */
   const splitPlan = (id: number, share: number): { count: number; size: number } | undefined => {
     const k = indexOf(id);
     const size = groups.size[k] ?? 0;
     if (k < 0 || size < 2) return undefined;
-    const base = id === 0 ? size - 1 : size;
-    const count = Math.min(size - 1, Math.max(1, Math.round(share * base)));
+    const count = Math.min(size - 1, Math.max(1, Math.round(share * size)));
     const { cssWidth: w, cssHeight: h } = display.size;
     scene.toScreen(groups.cx[k] ?? 0, groups.cy[k] ?? 0, point);
     splitPlace(
@@ -714,11 +724,14 @@ export function startPlay(
   const groupRadius = (followers: number): number =>
     sim.queries.getGroupRadius(Math.max(0, followers));
 
-  /** Sends groups `list` to world point `x`, `y`, or calls them back to you (DEC-0072). */
-  const go = (list: readonly number[], back: boolean, x: number, y: number): void => {
-    if (back) {
-      for (const id of list) if (id !== 0) queue.push({ t: 'join', group: id });
-      scene.touched(0, false);
+  /**
+   * Sends groups `list` to world point `x`, `y`, or, with `into` a group, calls them to it
+   * (DEC-0072, DEC-0131).
+   */
+  const go = (list: readonly number[], into: number, x: number, y: number): void => {
+    if (into >= 0) {
+      for (const id of list) if (id !== into) queue.push({ t: 'join', group: id, into });
+      scene.touched(into, false);
     } else {
       for (const id of list) queue.push({ t: 'send', x, y, group: id });
       scene.sent(x, y);
@@ -726,51 +739,71 @@ export function startPlay(
     closeInfo();
   };
 
+  /** The group a hold at screen `x`, `y` is on, which the selected groups join, or -1 (DEC-0131). */
+  const holdTarget = (x: number, y: number): number => {
+    const marked = scene.markerAt(x, y);
+    return marked >= 0 ? marked : scene.groupAt(x, y);
+  };
+
   /** A hold let go before the chooser opened: the selected groups go (UI-007). */
   const releaseHold = (x: number, y: number): void => {
-    const back = scene.onLeader(x, y);
-    const list = selectedList().filter((id) => !back || id !== 0);
+    const into = holdTarget(x, y);
+    const list = selectedList().filter((id) => id !== into);
     if (list.length === 0) return;
     scene.toWorld(x, y, point);
-    go(list, back, point.x, point.y);
+    go(list, into, point.x, point.y);
   };
 
   /** The hold reached `send.holdChoose`: the chooser opens beside its point (UI-007). */
   const openChooser = (at: Press): void => {
     at.choosing = true;
-    const back = scene.onLeader(at.x, at.y);
+    const into = holdTarget(at.x, at.y);
     scene.toWorld(at.x, at.y, point);
-    chooser = { x: point.x, y: point.y, back };
+    chooser = { x: point.x, y: point.y, into };
     closeInfo();
     closeSplit();
     ui.hideToast();
     const rows: ChooserRow[] = [];
     for (let k = 0; k < groups.count; k++) {
       const id = groups.id[k] ?? 0;
-      if (back && id === 0) continue;
+      if (id === into) continue;
       rows.push({
         id,
-        name: id === 0 ? sim.queries.getGroupName(0) : sim.queries.getGroupName(id),
+        name: sim.queries.getGroupName(id),
         colour: groups.colour[k] ?? 0,
         size: groups.size[k] ?? 0,
       });
     }
-    const ticked = selectedList().filter((id) => !back || id !== 0);
+    const ticked = selectedList().filter((id) => id !== into);
     ui.showChooser(
-      back ? 'Who comes back to you?' : 'Who goes here?',
-      back ? 'Call back' : 'Send',
+      into >= 0 ? `Who joins ${nameOf(into)}?` : 'Who goes here?',
+      into >= 0 ? 'Join' : 'Send',
       rows,
       ticked,
     );
   };
 
-  /** Switches mode at screen `x`, `y` (CTL-13). */
-  const switchMode = (x: number, y: number): void => {
+  /**
+   * Switches mode at screen `x`, `y` (CTL-13), or with none at the middle, unannounced. To Lead
+   * it flies the selected group, the biggest of several; with none selected, the one you flew
+   * last, or else the biggest (DEC-0131). With no group at all it stays in Send.
+   */
+  const switchMode = (x?: number, y?: number): void => {
     const next: PlayMode = scene.mode === 'lead' ? 'send' : 'lead';
+    let fly = -1;
+    if (next === 'lead') {
+      for (const id of selectedList()) if (fly < 0 || sizeOf(id) > sizeOf(fly)) fly = id;
+      if (fly < 0 && indexOf(ledId()) >= 0) fly = ledId();
+      for (let k = 0; k < groups.count && fly < 0; k++) {
+        const id = groups.id[k] ?? -1;
+        if (fly < 0 || sizeOf(id) > sizeOf(fly)) fly = id;
+      }
+      if (fly < 0) return;
+    }
     // The switch ends braking in the sim too (DEC-0082).
     braking = false;
     leadPress = undefined;
-    queue.push({ t: 'mode', mode: next });
+    queue.push(next === 'lead' ? { t: 'mode', mode: next, group: fly } : { t: 'mode', mode: next });
     scene.setMode(next, x, y);
     taps.clear();
     lastTap = undefined;
@@ -779,7 +812,9 @@ export function startPlay(
     closeCard();
     closeRocks();
     press = undefined;
-    selected = new Set([0]);
+    // The group you fly is the one selected, as Send opens on it (DEC-0131).
+    const now = next === 'lead' ? fly : ledId();
+    selected = new Set(now >= 0 ? [now] : []);
     closeInfo();
     closeSplit();
     closeChooser();
@@ -998,7 +1033,7 @@ export function startPlay(
         scene.backToYou();
       } else if (id === 'send') {
         const list = selectedList();
-        if (list.length > 0) go(list, false, mark.x, mark.y);
+        if (list.length > 0) go(list, -1, mark.x, mark.y);
         closeMapCard();
       } else if (id === 'select') {
         if (selected.has(mark.id)) selected.delete(mark.id);
@@ -1025,6 +1060,7 @@ export function startPlay(
         send: scene.mode === 'send',
         selected: selectedList(),
         homeSettled: sim.queries.getHome().phase === HomePhase.home,
+        led: ledId(),
         groupName: (id) => sim.queries.getGroupName(id),
         groupCss: (id) => groupCss(groups.colour[indexOf(id)] ?? 0),
         groupDoing(id) {
@@ -1116,14 +1152,15 @@ export function startPlay(
     );
     const into = groups.into[k] ?? -1;
     if (groups.moving[k] === 1 && into >= 0) {
-      return `Joining ${into === 0 ? 'you' : sim.queries.getGroupName(into)} · about ${seconds(d)} s · double tap it to stop`;
+      return `Joining ${sim.queries.getGroupName(into)} · about ${seconds(d)} s · double tap it to stop`;
     }
     if (groups.moving[k] === 1) return `On the way · about ${seconds(d)} s · double tap it to stop`;
-    if (id === 0) return groups.kind[k] === GroupKind.yours ? 'You lead them · resting' : 'Resting';
     return 'Resting';
   };
 
   let lastRender: number | undefined;
+  /** When everything was found lost (DEC-0131), page ms, so the notice shows before the new world. */
+  let lostAt: number | undefined;
 
   return {
     step() {
@@ -1201,6 +1238,19 @@ export function startPlay(
       lastRender = now;
       sim.queries.getGroups(groups);
       followGroups();
+      // The group you fly is gone: play switches to Send to choose another (DEC-0131).
+      if (scene.mode === 'lead' && sim.queries.getLeader(leaderNow).index < 0) {
+        const { cssWidth: w, cssHeight: h } = display.size;
+        switchMode(w / 2, h / 2);
+      }
+      // Everything lost before home is settled: the world starts over (DEC-0131).
+      if (lostAt === undefined && sim.queries.isLost()) {
+        lostAt = now;
+        notice.show('Every spark has gone out. A new world begins.');
+      } else if (lostAt !== undefined && now - lostAt >= LOST_WAIT) {
+        lostAt = Infinity;
+        void extras.world?.newWorld(true);
+      }
       const send = scene.mode === 'send';
       const list = selectedList();
 
@@ -1253,11 +1303,15 @@ export function startPlay(
         const stage = holdStage(held, tuning.send);
         if (stage === 'choose') openChooser(press);
         else if (stage === 'send') {
-          const back = scene.onLeader(press.x, press.y);
-          holding = list.filter((id) => !back || id !== 0);
+          const into = holdTarget(press.x, press.y);
+          holding = list.filter((id) => id !== into);
           const none = holding.length === 0;
           ui.toast(
-            none ? 'Nothing selected' : `${back ? 'Call back' : 'Send'} ${who(holding)}`,
+            none
+              ? 'Nothing selected'
+              : into >= 0
+                ? `${who(holding)} to ${nameOf(into)}`
+                : `Send ${who(holding)}`,
             none ? 'keep holding to choose who goes' : 'let go to send · hold on to choose',
             holdProgress(held, tuning.send),
             none,
@@ -1303,7 +1357,6 @@ export function startPlay(
           if (chosen.length < n) chosen = new Uint8Array(n);
           sim.queries.chooseSplit(splitting.group, plan.count, chosen);
           const k = indexOf(splitting.group);
-          const yours = splitting.group === 0;
           scene.setSplit({
             group: splitting.group,
             chosen,
@@ -1314,9 +1367,8 @@ export function startPlay(
           });
           ui.showSplit({
             name: sim.queries.getGroupName(splitting.group),
-            stay: plan.size - plan.count - (yours ? 1 : 0),
+            stay: plan.size - plan.count,
             off: plan.count,
-            yours,
             colour: groups.colour[k] ?? 0,
             newColour: splitting.colour,
             share: splitting.share,
@@ -1348,9 +1400,8 @@ export function startPlay(
         ui.showInfo({
           name: sim.queries.getGroupName(infoGroup),
           colour: groups.colour[k] ?? 0,
-          count: infoGroup === 0 ? `you + ${Math.max(0, size - 1)}` : String(size),
+          count: String(size),
           status: statusOf(infoGroup),
-          yours: infoGroup === 0,
         });
         if (scene.markerOf(infoGroup, markerPlace)) {
           ui.placeInfo(markerPlace.x, markerPlace.y, markerPlace.gx, markerPlace.gy, markerPlace.r);

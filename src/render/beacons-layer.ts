@@ -27,7 +27,8 @@ export interface BeaconsLayer {
   fed(id: number): void;
   /**
    * Draws the beacons near the camera, calling `light` with each lit beacon's light, world px.
-   * `youX`, `youY` are your spark, world px, for the light flying from you while you feed.
+   * `youX`, `youY` are the leader of the group you fly, world px, for the light flying from it
+   * while it feeds (DEC-0131).
    */
   draw(
     view: BeaconView,

@@ -13,8 +13,8 @@ const TOUGHNESS = 1;
  * Impact (PH2.2, DEC-0089). For each `Contact` from Integrate this step, the model judges the
  * hit (`impact.model`, MOD-03); past the soft limit it emits `Impact` (value: the speed) and
  * `Scattered`, and past the hard limit a `LightDelta` request (value: minus the loss). Who is
- * knocked loose and who goes out is for Groups and Light: your spark and a group's leader are
- * never knocked loose, and your spark never goes out (LGT-08).
+ * knocked loose and who goes out is for Groups and Light: a group's leader is never knocked
+ * loose, and any spark can go out (DEC-0131).
  *
  * Its cost grows only with this step's hits, never with the world (DEC-0079).
  */

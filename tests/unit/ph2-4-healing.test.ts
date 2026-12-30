@@ -3,7 +3,15 @@ import { createTuning, type Tuning } from '../../src/config/tuning';
 import { setTuningValue } from '../../src/config/tuning-paths';
 import { createSim, EventType, type Command } from '../../src/sim';
 import { HEAL_EVERY } from '../../src/sim/healing/system';
-import { createState, GONE, HELD, HomePhase, LIGHT_MAX, SPARK_ROOM } from '../../src/sim/state';
+import {
+  createState,
+  GONE,
+  HELD,
+  HomePhase,
+  ledLeader,
+  LIGHT_MAX,
+  SPARK_ROOM,
+} from '../../src/sim/state';
 import { emptySpace } from '../support/space';
 
 /**
@@ -84,7 +92,7 @@ describe('PH2.4, PH4.4 LGT-10: healing in home’s light', () => {
   it('healing stops at full light, and never touches a spark that went out or is on a planet', () => {
     const { tuning, state, run, hurt, lights, sim } = world();
     hurt(30);
-    const out = state.leader === 3 ? 4 : 3;
+    const out = ledLeader(state) === 3 ? 4 : 3;
     state.group[out] = GONE;
     state.light[out] = 0;
     const held = out + 1;

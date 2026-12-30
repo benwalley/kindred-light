@@ -12,43 +12,45 @@
  * differently: in Send it brakes to the safe speed (DEC-0043).
  *
  * - `thrust`: a push in Lead. `angle` is in radians, screen convention (0 = right, π/2 =
- *   down); `strength` is 0 to 1 (CTL-14). A push also puts the group back in Lead.
+ *   down); `strength` is 0 to 1 (CTL-14). A push also puts the group you fly (`led`) back in
+ *   Lead.
  *   Each push kicks the leader's speed a little at once (DEC-0080). The `cut` command (a tap
  *   turned the engine off, DEC-0069) went with DEC-0080: there is no engine left on to cut.
  * - `brake`: in Lead, a finger held still brakes the leader until it lifts or moves (`on`
  *   false; CTL-21, DEC-0082). Ignored in Send; switching mode ends it.
- * - `send`: group `group` (0, yours, when left out) goes to world point `x`, `y` at the safe
- *   speed and mills there (CTL-15, FLK-81): yours with you in it (Input apply), any other as it
- *   is (Groups). Sending several groups at once is one `send` each, in the same tick: they go
+ * - `send`: group `group` (0 when left out) goes to world point `x`, `y` at the safe speed and
+ *   mills there (CTL-15, FLK-81). No group is yours (DEC-0131): a send to the group you fly
+ *   takes it out of Lead. Sending several groups at once is one `send` each, in the same tick: they go
  *   to the same point and overlap there (DEC-0072).
- * - `join`: call group `group` back to you (UI-003): it goes to your leader at the safe speed
- *   and joins your group there.
+ * - `join`: call group `group` to group `into` (DEC-0131; was back to you, UI-003): it goes to
+ *   that group's leader at the safe speed and joins it there.
  * - `split`: `count` sparks of group `group` split off as a new group, which goes to world
- *   point `x`, `y` (a clear place beside it, chosen by the app). For your group they are the
- *   sparks that follow you, never you (DEC-0072).
- * - `merge`: groups `groups` become one: the others fly to yours, if it is among them, else to
- *   the biggest, and join it there. That group is named "Merged Vega and Lyra" (yours keeps its
- *   name) (DEC-0072).
+ *   point `x`, `y` (a clear place beside it, chosen by the app). Never the group's leader
+ *   (DEC-0072).
+ * - `merge`: groups `groups` become one: the others fly to the biggest and join it there. That
+ *   group is named "Merged Vega and Lyra" (DEC-0072; no group is yours to keep its name,
+ *   DEC-0131).
  * - `stop`: group `group` stops where it is, its send or call back cancelled (DEC-0072).
  * - `name`, `colour`: rename or recolour group `group` (its info popup, DEC-0072).
- * - `mode`: the player switched (CTL-13). `send` stops the group where it is until it is sent;
- *   `lead` lets it coast on as it was going.
+ * - `mode`: the player switched (CTL-13). `send` stops the group you were flying where it is
+ *   until it is sent; `lead` flies group `group` (DEC-0131; the one you flew last when left
+ *   out), which coasts on as it was going.
  *
  * - `debugLight` (debug builds only, PH2.1, DEC-0086): every spark within `radius` px of world
  *   point `x`, `y` gains `amount` light (negative loses it), `falloff` of it less at the edge
  *   (0 the same everywhere, 1 nothing at the edge). The tuning panel's Hit and Heal send it, so
  *   light can be tried on the phone before impacts (PH2.2) and healing (PH2.4) change it.
- * - `debugLeave` (debug builds only, PH2.3, DEC-0093): the `count` sparks of your group nearest
- *   world point `x`, `y` (never you) are left behind where they are, as if they had fallen
+ * - `debugLeave` (debug builds only, PH2.3, DEC-0093): the `count` sparks of the group you fly
+ *   nearest world point `x`, `y` (never its leader) are left behind where they are, as if they had fallen
  *   `group.leaveDistance` behind (FLK-14). The tuning panel's Leave some behind sends it, so the
  *   glint when found (UI-012) can be tried on the phone without flying 1,500 px away.
  * - `debugPool` (debug builds only, PH4.3, DEC-0118): `amount` light is added to the pool. The
  *   tuning panel's Fill the pool sends it, so beacons can be fed on the phone without gathering.
- * - `debugJump` (debug builds only, PH4.3, DEC-0118): your group moves, as it is, so your spark is
- *   at world point `x`, `y`, at rest. The tuning panel's Jump to a beacon sends it.
+ * - `debugJump` (debug builds only, PH4.3, DEC-0118): the group you fly moves, as it is, so its
+ *   leader is at world point `x`, `y`, at rest. The tuning panel's Jump to a beacon sends it.
  *
  * - `putOn` (PH4.4, DEC-0119, DEC-0122): from the planet card (CTL-23), `count` sparks of group
- *   `group` (never its leader; for yours never you) fly down onto planet `rockId` and join its
+ *   `group` (never its leader) fly down onto planet `rockId` and join its
  *   ring, as many as it has room for (`home.holds`). For now only home, the start planet, takes
  *   sparks. Replaces OUT-01's old `leave`.
  * - `takeOff` (PH4.4): `count` of planet `rockId`'s sparks come off it into group `into`, if
@@ -56,9 +58,9 @@
  *   it, chosen by the app). Replaces OUT-01's old `recall`.
  *
  * - `mine` (PH4.7, DEC-0127): groups `groups` mine the group of glowing rocks `site` (its ID):
- *   each group's sparks but its leader (for yours, but you) split up `crystals.perRock` to a rock
- *   once its leader is within `crystals.reach` of the rocks. The app sends the groups there too
- *   (`send`); in Lead, your group is already beside them (DEC-0128).
+ *   each group's sparks but its leader split up `crystals.perRock` to a rock once its leader is
+ *   within `crystals.reach` of the rocks. The app sends the groups there too (`send`); in Lead,
+ *   the group you fly is already beside them (DEC-0128).
  * - `setCrystal` (PH4.7): the crystal at `index` in your stores is set into planet `rockId`, a
  *   planet you hold (for now only home, once settled), for good.
  * - `debugCrystal` (debug builds only, PH4.7): a crystal of kind `kind` from ring `ring` goes into
@@ -82,7 +84,8 @@ export type Command =
       readonly y: number;
       readonly group?: number;
     }
-  | { readonly t: 'join' | 'stop'; readonly tick: number; readonly group: number }
+  | { readonly t: 'join'; readonly tick: number; readonly group: number; readonly into: number }
+  | { readonly t: 'stop'; readonly tick: number; readonly group: number }
   | {
       readonly t: 'split';
       readonly tick: number;
@@ -95,7 +98,7 @@ export type Command =
   | { readonly t: 'name'; readonly tick: number; readonly group: number; readonly name: string }
   | { readonly t: 'colour'; readonly tick: number; readonly group: number; readonly colour: number }
   | { readonly t: 'brake'; readonly tick: number; readonly on: boolean }
-  | { readonly t: 'mode'; readonly tick: number; readonly mode: PlayMode }
+  | { readonly t: 'mode'; readonly tick: number; readonly mode: PlayMode; readonly group?: number }
   | {
       readonly t: 'debugLight';
       readonly tick: number;

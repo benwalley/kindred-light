@@ -2,7 +2,7 @@ import { indexOfRock, RockSites, siteOfRock, createRockSite } from '../crystals/
 import { EventType } from '../events';
 import { moveSpark } from '../motion';
 import { NO_ROCKS, touchRocks, type Touch } from '../rocks';
-import { outOfPlay, type SimState } from '../state';
+import { ledLeader, outOfPlay, type SimState } from '../state';
 import type { SimSystem } from '../system';
 import { integrateContract } from './contract';
 
@@ -15,16 +15,16 @@ import { integrateContract } from './contract';
  * `home.takeOffSpeed`.
  */
 /**
- * The debug `debugJump` command (PH4.3, DEC-0118): your group moves as it is, so your spark is at
- * (`x`, `y`), every spark of it at rest. A debug press: it looks at every spark once.
+ * The debug `debugJump` command (PH4.3, DEC-0118): the group you fly moves as it is, so its
+ * leader is at (`x`, `y`), every spark of it at rest. A debug press: it looks at every spark once.
  */
 function jump(state: SimState, x: number, y: number): void {
-  const you = state.leader;
-  if (you < 0 || you >= state.sparkCount) return;
+  const you = ledLeader(state);
+  if (you < 0) return;
   const dx = x - (state.posX[you] ?? 0);
   const dy = y - (state.posY[you] ?? 0);
   for (let i = 0; i < state.sparkCount; i++) {
-    if (state.group[i] !== 0) continue;
+    if (state.group[i] !== state.led) continue;
     state.posX[i] = (state.posX[i] ?? 0) + dx;
     state.posY[i] = (state.posY[i] ?? 0) + dy;
     state.velX[i] = 0;

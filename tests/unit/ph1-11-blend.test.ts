@@ -7,7 +7,7 @@ import { createLeaderSummary, createSim, EventType, type Command } from '../../s
 import { integrate } from '../../src/sim/integrate/system';
 import { gameSystems } from '../../src/sim/pipeline';
 import type { SimSystem } from '../../src/sim/system';
-import { createState, type SimState } from '../../src/sim/state';
+import { createState, ledLeader, type SimState } from '../../src/sim/state';
 
 const HZ = 120;
 const RIGHT = 0;
@@ -53,7 +53,7 @@ function newSim(
 
 function followers(state: SimState, read: (i: number) => number): number[] {
   const out: number[] = [];
-  for (let i = 0; i < state.sparkCount; i++) if (i !== state.leader) out.push(read(i));
+  for (let i = 0; i < state.sparkCount; i++) if (i !== ledLeader(state)) out.push(read(i));
   return out;
 }
 

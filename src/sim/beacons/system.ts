@@ -1,5 +1,5 @@
 import { EventType } from '../events';
-import type { SimState } from '../state';
+import { GroupKind, MAX_GROUPS, type SimState } from '../state';
 import type { SimSystem } from '../system';
 import { beaconsContract } from './contract';
 import { beaconId, BeaconSites, cellOf, cellPx, fillOf } from './sites';
@@ -12,13 +12,15 @@ const FULL_EPS = 1e-6;
  *
  * 1. Light Light gave last step (`BeaconFed`) goes into its beacon; one that reaches
  *    `beacons.cost` is lit for good (`BeaconLit`) and its light forgotten (lit says it all).
- * 2. If your spark is slower than `beacons.stopSpeed` and within `beacons.reach` of an unlit
- *    beacon, the nearest in its cell or the eight round it, and the pool holds light, it asks
- *    Light for `beacons.rate` × the step, never more than the beacon still needs (`BeaconFeed`).
- *    Passing by takes nothing (UI-017 Stop).
+ * 2. If the pool holds light, the first group's leader slower than `beacons.stopSpeed` and
+ *    within `beacons.reach` of an unlit beacon (the nearest in its cell or the eight round it)
+ *    asks Light for `beacons.rate` × the step, never more than the beacon still needs
+ *    (`BeaconFeed`). The group you fly or flew last is looked at first, then the others by slot
+ *    (DEC-0131: no spark is you); one beacon is fed at a time. Passing by takes nothing (UI-017
+ *    Stop).
  *
- * How it scales (DEC-0079): nine cells round your spark a step, each a cached place; the light
- * kept grows only with the beacons you have fed.
+ * How it scales (DEC-0079): nine cells round each stopped leader a step (at most `MAX_GROUPS`),
+ * each a cached place; the light kept grows only with the beacons you have fed.
  */
 export function createBeacons(): SimSystem {
   const sites = new BeaconSites();
@@ -44,34 +46,43 @@ export function createBeacons(): SimSystem {
         }
       }
 
-      const you = state.leader;
-      if (!(state.pool > 0) || you < 0 || you >= state.sparkCount) return;
-      const vx = state.velX[you] ?? 0;
-      const vy = state.velY[you] ?? 0;
+      if (!(state.pool > 0)) return;
       const stop = Math.max(0, beacons.stopSpeed);
-      if (vx * vx + vy * vy >= stop * stop) return;
-      const x = state.posX[you] ?? 0;
-      const y = state.posY[you] ?? 0;
       const size = cellPx(beacons, field);
-      const ccx = cellOf(x, size);
-      const ccy = cellOf(y, size);
       const reach = Math.max(0, beacons.reach);
-      let best = reach * reach;
+      const { groups } = state;
+      let you = -1;
       let bestX = 0;
       let bestY = 0;
       let found = false;
-      for (let cy = ccy - 1; cy <= ccy + 1; cy++) {
-        for (let cx = ccx - 1; cx <= ccx + 1; cx++) {
-          const s = sites.site(state.seed, beacons, field, cx, cy);
-          if (!s.real || state.beaconsLit.has(s.id)) continue;
-          const dx = s.x - x;
-          const dy = s.y - y;
-          const d = dx * dx + dy * dy;
-          if (d >= best) continue;
-          best = d;
-          bestX = cx;
-          bestY = cy;
-          found = true;
+      for (let k = -1; k < MAX_GROUPS && !found; k++) {
+        // The group you fly or flew last first, then the others (DEC-0131).
+        const g = k < 0 ? state.led : k;
+        if (k >= 0 && g === state.led) continue;
+        if (!(g >= 0 && g < MAX_GROUPS) || groups.kind[g] === GroupKind.free) continue;
+        you = groups.leader[g] ?? -1;
+        if (you < 0 || you >= state.sparkCount) continue;
+        const vx = state.velX[you] ?? 0;
+        const vy = state.velY[you] ?? 0;
+        if (vx * vx + vy * vy >= stop * stop) continue;
+        const x = state.posX[you] ?? 0;
+        const y = state.posY[you] ?? 0;
+        const ccx = cellOf(x, size);
+        const ccy = cellOf(y, size);
+        let best = reach * reach;
+        for (let cy = ccy - 1; cy <= ccy + 1; cy++) {
+          for (let cx = ccx - 1; cx <= ccx + 1; cx++) {
+            const s = sites.site(state.seed, beacons, field, cx, cy);
+            if (!s.real || state.beaconsLit.has(s.id)) continue;
+            const dx = s.x - x;
+            const dy = s.y - y;
+            const d = dx * dx + dy * dy;
+            if (d >= best) continue;
+            best = d;
+            bestX = cx;
+            bestY = cy;
+            found = true;
+          }
         }
       }
       if (!found) return;

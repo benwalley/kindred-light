@@ -3,7 +3,7 @@ title: Starting numbers (tuning reference)
 status: living
 owner: Lead developer
 last_updated: 2026-12-30
-decisions: [DEC-0016, DEC-0017, DEC-0022, DEC-0025, DEC-0032, DEC-0033, DEC-0035, DEC-0038, DEC-0039, DEC-0040, DEC-0042, DEC-0043, DEC-0044, DEC-0046, DEC-0047, DEC-0054, DEC-0055, DEC-0056, DEC-0057, DEC-0058, DEC-0061, DEC-0065, DEC-0068, DEC-0071, DEC-0072, DEC-0073, DEC-0076, DEC-0078, DEC-0080, DEC-0082, DEC-0083, DEC-0084, DEC-0085, DEC-0086, DEC-0089, DEC-0090, DEC-0094, DEC-0095, DEC-0098, DEC-0104, DEC-0105, DEC-0107, DEC-0111, DEC-0113, DEC-0115, DEC-0116, DEC-0117, DEC-0118, DEC-0122, DEC-0126, DEC-0129, DEC-0130]
+decisions: [DEC-0016, DEC-0017, DEC-0022, DEC-0025, DEC-0032, DEC-0033, DEC-0035, DEC-0038, DEC-0039, DEC-0040, DEC-0042, DEC-0043, DEC-0044, DEC-0046, DEC-0047, DEC-0054, DEC-0055, DEC-0056, DEC-0057, DEC-0058, DEC-0061, DEC-0065, DEC-0068, DEC-0071, DEC-0072, DEC-0073, DEC-0076, DEC-0078, DEC-0080, DEC-0082, DEC-0083, DEC-0084, DEC-0085, DEC-0086, DEC-0089, DEC-0090, DEC-0094, DEC-0095, DEC-0098, DEC-0104, DEC-0105, DEC-0107, DEC-0111, DEC-0113, DEC-0115, DEC-0116, DEC-0117, DEC-0118, DEC-0122, DEC-0126, DEC-0129, DEC-0130, DEC-0131]
 ---
 
 # Starting numbers
@@ -209,7 +209,7 @@ All are on the debug tuning panel.
 
 | Key | Meaning | Current |
 |---|---|---|
-| `group.gatherReach` | A group called back (or merging) joins yours (or the other) this far beyond its edge (FLK-86); groups no longer merge where one stops (DEC-0072) | 60 px |
+| `group.gatherReach` | A group sent to join another (or merging) becomes part of it this far beyond its edge (FLK-86); groups no longer merge where one stops (DEC-0072) | 60 px |
 | `group.leaveDistance` | A spark this far from its group's leader is left behind: it leaves the group, slows to a stop and waits (FLK-14, DEC-0078) | 1,500 px |
 | `group.waitBrake` | How hard a left-behind spark slows to a stop; it rejoins a group whose edge comes within `group.gatherReach` of it (FLK-11, DEC-0078) | 150 px/s² |
 | `group.scatterWait` | A spark knocked loose by a hit drifts on its own momentum this long, then flies back to its group (FLK-12, DEC-0090; was 2 s of waiting, DEC-0089) | 1 s |
@@ -224,7 +224,6 @@ All are on the debug tuning panel.
 | Key | Meaning | Start | Current |
 |---|---|---|---|
 | `light.max` | Light per spark (`LIGHT_MAX` in `sim/state.ts`, the same for every spark: DEC-0085) | 100 | 100 (PH2.1) |
-| `light.youMin` | Your spark's light never drops below this: it is weak instead of going out (LGT-08, DEC-0084) | 10 | 10 (PH2.1) |
 | `light.shrinkTo` | A spark with no light is drawn this share of its size (LGT-09, UI-011 Shrink, DEC-0083) | 0.4 | 0.4 (PH2.1) |
 | `light.dimTo` | A spark with no light is drawn this share of its brightness (UI-011: 0.6 + 0.4 × its Lowest, 20%) | 0.68 | 0.68 (PH2.1) |
 | `light.showEase` | How fast a spark is redrawn at its new light, per second (LGT-06) | 5 | 5 (PH2.1) |
@@ -244,7 +243,7 @@ All are on the debug tuning panel.
 | `motes.worth` | Light one mote adds to the pool (one spark's full light) | 100 | 100 (PH2.5, DEC-0097) |
 | `motes.spend` | How the pool is spent (MOD-03): 0 `auto` (flows into hurt sparks, LGT-15), 1 `none` (only gathers) | 0 | 0 (PH2.5, DEC-0098) |
 | `motes.autoRate` | Auto: light each hurt spark gets from the pool a second, past `heal.cap` (LGT-15) | 20 | 20 (PH2.5, DEC-0097) |
-| `motes.fullLook` | The Halo round your spark looks fullest at this much light in the pool (LGT-14) | 3,000 | 3,000 (PH2.5, DEC-0097) |
+| `motes.fullLook` | The Halo round the leader of the group you fly looks fullest at this much light in the pool (LGT-14) | 3,000 | 3,000 (PH2.5, DEC-0097) |
 | `species.<id>.toughness` | Multiplier on limits | Medium 1.0, High, Very high, Low, Very low TBD | — |
 
 ## World
@@ -256,13 +255,13 @@ All are on the debug tuning panel.
 | `world.activeRadius` | Chunks simulated around the flock | TBD in PH4 | — |
 | `beacons.spacing`, `beacons.clear` | One beacon in each square this many screens wide, none in home's; at least this far from any planet or rock (WLD-10; not live) | 3 screens, 240 px | 3, 240 (PH4.3, DEC-0115, DEC-0118) |
 | `beacons.cost`, `beacons.firstFill` | Light that lights a beacon for good; the first beacon, nearest home, starts this full (WLD-10) | 3,000, 0.5 | 3,000, 0.5 (PH4.3, UI-017) |
-| `beacons.rate`, `beacons.reach`, `beacons.stopSpeed` | Feeding: light a second from the pool; how close your spark must be; slower than this counts as stopped (WLD-10, UI-017 Stop) | 500 light/s, 260 px, 30 px/s | 500, 260, 30 (PH4.3, UI-017) |
+| `beacons.rate`, `beacons.reach`, `beacons.stopSpeed` | Feeding: light a second from the pool; how close a group's leader must be (DEC-0131); slower than this counts as stopped (WLD-10, UI-017 Stop) | 500 light/s, 260 px, 30 px/s | 500, 260, 30 (PH4.3, UI-017) |
 | `beacons.radius` | A lit beacon lights everything this far round it, for good (WLD-11) | 2,600 px | 2,600 (PH4.3, UI-017 rev 2) |
 | `wave.zoomOut`, `wave.hold`, `wave.back` | The moment, for a lit beacon and for home settled (WLD-13, DEC-0120): the camera zooms out with the light as it spreads, holds, then eases back. Replaces `beacons.zoomOut`, `outTime`, `holdTime`, `backTime` | on, 0.5 s, 1.8 s | The owner's (UI-019 rev 7, DEC-0122) |
 | `wave.time`, `wave.burst`, `wave.fade`, `wave.trail` | The smoke wave (Wisps): how long the light takes to spread, how fast it bursts out (gentler at first with more), how long the smoke fades over before it ends with the light, how long the blue trail is. Replaces `beacons.waveTime`, `waveDelay` | 2 s, 1.9, 1.5 s, 100% | The owner's (UI-019 rev 7, DEC-0122) |
 | `home.*` | Home (PH4.4, OUT-02, DEC-0119, DEC-0122): `need` (sparks to settle the first planet), `settleTime`, `holds` (its limit), `every`, `firstBud`, `budTime` (budding), `landSpeed`, `landMin`, `landMax` (flying down), `ringGap`, `ringTurn` (its ring), `takeOffSpeed`, `orbitReach` (where a tap in Lead opens its card), `joinReach` (groups it offers to join), `newGap` (how far out a new group goes) | 1, 2.5 s, 20, 10 s, 3 s, 2.6 s, 320 px/s, 1.1 s, 14 s, 4 px, 0.32 rad/s, 40 px/s, 75 px, 260 px, 170 px | UI-019 rev 7 |
 | `crystals.spacing`, `clear`, `rocksMin`, `rocksMax`, `spread`, `size`, `sizeGrow`, `holdChance` | Glowing rocks (PH4.7, DEC-0127, DEC-0129): one group in each square this many screens wide, none in home's; this far clear of planets; rocks in a group; how far they lie from its middle; a ring 1 rock's size and how much bigger each ring out; how often a rock holds a crystal (not live: they move the rocks) | — | 2.6, 140 px, 3–6, 110 px, 15 px, +18%, 45% (UI-021 rev 2) |
-| `crystals.perRock`, `mineTime`, `reach`, `leadReach`, `waitTime` | Mining: sparks to a rock before another opens; seconds 10 sparks take on one rock; how near a group's leader must be to start; how near your spark must be to tap rocks in Lead (and for your flock to start); how long a group sent to mine may take to arrive | — | 10, 15 s, 170 px, 320 px, 90 s |
+| `crystals.perRock`, `mineTime`, `reach`, `leadReach`, `waitTime` | Mining: sparks to a rock before another opens; seconds 10 sparks take on one rock; how near a group's leader must be to start; how near the leader of the group you fly must be to tap rocks in Lead (and for that group to start; DEC-0131); how long a group sent to mine may take to arrive | — | 10, 15 s, 170 px, 320 px, 90 s |
 | `crystals.landSpeed`, `landMax`, `peckReach`, `peckTime`, `takeOffSpeed` | How it looks: miners fly in at this speed, at most this long; dart in from this far out, once this often; leave their rock at this speed | — | 240 px/s, 2.5 s, 26 px, 1.3 s, 60 px/s |
 | `crystals.first`, `farther`, `holdsFirst`, `budsFirst` | What a ring 1 crystal gives (Speed, Toughness, Sight, Light: a share more; Holds more: sparks; Makes faster: a share faster), and how many times more each ring out, with no ceiling (PRG-09) | — | 5%, 1.8, 4 sparks, 10% |
 | `sight.reach`, `sight.spread` | You see this far round each group's middle, plus this many times its sparks' spread (WLD-16; upgradable later, PRG-09) | 1,250 px, 1.5 | 625, 1.5 (PH4.3, DEC-0116) |

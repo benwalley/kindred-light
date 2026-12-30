@@ -4,7 +4,7 @@ import { createLeaderSummary, createSim, EventType, type Command } from '../../s
 import { integrate } from '../../src/sim/integrate/system';
 import { gameSystems } from '../../src/sim/pipeline';
 import type { createState } from '../../src/sim/state';
-import { GONE, LIGHT_MAX, LONE } from '../../src/sim/state';
+import { GONE, ledLeader, LIGHT_MAX, LONE } from '../../src/sim/state';
 import type { SimSystem } from '../../src/sim/system';
 import { at } from '../support/arrays';
 import { emptySpace, kick, testField } from '../support/space';
@@ -68,7 +68,7 @@ function world(sparks = 200) {
   };
   run(2);
   seen();
-  const you = state.leader;
+  const you = ledLeader(state);
   const spark = you === 5 ? 6 : 5;
   return { tuning, sim, state, step, run, hit, seen, you, spark };
 }
@@ -129,8 +129,8 @@ describe('PH2.2 FLK-12 DEC-0090: a spark knocked loose drifts, then flies back',
     expect(at(state.group, spark)).toBe(0);
     const away = () =>
       Math.hypot(
-        at(state.posX, spark) - at(state.posX, state.leader),
-        at(state.posY, spark) - at(state.posY, state.leader),
+        at(state.posX, spark) - at(state.posX, ledLeader(state)),
+        at(state.posY, spark) - at(state.posY, ledLeader(state)),
       );
     const far = away();
     expect(far).toBeGreaterThan(150);
@@ -144,8 +144,8 @@ describe('PH2.2 FLK-12 DEC-0090: a spark knocked loose drifts, then flies back',
   it('knocked past group.leaveDistance it is left behind, as any spark is (DEC-0078)', () => {
     const { tuning, state, hit, step, spark } = world();
     hit(spark, tuning.impact.soft + 20);
-    state.posX[spark] = at(state.posX, state.leader) + tuning.group.leaveDistance + 200;
-    state.posY[spark] = at(state.posY, state.leader);
+    state.posX[spark] = at(state.posX, ledLeader(state)) + tuning.group.leaveDistance + 200;
+    state.posY[spark] = at(state.posY, ledLeader(state));
     step();
     expect(at(state.group, spark)).toBe(LONE);
   });
@@ -191,13 +191,17 @@ describe('PH2.2 LGT-04: a spark with no light left goes out', () => {
     expect(seen().out).toBe(0);
   });
 
-  it('LGT-08: your spark never goes out, however hard it is hit', () => {
+  it('DEC-0131 FLK-85: the leader of the group you fly goes out like any spark, and the nearest leads', () => {
     const { tuning, sim, state, hit, seen, you } = world();
     hit(you, tuning.impact.hard + 10_000);
-    expect(at(state.light, you)).toBe(tuning.light.youMin);
-    expect(at(state.group, you)).toBe(0);
-    expect(sim.queries.getLeader(createLeaderSummary()).index).toBe(you);
-    expect(seen().out).toBe(0);
+    expect(at(state.light, you)).toBe(0);
+    expect(at(state.group, you)).toBe(GONE);
+    const next = sim.queries.getLeader(createLeaderSummary());
+    expect(next.index).not.toBe(you);
+    expect(next.index).toBeGreaterThanOrEqual(0);
+    expect(next.group).toBe(0);
+    expect(at(state.group, next.index)).toBe(0);
+    expect(seen().out).toBe(1);
   });
 
   it('a sent group whose leader goes out is led by the member nearest it', () => {
@@ -260,8 +264,8 @@ describe('PH2.2: flying fast through planets', () => {
     const state = sim.queries.getSparkArrays() as unknown as State;
     for (let i = 0; i < sim.queries.getSparkCount(); i++) if (sim.queries.isOut(i)) lost++;
     expect(losses).toBeGreaterThan(0);
-    expect(at(state.light, state.leader)).toBeGreaterThanOrEqual(tuning.light.youMin);
-    expect(sim.queries.isOut(state.leader)).toBe(false);
+    // A group's leader is never one that went out: the nearest takes over (FLK-85, DEC-0131).
+    if (ledLeader(state) >= 0) expect(sim.queries.isOut(ledLeader(state))).toBe(false);
     expect(sim.queries.countLit()).toBe(150 - lost);
   });
 });

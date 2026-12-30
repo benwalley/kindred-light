@@ -82,7 +82,7 @@ describe('PH1.11 DEC-0054: flying, the flock is a plume just behind you', () => 
     expect(tail(fast.along)).toBeGreaterThan(tail(slow.along) * 1.2);
     const o = fast.tuning.orbit;
     const shape = plumeShape(
-      { form: 1, speed: fast.l.speed, headX: 1, headY: 0, clock: 0 },
+      { of: 0, form: 1, speed: fast.l.speed, headX: 1, headY: 0, clock: 0 },
       o,
       fast.radius,
       { gap: 0, length: 0, front: 0 },

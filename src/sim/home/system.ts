@@ -25,7 +25,7 @@ const LAND_STAGGER = 0.12;
  * Home (PH4.4, WLD-20, OUT-02, DEC-0119, DEC-0122). Each step, in order:
  *
  * 1. **Commands** on the start planet (any other planet takes no sparks yet):
- *    - `putOn`: up to `count` sparks of the group, never its leader (for yours never you), the
+ *    - `putOn`: up to `count` sparks of the group, never its leader, the
  *      nearest first, as many as it has room for (`homeRoom`), fly down to it: each one `PutOn`,
  *      landing after its distance at `home.landSpeed`, within `home.landMin` to `home.landMax`.
  *    - `takeOff`: up to `count` of its ring's sparks, the newest first, come off from where they
@@ -55,7 +55,7 @@ export function createHome(): SimSystem {
     const lead = groups.leader[g] ?? -1;
     let m = 0;
     for (let i = 0; i < n; i++) {
-      if (group[i] !== g || i === lead || i === state.leader) continue;
+      if (group[i] !== g || i === lead) continue;
       near[m] = i;
       dist[m] = len((posX[i] ?? 0) - x, (posY[i] ?? 0) - y);
       m++;
@@ -182,7 +182,7 @@ function land(home: Home, tick: number, ctx: StepContext): void {
 function bud(state: SimState, budTime: number, ctx: StepContext): void {
   let spark = -1;
   for (let i = 0; i < state.sparkCount; i++) {
-    if (state.group[i] === GONE && i !== state.leader) {
+    if (state.group[i] === GONE) {
       spark = i;
       break;
     }

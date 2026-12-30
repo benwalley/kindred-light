@@ -2,8 +2,8 @@
 title: Decision records
 status: living
 owner: Project owner
-last_updated: 2026-12-29
-decisions: [DEC-0030, DEC-0034, DEC-0035, DEC-0036, DEC-0037, DEC-0067, DEC-0072, DEC-0079, DEC-0080, DEC-0084, DEC-0089, DEC-0095, DEC-0098, DEC-0102, DEC-0104, DEC-0107, DEC-0110, DEC-0115, DEC-0119]
+last_updated: 2026-12-30
+decisions: [DEC-0030, DEC-0034, DEC-0035, DEC-0036, DEC-0037, DEC-0067, DEC-0072, DEC-0079, DEC-0080, DEC-0084, DEC-0089, DEC-0095, DEC-0098, DEC-0102, DEC-0104, DEC-0107, DEC-0110, DEC-0115, DEC-0119, DEC-0131]
 ---
 
 # Decision records
@@ -37,7 +37,7 @@ Full records for decisions big enough to need context, options and consequences.
 | [DEC-0072 Groups you manage, sent by a hold](DEC-0072-groups-you-manage.md) | Accepted |
 | [DEC-0079 Built for a months-long game in a huge open world](DEC-0079-built-for-a-huge-world.md) | Accepted |
 | [DEC-0080 Swipes give a small kick, and play starts close in](DEC-0080-swipes-kick-start-close.md) | Accepted |
-| [DEC-0084 Your own spark never goes out](DEC-0084-your-spark-never-goes-out.md) | Accepted |
+| [DEC-0084 Your own spark never goes out](DEC-0084-your-spark-never-goes-out.md) | Superseded by DEC-0131 |
 | [DEC-0089 Impacts, scattering and sparks going out](DEC-0089-impacts-and-sparks-going-out.md) | Accepted |
 | [DEC-0095 Healing in a lit zone and at a hearth](DEC-0095-healing.md) | Accepted |
 | [DEC-0098 Loose light motes and the light pool](DEC-0098-loose-light.md) | Accepted |
@@ -52,3 +52,4 @@ Full records for decisions big enough to need context, options and consequences.
 | [DEC-0126 PH4.6 builds the map and the Journal shell](DEC-0126-map-built.md) | Accepted |
 | [DEC-0127 Glowing rocks hold crystals for your stores](DEC-0127-glowing-rocks-crystals-stores.md) | Accepted |
 | [DEC-0129 PH4.7 builds glowing rocks and crystals](DEC-0129-glowing-rocks-built.md) | Accepted |
+| [DEC-0131 No spark is you; you lead any group, and any spark can go out](DEC-0131-no-spark-is-you.md) | Accepted |

@@ -1,6 +1,6 @@
 /**
  * The play camera: a world point at the centre of the screen and a zoom. In Lead it sits on
- * the leader, so your spark stays in the middle while space moves around it (FLK-03); in Send
+ * the leader of the group you fly, so it stays in the middle while space moves around it (FLK-03); in Send
  * it is free: a drag moves it and a pinch zooms about the fingers (PH1.9). The camera is view
  * state, never a sim command (CTL-08, CTL-17).
  */

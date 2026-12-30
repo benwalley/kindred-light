@@ -26,7 +26,7 @@ test('PH4.6: the map, its cards and Back to you; the Journal pauses and keeps Se
   expect(await zoom()).toBeLessThan(0.22);
   await expect(page.getByRole('button', { name: 'Back to you' })).toBeVisible();
 
-  // Tap your mark: its card, in words.
+  // Tap the mark of the group you fly: its card, in words, with its star name (DEC-0131).
   const you = await page.evaluate(() => {
     const l = window.klDebug?.leader() ?? { x: 0, y: 0 };
     return window.klDebug?.toScreen(l.x, l.y) ?? { x: 0, y: 0 };
@@ -37,7 +37,7 @@ test('PH4.6: the map, its cards and Back to you; the Journal pauses and keeps Se
   await page.mouse.click(you.x, you.y);
   await expect.poll(async () => (await map()).card).toBe(true);
   const card = page.getByRole('dialog', { name: 'On the map' });
-  await expect(card).toContainText('Your flock');
+  await expect(card).toContainText('Vega');
 
   // Back to you: the camera flies back into play.
   await card.getByRole('button', { name: 'Back to you' }).click();

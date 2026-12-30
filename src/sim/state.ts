@@ -9,7 +9,8 @@
  *
  * Fields arrive with the step that first needs them. Sparks are a structure of typed arrays
  * sized to a capacity (simulation.md#spark-data-layout). PH1.8: the leader you fly (DEC-0036)
- * and the sparks following it (FLK-80), each with its own place in the swarm. PH1.9: the
+ * and the sparks following it (FLK-80); since DEC-0131 no spark is you, and `led` names the group
+ * you fly, each with its own place in the swarm. PH1.9: the
  * group's order, Lead or Send (DEC-0043); groups, each with its own order, come with PH1.12.
  * PH1.10: the planets near the flock, and the avoidance and planet-pull accelerations
  * (DEC-0044). PH1.11: each spark's heading, turn rate and stream factor, the flock's shape, and
@@ -37,8 +38,12 @@ export interface SimState {
   sparkCount: number;
   /** The world's seed: every random stream derives from it (SIM-06). */
   seed: number;
-  /** Index of the leader spark, the one you fly in Lead (DEC-0036). */
-  leader: number;
+  /**
+   * The group you fly in Lead, or flew last, or -1 with none (Groups; DEC-0131): its kind is
+   * `lead` while you fly it, and the plume, trail and path are its. No spark is you: its leader is
+   * an ordinary spark of it.
+   */
+  led: number;
   /** Spark position, px. */
   posX: Float32Array;
   posY: Float32Array;
@@ -105,10 +110,8 @@ export interface SimState {
   orbitFree: number;
   /** A finger is held still in Lead: the leader brakes (Input apply; CTL-21, DEC-0082). */
   braking: boolean;
-  /** What the leader's group is doing: Lead, or where Send sent it (Input apply). */
-  order: Order;
   /**
-   * Which group each spark is in: 0 is yours, led by `leader`; others you sent (Groups, PH1.12);
+   * Which group each spark is in, a slot of `groups` (Groups, PH1.12; no slot is yours, DEC-0131);
    * `LONE` for a spark left behind, waiting where it stopped (FLK-14, DEC-0078, DEC-0090);
    * `GONE` for a spark that went out (LGT-04, DEC-0089).
    */
@@ -118,7 +121,7 @@ export interface SimState {
    * to its group (Groups; FLK-12, DEC-0089, DEC-0090): 0 for every spark that wasn't just hit.
    */
   loose: Float32Array;
-  /** The groups you sent elsewhere, each with its own leader spark and order (Groups, PH1.12). */
+  /** The groups, each with its own leader spark and order (Groups, PH1.12, DEC-0131). */
   groups: Groups;
   /**
    * Each spark's light, 0 to `LIGHT_MAX` (Light, PH2.1): its health, drawn as its size and
@@ -316,7 +319,7 @@ export function createHome(): Home {
  */
 export const LIGHT_MAX = 100;
 
-/** Room for groups, yours included (PH1.12, DEC-0068): a capacity, not a feel number. */
+/** Room for groups (PH1.12, DEC-0068): a capacity, not a feel number. */
 export const MAX_GROUPS = 32;
 
 /**
@@ -350,7 +353,7 @@ export function inGroup(g: number): boolean {
   return g < MAX_GROUPS;
 }
 
-/** What a group slot holds (DEC-0068). Slot 0 is always yours; its order is `order`. */
+/** What a group slot holds (DEC-0068). No slot is special (DEC-0131). */
 export const GroupKind = {
   /** An empty slot. */
   free: 0,
@@ -360,20 +363,24 @@ export const GroupKind = {
   goto: 2,
   /**
    * Joining another group: it goes to group `into`'s leader and becomes part of it there. A
-   * group called back joins yours (`into` 0); Merge sends the others to one (DEC-0072).
+   * group called to another joins it; Merge sends the others to one (DEC-0072, DEC-0131).
    */
   join: 3,
-  /** Your group: you and the sparks that follow you. */
-  yours: 4,
+  /**
+   * Flown by you in Lead (`led`): your swipes kick its leader (DEC-0131). Was `yours`, slot 0
+   * only, with the same number.
+   */
+  lead: 4,
 } as const;
 export type GroupKindId = (typeof GroupKind)[keyof typeof GroupKind];
 
 /**
- * The groups (PH1.12, DEC-0068), one slot each, `MAX_GROUPS` slots. A sent group is led by one
- * of its own sparks (DEC-0036; for now the one that was nearest where it was sent) and goes
- * where its order says at the safe speed; its sparks circle that leader as yours circle you.
- * Each group has a name and a colour (DEC-0072): yours is "Your flock" in gold (colour 0);
- * new ones are named after stars and take the first colour not in use.
+ * The groups (PH1.12, DEC-0068), one slot each, `MAX_GROUPS` slots. Each is led by one of its
+ * own sparks (DEC-0036, DEC-0131: at a split, the one nearest where it goes; when a leader goes
+ * out, the member nearest it) and goes where its order says: flown in Lead, or at the safe
+ * speed in Send; its sparks circle that leader. Each group has a name and a colour (DEC-0072):
+ * the first is Vega in gold (colour 0); new ones are named after stars and take the first
+ * colour not in use.
  */
 export interface Groups {
   /** Per slot: a `GroupKind`. */
@@ -391,14 +398,50 @@ export interface Groups {
   readonly into: Int8Array;
   /** Per slot: its name, shown only in its info and the send toast (DEC-0072). */
   readonly name: string[];
-  /** Per slot: its colour, an index into the groups' palette (render/group-colours.ts); 0 is yours, gold. */
+  /** Per slot: its colour, an index into the groups' palette (render/group-colours.ts); 0 is gold. */
   readonly colour: Uint8Array;
   /** How many groups were named "Group n" once the star names ran out: the next is n + 1. */
   numbered: number;
 }
 
-/** Your group's name (DEC-0072). */
-export const YOUR_GROUP_NAME = 'Your flock';
+/** The first group's name (DEC-0131): the first star name (groups/names.ts `STAR_NAMES`). */
+export const FIRST_GROUP_NAME = 'Vega';
+
+/**
+ * The leader spark of the group you fly or flew last (`led`), or -1 with none (DEC-0131). An
+ * ordinary spark: it can go out, and then the member nearest it leads.
+ */
+export function ledLeader(
+  state: Readonly<Pick<SimState, 'led' | 'groups' | 'sparkCount'>>,
+): number {
+  const g = state.led;
+  if (!(g >= 0 && g < MAX_GROUPS) || state.groups.kind[g] === GroupKind.free) return -1;
+  const i = state.groups.leader[g] ?? -1;
+  return i >= 0 && i < state.sparkCount ? i : -1;
+}
+
+/**
+ * Group `g`'s order as Steering reads it (DEC-0131), written into `out`: `lead` while you fly
+ * it, `hold`, or `goto` its point (a joining group's point is the group it joins).
+ */
+export function orderOf(state: Readonly<Pick<SimState, 'groups'>>, g: number, out: Order): Order {
+  const kind = g >= 0 && g < MAX_GROUPS ? state.groups.kind[g] : GroupKind.free;
+  out.kind =
+    kind === GroupKind.lead
+      ? 'lead'
+      : kind === GroupKind.goto || kind === GroupKind.join
+        ? 'goto'
+        : 'hold';
+  out.x = state.groups.x[g] ?? 0;
+  out.y = state.groups.y[g] ?? 0;
+  return out;
+}
+
+/** Whether you are flying a group in Lead now: `led`'s kind is `lead` (DEC-0131). */
+export function flying(state: Readonly<Pick<SimState, 'led' | 'groups'>>): boolean {
+  const g = state.led;
+  return g >= 0 && g < MAX_GROUPS && state.groups.kind[g] === GroupKind.lead;
+}
 
 export function createGroups(): Groups {
   const groups: Groups = {
@@ -413,8 +456,8 @@ export function createGroups(): Groups {
     colour: new Uint8Array(MAX_GROUPS),
     numbered: 1,
   };
-  groups.kind[0] = GroupKind.yours;
-  groups.name[0] = YOUR_GROUP_NAME;
+  groups.kind[0] = GroupKind.lead;
+  groups.name[0] = FIRST_GROUP_NAME;
   groups.leader[0] = 0;
   return groups;
 }
@@ -480,6 +523,8 @@ export const PATH_LENGTH = 1600;
  * (seconds × `orbit.pace`).
  */
 export interface Plume {
+  /** The group the plume, trail and path are of: `led` when they were last moved (DEC-0131). */
+  of: number;
   form: number;
   speed: number;
   headX: number;
@@ -497,7 +542,7 @@ export const STATE_FIELDS = {
   tick: { saved: true, note: 'Steps since the world began' },
   sparkCount: { saved: true, note: 'Sparks in use' },
   seed: { saved: true, note: 'World seed (SIM-06)' },
-  leader: { saved: true, note: 'Index of the leader spark (DEC-0036)' },
+  led: { saved: true, note: 'The group you fly in Lead, or flew last; -1 none (DEC-0131)' },
   posX: { saved: true, note: 'Spark position x' },
   posY: { saved: true, note: 'Spark position y' },
   velX: { saved: true, note: 'Spark velocity x' },
@@ -534,10 +579,9 @@ export const STATE_FIELDS = {
   thrust: { saved: false, note: "This step's pushes (CTL-14)" },
   orbitFree: { saved: true, note: 'Seconds an orbit still lets the leader go (DEC-0080)' },
   braking: { saved: true, note: 'A finger held still in Lead brakes the leader (DEC-0082)' },
-  order: { saved: true, note: "The group's order: Lead, hold or go to a point (DEC-0043)" },
   group: {
     saved: true,
-    note: 'Which group each spark is in, 0 yours, LONE none, GONE out (DEC-0068, DEC-0078, DEC-0089)',
+    note: 'Which group each spark is in, LONE none, GONE out, HELD on a planet (DEC-0068, DEC-0078, DEC-0089)',
   },
   groups: {
     saved: true,
@@ -568,13 +612,12 @@ export type StateField = keyof typeof STATE_FIELDS;
 /**
  * Fields no system writes. The pipeline advances `tick`. The rest are set when the state is
  * made or loaded and nothing changes them yet. Home adds sparks (PH4.4) and owns `sparkCount`;
- * each spark's place is made with the state for its spare room too, so it needs no writer. The
- * systems that choose leaders (DEC-0036) will take over `leader`.
+ * each spark's place is made with the state for its spare room too, so it needs no writer.
+ * Groups writes `led` (DEC-0131).
  */
 export const PIPELINE_WRITES: readonly StateField[] = [
   'tick',
   'seed',
-  'leader',
   'placeAngle',
   'placeShare',
   'lateral',
@@ -600,7 +643,7 @@ export interface StateOptions {
 }
 
 /**
- * A new world: spark 0 leads, at the origin, at rest, in Lead. The other sparks start at rest, scattered
+ * A new world: one group, Vega, flown in Lead and led by spark 0, at the origin, at rest. The other sparks start at rest, scattered
  * over a disc (UI-003: 60 px wide, 30 px behind), each with its place in the swarm, all from
  * the seeded `spawn` stream (SIM-06).
  */
@@ -612,7 +655,7 @@ export function createState(options: StateOptions = {}): SimState {
     tick: 0,
     seed,
     sparkCount: sparks,
-    leader: 0,
+    led: 0,
     posX: new Float32Array(capacity),
     posY: new Float32Array(capacity),
     velX: new Float32Array(capacity),
@@ -638,7 +681,7 @@ export function createState(options: StateOptions = {}): SimState {
     shape: { mill: 0, flow: 0, swarm: 1 },
     trail: { x: new Float32Array(TRAIL_LENGTH), y: new Float32Array(TRAIL_LENGTH), head: 0 },
     path: { x: new Float32Array(PATH_LENGTH), y: new Float32Array(PATH_LENGTH), head: 0 },
-    plume: { form: 0, speed: 0, headX: 1, headY: 0, clock: 0 },
+    plume: { of: 0, form: 0, speed: 0, headX: 1, headY: 0, clock: 0 },
     depth: new Float32Array(capacity),
     grid: new SpatialGrid(capacity),
     rocks: [createRockList()],
@@ -646,7 +689,6 @@ export function createState(options: StateOptions = {}): SimState {
     thrust: { x: 0, y: 0 },
     orbitFree: 0,
     braking: false,
-    order: { kind: 'lead', x: 0, y: 0 },
     group: new Uint8Array(capacity),
     groups: createGroups(),
     loose: new Float32Array(capacity),

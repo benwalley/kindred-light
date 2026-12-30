@@ -2,7 +2,7 @@ import type { Tuning } from '../config/tuning';
 import { avoidanceFor } from './avoidance/system';
 import { moveSpark, orbitFreeAfter, steerLeader, steeringBudget, type Vec } from './motion';
 import { avoidReach, createRockList, RockField, rockPull, touchRocks, type Touch } from './rocks';
-import type { SimState } from './state';
+import { flying as isFlying, ledLeader, orderOf, type Order, type SimState } from './state';
 
 /**
  * The heading line (UI-003, DEC-0038): where the leader will go if you give no more commands:
@@ -72,28 +72,30 @@ export function createHeadingPredictor(
   const touch: Touch = { rock: -1, speed: 0 };
   const field = new RockField();
   const rocks = createRockList();
+  const order: Order = { kind: 'lead', x: 0, y: 0 };
 
   return {
     predict(path) {
       path.count = 0;
       path.hit = false;
       path.hitSpeed = 0;
-      const i = state.leader;
-      if (i < 0 || i >= state.sparkCount) return;
+      // The leader of the group you fly or flew last (DEC-0131).
+      const i = ledLeader(state);
+      if (i < 0) return;
       posX[0] = state.posX[i] ?? 0;
       posY[0] = state.posY[i] ?? 0;
       velX[0] = state.velX[i] ?? 0;
       velY[0] = state.velY[i] ?? 0;
       // How long an orbit still lets the leader go, counted down as Steering will (DEC-0080).
-      let free = state.order.kind === 'lead' ? state.orbitFree : 0;
+      const flying = isFlying(state);
+      orderOf(state, state.led, order);
+      let free = flying ? state.orbitFree : 0;
       // Braking goes on until a command ends it, so the line shows it (DEC-0082).
-      const braking = state.order.kind === 'lead' && state.braking;
+      const braking = flying && state.braking;
 
       const dt = 1 / tuning.sim.hz;
       const maxSpeed = tuning.flock.maxSpeed;
       const steps = Math.min(path.x.length, Math.round(tuning.lead.headingHorizon * tuning.sim.hz));
-      const { order } = state;
-      const flying = order.kind === 'lead';
       const agility = tuning.avoid.agility;
 
       // Every planet the leader could reach in that time, at the speed limit.

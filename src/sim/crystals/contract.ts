@@ -21,7 +21,7 @@ import type { SystemContract } from '../system';
 export const crystalsContract: SystemContract = {
   name: 'crystals',
   summary: 'Glowing rocks mined for crystals, kept in your stores and set into planets (PRG-09)',
-  reads: ['tick', 'seed', 'leader', 'sparkCount', 'posX', 'posY', 'group', 'groups', 'home'],
+  reads: ['tick', 'seed', 'sparkCount', 'posX', 'posY', 'group', 'groups', 'home'],
   writes: ['crystals'],
   commands: ['mine', 'setCrystal', 'debugCrystal'],
   consumes: [],

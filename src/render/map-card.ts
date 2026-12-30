@@ -6,7 +6,7 @@
  *   (DEC-0121): a dot in its colour, a title, a line in words (no numbers in play, INF-02) and
  *   up to two buttons. Play decides what it says (`MapCardView`) and what the buttons do.
  * - **Back to you**: a pill in the top right while on the map, where the chip is in play; it
- *   flies the camera back to your leader.
+ *   flies the camera back to the leader of the group you fly.
  */
 export interface MapCardAction {
   readonly id: string;

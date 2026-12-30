@@ -38,11 +38,16 @@ export const CORE_INVARIANTS: readonly Invariant[] = [
         : `tick is ${state.tick}, expected a whole number from 0`,
   },
   {
-    id: 'MOD-09 leader',
+    id: 'MOD-09 led',
+    // The group you fly or flew last: none (-1) or a group in use (DEC-0131).
     check: (state) =>
-      Number.isSafeInteger(state.leader) && state.leader >= 0 && state.leader < state.sparkCount
+      state.led === -1 ||
+      (Number.isSafeInteger(state.led) &&
+        state.led >= 0 &&
+        state.led < MAX_GROUPS &&
+        state.groups.kind[state.led] !== GroupKind.free)
         ? undefined
-        : `leader is ${state.leader}, expected a spark from 0 to ${state.sparkCount - 1}`,
+        : `led is ${state.led}, expected -1 or a group in use`,
   },
   {
     id: 'MOD-09 spark count',
@@ -85,12 +90,11 @@ export const CORE_INVARIANTS: readonly Invariant[] = [
     },
   },
   {
-    // LGT-04, LGT-08, DEC-0089: a spark goes out only with no light left, never yours, and no
-    // group is led by one.
+    // LGT-04, DEC-0089: a spark goes out only with no light left, and no group is led by one
+    // (any spark can go out, DEC-0131).
     id: 'MOD-09 gone sparks',
     check: (state) => {
       const { group, groups, light } = state;
-      if (group[state.leader] === GONE) return `your spark ${state.leader} went out`;
       for (let g = 0; g < MAX_GROUPS; g++) {
         if (groups.kind[g] === GroupKind.free) continue;
         const lead = groups.leader[g] ?? -1;

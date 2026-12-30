@@ -1,5 +1,5 @@
 import { hashName, RngStream } from '../rng';
-import { outOfPlay } from '../state';
+import { ledLeader, outOfPlay } from '../state';
 import type { FlockingModel } from './model';
 import { nearest } from './neighbours';
 
@@ -63,7 +63,8 @@ export function createBlendModel(): FlockingModel {
       const st = ctx.tuning.stream;
       const dt = ctx.dt;
       const n = view.sparkCount;
-      const li = view.leader;
+      // The leader of the group you fly (DEC-0131); every leader is zeroed by the guarantees.
+      const li = ledLeader(view);
       const { posX, posY, velX, velY, placeAngle, grid, heading, turnRate, density } = view;
       const groupOf = view.group;
       const { streamFactor, smoothVelX, smoothVelY, shape } = view;

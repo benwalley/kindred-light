@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createTuning } from '../../src/config/tuning';
 import { setTuningValue } from '../../src/config/tuning-paths';
 import { createSim } from '../../src/sim';
-import { LONE, type createState } from '../../src/sim/state';
+import { type createState, ledLeader, LONE } from '../../src/sim/state';
 import { at } from '../support/arrays';
 
 /**
@@ -22,7 +22,7 @@ function world() {
   const sim = createSim({ tuning, sparks: 200, seed: 3 });
   for (let k = 0; k < 240; k++) sim.step();
   const state = sim.queries.getSparkArrays() as unknown as State;
-  const spark = state.leader === 5 ? 6 : 5;
+  const spark = ledLeader(state) === 5 ? 6 : 5;
   return { tuning, sim, state, spark };
 }
 
@@ -33,15 +33,15 @@ const seconds = (sim: ReturnType<typeof createSim>, hz: number, s: number) => {
 describe('DEC-0078: sparks left far behind stop and wait', () => {
   it('DEC-0078: a spark beyond leaveDistance leaves its group; one within it stays', () => {
     const { tuning, sim, state, spark } = world();
-    const lx = at(state.posX, state.leader);
-    const ly = at(state.posY, state.leader);
+    const lx = at(state.posX, ledLeader(state));
+    const ly = at(state.posY, ledLeader(state));
     const before = at(state.groups.size, 0);
     state.posX[spark] = lx - tuning.group.leaveDistance * 0.7;
     state.posY[spark] = ly;
     sim.step();
     expect(at(state.group, spark)).toBe(0);
-    state.posX[spark] = at(state.posX, state.leader) - tuning.group.leaveDistance - 200;
-    state.posY[spark] = at(state.posY, state.leader);
+    state.posX[spark] = at(state.posX, ledLeader(state)) - tuning.group.leaveDistance - 200;
+    state.posY[spark] = at(state.posY, ledLeader(state));
     sim.step();
     expect(at(state.group, spark)).toBe(LONE);
     expect(at(state.groups.size, 0)).toBe(before - 1);
@@ -50,8 +50,8 @@ describe('DEC-0078: sparks left far behind stop and wait', () => {
   it('DEC-0078 FLK-14 FLK-53: a spark left behind slows to a stop and stays where it stopped', () => {
     const { tuning, sim, state, spark } = world();
     const hz = tuning.sim.hz;
-    state.posX[spark] = at(state.posX, state.leader) - tuning.group.leaveDistance - 500;
-    state.posY[spark] = at(state.posY, state.leader);
+    state.posX[spark] = at(state.posX, ledLeader(state)) - tuning.group.leaveDistance - 500;
+    state.posY[spark] = at(state.posY, ledLeader(state));
     state.velX[spark] = -400;
     state.velY[spark] = 0;
     sim.step();
@@ -68,14 +68,14 @@ describe('DEC-0078: sparks left far behind stop and wait', () => {
 
   it('DEC-0078 FLK-11 FLK-86: a waiting spark rejoins a group that comes within gatherReach of it', () => {
     const { tuning, sim, state, spark } = world();
-    state.posX[spark] = at(state.posX, state.leader) - tuning.group.leaveDistance - 500;
-    state.posY[spark] = at(state.posY, state.leader);
+    state.posX[spark] = at(state.posX, ledLeader(state)) - tuning.group.leaveDistance - 500;
+    state.posY[spark] = at(state.posY, ledLeader(state));
     sim.step();
     expect(at(state.group, spark)).toBe(LONE);
     const before = at(state.groups.size, 0);
     // The flock comes by: the spark is now just beside your leader.
-    state.posX[spark] = at(state.posX, state.leader) + 20;
-    state.posY[spark] = at(state.posY, state.leader);
+    state.posX[spark] = at(state.posX, ledLeader(state)) + 20;
+    state.posY[spark] = at(state.posY, ledLeader(state));
     sim.step();
     expect(at(state.group, spark)).toBe(0);
     expect(at(state.groups.size, 0)).toBe(before + 1);

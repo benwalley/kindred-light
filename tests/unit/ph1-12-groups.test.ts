@@ -73,7 +73,7 @@ function spread(sim: ReturnType<typeof createSim>, id: number, lead: number) {
   return { farthest, fastest, rms: Math.sqrt(squares / Math.max(1, members)) };
 }
 
-/** Splits `count` sparks off `group` (yours by default) as a new group that goes to `x`, `y`. */
+/** Splits `count` sparks off `group` (the first by default) as a new group that goes to `x`, `y`. */
 const split = (count: number, x: number, y: number, group = 0) =>
   ({ t: 'split', group, count, x, y }) as const;
 
@@ -143,8 +143,9 @@ describe('PH1.12 DEC-0072: Split', () => {
       split(10, Number.NaN, 0),
       split(10, 100, 0, 7),
       { t: 'send', x: 100, y: 0, group: 7 },
-      { t: 'join', group: 0 },
-      { t: 'join', group: 9 },
+      { t: 'join', group: 0, into: 0 },
+      { t: 'join', group: 9, into: 0 },
+      { t: 'join', group: 0, into: 9 },
       { t: 'stop', group: 9 },
       { t: 'merge', groups: [0] },
       { t: 'merge', groups: [0, 0, 12] },
@@ -198,12 +199,12 @@ describe('PH1.12 CTL-16: sent groups', () => {
     expect(find(1)?.leader).toBe(lead);
   });
 
-  it('called back, a group comes to you and joins your group', () => {
+  it('called to another group, a group goes to it and joins it (DEC-0131)', () => {
     const { run, sizes, find } = newSim();
     run(1, [split(100, 700, 0)]);
     run(12 * HZ);
     expect(find(1)?.moving).toBe(false);
-    run(1, [{ t: 'join', group: 1 }]);
+    run(1, [{ t: 'join', group: 1, into: 0 }]);
     expect(find(1)?.kind).toBe(GroupKind.join);
     run(14 * HZ);
     expect(sizes()).toEqual([[0, SPARKS]]);
@@ -243,9 +244,10 @@ describe('PH1.12 DEC-0072: groups merge only when called back or by Merge', () =
     run(1, [split(30, 0, -600)]);
     run(12 * HZ);
     const name = (g: number) => sim.queries.getGroupName(g);
-    expect([name(1), name(2), name(3)]).toEqual(['Vega', 'Lyra', 'Altair']);
+    // The first group is Vega (DEC-0131), so new ones start at Lyra.
+    expect([name(0), name(1), name(2), name(3)]).toEqual(['Vega', 'Lyra', 'Altair', 'Deneb']);
     run(1, [{ t: 'merge', groups: [2, 1, 3] }]);
-    expect(name(1)).toBe('Merged Lyra, Vega and Altair');
+    expect(name(1)).toBe('Merged Altair, Lyra and Deneb');
     expect(find(2)?.kind).toBe(GroupKind.join);
     expect(find(2)?.moving).toBe(true);
     // The biggest stays where it is.
@@ -261,12 +263,12 @@ describe('PH1.12 DEC-0072: groups merge only when called back or by Merge', () =
     ).toBeLessThan(40);
   });
 
-  it('Merge with your group: they come to you, and yours keeps its name', () => {
+  it('Merge with the group you fly: no group is yours, so it is named after them all (DEC-0131)', () => {
     const { sim, run, sizes } = newSim();
     run(1, [split(150, 600, 0)]);
     run(10 * HZ);
     run(1, [{ t: 'merge', groups: [1, 0] }]);
-    expect(sim.queries.getGroupName(0)).toBe('Your flock');
+    expect(sim.queries.getGroupName(0)).toBe('Merged Lyra and Vega');
     run(16 * HZ);
     expect(sizes()).toEqual([[0, SPARKS]]);
   });
@@ -276,7 +278,7 @@ describe('PH1.12 DEC-0072: groups merge only when called back or by Merge', () =
     run(1, [split(100, 900, 0)]);
     run(1, [split(50, -900, 0)]);
     run(1, [{ t: 'merge', groups: [1, 2] }]);
-    run(HZ, [{ t: 'join', group: 1 }]);
+    run(HZ, [{ t: 'join', group: 1, into: 0 }]);
     run(30 * HZ);
     expect(sizes()).toEqual([[0, SPARKS]]);
   });
@@ -301,7 +303,7 @@ describe('PH1.12 DEC-0072: Stop', () => {
     const { run, sizes } = newSim();
     run(1, [split(100, 900, 0)]);
     run(14 * HZ);
-    run(2 * HZ, [{ t: 'join', group: 1 }]);
+    run(2 * HZ, [{ t: 'join', group: 1, into: 0 }]);
     run(1, [{ t: 'stop', group: 1 }]);
     run(14 * HZ);
     expect(sizes()).toEqual([
@@ -310,7 +312,7 @@ describe('PH1.12 DEC-0072: Stop', () => {
     ]);
   });
 
-  it('your group, stopped on its way, holds where it is (Input apply)', () => {
+  it('the group you flew, stopped on its way, holds where it is (Groups, DEC-0131)', () => {
     const { sim, run, leader } = newSim();
     run(1, [{ t: 'mode', mode: 'send' }]);
     run(3 * HZ, [{ t: 'send', x: 2000, y: 0 }]);
@@ -323,21 +325,21 @@ describe('PH1.12 DEC-0072: Stop', () => {
 });
 
 describe('PH1.12 DEC-0072: names and colours', () => {
-  it('new groups take star names and colours not in use; yours is gold', () => {
+  it('new groups take star names and colours not in use; the first is Vega in gold (DEC-0131)', () => {
     const { sim, run } = newSim();
     run(1, [split(20, 500, 0), split(20, -500, 0), split(20, 0, 500)]);
     const list = sim.queries.getGroups(createGroupList());
     expect(Array.from(list.colour.slice(0, list.count))).toEqual([0, 1, 2, 3]);
-    expect(sim.queries.getGroupName(0)).toBe('Your flock');
-    expect(sim.queries.getGroupName(2)).toBe('Lyra');
+    expect(sim.queries.getGroupName(0)).toBe('Vega');
+    expect(sim.queries.getGroupName(2)).toBe('Altair');
     // A freed name is used again.
-    run(1, [{ t: 'join', group: 1 }]);
+    run(1, [{ t: 'join', group: 1, into: 0 }]);
     run(16 * HZ);
     run(1, [split(20, 0, -500)]);
-    expect(sim.queries.getGroupName(1)).toBe('Vega');
+    expect(sim.queries.getGroupName(1)).toBe('Lyra');
   });
 
-  it('a group can be renamed and recoloured; yours stays gold', () => {
+  it('any group can be renamed and recoloured, the first one too (DEC-0131)', () => {
     const { sim, run } = newSim();
     run(1, [split(20, 500, 0)]);
     run(1, [
@@ -351,16 +353,16 @@ describe('PH1.12 DEC-0072: names and colours', () => {
     const list = sim.queries.getGroups(createGroupList());
     expect(sim.queries.getGroupName(1)).toBe('Scouts');
     expect(sim.queries.getGroupName(0)).toBe('Home');
-    expect(list.colour[0]).toBe(0);
+    expect(list.colour[0]).toBe(3);
     expect(list.colour[1]).toBe(5);
   });
 
   it('once the star names run out, groups are numbered', () => {
     const { sim, run } = newSim();
     for (let g = 0; g < 14; g++) run(1, [split(5, 2000 + g * 300, 0)]);
-    expect(sim.queries.getGroupName(12)).toBe('Alcor');
-    expect(sim.queries.getGroupName(13)).toBe('Group 2');
-    expect(sim.queries.getGroupName(14)).toBe('Group 3');
+    expect(sim.queries.getGroupName(11)).toBe('Alcor');
+    expect(sim.queries.getGroupName(12)).toBe('Group 2');
+    expect(sim.queries.getGroupName(13)).toBe('Group 3');
   });
 });
 

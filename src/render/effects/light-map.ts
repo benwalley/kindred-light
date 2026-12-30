@@ -123,5 +123,5 @@ export class LightMap {
   }
 }
 
-/** Room for the lights that aren't sparks (your spark, planets, the lit zone) past the cap. */
+/** Room for the lights that aren't sparks (planets, the lit zone) past the cap. */
 const EXTRA_LIGHTS = 16;

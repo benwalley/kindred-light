@@ -4,6 +4,7 @@ import { createSim } from '../../src/sim';
 import { avoidReach, createRockList, RockField } from '../../src/sim/rocks';
 import type { createState } from '../../src/sim/state';
 import { at } from '../support/arrays';
+import { ledLeader } from '../../src/sim/state';
 
 /**
  * DEC-0076, DEC-0077: the planets a spark checks depend only on where it is. With one box round
@@ -45,7 +46,7 @@ function leftBehind(d: number) {
   const a = sim.queries.getSparkArrays();
   const n = sim.queries.getSparkCount();
   for (let i = 0; i < n; i += 4) {
-    if (i === stateOf(sim).leader) continue;
+    if (i === ledLeader(stateOf(sim))) continue;
     const back = (d * i) / n;
     a.posX[i] = at(a.posX, i) - back;
     a.posY[i] = at(a.posY, i) - back * 0.4;

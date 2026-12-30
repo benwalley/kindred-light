@@ -16,13 +16,18 @@ import {
 import { MoteField, type MoteList } from '../motes/field';
 import { RockField, type RockList } from '../rocks';
 import {
+  flying,
   GONE,
   GroupKind,
+  HomePhase,
   inGroup,
+  ledLeader,
   MAX_GROUPS,
+  orderOf,
   outOfPlay,
   type Crystals,
   type Home,
+  type Order,
   type OrderKind,
   type SimState,
 } from '../state';
@@ -98,12 +103,21 @@ export interface SimQueries {
    * (render/flock-view.ts).
    */
   getSparkArrays(): SparkArrays;
-  /** The leader spark you fly (DEC-0036), written into `out`. */
+  /**
+   * The leader of the group you fly, or flew last (`led`, DEC-0131), written into `out`: an
+   * ordinary spark of it. `index` -1 with none.
+   */
   getLeader(out: LeaderSummary): LeaderSummary;
   /** The heading line (UI-003): where the leader goes with no more commands. See sim/heading.ts. */
   headingPath(path: HeadingPath): void;
-  /** What the leader's group is doing, Lead or Send (DEC-0043), written into `out`. */
+  /** What the group you fly or flew last is doing, Lead or Send (DEC-0043), written into `out`. */
   getOrder(out: OrderSummary): OrderSummary;
+  /**
+   * Whether everything is lost (DEC-0131): no group left, nothing on, landing on or budding at
+   * home, no sparks out mining, and home not settled (a settled home buds more). The app then
+   * starts a new world.
+   */
+  isLost(): boolean;
   /**
    * The planets whose disc, widened by `padRadii` × its radius (a halo, say), overlaps the box
    * from (`minX`, `minY`) to (`maxX`, `maxY`), written into `out` (PH1.10). Planets come from
@@ -366,6 +380,10 @@ function growBeacons(out: BeaconList): void {
 export interface LeaderSummary {
   /** Spark index, or -1 when there is no leader. */
   index: number;
+  /** Its group (`led`), or -1 with none (DEC-0131). */
+  group: number;
+  /** Whether you fly it in Lead now (its kind is `lead`). */
+  flying: boolean;
   /** Position, world px. */
   x: number;
   y: number;
@@ -379,7 +397,17 @@ export interface LeaderSummary {
 }
 
 export function createLeaderSummary(): LeaderSummary {
-  return { index: -1, x: 0, y: 0, velX: 0, velY: 0, speed: 0, braking: false };
+  return {
+    index: -1,
+    group: -1,
+    flying: false,
+    x: 0,
+    y: 0,
+    velX: 0,
+    velY: 0,
+    speed: 0,
+    braking: false,
+  };
 }
 
 export interface OrderSummary {
@@ -409,6 +437,7 @@ export function createQueries(
   const rockSite = createRockSite();
   const boosted = new BoostedTuning();
   let picked = new Int32Array(0);
+  const order: Order = { kind: 'lead', x: 0, y: 0 };
   const sumX = new Float64Array(MAX_GROUPS);
   const sumY = new Float64Array(MAX_GROUPS);
   const sumR = new Float64Array(MAX_GROUPS);
@@ -491,35 +520,48 @@ export function createQueries(
     // The state's arrays are replaced only when it grows (not yet), so this stays current.
     getSparkArrays: () => state,
     getLeader(out) {
-      const i = state.leader;
-      if (i < 0 || i >= state.sparkCount) {
+      const i = ledLeader(state);
+      if (i < 0) {
         out.index = -1;
+        out.group = -1;
+        out.flying = false;
         out.x = out.y = out.velX = out.velY = out.speed = 0;
         out.braking = false;
         return out;
       }
       out.index = i;
+      out.group = state.led;
+      out.flying = flying(state);
       out.x = state.posX[i] ?? 0;
       out.y = state.posY[i] ?? 0;
       out.velX = state.velX[i] ?? 0;
       out.velY = state.velY[i] ?? 0;
       out.speed = len(out.velX, out.velY);
-      out.braking = state.braking && state.order.kind === 'lead';
+      out.braking = state.braking && out.flying;
       return out;
     },
     headingPath: (path) => heading.predict(path),
     getOrder(out) {
-      const { order, leader } = state;
+      const leader = ledLeader(state);
+      orderOf(state, state.led, order);
       out.kind = order.kind;
       out.x = order.x;
       out.y = order.y;
       out.arrived = false;
-      if (order.kind === 'goto' && leader >= 0 && leader < state.sparkCount) {
+      if (order.kind === 'goto' && leader >= 0) {
         const dx = order.x - (state.posX[leader] ?? 0);
         const dy = order.y - (state.posY[leader] ?? 0);
         out.arrived = len(dx, dy) < tuning.send.arriveRadius;
       }
       return out;
+    },
+    isLost() {
+      const { groups, home, crystals } = state;
+      for (let g = 0; g < MAX_GROUPS; g++) if (groups.kind[g] !== GroupKind.free) return false;
+      if (home.phase === HomePhase.home) return false;
+      if (home.ring.length > 0 || home.landing.length > 0 || home.buds.length > 0) return false;
+      for (const job of crystals.jobs) if (job.miners.length > 0) return false;
+      return true;
     },
     getRocks: (minX, minY, maxX, maxY, padRadii, out) =>
       field.gather(state.seed, tuning.field, minX, minY, maxX, maxY, 0, padRadii, out),
@@ -596,7 +638,7 @@ export function createQueries(
       return n;
     },
     getGroups(out) {
-      const { groups, order } = state;
+      const { groups } = state;
       const n = state.sparkCount;
       sumX.fill(0);
       sumY.fill(0);
@@ -636,13 +678,13 @@ export function createQueries(
         out.kind[k] = kind;
         out.into[k] = groups.into[g] ?? -1;
         out.colour[k] = groups.colour[g] ?? 0;
-        const toX = g === 0 ? order.x : (groups.x[g] ?? 0);
-        const toY = g === 0 ? order.y : (groups.y[g] ?? 0);
+        const toX = groups.x[g] ?? 0;
+        const toY = groups.y[g] ?? 0;
         out.toX[k] = toX;
         out.toY[k] = toY;
-        const going = g === 0 ? order.kind === 'goto' : kind !== GroupKind.hold;
+        const going = kind === GroupKind.goto || kind === GroupKind.join;
         const there = len(toX - x, toY - y) < tuning.send.arriveRadius;
-        out.moving[k] = going && !there && (g === 0 || groups.arrived[g] !== 1) ? 1 : 0;
+        out.moving[k] = going && !there && groups.arrived[g] !== 1 ? 1 : 0;
         out.radius[k] = groupRadius(tuning, Math.max(0, size - 1));
         out.cx[k] = sumX[g] ?? x;
         out.cy[k] = sumY[g] ?? y;
@@ -673,6 +715,6 @@ export function createQueries(
 
 /** The first free group slot, or 0 if none is free. */
 function firstFreeSlot(state: Readonly<SimState>): number {
-  for (let g = 1; g < MAX_GROUPS; g++) if (state.groups.kind[g] === GroupKind.free) return g;
+  for (let g = 0; g < MAX_GROUPS; g++) if (state.groups.kind[g] === GroupKind.free) return g;
   return 0;
 }

@@ -33,7 +33,7 @@ const RING_LIMIT = 9;
  *    - `setCrystal`: the crystal moves from your stores into the planet, if it is home and settled.
  *    - `debugCrystal`: a crystal goes into your stores.
  * 3. **Arrivals:** a waiting group whose leader is within `crystals.reach` of the rocks' middle
- *    starts mining: its sparks but its leader (for yours, but you) leave it (`MineOn`) and are
+ *    starts mining: its sparks but its leader leave it (`MineOn`) and are
  *    shared out (rule below). A group that is gone, sent elsewhere, or not there after
  *    `crystals.waitTime`, waits no more.
  * 4. **Mining:** each rock gains `landed / (perRock × mineTime)` a second, `landed` its miners that
@@ -139,23 +139,23 @@ export function createCrystalsSystem(): SimSystem {
     for (const w of job.wait) {
       const g = w.group;
       const kind = groups.kind[g] ?? GroupKind.free;
-      const leader = g === 0 ? state.leader : (groups.leader[g] ?? -1);
+      const leader = groups.leader[g] ?? -1;
       let keep = kind !== GroupKind.free && leader >= 0 && leader < state.sparkCount;
       keep &&= (state.tick - w.since) * ctx.dt <= ct.waitTime;
       // Sent elsewhere since: a group sent past the rocks no longer comes to mine.
-      if (keep && g !== 0 && kind === GroupKind.goto) {
+      if (keep && kind === GroupKind.goto) {
         const far = len((groups.x[g] ?? 0) - site.x, (groups.y[g] ?? 0) - site.y);
         keep = far <= ct.reach + ct.spread;
       }
-      if (keep && g !== 0 && kind === GroupKind.join) keep = false;
+      if (keep && kind === GroupKind.join) keep = false;
       if (!keep) continue;
       const d = len((state.posX[leader] ?? 0) - site.x, (state.posY[leader] ?? 0) - site.y);
-      // Your own flock starts from as far as a tap in Lead reaches (DEC-0128).
-      if (d <= (g === 0 ? Math.max(ct.reach, ct.leadReach) : ct.reach)) {
+      // The group you fly starts from as far as a tap in Lead reaches (DEC-0128, DEC-0131).
+      if (d <= (kind === GroupKind.lead ? Math.max(ct.reach, ct.leadReach) : ct.reach)) {
         fresh.length = 0;
         const groupLeader = groups.leader[g] ?? -1;
         for (let i = 0; i < state.sparkCount; i++) {
-          if (state.group[i] !== g || i === state.leader || i === groupLeader) continue;
+          if (state.group[i] !== g || i === groupLeader) continue;
           fresh.push({
             spark: i,
             group: g,

@@ -11,16 +11,17 @@ import type { SystemContract } from '../system';
  * Every other spark follows it by the swappable steering model, `follow` (FLK-80, PH1.8) or
  * `orbit` (DEC-0056), picked by `flock.model`. Avoidance takes its share of each spark's agility
  * first (FLK-82, PH1.10). It records the leader's path by distance and the plume's state, and
- * the `orbit` model writes each spark's depth (DEC-0056). Each group you sent has its own leader
- * spark, steered by the group's order as yours is in Send, and the model steers its sparks round
- * it (PH1.12, DEC-0068).
+ * the `orbit` model writes each spark's depth (DEC-0056). Every group has its own leader spark,
+ * steered by the group's order, and the model steers its sparks round it (PH1.12, DEC-0068). No
+ * group is yours (DEC-0131): the one you fly (`led`, kind `lead`) is the one pushes kick, and the
+ * one you fly or flew last has the plume, trail and path.
  */
 export const steeringContract: SystemContract = {
   name: 'steering',
   summary: "Turns pushes or Send into the leader's flight, the follow model into everyone else's",
   reads: [
     'sparkCount',
-    'leader',
+    'led',
     'posX',
     'posY',
     'velX',
@@ -31,7 +32,6 @@ export const steeringContract: SystemContract = {
     'streamFactor',
     'thrust',
     'braking',
-    'order',
     'avoidX',
     'avoidY',
     'rocks',

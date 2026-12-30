@@ -57,10 +57,10 @@ export function keepFlockingGuarantees(
   scale.fill(1);
   for (let i = 0; i < n; i++) {
     const g = group[i] ?? 0;
-    // Leaders steer; flocking never moves them (yours, and each sent group's), nor a spark left
+    // Leaders steer; flocking never moves them (every group's, DEC-0131), nor a spark left
     // behind, which only slows to a stop (DEC-0078), nor one that went out (DEC-0089), nor one
     // knocked loose, drifting on its own momentum (DEC-0090).
-    if (!inGroup(g) || i === view.leader || groups.leader[g] === i || (loose[i] ?? 0) > 0) {
+    if (!inGroup(g) || groups.leader[g] === i || (loose[i] ?? 0) > 0) {
       ax[i] = 0;
       ay[i] = 0;
       continue;
@@ -89,7 +89,7 @@ export function keepFlockingGuarantees(
 
   for (let i = 0; i < n; i++) {
     const g = group[i] ?? 0;
-    if (!inGroup(g) || i === view.leader || groups.leader[g] === i || (loose[i] ?? 0) > 0) {
+    if (!inGroup(g) || groups.leader[g] === i || (loose[i] ?? 0) > 0) {
       continue;
     }
     const f = fade[i] ?? 1;

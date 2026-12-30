@@ -59,7 +59,7 @@ test('PH1.9 CTL-13, CTL-15, CTL-18, DEC-0072: double tap to Send, hold to send, 
   expect((await order(page))?.kind).toBe('hold');
   expect((await leader(page))?.speed ?? 1).toBeLessThan(1);
 
-  // A hold sends the selected group (yours) to the point under it (DEC-0072): the camera is
+  // A hold sends the selected group (the one you flew) to the point under it (DEC-0072): the camera is
   // where it started, on the leader at the world's origin, so 150 px right of the centre is
   // (150, 0).
   await hold(page, 195 + 150, 422, 350);

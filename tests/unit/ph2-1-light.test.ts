@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { createTuning } from '../../src/config/tuning';
-import { setTuningValue } from '../../src/config/tuning-paths';
 import { createLeaderSummary, createSim, type Command } from '../../src/sim';
 import { CORE_INVARIANTS } from '../../src/sim/invariants';
 import { createState, LIGHT_MAX, STATE_FIELDS } from '../../src/sim/state';
@@ -70,21 +69,18 @@ describe('PH2.1 DEC-0086: the debug light command', () => {
     const n = sim.queries.getSparkCount();
     for (let i = 0; i < n; i++) expect(light()[i]).toBe(LIGHT_MAX);
     step([hit(0, 0, 1e5, -500)]);
-    // At 0 they go out (PH2.2, LGT-04), and a spark that went out is never lit again.
-    for (let i = 1; i < n; i++) expect(light()[i]).toBe(0);
+    // At 0 they go out (PH2.2, LGT-04), every one (DEC-0131), and a spark that went out is never
+    // lit again.
+    for (let i = 0; i < n; i++) expect(light()[i]).toBe(0);
     step([hit(0, 0, 1e5, 500)]);
-    for (let i = 1; i < n; i++) expect(light()[i]).toBe(0);
-    expect(light()[0]).toBe(LIGHT_MAX);
+    for (let i = 0; i < n; i++) expect(light()[i]).toBe(0);
   });
 
-  it('OQ-30 DEC-0084: your spark never drops below light.youMin', () => {
-    const { step, light, tuning, leader } = newSim();
+  it('DEC-0131: no spark is you: the leader of the group you fly loses light like any spark', () => {
+    const { step, light, leader } = newSim();
+    const lead = leader().index;
     step([hit(0, 0, 1e5, -500)]);
-    expect(light()[leader().index]).toBe(tuning.light.youMin);
-    // A loss never lifts it either, if it is already lower (light.youMin raised on the panel).
-    setTuningValue(tuning, 'light.youMin', 50);
-    step([hit(0, 0, 1e5, -5)]);
-    expect(light()[leader().index]).toBe(10);
+    expect(light()[lead]).toBe(0);
   });
 
   it('heals with a gain', () => {

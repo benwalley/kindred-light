@@ -2,8 +2,8 @@
 title: Glossary
 status: living
 owner: Project owner
-last_updated: 2026-12-29
-decisions: [DEC-0035, DEC-0036, DEC-0037, DEC-0038, DEC-0043, DEC-0064, DEC-0072, DEC-0107, DEC-0110, DEC-0127]
+last_updated: 2026-12-30
+decisions: [DEC-0035, DEC-0036, DEC-0037, DEC-0038, DEC-0043, DEC-0064, DEC-0072, DEC-0107, DEC-0110, DEC-0127, DEC-0131]
 ---
 
 # Glossary
@@ -21,21 +21,21 @@ Names marked *(working)* are not final ([OQ-01](open-questions.md)). When a name
 | **Glowing rock** | A rock in a group your swarm mines all at once; it holds a crystal or nothing and is used up once mined (DEC-0110, DEC-0127). |
 | **Stores** | The crystals you have mined and not yet set into a planet (DEC-0127). |
 | **Rock field** | A field of small rocks between the planets that makes rushing risky (DEC-0110). |
-| **Lead** | The mode where you fly your leader yourself: it stays mid-screen and each swipe pushes it (DEC-0035). |
+| **Lead** | The mode where you fly one group yourself: its leader stays mid-screen and each swipe pushes it (DEC-0035). Any group can be flown (DEC-0131). |
 | **Send** | The mode where you move the camera freely, tap groups to select them and hold on a point to send them there at the safe speed (DEC-0035, DEC-0072). |
-| **Leader** | The spark a group follows. At first it is you; later trusted followers can lead groups you send (DEC-0036, proposed). |
+| **Leader** | The spark a group follows: an ordinary spark of the group, picked automatically, which can go out; then the nearest member leads. No spark is you (DEC-0131; was "at first it is you", DEC-0036). |
 | **Thrust / push** | What a swipe gives the leader in Lead. The swipe's length sets its strength; pushes add up (DEC-0038). |
 | **Safe speed** | The speed below which sparks always avoid what is in the way. Send never goes faster. Upgrades can raise it. |
 | **Order** | What a group is doing: flying by your pushes (Lead), holding where it is (just switched to Send), or going to a point it was sent to (DEC-0043). |
 | **Avoidance** | Sparks steering around planets and other things on their own; it can fail above the safe speed. |
-| **Selected group** | The one group that follows the leader or is sent. Draw a loop around sparks to split off a new group. |
+| **Selected group** | A group picked in Send with a tap: the selected groups are sent together, and a double tap flies the selected one in Lead (DEC-0072, DEC-0131). Split makes a new group. |
 | **Braking** | Swiping against your travel to slow down before something hits. A core flying skill. |
 | **Planet** | Any body in space; older docs say **rock** (DEC-0037). |
 | **Soft limit / hard limit** | Impact speeds above which a spark scatters / loses light. Scaled by toughness. |
 | **Scatter** | A spark knocked out of the flock; drifts and glows, and can be gathered back. |
 | **Go out** | A spark's light reaches 0 and it is lost for good (unless captured). |
 | **Captured** | A spark that went out next to the Gloom; held by that Gloom rock until freed. |
-| **Group** | Sparks that travel together behind one leader. At first the whole flock is one group; you split off more by drawing a loop (DEC-0035). |
+| **Group** | Sparks that travel together behind one leader. At first the whole flock is one group; you split off more with Split (DEC-0035, DEC-0072). No group is yours more than another (DEC-0131). |
 | **Left behind** | Sparks that fall too far behind their group, after a scatter or a sharp turn at speed. They keep their light and can be gathered back. |
 | **Stream / stream factor** | The dense river of light the flock becomes after a few seconds of straight travel; the stream factor (0 to 1) is how far each spark has gone from murmuration to stream. |
 | **Rock pull** | Every rock's gentle attraction on sparks, letting them land, orbit or slingshot. |

@@ -39,7 +39,7 @@ export interface DebugTools {
  * `window.klDebug.leader()`, `.timeScale()`, `.tick()` (sim steps so far), `.zoom()`, `.mode()`
  * (Lead or Send, as the screen shows it), `.order()` (what the sim's group is doing), `.groups()`
  * (every group, PH1.12), `.selected()`, `.panels()` (which of the groups' popups are open,
- * DEC-0072), `.toScreen(x, y)`, `.light()` (your spark's light, the flock's mean and lowest,
+ * DEC-0072), `.toScreen(x, y)`, `.light()` (the light of the leader of the group you fly, the flock's mean and lowest,
  * PH2.1), `.skyDraws()` (the nebula cache's draws, PH3.2), `.quality()` (the tier and what the
  * governor is doing, PH3.3), `.beacon()` (the beacon Jump to a beacon goes to), `.explored()`
  * (the map of where you have been, and the pool, PH4.3) and `.save()` (how the world began and
@@ -73,7 +73,7 @@ export interface DebugHook {
   selected(): readonly number[];
   panels(): { split: boolean; info: boolean; chooser: boolean; toast: boolean };
   toScreen(x: number, y: number): { x: number; y: number };
-  light(): { you: number; mean: number; lowest: number; lit: number; out: number };
+  light(): { leader: number; mean: number; lowest: number; lit: number; out: number };
   skyDraws(): { atOnce: number; inStrips: number; most: number; shown: number; starTile: number };
   quality(): QualityReport;
   /** The beacon `Jump to a beacon` goes to (PH4.3), or null. */
@@ -445,7 +445,7 @@ export function startDebugTools(
     light() {
       const { light } = sim.queries.getSparkArrays();
       const n = sim.queries.getSparkCount();
-      const you = light[sim.queries.getLeader(createLeaderSummary()).index] ?? 0;
+      const leader = light[sim.queries.getLeader(createLeaderSummary()).index] ?? 0;
       let sum = 0;
       let lowest = Infinity;
       let lit = 0;
@@ -457,7 +457,7 @@ export function startDebugTools(
         lit++;
       }
       return {
-        you,
+        leader,
         mean: lit > 0 ? sum / lit : 0,
         lowest: lit > 0 ? lowest : 0,
         lit,

@@ -14,7 +14,7 @@ export const flockingContract: SystemContract = {
   summary: 'Moves sparks round each other by the flocking model, within FLK-20 to FLK-22',
   reads: [
     'sparkCount',
-    'leader',
+    'led',
     'group',
     'groups',
     'loose',
@@ -29,7 +29,6 @@ export const flockingContract: SystemContract = {
     'rockSlot',
     'seed',
     'thrust',
-    'order',
     'plume',
   ],
   writes: [

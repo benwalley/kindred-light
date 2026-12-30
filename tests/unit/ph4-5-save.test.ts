@@ -216,12 +216,13 @@ describe('PH4.5: a save is never lost', () => {
   it('SAV-02, SAV-11: migrations run one version at a time, each section on its own', () => {
     const save = saved();
     const flock = SECTIONS.find((s) => s.name === 'flock') as SectionDef;
+    const from = flock.version;
     const v3: SectionDef = {
       ...flock,
-      version: 3,
+      version: from + 2,
       migrations: {
-        1: (s) => void ((s.sections['flock'] as Record<string, unknown>)['added'] = 1),
-        2: (s) => {
+        [from]: (s) => void ((s.sections['flock'] as Record<string, unknown>)['added'] = 1),
+        [from + 1]: (s) => {
           const f = s.sections['flock'] as Record<string, number>;
           f['added'] = (f['added'] ?? 0) + 1;
         },
@@ -230,7 +231,7 @@ describe('PH4.5: a save is never lost', () => {
     const sections = SECTIONS.map((s) => (s.name === 'flock' ? v3 : s));
     migrate(save, sections);
     expect((save.sections['flock'] as Record<string, unknown>)['added']).toBe(2);
-    expect(save.meta.sections['flock']).toBe(3);
+    expect(save.meta.sections['flock']).toBe(from + 2);
     expect(() =>
       migrate(
         saved(),

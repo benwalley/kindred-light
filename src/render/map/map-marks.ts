@@ -3,6 +3,7 @@ import type { Tuning } from '../../config/tuning';
 import {
   createBeaconList,
   createGroupList,
+  createLeaderSummary,
   createRockList,
   EXPLORED_EDGE,
   HomePhase,
@@ -16,7 +17,8 @@ import { createLonerMarks, gatherLoners } from './map-view';
 /**
  * The map's marks (PH4.6, INF-07, mockup UI-020 rev 2, DEC-0125): drawn over everything as the
  * map takes over, each with a short word under it (DOM, so it stays crisp). Home; each group as a
- * dot in its colour, sized by its sparks, yours with your light in it ("You"); lit beacons; the
+ * dot in its colour, sized by its sparks, the one you fly or flew last with a light in it
+ * (DEC-0131; was yours, "You"); lit beacons; the
  * things still to do: a beacon with light poured in but not lit ("Half full"), sparks waiting on
  * their own ("Waiting"). A tap finds the mark under it (`at`), and planets you have seen too.
  *
@@ -81,6 +83,7 @@ export function createMapMarks(options: {
 
   const beacons = createBeaconList();
   const groups = createGroupList();
+  const leader = createLeaderSummary();
   const loners = createLonerMarks();
   const rocks = createRockList();
   const cell = new Uint8Array(1);
@@ -244,12 +247,14 @@ export function createMapMarks(options: {
           hit('waiting', wx, wy, -1, loners.n[k] ?? 1);
         }
 
-        // Groups, yours last so it is on top: a dot in its colour, bigger with more sparks.
+        // Groups, the one you fly or flew last on top (DEC-0131): a dot in its colour, bigger with
+        // more sparks.
         queries.getGroups(groups);
+        const led = queries.getLeader(leader).group;
         for (let pass = 0; pass < 2; pass++) {
           for (let k = 0; k < groups.count; k++) {
             const id = groups.id[k] ?? 0;
-            if ((id === 0) !== (pass === 1)) continue;
+            if ((id === led) !== (pass === 1)) continue;
             const size = groups.size[k] ?? 1;
             const wx = groups.cx[k] ?? 0;
             const wy = groups.cy[k] ?? 0;
@@ -259,14 +264,8 @@ export function createMapMarks(options: {
             const colour = groupColour(groups.colour[k] ?? 0);
             halo(x, y, r * 2.4, colour, a);
             layer.circle(x, y, r).fill({ color: colour, alpha: a });
-            if (id === 0) layer.circle(x, y, r * 0.42).fill({ color: 0xfffaf0, alpha: a });
-            label(
-              x,
-              y + r + 2,
-              id === 0 ? 'You' : queries.getGroupName(id),
-              groupCss(groups.colour[k] ?? 0),
-              a,
-            );
+            if (id === led) layer.circle(x, y, r * 0.42).fill({ color: 0xfffaf0, alpha: a });
+            label(x, y + r + 2, queries.getGroupName(id), groupCss(groups.colour[k] ?? 0), a);
             hit('group', wx, wy, id, size);
           }
         }

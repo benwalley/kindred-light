@@ -1,5 +1,5 @@
 /**
- * The groups' colours (DEC-0072, UI-007): 0 is yours, gold; the rest are working colours that
+ * The groups' colours (DEC-0072, UI-007): 0 is gold, the first group's (DEC-0131); the rest are working colours that
  * stay clear of the kinds' gold, mint and rose. A group's `colour` (sim/groups/names.ts) is an
  * index into these. Placeholder look from the mockup until the style tests (PH3).
  */

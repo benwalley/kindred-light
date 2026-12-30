@@ -11,6 +11,8 @@ export interface MapCardContext {
   /** The groups selected in Send. */
   readonly selected: readonly number[];
   readonly homeSettled: boolean;
+  /** The group you fly, or flew last (DEC-0131), or -1. */
+  readonly led: number;
   groupName(id: number): string;
   /** A group's colour, CSS. */
   groupCss(id: number): string;
@@ -42,7 +44,7 @@ const RING_WORDS = [
 
 export function mapCardView(mark: MapMark, ctx: MapCardContext): MapCardView {
   const actions: MapCardAction[] = [];
-  /** In Send with groups selected (yours too), they can be sent here. */
+  /** In Send with groups selected, they can be sent here. */
   const sendHere = (): void => {
     if (ctx.send && ctx.selected.length > 0)
       actions.push({ id: 'send', label: 'Send here', main: true });
@@ -97,9 +99,15 @@ export function mapCardView(mark: MapMark, ctx: MapCardContext): MapCardView {
       };
     }
     case 'group': {
-      if (mark.id === 0) {
+      if (mark.id === ctx.led && !ctx.send) {
+        // The group you fly (DEC-0131; was "Your flock").
         actions.push({ id: 'back', label: 'Back to you', main: true });
-        return { title: 'Your flock', line: 'You lead them.', colour: GOLD_CSS, actions };
+        return {
+          title: ctx.groupName(mark.id),
+          line: 'The group you fly.',
+          colour: ctx.groupCss(mark.id),
+          actions,
+        };
       }
       if (ctx.send) {
         const on = ctx.selected.includes(mark.id);

@@ -87,7 +87,8 @@ export const EventType = {
   MoteTaken: 32,
   /**
    * Beacons: request to Light to pour up to `value` light from the pool into beacon `rockId`
-   * (WLD-10, LGT-15, PH4.3); `sparkId` is your spark, stopped beside it (MOD-02).
+   * (WLD-10, LGT-15, PH4.3); `sparkId` is the group leader stopped beside it
+   * (MOD-02, DEC-0131).
    */
   BeaconFeed: 33,
   /**

@@ -1,4 +1,4 @@
-import { createState, type SimState } from '../sim/state';
+import { createState, GroupKind, MAX_GROUPS, type SimState } from '../sim/state';
 import { isPlainObject, isTypedArray, SaveShapeError, type SaveValue } from './data';
 import {
   GENERATOR_VERSION,
@@ -160,8 +160,12 @@ export function restoreSave(save: StoredSave, isEnabled: (name: string) => boole
       reset(state, fresh, s);
     }
   }
-  if (!(state.leader >= 0 && state.leader < state.sparkCount)) {
-    throw new SaveShapeError('flock.leader', 'is not a spark in use');
+  const led = state.led;
+  if (!(
+    led === -1 ||
+    (led >= 0 && led < MAX_GROUPS && state.groups.kind[led] !== GroupKind.free)
+  )) {
+    throw new SaveShapeError('flock.led', 'is not -1 or a group in use');
   }
   return { state, problems };
 }

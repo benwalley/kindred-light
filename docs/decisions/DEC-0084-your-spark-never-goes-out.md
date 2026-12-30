@@ -1,7 +1,7 @@
 ---
 id: DEC-0084
 title: Your own spark never goes out
-status: Accepted
+status: Superseded by DEC-0131
 date: 2026-12-19
 deciders: [Project owner]
 supersedes: []
@@ -9,6 +9,8 @@ affects: [docs/design/flock-and-light.md, docs/open-questions.md, docs/design/tu
 ---
 
 # DEC-0084: Your own spark never goes out
+
+> **Superseded by [DEC-0131](DEC-0131-no-spark-is-you.md) (2026-12-30):** no spark is you, and any spark can go out. `light.youMin` is gone.
 
 ## Context
 

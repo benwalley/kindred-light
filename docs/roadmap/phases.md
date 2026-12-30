@@ -3,7 +3,7 @@ title: Development phases
 status: approved
 owner: Project owner
 last_updated: 2026-12-30
-decisions: [DEC-0006, DEC-0012, DEC-0013, DEC-0014, DEC-0015, DEC-0016, DEC-0017, DEC-0018, DEC-0019, DEC-0020, DEC-0021, DEC-0022, DEC-0023, DEC-0024, DEC-0025, DEC-0026, DEC-0027, DEC-0028, DEC-0029, DEC-0030, DEC-0031, DEC-0032, DEC-0033, DEC-0034, DEC-0035, DEC-0036, DEC-0037, DEC-0038, DEC-0039, DEC-0040, DEC-0041, DEC-0042, DEC-0043, DEC-0044, DEC-0047, DEC-0054, DEC-0055, DEC-0056, DEC-0058, DEC-0061, DEC-0064, DEC-0065, DEC-0066, DEC-0067, DEC-0068, DEC-0070, DEC-0072, DEC-0073, DEC-0080, DEC-0081, DEC-0082, DEC-0083, DEC-0084, DEC-0085, DEC-0086, DEC-0088, DEC-0089, DEC-0090, DEC-0091, DEC-0092, DEC-0093, DEC-0094, DEC-0095, DEC-0096, DEC-0097, DEC-0098, DEC-0100, DEC-0102, DEC-0104, DEC-0105, DEC-0106, DEC-0107, DEC-0108, DEC-0109, DEC-0110, DEC-0111, DEC-0112, DEC-0113, DEC-0114, DEC-0115, DEC-0116, DEC-0118, DEC-0119, DEC-0120, DEC-0121, DEC-0122, DEC-0123, DEC-0124, DEC-0126, DEC-0127, DEC-0128, DEC-0129]
+decisions: [DEC-0006, DEC-0012, DEC-0013, DEC-0014, DEC-0015, DEC-0016, DEC-0017, DEC-0018, DEC-0019, DEC-0020, DEC-0021, DEC-0022, DEC-0023, DEC-0024, DEC-0025, DEC-0026, DEC-0027, DEC-0028, DEC-0029, DEC-0030, DEC-0031, DEC-0032, DEC-0033, DEC-0034, DEC-0035, DEC-0036, DEC-0037, DEC-0038, DEC-0039, DEC-0040, DEC-0041, DEC-0042, DEC-0043, DEC-0044, DEC-0047, DEC-0054, DEC-0055, DEC-0056, DEC-0058, DEC-0061, DEC-0064, DEC-0065, DEC-0066, DEC-0067, DEC-0068, DEC-0070, DEC-0072, DEC-0073, DEC-0080, DEC-0081, DEC-0082, DEC-0083, DEC-0084, DEC-0085, DEC-0086, DEC-0088, DEC-0089, DEC-0090, DEC-0091, DEC-0092, DEC-0093, DEC-0094, DEC-0095, DEC-0096, DEC-0097, DEC-0098, DEC-0100, DEC-0102, DEC-0104, DEC-0105, DEC-0106, DEC-0107, DEC-0108, DEC-0109, DEC-0110, DEC-0111, DEC-0112, DEC-0113, DEC-0114, DEC-0115, DEC-0116, DEC-0118, DEC-0119, DEC-0120, DEC-0121, DEC-0122, DEC-0123, DEC-0124, DEC-0126, DEC-0127, DEC-0128, DEC-0129, DEC-0131]
 ---
 
 # Development phases
@@ -152,7 +152,7 @@ Status values: Not started, In progress, At gate, Done.
 |---|---|
 | PH5.1 | Add Gloom clouds that grow where light is low and drift between nearby rocks (GLM-01 to GLM-05). |
 | PH5.2 | Add Gloom rocks with visible shadow strength, and freeing by pushing back the shadow with light: by landing on empty Gloom rocks and from orbit on inhabited ones (GLM-10, GLM-11). |
-| PH5.3 | Add capture of sparks that go out near the Gloom, and their release when the rock is freed (GLM-14, GLM-21). Add the Strays system with its first choices: strays fight the Gloom or are picked off (GLM-15). Also, moved from PH2.3 (DEC-0092): leaderless groups become strays (FLK-85), and strays drift until they land on or orbit a planet, travelling beyond the active area on a cheap path (FLK-70, FLK-75, WLD-32). |
+| PH5.3 | Add capture of sparks that go out near the Gloom, and their release when the rock is freed (GLM-14, GLM-21). Add the Strays system with its first choices: strays fight the Gloom or are picked off (GLM-15). Also, moved from PH2.3 (DEC-0092): strays drift until they land on or orbit a planet, travelling beyond the active area on a cheap path (FLK-70, FLK-75, WLD-32). Groups no longer become strays: a new leader takes over at once (FLK-85, DEC-0131). |
 | PH5.4 | **(mockup first)** Build the freeing moment: slow-down, light burst, sound placeholder (GLM-12). |
 
 **Gate:** freeing a large Gloom rock is the best moment in the game so far, in playtests.

@@ -1,6 +1,6 @@
 import { EventType } from '../events';
 import { NO_ROCKS, timeToContact } from '../rocks';
-import type { SimState } from '../state';
+import { flying, ledLeader, type SimState } from '../state';
 import type { SimSystem, StepContext } from '../system';
 import { blendModel, wrap } from './blend';
 import { flockingContract } from './contract';
@@ -119,7 +119,7 @@ export function createFlocking(model?: FlockingModel): SimSystem {
 function disturb(state: SimState, ctx: StepContext, touched: Uint8Array): void {
   const { posX, posY, turnRate, streamFactor } = state;
   const n = state.sparkCount;
-  const li = state.leader;
+  const li = ledLeader(state);
   const mu = ctx.tuning.murmur;
   const soft = ctx.tuning.impact.soft;
   const reach = mu.disturbReach;
@@ -150,7 +150,7 @@ function disturb(state: SimState, ctx: StepContext, touched: Uint8Array): void {
 function updateStream(state: SimState, ctx: StepContext, touched: Uint8Array): void {
   const { velX, velY, smoothVelX, smoothVelY, bendRate, streamFactor } = state;
   const n = state.sparkCount;
-  const li = state.leader;
+  const li = ledLeader(state);
   const st = ctx.tuning.stream;
   const dt = ctx.dt;
   const follow = Math.min(1, dt * st.smoothing);
@@ -186,7 +186,7 @@ function updateStream(state: SimState, ctx: StepContext, touched: Uint8Array): v
 /** Step 3: a push starts a wave of turning that runs back from the leader (FLK-32). */
 function kickFromPush(state: SimState, ctx: StepContext): void {
   const { thrust, posX, posY, heading, turnRate } = state;
-  const li = state.leader;
+  const li = ledLeader(state);
   const n = state.sparkCount;
   const mu = ctx.tuning.murmur;
   const reach = mu.swipeReach;
@@ -197,8 +197,8 @@ function kickFromPush(state: SimState, ctx: StepContext): void {
   const ly = posY[li] ?? 0;
   const { group } = state;
   for (let i = 0; i < n; i++) {
-    // Only your group feels your push (PH1.12).
-    if (i === li || group[i] !== 0) continue;
+    // Only the group you fly feels your push (PH1.12, DEC-0131).
+    if (i === li || group[i] !== state.led) continue;
     const dx = (posX[i] ?? 0) - lx;
     const dy = (posY[i] ?? 0) - ly;
     const d2 = dx * dx + dy * dy;
@@ -211,15 +211,16 @@ function kickFromPush(state: SimState, ctx: StepContext): void {
 
 /** Step 4: mill, flow or swarm, blending over `murmur.stateBlendTime` (FLK-34). */
 function updateShape(state: SimState, ctx: StepContext): void {
-  const { velX, velY, order, shape, group } = state;
+  const { velX, velY, shape, group } = state;
   const n = state.sparkCount;
-  const li = state.leader;
+  const li = ledLeader(state);
+  const led = state.led;
   let mvx = 0;
   let mvy = 0;
   let members = 0;
   for (let i = 0; i < n; i++) {
-    // Your group's shape (PH1.12: groups you sent mill where they are).
-    if (i === li || group[i] !== 0) continue;
+    // The shape of the group you fly or flew last (PH1.12, DEC-0131: others mill where they are).
+    if (i === li || group[i] !== led) continue;
     mvx += velX[i] ?? 0;
     mvy += velY[i] ?? 0;
     members++;
@@ -229,7 +230,7 @@ function updateShape(state: SimState, ctx: StepContext): void {
   const lvy = li >= 0 && li < n ? (velY[li] ?? 0) : 0;
   const leaderSpeed = Math.sqrt(lvx * lvx + lvy * lvy);
   const { tuning, dt } = ctx;
-  const mill = order.kind !== 'lead' && leaderSpeed < tuning.send.safeSpeed * MILL_SPEED ? 1 : 0;
+  const mill = !flying(state) && leaderSpeed < tuning.send.safeSpeed * MILL_SPEED ? 1 : 0;
   const flow = !mill && speed > tuning.stream.minSpeed * tuning.lead.topSpeed ? 1 : 0;
   const swarm = 1 - mill - flow;
   const blend =

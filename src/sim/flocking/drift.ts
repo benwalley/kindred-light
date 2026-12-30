@@ -1,5 +1,5 @@
 import { flockRadius, plumeShape, type PlumeShape } from '../plume';
-import { outOfPlay } from '../state';
+import { ledLeader, outOfPlay } from '../state';
 import { len } from '../vec';
 import type { FlockingModel } from './model';
 
@@ -57,7 +57,8 @@ export function createDriftModel(): FlockingModel {
     id: 'drift',
     step(view, ax, ay, ctx) {
       const n = view.sparkCount;
-      const li = view.leader;
+      // The leader of the group you fly (DEC-0131); every leader is zeroed by the guarantees.
+      const li = ledLeader(view);
       const { posX, posY, velX, velY, heading, turnRate, density, plume, group } = view;
       if (cell.length < n) cell = new Int32Array(posX.length);
       const d = ctx.tuning.drift;

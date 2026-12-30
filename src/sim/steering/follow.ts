@@ -48,7 +48,6 @@ export const followModel: SteeringModel = {
     const agility = avoid.agility;
     const flowing = flowsRound(avoid);
     const n = view.sparkCount;
-    const li = view.leader;
     // Only this group's sparks, never its leader (PH1.12, DEC-0068).
     const gid = leader.group;
     const skip = leader.index;
@@ -84,7 +83,8 @@ export const followModel: SteeringModel = {
       const s = gid === 0 ? (streamFactor[i] ?? 0) : 0;
       if (s > 0) {
         // Each spark sits further back along the trail by its rank, a little to one side.
-        const rank = i > li && li >= 0 ? i - 1 : i;
+        // A rank of its own whoever leads (DEC-0131), as when spark 0 led.
+        const rank = i > 0 ? i - 1 : 0;
         const back = Math.min(trailLength - 2, Math.round((st.lead + rank * st.spacing) / ctx.dt));
         const k = (trail.head - back + trailLength) % trailLength;
         const side = (lateral[i] ?? 0) * (st.width + st.widthLoose * (1 - s));

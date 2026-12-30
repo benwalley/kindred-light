@@ -9,7 +9,7 @@ import { createFlocking, FLOCKING_MODELS } from '../../src/sim/flocking/system';
 import { createRng } from '../../src/sim/rng';
 import { gameSystems } from '../../src/sim/pipeline';
 import { steeringContract } from '../../src/sim/steering/contract';
-import { createState, type SimState } from '../../src/sim/state';
+import { createState, ledLeader, type SimState } from '../../src/sim/state';
 import type { SimSystem } from '../../src/sim/system';
 import { emptySpace } from '../support/space';
 import { contractSuite } from './harness';
@@ -56,7 +56,7 @@ function followerSum(state: SimState) {
   let y = 0;
   let largest = 0;
   for (let i = 0; i < state.sparkCount; i++) {
-    if (i === state.leader) continue;
+    if (i === ledLeader(state)) continue;
     x += at(state.flockX, i);
     y += at(state.flockY, i);
     largest = Math.max(largest, Math.hypot(at(state.flockX, i), at(state.flockY, i)));
@@ -93,8 +93,8 @@ contractSuite('FlockingModel', implementations, (make) => {
       // Float32 storage: allow for rounding of the forces in play.
       expect(Math.abs(sum.x)).toBeLessThan(sum.largest * 1e-3 + 1e-6);
       expect(Math.abs(sum.y)).toBeLessThan(sum.largest * 1e-3 + 1e-6);
-      expect(state.flockX[state.leader]).toBe(0);
-      expect(state.flockY[state.leader]).toBe(0);
+      expect(state.flockX[ledLeader(state)]).toBe(0);
+      expect(state.flockY[ledLeader(state)]).toBe(0);
     }
   });
 

@@ -46,18 +46,16 @@ export interface ChooserRow {
 export interface InfoView {
   readonly name: string;
   readonly colour: number;
-  /** "41", or "you + 40" for yours. */
+  /** "41": no group is yours, so none reads "you + 40" any more (DEC-0131). */
   readonly count: string;
   /** What it is doing: "Resting", "On the way · about 4 s · double tap it to stop"… */
   readonly status: string;
-  readonly yours: boolean;
 }
 
 export interface SplitView {
   readonly name: string;
   readonly stay: number;
   readonly off: number;
-  readonly yours: boolean;
   readonly colour: number;
   readonly newColour: number;
   /** The share splitting off, 0 to 1, for the slider. */
@@ -256,7 +254,8 @@ export function createGroupUi(host: HTMLElement, handlers: GroupUiHandlers): Gro
   swatches.setAttribute('role', 'group');
   swatches.setAttribute('aria-label', 'Colour');
   const swatchButtons: HTMLButtonElement[] = [];
-  for (let c = 1; c < GROUP_COLOUR_COUNT; c++) {
+  // Gold too: any group can take any colour (DEC-0131; gold was yours alone).
+  for (let c = 0; c < GROUP_COLOUR_COUNT; c++) {
     const b = el('button', '', swatches);
     b.type = 'button';
     b.setAttribute('aria-label', GROUP_COLOUR_NAMES[c] ?? `colour ${c}`);
@@ -389,7 +388,7 @@ export function createGroupUi(host: HTMLElement, handlers: GroupUiHandlers): Gro
       splitShare = view.share;
       setText(splitName, view.name);
       setText(stayCount, String(view.stay));
-      setText(stayLabel, view.yours ? 'stay with you' : 'stay');
+      setText(stayLabel, 'stay');
       setText(offCount, String(view.off));
       const a = groupCss(view.colour);
       const b = groupCss(view.newColour);
@@ -419,10 +418,7 @@ export function createGroupUi(host: HTMLElement, handlers: GroupUiHandlers): Gro
       }
       setText(countText, view.count);
       setText(statusText, view.status);
-      swatches.hidden = view.yours;
-      swatchButtons.forEach((b, k) =>
-        b.setAttribute('aria-pressed', String(k + 1 === view.colour)),
-      );
+      swatchButtons.forEach((b, k) => b.setAttribute('aria-pressed', String(k === view.colour)));
     },
     hideInfo() {
       if (document.activeElement === nameInput) nameInput.blur();

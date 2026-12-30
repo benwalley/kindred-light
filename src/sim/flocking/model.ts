@@ -28,7 +28,7 @@ export type FlockingView = Readonly<
   Pick<
     SimState,
     | 'sparkCount'
-    | 'leader'
+    | 'led'
     | 'seed'
     | 'posX'
     | 'posY'

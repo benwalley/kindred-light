@@ -4,7 +4,8 @@ import type { SystemContract } from '../system';
 /**
  * Light (modularity.md#system-contracts-first-version): owns each spark's light, 0 to 100
  * (MOD-02). PH2.1 (DEC-0086): every spark starts full and only the debug `debugLight` command
- * changes it; your spark never drops below `light.youMin` (OQ-30, DEC-0084). PH2.2 (DEC-0089):
+ * changes it. Any spark can go out, a group's leader too (DEC-0131; DEC-0084's floor for your
+ * spark is gone). PH2.2 (DEC-0089):
  * it applies Impact's `LightDelta` requests, and a spark whose light reaches 0 goes out
  * (`SparkOut`); sparks already gone are left alone. PH2.4 (DEC-0095): Healing's `LightDelta`
  * requests heal sparks the same way. PH2.5 (DEC-0098): it owns the pool of gathered light,
@@ -15,12 +16,12 @@ import type { SystemContract } from '../system';
 export const lightContract: SystemContract = {
   name: 'light',
   summary: "Owns each spark's light: its health, drawn as its size and brightness",
-  reads: ['tick', 'sparkCount', 'leader', 'posX', 'posY', 'group'],
+  reads: ['tick', 'sparkCount', 'posX', 'posY', 'group'],
   writes: ['light', 'pool'],
   commands: ['debugLight', 'debugPool'],
   consumes: [EventType.LightDelta, EventType.MoteTaken, EventType.BeaconFeed],
   emits: [EventType.SparkOut, EventType.BeaconFed],
-  tuning: ['light', 'motes'],
+  tuning: ['motes'],
   content: [],
   optional: false,
 };

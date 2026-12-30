@@ -2,15 +2,15 @@
 title: Vision and design pillars
 status: approved
 owner: Project owner
-last_updated: 2026-12-29
-decisions: [DEC-0001, DEC-0005, DEC-0007, DEC-0009, DEC-0016, DEC-0034, DEC-0035, DEC-0036, DEC-0037, DEC-0038, DEC-0064, DEC-0067, DEC-0107, DEC-0110, DEC-0119]
+last_updated: 2026-12-30
+decisions: [DEC-0001, DEC-0005, DEC-0007, DEC-0009, DEC-0016, DEC-0034, DEC-0035, DEC-0036, DEC-0037, DEC-0038, DEC-0064, DEC-0067, DEC-0107, DEC-0110, DEC-0119, DEC-0131]
 ---
 
 # Vision and design pillars
 
 ## The pitch
 
-Kindred Light is a single-player mobile web game. You are one tiny light leading a flock of others through an endless universe. You fly them yourself with swipes, or send them across space with a tap. You meet the species who live out there and make friends and enemies, fight what hunts you, free settlements from the Gloom (a species that eats light), and the ones who trust you join you (DEC-0034). You begin by settling an empty planet that makes new sparks, mine glowing rocks for upgrades, and meet planets of other sparks: talk your way in, or take them (DEC-0110). The planets you hold make new sparks, and you push back the Gloom's own dark swarm planet by planet (DEC-0064). There is one continuous world and no levels: you can play for two minutes or for months, and everything you do stays done.
+Kindred Light is a single-player mobile web game. You lead a flock of tiny lights through an endless universe, one group at a time, without being any one of them (DEC-0131). You fly a group yourself with swipes, or send groups across space with a tap. You meet the species who live out there and make friends and enemies, fight what hunts you, free settlements from the Gloom (a species that eats light), and the ones who trust you join you (DEC-0034). You begin by settling an empty planet that makes new sparks, mine glowing rocks for upgrades, and meet planets of other sparks: talk your way in, or take them (DEC-0110). The planets you hold make new sparks, and you push back the Gloom's own dark swarm planet by planet (DEC-0064). There is one continuous world and no levels: you can play for two minutes or for months, and everything you do stays done.
 
 **One line:** lead a swarm of living lights across the dark, and carve a home out of it by being kind.
 
@@ -33,7 +33,7 @@ Every feature must serve at least one pillar, and none may break any. Changing a
 | ID | Pillar | Meaning |
 |---|---|---|
 | **P1** | **Easy to lead, risky to rush.** | Moving the flock is one tap (Send) or one swipe (Lead), and flying stays fun: each swipe makes you faster or turns you. Sparks avoid danger on their own at a safe speed; rushing is your choice and your risk. All other depth comes from the world and the people in it, not from controls: Lead has only gestures, save a tap on the planet you orbit that opens its card (DEC-0119), and Send adds only small cards that open from what you tap (DEC-0067), never permanent buttons or menus (DEC-0035). |
-| **P2** | **The flock is the character, and you fly with it.** | You are one spark among them. Every spark is a small life you are responsible for, and its light is its health (DEC-0036). |
+| **P2** | **The flock is the character, and you guide it.** | You are not any one spark: you lead them all, a group at a time. Every spark is a small life you are responsible for, and its light is its health (DEC-0131; was "you fly with it, one spark among them", DEC-0036). |
 | **P3** | **Kindness compounds, taking is quick.** | Helping others pays off slowly and grows; taking pays off now and costs you later. The world itself enforces this, with no lectures. |
 | **P4** | **One world that never ends.** | A single save, generated outward from home. Each new region adds one new kind of encounter (DEC-0037). |
 | **P5** | **Beautiful to touch.** | An ethereal, glowing space look that is a pleasure to play with on its own, and still runs smoothly on a mid-range phone. |

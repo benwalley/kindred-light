@@ -228,7 +228,7 @@ describe('PH4.2 DEC-0079: the rings scale to a huge world', () => {
     const tuning = createTuning();
     const sim = createSim({ tuning, sparks: 20, seed: 3, checks: true });
     for (let i = 0; i < 60; i++) sim.step();
-    for (const name of ['field', 'groups', 'inputApply', 'motes']) {
+    for (const name of ['field', 'groups', 'motes']) {
       const system = gameSystems().find((s) => s.contract.name === name);
       expect(system?.contract.content).toEqual(['rings.order', 'rings.toScreens']);
     }

@@ -5,7 +5,7 @@ import { createSim, EventType } from '../../src/sim';
 import { orbitHold, type Vec } from '../../src/sim/motion';
 import { gameSystems } from '../../src/sim/pipeline';
 import { createRockList } from '../../src/sim/rocks';
-import { createState, type SimState } from '../../src/sim/state';
+import { createState, ledLeader, type SimState } from '../../src/sim/state';
 import { kick, nearStart } from '../support/space';
 
 /**
@@ -28,7 +28,7 @@ function toStartPlanet(tuning: Tuning, strength: number) {
       sim.step();
       contacts.open();
       while (contacts.next()) {
-        if (contacts.sparkId === state.leader) hardest = Math.max(hardest, contacts.value);
+        if (contacts.sparkId === ledLeader(state)) hardest = Math.max(hardest, contacts.value);
       }
     }
   };
@@ -37,14 +37,14 @@ function toStartPlanet(tuning: Tuning, strength: number) {
 
 function altitude(state: SimState, tuning: Tuning): number {
   const f = tuning.field;
-  const i = state.leader;
+  const i = ledLeader(state);
   const dx = (state.posX[i] ?? 0) - f.startPlanetX;
   const dy = (state.posY[i] ?? 0) - f.startPlanetY;
   return Math.hypot(dx, dy) - f.startPlanetRadius;
 }
 
 function speed(state: SimState): number {
-  const i = state.leader;
+  const i = ledLeader(state);
   return Math.hypot(state.velX[i] ?? 0, state.velY[i] ?? 0);
 }
 
@@ -79,7 +79,7 @@ describe('PH1.11 CTL-20, DEC-0061: the leader orbits a planet instead of resting
     const run = toStartPlanet(tuning, 0.5);
     run.run(20);
     const f = tuning.field;
-    const i = run.state.leader;
+    const i = ledLeader(run.state);
     const out = Math.atan2(
       (run.state.posY[i] ?? 0) - f.startPlanetY,
       (run.state.posX[i] ?? 0) - f.startPlanetX,

@@ -20,7 +20,7 @@ export const homeContract: SystemContract = {
   name: 'home',
   summary:
     'Your first planet: put sparks on it to settle it, then it makes sparks (WLD-20, OUT-02)',
-  reads: ['tick', 'seed', 'leader', 'posX', 'posY', 'group', 'groups', 'light'],
+  reads: ['tick', 'seed', 'posX', 'posY', 'group', 'groups', 'light'],
   writes: ['home', 'sparkCount'],
   commands: ['putOn', 'takeOff'],
   consumes: [],

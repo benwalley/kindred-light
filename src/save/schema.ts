@@ -1,6 +1,9 @@
+import { STAR_NAMES } from '../sim/groups/names';
 import {
   createCrystals,
   CRYSTAL_KINDS,
+  FIRST_GROUP_NAME,
+  GroupKind,
   type CrystalKindId,
   type SimState,
   type StateField,
@@ -17,12 +20,14 @@ import {
 } from './data';
 
 /**
- * The save's layout (PH4.5, DEC-0123, save-system.md). `SCHEMA_VERSION` changes only when the
- * overall layout does (the stores, the meta); each section has its own version and migrations
+ * The save's layout (PH4.5, DEC-0123, save-system.md). `SCHEMA_VERSION` changes when the overall
+ * layout does (the stores, the meta), and when a section's version does, so each build's versions
+ * have a golden save (save-system.md); each section has its own version and migrations
  * (SAV-11), so changing one system migrates only its section. Schema 2 (PH4.7) adds the `crystals`
- * section; a schema 1 save loads without it, as a world with no crystals yet.
+ * section; a schema 1 save loads without it, as a world with no crystals yet. Schema 3 (DEC-0131)
+ * brings `flock` 2, where no spark is you (`flockTo2`).
  */
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 
 /** How the world is made from the seed (GEN-04): saved so a later generator can tell. */
 export const GENERATOR_VERSION = 1;
@@ -134,37 +139,95 @@ function numbers(value: SaveValue | undefined, path: string): number[] {
  * Every section, in load order. `world` and `flock` are required: a save without them can't be
  * loaded. The others belong to optional systems.
  */
+/**
+ * `flock` 1 to 2 (DEC-0131): no spark is you. Your spark's index (`leader`) and your group's
+ * order (`order`) go; the group you fly or flew last (`led`) comes in, 0. Slot 0 becomes an
+ * ordinary group led by your old spark, with the order it had (`lead`, `hold` where its leader
+ * is, or `goto` its point), and "Your flock" takes the first star name no other group has. The
+ * plume, trail and path are slot 0's (`plume.of`).
+ */
+function flockTo2(save: StoredSave): void {
+  const flock = save.sections['flock'];
+  if (!isPlainObject(flock)) return;
+  const f = flock as Record<string, SaveValue>;
+  const leader = typeof f['leader'] === 'number' ? f['leader'] : 0;
+  const order = isPlainObject(f['order']) ? (f['order'] as Record<string, SaveValue>) : {};
+  const groups = f['groups'];
+  if (isPlainObject(groups)) {
+    const g = groups as Record<string, SaveValue>;
+    const kind = g['kind'];
+    const lead = g['leader'];
+    const x = g['x'];
+    const y = g['y'];
+    const arrived = g['arrived'];
+    const into = g['into'];
+    const name = g['name'];
+    const posX = f['posX'];
+    const posY = f['posY'];
+    const was = order['kind'];
+    const at = (a: SaveValue | undefined): number =>
+      a instanceof Float32Array ? (a[leader] ?? 0) : 0;
+    if (kind instanceof Uint8Array) {
+      kind[0] = was === 'goto' ? GroupKind.goto : was === 'hold' ? GroupKind.hold : GroupKind.lead;
+    }
+    if (lead instanceof Int32Array) lead[0] = leader;
+    const goto = was === 'goto';
+    const ox = typeof order['x'] === 'number' ? order['x'] : 0;
+    const oy = typeof order['y'] === 'number' ? order['y'] : 0;
+    if (x instanceof Float32Array) x[0] = goto ? ox : at(posX);
+    if (y instanceof Float32Array) y[0] = goto ? oy : at(posY);
+    if (arrived instanceof Uint8Array) arrived[0] = 0;
+    if (into instanceof Int8Array) into[0] = -1;
+    if (Array.isArray(name) && name[0] === 'Your flock') {
+      const used = new Set<SaveValue>();
+      for (let s = 1; s < name.length; s++) {
+        if (kind instanceof Uint8Array && kind[s] !== GroupKind.free) used.add(name[s] ?? '');
+      }
+      name[0] = STAR_NAMES.find((star) => !used.has(star)) ?? FIRST_GROUP_NAME;
+    }
+  }
+  const plume = f['plume'];
+  if (isPlainObject(plume)) (plume as Record<string, SaveValue>)['of'] = 0;
+  f['led'] = 0;
+  delete f['leader'];
+  delete f['order'];
+}
+
 export const SECTIONS: readonly SectionDef[] = [
   plain('world', 1, ['tick', 'seed']),
-  plain('flock', 1, [
-    'sparkCount',
-    'leader',
-    'posX',
-    'posY',
-    'velX',
-    'velY',
-    'placeAngle',
-    'placeShare',
-    'lateral',
-    'heading',
-    'turnRate',
-    'streamFactor',
-    'smoothVelX',
-    'smoothVelY',
-    'bendRate',
-    'shape',
-    'trail',
-    'path',
-    'plume',
-    'orbitFree',
-    'braking',
-    'order',
-    'group',
-    'groups',
-    'loose',
-    'light',
-    'pool',
-  ]),
+  plain(
+    'flock',
+    2,
+    [
+      'sparkCount',
+      'led',
+      'posX',
+      'posY',
+      'velX',
+      'velY',
+      'placeAngle',
+      'placeShare',
+      'lateral',
+      'heading',
+      'turnRate',
+      'streamFactor',
+      'smoothVelX',
+      'smoothVelY',
+      'bendRate',
+      'shape',
+      'trail',
+      'path',
+      'plume',
+      'orbitFree',
+      'braking',
+      'group',
+      'groups',
+      'loose',
+      'light',
+      'pool',
+    ],
+    { migrations: { 1: flockTo2 } },
+  ),
   {
     // The motes gathered (PH2.5): their IDs, oldest first, in pages of `MOTE_PAGE`.
     name: 'motes',

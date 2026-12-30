@@ -13,6 +13,18 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ## Unreleased
 
+### Changed
+
+- **No spark is you** (DEC-0131, supersedes DEC-0084): every group, the first included, is led by one of its own sparks, and any spark can go out; when a leader goes out the nearest of its group takes over at once. In Send a double tap flies the selected group (the biggest if several, or the one flown last); the group you flew before holds where it is. A hold on any group calls the selected groups to join it. Merge goes to the biggest group. If the group you fly is lost, play switches to Send; if every spark goes out before home is settled, a new world begins. The gold glow on your spark is gone: the leader looks like any spark, and gold is now a colour any group can take. The first group is named Vega.
+
+### Save format
+
+- **Schema 3** (DEC-0131): the `flock` section goes to version 2: `leader` and `order` go, `led` (the group you fly) comes in, and the first group's kind, leader and point carry what they held. Older saves migrate; a first group named Your flock takes a star name. Golden save `tests/saves/v3.json`.
+
+### Docs
+
+- **No spark is you** (DEC-0131): vision (P2), AGENTS, controls, flock-and-light, glossary, tuning-reference, open-questions (OQ-35 closed), phases (PH5.3), simulation, modularity, save-system, rendering and testing-strategy updated; DEC-0084 superseded, DEC-0036 amended.
+
 ### Added
 
 - **Glowing rocks and crystals** (PH4.7, PRG-09, DEC-0127 to DEC-0129, mockup UI-021 rev 2): groups of glowing rocks lie out in the rings, one about every 2.6 screens. Tap a group (in Lead when you are near it, in Send from anywhere), pick who goes, and your sparks share out about 10 to a rock and peck at them all at once; each rock opens to show a crystal or nothing. Crystals fly to the Journal glyph and go into your stores; tap Home and set one into it for good from the card's new crystal row. Speed, Toughness, Sight and Light help your whole swarm; Holds more and Makes faster help Home. Farther rings give more. The Journal's new Stores page shows your crystals and what your swarm has from them. Numbers are `crystals.*`; the tuning panel has Jump to glowing rocks and Give a crystal.

@@ -138,7 +138,6 @@ describe('STD-02: tuning file', () => {
       'heal.cap',
       'heal.beaconRate',
       'heal.model',
-      'light.youMin',
       'light.shrinkTo',
       'light.dimTo',
       'light.showEase',

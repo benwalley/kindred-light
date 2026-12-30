@@ -3,11 +3,12 @@ import type { SystemContract } from '../system';
 
 /**
  * Groups (PH1.12, DEC-0068, DEC-0072): owns which group each spark is in and every group's
- * order, name and colour. `split` makes a new group from some of a group's sparks, led by the
- * one nearest where it goes; `send` and `stop` move or stop a group you sent; `join` calls one
- * back to you; `merge` makes several into one; `name` and `colour` restyle one. A group joining
- * another becomes part of it when it reaches it (FLK-86); groups never merge on their own.
- * Your own group's `send` and `stop` stay Input apply's. PH2.2 (DEC-0089): a spark knocked loose
+ * order, name and colour, and which group you fly (`led`, DEC-0131: no group is yours). `split`
+ * makes a new group from some of a group's sparks, led by the one nearest where it goes; `send`
+ * and `stop` move or stop any group; `join` calls one to another; `merge` makes several into one;
+ * `name` and `colour` restyle one; `mode` flies a group in Lead or stops it for Send, and a
+ * `thrust` puts the group you fly back in Lead. A group joining another becomes part of it when
+ * it reaches it (FLK-86); groups never merge on their own. PH2.2 (DEC-0089): a spark knocked loose
  * by a hit (`Scattered`) drifts on its momentum for a while before it flies back (DEC-0090), and
  * one that went out (`SparkOut`) is gone. PH2.3 (DEC-0093): a waiting spark taken back into a
  * group is announced with `Gathered`, for the glint when found (UI-012). PH4.4 (DEC-0122): sparks
@@ -16,10 +17,22 @@ import type { SystemContract } from '../system';
  */
 export const groupsContract: SystemContract = {
   name: 'groups',
-  summary: 'Splits, sends, stops, calls back, merges and names groups (CTL-16, FLK-86)',
-  reads: ['sparkCount', 'leader', 'seed', 'posX', 'posY', 'lateral'],
-  writes: ['group', 'groups', 'loose'],
-  commands: ['send', 'join', 'split', 'merge', 'stop', 'name', 'colour', 'debugLeave', 'takeOff'],
+  summary: 'Splits, sends, stops, joins, merges, names and flies groups (CTL-16, FLK-86)',
+  reads: ['sparkCount', 'seed', 'posX', 'posY', 'lateral'],
+  writes: ['group', 'groups', 'loose', 'led'],
+  commands: [
+    'send',
+    'join',
+    'split',
+    'merge',
+    'stop',
+    'name',
+    'colour',
+    'debugLeave',
+    'takeOff',
+    'mode',
+    'thrust',
+  ],
   consumes: [
     EventType.Scattered,
     EventType.SparkOut,

@@ -936,14 +936,6 @@ export const tuningSpec = {
     }),
   },
   light: {
-    youMin: num(10, {
-      min: 1,
-      max: 100,
-      step: 1,
-      unit: 'light',
-      ref: 'OQ-30, DEC-0084',
-      note: 'Your spark never goes out: its light stops here and it is weak instead',
-    }),
     shrinkTo: num(0.4, {
       min: 0.1,
       max: 1,
@@ -1080,7 +1072,7 @@ export const tuningSpec = {
       step: 100,
       unit: 'light',
       ref: 'LGT-14, DEC-0097, UI-014',
-      note: 'The Halo round your spark looks fullest at this much light in the pool',
+      note: 'The Halo round the leader of the group you fly looks fullest at this much light in the pool',
     }),
   },
   beacons: {
@@ -1140,7 +1132,7 @@ export const tuningSpec = {
       step: 1,
       unit: 'px/s',
       ref: 'WLD-10, DEC-0115, UI-017 Stop',
-      note: 'Slower than this, your spark counts as stopped and feeds (passing by takes nothing)',
+      note: "Slower than this, a group's leader counts as stopped and feeds (passing by takes nothing)",
     }),
     radius: num(2600, {
       min: 500,
@@ -1321,7 +1313,7 @@ export const tuningSpec = {
       step: 5,
       unit: 'px',
       ref: 'CTL-20, CTL-23, DEC-0119',
-      note: 'In Lead your spark counts as orbiting it, and a tap on it opens its card, this close to its surface',
+      note: 'In Lead the group you fly counts as orbiting it, and a tap on it opens its card, this close to its surface',
     }),
     joinReach: num(260, {
       min: 50,
@@ -1443,7 +1435,7 @@ export const tuningSpec = {
       step: 10,
       unit: 'px',
       ref: 'DEC-0128',
-      note: 'In Lead a tap opens the card of glowing rocks this close to your spark',
+      note: 'In Lead a tap opens the card of glowing rocks this close to the leader of the group you fly',
     }),
     waitTime: num(90, {
       min: 5,

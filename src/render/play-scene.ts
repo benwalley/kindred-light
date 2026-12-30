@@ -77,9 +77,9 @@ import {
  *   with a thin outline, and a faint lilac **halo** out to 2.6 radii showing their pull
  *   (WLD-43), fainter with less pull. The planet near the start is warm, with a soft glow (home
  *   goes there in PH4.4). Zoomed far out, outlines strengthen and halos fade (the map).
- * - Your **leader** glows warm gold, and turns amber as it goes past the safe speed (FLK-84).
- * - Its **followers** (PH1.8, FLK-80) are softer gold sparks, drawn under it. Each warms to
- *   amber past the safe speed too, so rushing reads on the whole flock (FLK-84).
+ * - Every **spark** (PH1.8, FLK-80), each group's leader included, is a soft gold spark: no
+ *   spark is drawn as you (DEC-0131; the leader of the group you fly glowed bigger until then). Each warms to amber
+ *   past the safe speed, so rushing reads on the whole flock (FLK-84).
  * - **Hits** (PH1.10): a spark that hits a planet faster than `impact.soft` flashes amber and
  *   leaves a ring where it hit, red and larger above `impact.hard`. Slower touches show nothing.
  *   Since PH2.2 such a hit knocks the spark loose and a red one costs light (DEC-0089).
@@ -95,12 +95,12 @@ import {
  * - **Send** (PH1.9): the camera is free (drag, pinch). The selected group glows cool, with a
  *   cool ring round you. A tap leaves a cool ring where it sent the group; until it arrives, a
  *   dashed gold line runs from you to a pulsing gold ring there. When you are off screen, a
- *   gold arrow at the edge points to you; tap it to glide back.
+ *   gold arrow at the edge points to the group you flew last; tap it to glide back.
  * - **The map** (PH4.6, CTL-17, UI-020 rev 2, DEC-0125): past `map.from` the pinch goes on out to
  *   `map.zoomMin`; your sparks, beacons and marks fade and the map's marks take over
  *   (map/map-marks.ts), planets stay as dots, the dark shows only where you have been (drawn
  *   coarser, effects/darkness.ts) and the ground you have seen is faintly lifted. On the map a
- *   drag moves the camera in Lead too; pinching back in, or Back to you, returns it to your leader.
+ *   drag moves the camera in Lead too; pinching back in, or Back to you, returns it to the leader of the group you fly.
  * - **Switching** (CTL-18): a ripple where you double tapped, plus the HUD's label, chip and
  *   corner marks (render/hud.ts).
  * - **Light** (PH2.1, UI-011 Shrink, DEC-0083): a spark losing light shrinks to `light.shrinkTo`
@@ -185,7 +185,7 @@ export interface PlayScene {
   readonly skyDraws: SceneSkyDraws;
   /**
    * Shows `mode`. A switch by double tap at screen `x`, `y` ripples there and flashes the
-   * mode's name; switching to Lead glides the camera back to your leader.
+   * mode's name; switching to Lead glides the camera back to the leader of the group you fly.
    */
   setMode(mode: PlayMode, x?: number, y?: number): void;
   /**
@@ -237,9 +237,9 @@ export interface PlayScene {
   onHome(x: number, y: number): boolean;
   /** A finger touched the screen: a moment's zoom out eases back at once. */
   interrupt(): void;
-  /** Whether screen point `x`, `y` is on the edge arrow pointing to your leader (Send). */
+  /** Whether screen point `x`, `y` is on the edge arrow pointing to the leader of the group you fly (Send). */
   onArrow(x: number, y: number): boolean;
-  /** Glides the camera to your leader (a tap on the edge arrow). */
+  /** Glides the camera to the leader of the group you fly (a tap on the edge arrow). */
   recentre(): void;
   /** How far into the map the camera is: 0 in play, 1 all map (PH4.6). */
   readonly mapness: number;
@@ -247,7 +247,7 @@ export interface PlayScene {
   mapMarkAt(x: number, y: number): MapMark | undefined;
   /** Flies the camera to world `x`, `y` at `zoom` over `map.fly` (a map card's Show). */
   flyTo(x: number, y: number, zoom: number): void;
-  /** Flies the camera back to your leader at `map.backZoom` (Back to you, PH4.6). */
+  /** Flies the camera back to the leader of the group you fly at `map.backZoom` (Back to you, PH4.6). */
   backToYou(): void;
   /** Shows the groups in `selected` as selected in Send (PH1.12, DEC-0072). */
   setSelection(selected: ReadonlySet<number>): void;
@@ -267,8 +267,6 @@ export interface PlayScene {
    * false if it has none (off screen).
    */
   markerOf(group: number, out: MarkerPlace): boolean;
-  /** Whether screen point `x`, `y` is on your leader (a hold there calls groups back). */
-  onLeader(x: number, y: number): boolean;
   /** Draws a frame. `alpha` is how far past the last sim step; `seconds` is real time since the last frame. */
   draw(alpha: number, seconds: number): void;
   destroy(): void;
@@ -386,8 +384,6 @@ const SELECT_COUNT = 100;
  */
 const CHOSEN_GLOW = 1.8;
 const UNCHOSEN_LIGHT = 0.8;
-/** Your spark's glow at no light, as a share of its full glow (UI-011): it never quite goes. */
-const LEADER_GLOW_FLOOR = 0.15;
 /** A selected group: a dashed cool ring this much wider than the group, plus this many px (UI-007). */
 const GROUP_RING_SCALE = 1.12;
 const GROUP_RING_PAD = 8;
@@ -420,18 +416,14 @@ const TINY_ARROW_ON = 9;
 /** Tapping a group: within its radius × this, plus this many screen px (UI-006). */
 const GROUP_HIT_SCALE = 0.95;
 const GROUP_HIT_PAD = 14;
-/** Tapping your leader to call a group back: within this many screen px (UI-003). */
-const LEADER_HIT = 26;
 /** A group's ring and hit circle reach its usual radius, or this many rms spreads while it is
  * still gathering after a split (PH1.12). */
 const SPREAD_REACH = 1.4;
-/** The leader: glow and core half-sizes at zoom 1, shrinking no further than 0.8 × (UI-003). */
+/**
+ * The Halo's base half-size at zoom 1 (it was your spark's glow's, UI-003), shrinking no further
+ * than 0.8 × (DEC-0131: no spark is drawn as you any more).
+ */
 const LEADER_HALF = 22;
-const LEADER_ALPHA = 0.55;
-const CORE_HALF = 8;
-const CORE_ALPHA = 0.95;
-const RUSH_HALF = 26;
-const RUSH_ALPHA = 0.5;
 const LEADER_MIN_SCALE = 0.8;
 /** The star tile (shown with the sky off) moves at half the camera's speed (UI-001). */
 const STAR_PARALLAX = 0.5;
@@ -445,8 +437,6 @@ const OUT_MIN_SIZE = 6;
 const FLASH_SECONDS = 0.6;
 const FLASH_SCALE = 2.4;
 const FLASH_ALPHA = 1.3;
-const LEADER_FLASH_HALF = 30;
-const LEADER_FLASH_ALPHA = 1.4;
 /** Halo brightness at full pull (`rock.pull` 1 or more), UI-003. */
 const HALO_ALPHA = 0.08;
 /** Planet outline: width, screen px, and brightness; both grow towards the map (UI-003). */
@@ -474,8 +464,6 @@ const GLIMMER_DOT = 0.35;
 const GLIMMER_GLOW = 0.8;
 const GLIMMER_PACE = 1.2;
 const GLIMMER_STEADY = 0.6;
-/** Your spark's glow brightens this much more at a full glimmer. */
-const LEADER_GLIMMER = 0.3;
 /** Spreads sparks' glimmer phases evenly (the golden ratio). */
 const PHASE_STEP = 0.618034;
 /**
@@ -512,8 +500,9 @@ const GLEAM_DOT = 0.6;
 const GLEAM_GLOW = 0.5;
 const GLEAM_FADE = 3.5;
 /**
- * Halo (PH2.5, UI-014, DEC-0097, LGT-14): the pool shows as a faint warm halo round your spark,
- * from `POOL_HALO_MIN` to `POOL_HALO_MIN + POOL_HALO_GROW` of your glow's size across and from
+ * Halo (PH2.5, UI-014, DEC-0097, LGT-14): the pool shows as a faint warm halo round the leader of
+ * the group you fly (DEC-0131), from `POOL_HALO_MIN` to `POOL_HALO_MIN + POOL_HALO_GROW` of
+ * `LEADER_HALF` across and from
  * `POOL_HALO_ALPHA` to that plus `POOL_HALO_MORE`, by the square root of how full it is
  * (`motes.fullLook`). The drawn pool eases to the sim's at `POOL_EASE` a second.
  */
@@ -525,14 +514,10 @@ const POOL_HALO_TINT = [251, 228, 184] as const;
 const POOL_EASE = 3;
 /**
  * Light on the light map (PH3.1, VIS-03; off unless `fx.lightMap`): home's reach in its radii
- * and strength, your spark's reach in `fx.lightReach` and strength (times your light), and your
- * trail's half-width in your core's.
+ * and strength.
  */
 const START_LIGHT_RADII = 4;
 const START_LIGHT = 0.8;
-const LEADER_LIGHT_REACH = 2.5;
-const LEADER_LIGHT = 0.9;
-const LEADER_TRAIL_HALF = 0.5;
 /** Heading line's cross where it hits: half-size, screen px at zoom 1, never under 0.6 × (UI-003). */
 const CROSS_HALF = 6;
 
@@ -633,7 +618,6 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
   display.renderer.background.color = BACKGROUND;
 
   const sparkTexture = glowTexture(SPARK_GOLD);
-  const leaderTexture = glowTexture(LEADER_GOLD);
   const coreTexture = glowTexture(CORE_WHITE);
   const rushTexture = glowTexture(RUSH_AMBER);
   // White, tinted per spark: cool for the selection, a group's colour while splitting (UI-007).
@@ -678,10 +662,6 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
   const under = new Graphics({ label: 'lines' });
   const selection = new Container({ label: 'selection', blendMode: 'add' });
   const sparks = new Container({ label: 'sparks', blendMode: 'add' });
-  const leaderGlow = glow(leaderTexture, LEADER_ALPHA);
-  const leaderCore = glow(coreTexture, CORE_ALPHA);
-  const leaderRush = glow(rushTexture, 0);
-  const leaderFlash = glow(rushTexture, 0);
   const marks = new Graphics({ label: 'marks' });
   // Loose light motes (PH2.5, UI-014 Ember): orbs, then hearts over them, under the sparks.
   const moteOrbs = new Container({ label: 'mote orbs', blendMode: 'add' });
@@ -698,7 +678,7 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
   let seenCount = 0;
   /** Motes being drawn into the spark that gathered them (Absorb, UI-014). */
   const absorbs: { x: number; y: number; spark: number; age: number; phase: number }[] = [];
-  // The pool's Halo round your spark (LGT-14), under your glow.
+  // The pool's Halo round the leader of the group you fly (LGT-14, DEC-0131).
   const poolHalo = glow(coreTexture, 0);
   poolHalo.tint = rgbHex(POOL_HALO_TINT);
   /** The pool as drawn, eased to the sim's. */
@@ -771,9 +751,9 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
   root.addChild(mapMarks.layer);
   /** How far into the map the camera is this frame (0 play, 1 map). */
   let mapM = 0;
-  /** In Lead on the map, the camera has been moved off your leader (a drag or a Show). */
+  /** In Lead on the map, the camera has been moved off the leader of the group you fly (a drag or a Show). */
   let mapFree = false;
-  /** A camera flight (Show, Back to you): from, to, how far through, and whether to your leader. */
+  /** A camera flight (Show, Back to you): from, to, how far through, and whether to the leader of the group you fly. */
   const flight = { on: false, x0: 0, y0: 0, z0: 1, x: 0, y: 0, z: 1, t: 0, toYou: false };
 
   const followers: Sprite[] = [];
@@ -795,7 +775,7 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
   /** Sparks going out (PH2.2, UI-003): amber glows, reused; as many as are fading at once. */
   const puffs: Sprite[] = [];
   const puffLayer = new Container({ label: 'going out', blendMode: 'add' });
-  sparks.addChild(poolHalo, leaderGlow, leaderRush, leaderCore, leaderFlash, puffLayer);
+  sparks.addChild(poolHalo, puffLayer);
   const ensureFollowers = (count: number): void => {
     if (flash.length < count) {
       const longer = new Float32Array(count);
@@ -833,8 +813,8 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
       glows.push(halo);
       selection.addChild(halo);
     }
-    // The leader is drawn over its followers; sparks going out over both.
-    sparks.addChild(poolHalo, leaderGlow, leaderRush, leaderCore, leaderFlash, puffLayer);
+    // Sparks going out are drawn over the rest.
+    sparks.addChild(poolHalo, puffLayer);
   };
 
   // Planets in view (PH1.10): sprites reused frame to frame, outlines redrawn.
@@ -1045,7 +1025,8 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
    * Each group's marker, in Lead and Send (DEC-0072, DEC-0074, UI-007): a circle in its colour with its count, on a
    * line from the group; biggest groups first, each at the first angle that keeps it clear of
    * the markers already placed, so overlapping groups fan out. A group off screen is a tiny
-   * arrow in its colour at the edge, pointing to it (yours has the gold edge arrow instead).
+   * arrow in its colour at the edge, pointing to it (the one you flew last has the gold edge
+   * arrow instead, DEC-0131).
    * Returns how many HUD labels it used.
    */
   const drawMarkers = (
@@ -1072,7 +1053,7 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
       const colour = groupColour(groupList.colour[k] ?? 0);
       const on = !lead && isSelected[g] === 1;
       if (X < 0 || X > w || Y < top - 20 || Y > bot + 20) {
-        if (g === 0) continue;
+        if (g === leader.group) continue;
         const ax = clampTo(X, 14, w - 14);
         const ay = clampTo(Y, top - 6, bot + 6);
         const a = Math.atan2(Y - ay, X - ax);
@@ -1467,14 +1448,6 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
       }
       return best;
     },
-    onLeader(x, y) {
-      const { cssWidth: w, cssHeight: h } = display.size;
-      queries.getLeader(leader);
-      if (leader.index < 0) return false;
-      const lx = worldToScreenX(camera, leader.x, w);
-      const ly = worldToScreenY(camera, leader.y, h);
-      return Math.hypot(x - lx, y - ly) < LEADER_HIT;
-    },
     draw(alpha, seconds) {
       const { cssWidth: w, cssHeight: h } = display.size;
       const reduced = options.reducedMotion();
@@ -1509,7 +1482,7 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
         : momentZoom;
       const zoom = camera.zoom;
       mapM = mapness(zoom, tuning.map);
-      // Pinched back in from the map in Lead: the camera glides back to your leader.
+      // Pinched back in from the map in Lead: the camera glides back to the leader of the group you fly.
       if (mapFree && mode === 'lead' && mapM < 0.3 && !flight.on) {
         mapFree = false;
         lockLeft = tuning.camera.lockTime;
@@ -1526,7 +1499,7 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
       if (flight.on) {
         // The flight above moved the camera.
       } else if (lead && mapFree) {
-        // On the map, moved off your leader: a flung drag slides on (CTL-22).
+        // On the map, moved off the leader of the group you fly: a flung drag slides on (CTL-22).
         if (slide.x !== 0 || slide.y !== 0) {
           pan(camera, slide.x * seconds, slide.y * seconds);
           slowFling(slide, seconds, tuning.camera);
@@ -1657,7 +1630,7 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
       if (orbitsLook) {
         let members = 0;
         for (let i = 0; i < count; i++) {
-          if (i === li || outOfPlay(sparkGroup[i] ?? 0)) continue;
+          if (outOfPlay(sparkGroup[i] ?? 0)) continue;
           meanDensity += density[i] ?? 0;
           meanVX += velX[i] ?? 0;
           meanVY += velY[i] ?? 0;
@@ -1682,7 +1655,8 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
         const wave = waves[i];
         if (!rush || !hitFlash || !wave) continue;
         // A spark out of play is not drawn: gone (DEC-0089), or on a planet, drawn by home (PH4.4).
-        spark.visible = i < count && i !== li && !outOfPlay(sparkGroup[i] ?? 0);
+        // Every group's leader too: no spark is drawn as you (DEC-0131).
+        spark.visible = i < count && !outOfPlay(sparkGroup[i] ?? 0);
         const g = sparkGroup[i] ?? 0;
         const inSplit = splitting !== undefined && g === splitting.group;
         const isChosen = inSplit && splitting.chosen[i] === 1;
@@ -1832,26 +1806,8 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
           halo.width = halo.height = half * 2 * SELECT_SCALE;
         }
       }
-      // Your spark shows its light as the others do (UI-011), its glow never quite out.
-      const youLit = li >= 0 ? clamp01(shown[li] ?? 1) : 1;
-      const scale = Math.max(zoom, LEADER_MIN_SCALE) * lightSize(youLit, shrinkTo);
-      const rush = rushOf(leader.speed, safe, top);
-      leaderGlow.visible = leaderCore.visible = li >= 0;
-      leaderRush.visible = li >= 0 && rush > 0;
-      leaderGlow.position.set(lsx, lsy);
-      leaderGlow.width = leaderGlow.height = LEADER_HALF * 2 * scale;
-      leaderGlow.alpha =
-        LEADER_ALPHA *
-        (LEADER_GLOW_FLOOR + (1 - LEADER_GLOW_FLOOR) * youLit) *
-        (1 + LEADER_GLIMMER * (li >= 0 ? twinkle(li) : 0));
-      leaderCore.position.set(lsx, lsy);
-      leaderCore.width = leaderCore.height = CORE_HALF * 2 * scale;
-      leaderCore.alpha = CORE_ALPHA * lightDim(youLit, dimTo);
-      if (li >= 0 && fx.wantsSparks) {
-        fx.light(lsx, lsy, fx.drawn.lightReach * LEADER_LIGHT_REACH * zoom, LEADER_LIGHT * youLit);
-        fx.spark(li, lx, ly, lsx, lsy, CORE_HALF * scale * LEADER_TRAIL_HALF, youLit);
-      }
-      // The pool as a faint warm Halo round your spark (PH2.5, LGT-14, UI-014).
+      // The pool as a faint warm Halo round the leader of the group you fly (PH2.5, LGT-14,
+      // UI-014, DEC-0131). The leader itself is drawn as any spark is, above.
       poolShown += (queries.getLightPool() - poolShown) * Math.min(1, seconds * POOL_EASE);
       const fill = poolFill(poolShown, tuning.motes.fullLook);
       poolHalo.visible = li >= 0 && poolShown > 1;
@@ -1861,15 +1817,6 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
         poolHalo.width = poolHalo.height = base * 2 * (POOL_HALO_MIN + POOL_HALO_GROW * fill);
         poolHalo.alpha = Math.min(1, POOL_HALO_ALPHA + POOL_HALO_MORE * fill);
       }
-      leaderRush.position.set(lsx, lsy);
-      leaderRush.width = leaderRush.height = RUSH_HALF * 2 * scale;
-      leaderRush.alpha = rush * RUSH_ALPHA;
-      const leaderFlashLeft = li >= 0 ? (flash[li] ?? 0) : 0;
-      leaderFlash.visible = leaderFlashLeft > 0;
-      leaderFlash.position.set(lsx, lsy);
-      leaderFlash.width = leaderFlash.height = LEADER_FLASH_HALF * 2 * scale;
-      leaderFlash.alpha = Math.min(1, leaderFlashLeft * LEADER_FLASH_ALPHA);
-
       under.clear();
       if (lead && li >= 0 && leader.speed > HEADING_MIN_SPEED) {
         // The heading line, moved by how far the drawn leader is from its last step, so the
@@ -2040,7 +1987,7 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
         if (puff) puff.visible = false;
       }
 
-      // In Send, a gold arrow at the edge points to you when you are off screen (UI-003).
+      // In Send, a gold arrow at the edge points to the group you flew last when it is off screen (UI-003).
       arrow.on = !lead && mapM < 0.5 && li >= 0 && (lsx < 0 || lsx > w || lsy < 0 || lsy > h);
       if (arrow.on) {
         arrow.x = clampTo(lsx, EDGE_MARGIN, w - EDGE_MARGIN);
@@ -2065,7 +2012,6 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
       root.destroy({ children: true });
       for (const texture of [
         sparkTexture,
-        leaderTexture,
         coreTexture,
         rushTexture,
         selectTexture,

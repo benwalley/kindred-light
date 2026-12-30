@@ -72,7 +72,7 @@ declare global {
         rocks?: boolean;
       };
       toScreen(x: number, y: number): { x: number; y: number };
-      light(): { you: number; mean: number; lowest: number; lit: number; out: number };
+      light(): { leader: number; mean: number; lowest: number; lit: number; out: number };
       skyDraws(): {
         atOnce: number;
         inStrips: number;

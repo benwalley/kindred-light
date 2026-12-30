@@ -34,7 +34,8 @@ export type SteeringView = Readonly<
   Pick<
     SimState,
     | 'sparkCount'
-    | 'leader'
+    | 'led'
+    | 'groups'
     | 'posX'
     | 'posY'
     | 'velX'

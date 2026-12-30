@@ -168,7 +168,8 @@ describe('PH4.6 map cards say things in words (INF-02, INF-07)', () => {
     send,
     selected,
     homeSettled: true,
-    groupName: (id) => (id === 0 ? 'You' : 'Ember'),
+    led: 0,
+    groupName: (id) => (id === 0 ? 'Vega' : 'Ember'),
     groupCss: () => '#ff9e7a',
     groupDoing: () => 'waiting',
     planetCss: () => '#5fb8c9',
@@ -195,7 +196,7 @@ describe('PH4.6 map cards say things in words (INF-02, INF-07)', () => {
     }
   });
 
-  it('offers Send here only in Send with groups selected, Select for a group, Back to you for yours', () => {
+  it('offers Send here only in Send with groups selected, Select for a group, Back to you for the one you fly (DEC-0131)', () => {
     const ids = (m: MapMark, c: MapCardContext): string[] =>
       mapCardView(m, c).actions.map((a) => a.id);
     expect(ids(mark('started', 4, 0.5), ctx(false))).toEqual(['show']);
@@ -203,7 +204,10 @@ describe('PH4.6 map cards say things in words (INF-02, INF-07)', () => {
     expect(ids(mark('started', 4, 0.5), ctx(true, [0]))).toEqual(['send', 'show']);
     expect(ids(mark('group', 2, 9), ctx(true, [2]))).toEqual(['select', 'show']);
     expect(mapCardView(mark('group', 2, 9), ctx(true, [2])).actions[0]?.label).toBe('Deselect');
-    expect(ids(mark('group', 0, 20), ctx(true, [0]))).toEqual(['back']);
+    expect(ids(mark('group', 0, 20), ctx(false))).toEqual(['back']);
+    expect(mapCardView(mark('group', 0, 20), ctx(false)).title).toBe('Vega');
+    // In Send the group you flew last is a group like any other.
+    expect(ids(mark('group', 0, 20), ctx(true, [0]))).toEqual(['select', 'show']);
     expect(mapCardView(mark('planet', 8, RING_LOOK0 + 3), ctx(false)).line).toContain(
       'second ring',
     );

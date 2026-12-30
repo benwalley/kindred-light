@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createTuning } from '../../src/config/tuning';
 import { setTuningValue } from '../../src/config/tuning-paths';
 import { createSim, EventType } from '../../src/sim';
-import { LONE, type createState } from '../../src/sim/state';
+import { type createState, ledLeader, LONE } from '../../src/sim/state';
 import { at } from '../support/arrays';
 
 /**
@@ -20,7 +20,7 @@ function world() {
   const sim = createSim({ tuning, sparks: 200, seed: 3 });
   for (let k = 0; k < 240; k++) sim.step();
   const state = sim.queries.getSparkArrays() as unknown as State;
-  const spark = state.leader === 5 ? 6 : 5;
+  const spark = ledLeader(state) === 5 ? 6 : 5;
   return { tuning, sim, state, spark };
 }
 
@@ -28,15 +28,15 @@ describe('PH2.3: a waiting spark found again is announced', () => {
   it('DEC-0093: a waiting spark taken back emits Gathered once, with its group', () => {
     const { tuning, sim, state, spark } = world();
     const reader = sim.createEventReader([EventType.Gathered]);
-    state.posX[spark] = at(state.posX, state.leader) - tuning.group.leaveDistance - 500;
-    state.posY[spark] = at(state.posY, state.leader);
+    state.posX[spark] = at(state.posX, ledLeader(state)) - tuning.group.leaveDistance - 500;
+    state.posY[spark] = at(state.posY, ledLeader(state));
     sim.step();
     expect(at(state.group, spark)).toBe(LONE);
     reader.open();
     expect(reader.next()).toBe(false);
     // The flock comes by: the spark is now just beside your leader.
-    state.posX[spark] = at(state.posX, state.leader) + 20;
-    state.posY[spark] = at(state.posY, state.leader);
+    state.posX[spark] = at(state.posX, ledLeader(state)) + 20;
+    state.posY[spark] = at(state.posY, ledLeader(state));
     sim.step();
     expect(at(state.group, spark)).toBe(0);
     reader.open();
@@ -71,9 +71,9 @@ describe('PH2.3 FLK-10: a waiting spark keeps its light (DEC-0091)', () => {
     const sim = createSim({ tuning, sparks: 40, seed: 5, ...(isEnabled ? { isEnabled } : {}) });
     for (let k = 0; k < 240; k++) sim.step();
     const state = sim.queries.getSparkArrays() as unknown as State;
-    const spark = state.leader === 5 ? 6 : 5;
-    state.posX[spark] = at(state.posX, state.leader) - tuning.group.leaveDistance - 500;
-    state.posY[spark] = at(state.posY, state.leader);
+    const spark = ledLeader(state) === 5 ? 6 : 5;
+    state.posX[spark] = at(state.posX, ledLeader(state)) - tuning.group.leaveDistance - 500;
+    state.posY[spark] = at(state.posY, ledLeader(state));
     state.light[spark] = 40;
     sim.step();
     expect(at(state.group, spark)).toBe(LONE);
@@ -103,14 +103,14 @@ describe('PH2.3 FLK-10: a waiting spark keeps its light (DEC-0091)', () => {
 describe('PH2.3: debugLeave (the tuning panel’s Leave some behind)', () => {
   it('DEC-0093: leaves the count sparks of yours nearest the point, never you', () => {
     const { tuning, sim, state } = world();
-    const x = at(state.posX, state.leader);
-    const y = at(state.posY, state.leader);
+    const x = at(state.posX, ledLeader(state));
+    const y = at(state.posY, ledLeader(state));
     const before = at(state.groups.size, 0);
     sim.step([{ t: 'debugLeave', tick: sim.queries.getTick(), x, y, count: 8 }]);
     let lone = 0;
     for (let i = 0; i < state.sparkCount; i++) if (state.group[i] === LONE) lone++;
     expect(lone).toBe(8);
-    expect(at(state.group, state.leader)).toBe(0);
+    expect(at(state.group, ledLeader(state))).toBe(0);
     expect(at(state.groups.size, 0)).toBe(before - 8);
     // At rest your flock is all round them: once their drift is up, it takes them back, each
     // announced with Gathered.

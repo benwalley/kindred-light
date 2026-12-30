@@ -1,4 +1,3 @@
-import type { Tuning } from '../../config/tuning';
 import type { Command } from '../commands';
 import { EventType, NO_ID } from '../events';
 import { LIGHT_MAX, outOfPlay, type SimState } from '../state';
@@ -9,26 +8,23 @@ import { spendModelFor, type SpendModel } from './spend';
 type LightCommand = Extract<Command, { t: 'debugLight' }>;
 
 /**
- * Changes spark `i`'s light by `amount`, kept within 0 to `LIGHT_MAX`. A loss never takes your
- * spark below `light.youMin` (LGT-08, DEC-0084), nor lower if it already is. Any other spark
- * whose light reaches 0 goes out: `SparkOut` tells Groups, which takes it out of play next step
+ * Changes spark `i`'s light by `amount`, kept within 0 to `LIGHT_MAX`. Any spark whose light
+ * reaches 0 goes out, a group's leader too (DEC-0131: no spark is you; was LGT-08, DEC-0084): `SparkOut` tells Groups, which takes it out of play next step
  * (LGT-04, DEC-0089). A spark already gone is left alone.
  */
 function change(
   state: SimState,
   i: number,
   amount: number,
-  light: Tuning['light'],
   ctx: Pick<StepContext, 'emit'>,
   /** The planet that hit it, or NO_ID. */
   rock: number,
 ): void {
   if (i < 0 || i >= state.sparkCount || outOfPlay(state.group[i] ?? 0)) return;
   const before = state.light[i] ?? LIGHT_MAX;
-  let after = Math.min(LIGHT_MAX, Math.max(0, before + amount));
-  if (i === state.leader && after < before) after = Math.max(after, Math.min(before, light.youMin));
+  const after = Math.min(LIGHT_MAX, Math.max(0, before + amount));
   state.light[i] = after;
-  if (before > 0 && after <= 0 && i !== state.leader) {
+  if (before > 0 && after <= 0) {
     ctx.emit(EventType.SparkOut, i, rock, 0);
   }
 }
@@ -41,7 +37,6 @@ function change(
 export function applyLightCommand(
   state: SimState,
   command: LightCommand,
-  light: Tuning['light'],
   ctx: Pick<StepContext, 'emit'>,
 ): void {
   const { posX, posY } = state;
@@ -54,7 +49,7 @@ export function applyLightCommand(
     const d2 = dx * dx + dy * dy;
     if (d2 > reach) continue;
     const edge = radius > 0 ? Math.sqrt(d2) / radius : 0;
-    change(state, i, command.amount * (1 - falloff * edge), light, ctx, NO_ID);
+    change(state, i, command.amount * (1 - falloff * edge), ctx, NO_ID);
   }
 }
 
@@ -81,7 +76,6 @@ export function createLight(chosen?: SpendModel): SimSystem {
   return {
     contract: lightContract,
     step(state, ctx) {
-      const light = ctx.tuning.light;
       const { events } = ctx;
       let feeding = false;
       while (events.next()) {
@@ -99,10 +93,10 @@ export function createLight(chosen?: SpendModel): SimSystem {
           continue;
         }
         if (events.type !== EventType.LightDelta) continue;
-        change(state, events.sparkId, events.value, light, ctx, events.rockId);
+        change(state, events.sparkId, events.value, ctx, events.rockId);
       }
       for (const command of ctx.commands) {
-        if (command.t === 'debugLight') applyLightCommand(state, command, light, ctx);
+        if (command.t === 'debugLight') applyLightCommand(state, command, ctx);
         else if (command.t === 'debugPool') state.pool = Math.max(0, state.pool + command.amount);
       }
       if (state.pool > 0 && !feeding) spend(state, chosen ?? spendModelFor(ctx.tuning.motes), ctx);

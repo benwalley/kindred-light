@@ -172,7 +172,7 @@ export {
   LIGHT_MAX,
   MAX_GROUPS,
   outOfPlay,
-  YOUR_GROUP_NAME,
+  FIRST_GROUP_NAME,
 } from './state';
 export { GROUP_COLOUR_COUNT, GROUP_NAME_MAX } from './groups/names';
 export { createHeadingPath, type HeadingPath } from './heading';

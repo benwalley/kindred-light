@@ -39,20 +39,23 @@ export function groupRadius(tuning: Tuning, followers: number): number {
  * Groups (PH1.12, DEC-0068, DEC-0072). Each step, in order:
  *
  * 1. **Counts** each group's sparks; a group with none left frees its slot.
- * 2. **Commands**, in the order given (a command naming a free slot does nothing):
- *    - `send` naming a group other than yours: it goes to the point at the safe speed. A point
- *      on or near a planet moves `send.planetClearance` clear of it, as Input apply does
- *      (DEC-0044). Yours is Input apply's.
- *    - `join`: the group is called back to you.
- *    - `split`: `count` sparks of the group (never its leader; for yours, never you) split off
+ * 2. **Commands**, in the order given (a command naming a free slot does nothing). No group is
+ *    yours (DEC-0131): every command treats every group alike.
+ *    - `send`: the group goes to the point at the safe speed (out of Lead, if you were flying
+ *      it). A point on or near a planet moves `send.planetClearance` clear of it (DEC-0044).
+ *    - `join`: the group is called to group `into`.
+ *    - `split`: `count` sparks of the group (never its leader) split off
  *      as a new group, chosen by `pickSpread`, led by the one nearest where it goes. It takes
  *      the next star name and the first colour not in use. With no free slot, nothing happens.
- *    - `merge`: the others fly to yours, if it is among them, else to the biggest, and join it
- *      there; it is named after them all, unless it is yours.
- *    - `stop`: the group stops where it is, its send or call back cancelled. Yours is Input
- *      apply's.
- *    - `name`, `colour`: rename or recolour a group. Yours stays gold.
- *    - `debugLeave` (debug only, DEC-0093): the `count` sparks of yours nearest a point are left
+ *    - `merge`: the others fly to the biggest and join it there; it is named after them all.
+ *    - `stop`: the group stops where it is, its send or call back cancelled.
+ *    - `name`, `colour`: rename or recolour a group.
+ *    - `mode` (DEC-0131): `lead` flies group `group` (the one you flew last when it names none
+ *      in use): it becomes `led`, of kind `lead`, and the group you flew before, if still in
+ *      Lead, holds where it is. `send` stops the group you were flying where it is (`hold`).
+ *    - `thrust`: the group you fly is put back in Lead, if a send had taken it out.
+ *    - `debugLeave` (debug only, DEC-0093): the `count` sparks of the group you fly nearest a
+ *      point are left
  *      behind where they are (rule 4), drifting `group.scatterWait` before any group can take
  *      them back.
  * 3. **Joining** (FLK-86): a group joining another follows that group's leader and becomes
@@ -69,16 +72,17 @@ export function groupRadius(tuning: Tuning, followers: number): number {
  * - `TakeOff`, with the `takeOff` command that took them: the sparks join group `into` if it is in
  *   use, or else make a new group going to the command's point (clear of planets, as a send is),
  *   led by the first of them, with the next star name and the first colour not in use. With no
- *   free slot they join yours. Integrate sets them off from the ring.
+ *   free slot they join the group you fly, if there is one. Integrate sets them off from the ring.
  *
  * Before all that, this step's news from last step's hits (PH2.2, DEC-0089):
- * - `SparkOut`: the spark is `GONE`, out of play for good (LGT-04). If it led a group you sent,
- *   the member nearest it leads instead; a group with nobody left frees its slot.
+ * - `SparkOut`: the spark is `GONE`, out of play for good (LGT-04), whichever it is (DEC-0131).
+ *   If it led a group, the member nearest it leads instead (FLK-85); a group with nobody left
+ *   frees its slot, and if it was the group you fly, `led` becomes -1.
  * - `Scattered`: the spark is knocked loose (FLK-12, DEC-0090): it stays in its group but drifts
  *   on its own momentum for `group.scatterWait` seconds (`loose`), with no steering and no
  *   flocking, then flies back to its group like any follower. Knocked too far, past
- *   `group.leaveDistance`, it is left behind as any spark is (rule 4). Your spark and a group's
- *   leader are never knocked loose.
+ *   `group.leaveDistance`, it is left behind as any spark is (rule 4). A group's leader is never
+ *   knocked loose.
  */
 export function createGroupsSystem(): SimSystem {
   const field = new RockField();
@@ -99,12 +103,6 @@ export function createGroupsSystem(): SimSystem {
       const n = state.sparkCount;
       const { tuning } = ctx;
       if (picked.length < n) picked = new Int32Array(state.posX.length);
-      const you = state.leader;
-      if (you >= 0 && you < n) group[you] = 0;
-      groups.kind[0] = GroupKind.yours;
-      groups.leader[0] = you;
-      groups.colour[0] = 0;
-      groups.into[0] = -1;
       offs.length = 0;
       hits(state, ctx, offs);
       count(state);
@@ -116,12 +114,12 @@ export function createGroupsSystem(): SimSystem {
         clearOfRocks(x, y, near, clearance, point);
       };
       const freeSlot = (): number => {
-        for (let g = 1; g < MAX_GROUPS; g++) if (groups.kind[g] === GroupKind.free) return g;
+        for (let g = 0; g < MAX_GROUPS; g++) if (groups.kind[g] === GroupKind.free) return g;
         return -1;
       };
       const inUse = (g: number): boolean =>
         Number.isInteger(g) && g >= 0 && g < MAX_GROUPS && groups.kind[g] !== GroupKind.free;
-      /** Group `g` (not yours) goes to `point`. */
+      /** Group `g` goes to `point`. */
       const goTo = (g: number): void => {
         groups.kind[g] = GroupKind.goto;
         groups.x[g] = point.x;
@@ -162,17 +160,17 @@ export function createGroupsSystem(): SimSystem {
         switch (command.t) {
           case 'send': {
             const g = command.group ?? 0;
-            if (g === 0 || !inUse(g)) break;
+            if (!inUse(g)) break;
             if (!Number.isFinite(command.x) || !Number.isFinite(command.y)) break;
             aim(command.x, command.y);
             goTo(g);
             break;
           }
           case 'join': {
-            const g = command.group;
-            if (g === 0 || !inUse(g)) break;
+            const { group: g, into } = command;
+            if (!inUse(g) || !inUse(into) || into === g) break;
             groups.kind[g] = GroupKind.join;
-            groups.into[g] = 0;
+            groups.into[g] = into;
             groups.arrived[g] = 0;
             break;
           }
@@ -188,14 +186,11 @@ export function createGroupsSystem(): SimSystem {
             merging.length = 0;
             for (const g of command.groups) if (inUse(g) && !merging.includes(g)) merging.push(g);
             if (merging.length < 2) break;
-            let into = merging.includes(0) ? 0 : (merging[0] ?? 0);
-            if (into !== 0) {
-              for (const g of merging)
-                if ((groups.size[g] ?? 0) > (groups.size[into] ?? 0)) into = g;
-              names.length = 0;
-              for (const g of merging) names.push(groups.name[g] ?? '');
-              groups.name[into] = mergedName(names);
-            }
+            let into = merging[0] ?? 0;
+            for (const g of merging) if ((groups.size[g] ?? 0) > (groups.size[into] ?? 0)) into = g;
+            names.length = 0;
+            for (const g of merging) names.push(groups.name[g] ?? '');
+            groups.name[into] = mergedName(names);
             for (const g of merging) {
               if (g === into) continue;
               groups.kind[g] = GroupKind.join;
@@ -205,14 +200,32 @@ export function createGroupsSystem(): SimSystem {
             break;
           }
           case 'stop': {
-            const g = command.group;
-            if (g === 0 || !inUse(g)) break;
-            const lead = groups.leader[g] ?? -1;
-            groups.kind[g] = GroupKind.hold;
-            groups.x[g] = posX[lead] ?? 0;
-            groups.y[g] = posY[lead] ?? 0;
+            if (inUse(command.group)) hold(state, command.group);
+            break;
+          }
+          case 'mode': {
+            const was = state.led;
+            if (command.mode === 'send') {
+              if (inUse(was) && groups.kind[was] === GroupKind.lead) hold(state, was);
+              break;
+            }
+            if (command.mode !== 'lead') break;
+            const g = command.group !== undefined && inUse(command.group) ? command.group : was;
+            if (!inUse(g)) break;
+            if (g !== was && inUse(was) && groups.kind[was] === GroupKind.lead) hold(state, was);
+            groups.kind[g] = GroupKind.lead;
             groups.arrived[g] = 0;
             groups.into[g] = -1;
+            state.led = g;
+            break;
+          }
+          case 'thrust': {
+            const g = state.led;
+            if (inUse(g) && groups.kind[g] !== GroupKind.lead) {
+              groups.kind[g] = GroupKind.lead;
+              groups.arrived[g] = 0;
+              groups.into[g] = -1;
+            }
             break;
           }
           case 'name': {
@@ -228,11 +241,10 @@ export function createGroupsSystem(): SimSystem {
             const m = Math.min(Math.max(0, Math.floor(command.count)), offs.length - offsUsed);
             if (m <= 0) break;
             const into = command.into;
-            let slot = into !== 0 && inUse(into) ? into : -1;
-            if (into === 0) slot = 0;
+            let slot = inUse(into) ? into : -1;
             if (slot < 0 && Number.isFinite(command.x) && Number.isFinite(command.y)) {
               slot = freeSlot();
-              if (slot > 0) {
+              if (slot >= 0) {
                 aim(command.x, command.y);
                 groups.name[slot] = nextGroupName(groups);
                 groups.colour[slot] = nextGroupColour(groups, slot);
@@ -241,7 +253,8 @@ export function createGroupsSystem(): SimSystem {
                 goTo(slot);
               }
             }
-            if (slot < 0) slot = 0;
+            if (slot < 0) slot = inUse(state.led) ? state.led : -1;
+            if (slot < 0) break;
             for (let k = 0; k < m; k++) {
               const i = offs[offsUsed++] ?? -1;
               if (i < 0 || i >= n || group[i] !== HELD) continue;
@@ -253,8 +266,8 @@ export function createGroupsSystem(): SimSystem {
           }
           case 'colour': {
             const { group: g, colour } = command;
-            if (g === 0 || !inUse(g)) break;
-            if (Number.isInteger(colour) && colour >= 1 && colour < GROUP_COLOUR_COUNT) {
+            if (!inUse(g)) break;
+            if (Number.isInteger(colour) && colour >= 0 && colour < GROUP_COLOUR_COUNT) {
               groups.colour[g] = colour;
             }
             break;
@@ -267,7 +280,7 @@ export function createGroupsSystem(): SimSystem {
       // Joining (FLK-86), and arriving where a group was sent.
       const reach = tuning.group.gatherReach;
       const arrive = tuning.send.arriveRadius;
-      for (let g = 1; g < MAX_GROUPS; g++) {
+      for (let g = 0; g < MAX_GROUPS; g++) {
         const kind = groups.kind[g];
         if (kind === GroupKind.free) continue;
         const lead = groups.leader[g] ?? -1;
@@ -349,14 +362,27 @@ export function createGroupsSystem(): SimSystem {
   };
 }
 
-/** Frees slot `g`. */
-function free(groups: SimState['groups'], g: number): void {
+/** Frees slot `g`; if it was the group you fly, you fly none (DEC-0131). */
+function free(state: SimState, g: number): void {
+  const { groups } = state;
+  if (state.led === g) state.led = -1;
   groups.kind[g] = GroupKind.free;
   groups.leader[g] = -1;
   groups.arrived[g] = 0;
   groups.into[g] = -1;
   groups.name[g] = '';
   groups.colour[g] = 0;
+}
+
+/** Group `g` stops where its leader is and holds there (`stop`, or switching to Send). */
+function hold(state: SimState, g: number): void {
+  const { groups, posX, posY } = state;
+  const lead = groups.leader[g] ?? -1;
+  groups.kind[g] = GroupKind.hold;
+  groups.x[g] = posX[lead] ?? 0;
+  groups.y[g] = posY[lead] ?? 0;
+  groups.arrived[g] = 0;
+  groups.into[g] = -1;
 }
 
 /**
@@ -373,17 +399,19 @@ function hits(state: SimState, ctx: StepContext, offs: number[]): void {
     if (i < 0 || i >= n) continue;
     const g = group[i] ?? 0;
     // Home's sparks (PH4.4): on a planet or budding, out of play; taken off, they join a group
-    // with the `takeOff` command. Home never takes your spark or a group's leader.
-    // Miners (PH4.7): mining a glowing rock, out of play; back, they rejoin their group, or
-    // yours if it is gone. Crystals never takes your spark or a group's leader.
+    // with the `takeOff` command. Home never takes a group's leader.
+    // Miners (PH4.7): mining a glowing rock, out of play; back, they rejoin their group, or the
+    // group you fly if theirs is gone, or else wait where they are (`LONE`). Crystals never
+    // takes a group's leader.
     if (events.type === EventType.MineOff) {
       if (g !== HELD) continue;
       const into = Math.round(events.value);
-      const slot =
-        inGroup(into) && into < MAX_GROUPS && groups.kind[into] !== GroupKind.free ? into : 0;
+      const used = (k: number): boolean =>
+        inGroup(k) && k >= 0 && groups.kind[k] !== GroupKind.free;
+      const slot = used(into) ? into : used(state.led) ? state.led : LONE;
       group[i] = slot;
       loose[i] = 0;
-      groups.size[slot] = (groups.size[slot] ?? 0) + 1;
+      if (slot !== LONE) groups.size[slot] = (groups.size[slot] ?? 0) + 1;
       continue;
     }
     if (
@@ -391,7 +419,7 @@ function hits(state: SimState, ctx: StepContext, offs: number[]): void {
       events.type === EventType.Budded ||
       events.type === EventType.MineOn
     ) {
-      if (i === state.leader) continue;
+      if (inGroup(g) && groups.leader[g] === i) continue;
       group[i] = HELD;
       loose[i] = 0;
       continue;
@@ -402,20 +430,20 @@ function hits(state: SimState, ctx: StepContext, offs: number[]): void {
     }
     if (outOfPlay(g)) continue;
     if (events.type === EventType.SparkOut) {
-      // Your spark never goes out (LGT-08): Light keeps it at `light.youMin`.
-      if (i === state.leader) continue;
+      // Any spark can go out, a leader too (DEC-0131): the member nearest it leads (FLK-85).
       group[i] = GONE;
       loose[i] = 0;
       if (inGroup(g) && groups.leader[g] === i) groups.leader[g] = nearestMember(state, g, i);
     } else if (events.type === EventType.Scattered) {
-      if (i === state.leader || (inGroup(g) && groups.leader[g] === i)) continue;
+      if (inGroup(g) && groups.leader[g] === i) continue;
       loose[i] = Math.max(loose[i] ?? 0, ctx.tuning.group.scatterWait);
     }
   }
 }
 
 /**
- * `debugLeave` (DEC-0093): the `count` sparks of your group nearest (`x`, `y`), never you, are
+ * `debugLeave` (DEC-0093): the `count` sparks of the group you fly nearest (`x`, `y`), never its
+ * leader, are
  * left behind where they are and drift `drift` seconds before a group can take them back. A
  * debug press, so it may look at every spark once per chosen spark (DEC-0079's per-step rule is
  * for play).
@@ -423,12 +451,15 @@ function hits(state: SimState, ctx: StepContext, offs: number[]): void {
 function leaveNear(state: SimState, x: number, y: number, count: number, drift: number): void {
   const { group, groups, loose, posX, posY } = state;
   if (!Number.isFinite(x) || !Number.isFinite(y) || !(count >= 1)) return;
+  const g = state.led;
+  if (!(g >= 0 && g < MAX_GROUPS) || groups.kind[g] === GroupKind.free) return;
+  const lead = groups.leader[g] ?? -1;
   const most = Math.min(Math.floor(count), state.sparkCount);
   for (let k = 0; k < most; k++) {
     let best = -1;
     let bestD = Infinity;
     for (let i = 0; i < state.sparkCount; i++) {
-      if (i === state.leader || group[i] !== 0) continue;
+      if (i === lead || group[i] !== g) continue;
       const d = ((posX[i] ?? 0) - x) ** 2 + ((posY[i] ?? 0) - y) ** 2;
       if (d < bestD) {
         best = i;
@@ -438,7 +469,7 @@ function leaveNear(state: SimState, x: number, y: number, count: number, drift: 
     if (best < 0) return;
     group[best] = LONE;
     loose[best] = Math.max(loose[best] ?? 0, drift);
-    groups.size[0] = (groups.size[0] ?? 1) - 1;
+    groups.size[g] = (groups.size[g] ?? 1) - 1;
   }
 }
 
@@ -460,7 +491,7 @@ function nearestMember(state: SimState, g: number, from: number): number {
   return best;
 }
 
-/** Counts each group's sparks; frees a sent group's slot once it has none. */
+/** Counts each group's sparks; frees a group's slot once it has none (DEC-0131: any group). */
 function count(state: SimState): void {
   const { group, groups } = state;
   const n = state.sparkCount;
@@ -471,15 +502,15 @@ function count(state: SimState): void {
     if (!inGroup(g)) continue;
     groups.size[g] = (groups.size[g] ?? 0) + 1;
   }
-  for (let g = 1; g < MAX_GROUPS; g++) {
+  for (let g = 0; g < MAX_GROUPS; g++) {
     if (groups.kind[g] === GroupKind.free || (groups.size[g] ?? 0) > 0) continue;
-    free(groups, g);
+    free(state, g);
   }
 }
 
 /**
  * Every spark of group `from` joins group `into`; `from`'s slot is freed, and groups that were
- * joining `from` join `into` instead.
+ * joining `from` join `into` instead. If you flew `from`, you fly `into` (DEC-0131).
  */
 function merge(state: SimState, from: number, into: number): void {
   const { group, groups } = state;
@@ -487,8 +518,14 @@ function merge(state: SimState, from: number, into: number): void {
   for (let i = 0; i < n; i++) if (group[i] === from) group[i] = into;
   groups.size[into] = (groups.size[into] ?? 0) + (groups.size[from] ?? 0);
   groups.size[from] = 0;
-  free(groups, from);
-  for (let g = 1; g < MAX_GROUPS; g++) if (groups.into[g] === from) groups.into[g] = into;
+  const wasLed = state.led === from;
+  const wasLead = groups.kind[from] === GroupKind.lead;
+  free(state, from);
+  if (wasLed) {
+    state.led = into;
+    if (wasLead) groups.kind[into] = GroupKind.lead;
+  }
+  for (let g = 0; g < MAX_GROUPS; g++) if (groups.into[g] === from) groups.into[g] = into;
 }
 
 export const groupsSystem: SimSystem = createGroupsSystem();

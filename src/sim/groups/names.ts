@@ -44,7 +44,10 @@ export function nextGroupName(groups: Groups): string {
   return `Group ${groups.numbered}`;
 }
 
-/** The colour a new group gets: the first one no group in use has, else one by its slot. */
+/**
+ * The colour a new group gets: the first one no group in use has, else one by its slot. Never
+ * gold (0), the first group's, though any group can be recoloured gold (DEC-0131).
+ */
 export function nextGroupColour(groups: Readonly<Groups>, slot: number): number {
   for (let c = 1; c < GROUP_COLOUR_COUNT; c++) {
     let taken = false;

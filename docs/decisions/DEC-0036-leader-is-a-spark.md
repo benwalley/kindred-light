@@ -12,6 +12,8 @@ affects: [docs/vision.md, docs/design/flock-and-light.md, docs/design/controls.m
 
 **Status:** Accepted. The owner chose this on 2026-12-09 and confirmed the new P2 wording the same day.
 
+> **Amended by [DEC-0131](DEC-0131-no-spark-is-you.md) (2026-12-30):** no spark is you any more. Every group, the first included, is led by an ordinary spark of its own that can go out, and you can fly any group. P2 now reads "The flock is the character, and you guide it." The rest below is history.
+
 ## Context
 
 Lead mode needs a leader the selected group follows (DEC-0035). DEC-0034 offered a lantern (a light you carry, which can't die and keeps P2 as written) or a spark.
