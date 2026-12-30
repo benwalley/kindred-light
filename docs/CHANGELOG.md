@@ -40,6 +40,7 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Docs
 
+- **Mockup UI-020 rev 1** (PH4.6): the map (pinch out to see everywhere you have been, marks for what is still to do, cards in words) and the Journal shell with Settings and a World page; three map looks and three mark styles to choose from. Waiting for the owner.
 - **PH4.5 confirmed; PH4 stays open for PH4.6 and PH4.7** (DEC-0124): the owner confirmed the save on the phone and checked on the iPhone that the world stays; Android is unchecked.
 - **Save system as built** (DEC-0123): save-system's sections and stores, loading and writing; browser eviction findings; architecture, modularity and phases updated.
 - **PH4.3 and PH4.4 confirmed** (DEC-0122): the owner confirmed beacons and the dark with the smoke wave, and your first planet, on the phone (2026-12-29).

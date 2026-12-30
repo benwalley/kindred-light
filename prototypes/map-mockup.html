@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>The map and the Journal</title>
+<meta name="claude:search" content="An interactive mockup for Kindred Light: pinch or scroll out from a small gold flock in the dark until the world becomes a map of everywhere you have been, with home, lit beacons, a half-full beacon, a group sent away and sparks waiting to be found, each tappable for a card; three map looks (World, Chart, Stars) and three marker styles. A faint Journal glyph in the corner pauses the game and opens a glass Journal with Settings and a World page.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600&display=swap">
+<style>
+/* VOICE  the game's: quiet, a few words, no numbers in play
+   IDEA   UI-020 rev 1 (PH4.6): the map is the world seen from far away, reached by pinching out; the Journal is the one place for detail, a faint glyph that pauses the game
+   PICTURE a made-up world in the game's look: home, planets in the rings' colours, beacons, the ground you have flown, your groups
+   COLOUR the game's: gold for you and home, sea blue and violet planets, cool blue for the map's lines
+   TYPE   Figtree */
+:root{color-scheme:dark;--bg:#05060f;--ink:#e9e6f5;--dim:#8f8ca8;--glass:rgba(20,22,44,.82);--edge:rgba(255,255,255,.12);--gold:#ffd89a;--cool:#bfe6ff}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;background:var(--bg);overflow:hidden;overscroll-behavior:none}
+body{color:var(--ink);font:15px/1.4 Figtree,system-ui,sans-serif;-webkit-user-select:none;user-select:none}
+#game{position:fixed;inset:0;touch-action:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#game canvas{display:block;width:100%;height:100%}
+button{font:inherit;color:var(--ink);background:transparent;border:0;min-height:44px;padding:0 10px;border-radius:10px;cursor:pointer;white-space:nowrap;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:2px solid var(--cool);outline-offset:2px}
+.act{background:rgba(255,255,255,.07)}
+.act:active{transform:scale(.97)}
+/* The game's own corner: the Journal glyph (and, as an option, the map glyph). */
+.corner{position:fixed;left:max(10px,env(safe-area-inset-left));top:max(10px,env(safe-area-inset-top));display:flex;gap:4px;z-index:5}
+.glyph{width:44px;height:44px;min-height:44px;padding:0;display:grid;place-items:center;border-radius:50%;opacity:.4;transition:opacity .3s}
+.glyph svg{width:24px;height:24px;stroke:var(--ink);fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.glyph:active{opacity:.8}
+.glyph.new{opacity:.9;animation:glow 2.4s ease-in-out infinite}
+.glyph.new svg{stroke:var(--gold)}
+@keyframes glow{0%,100%{filter:drop-shadow(0 0 2px rgba(255,216,154,.4))}50%{filter:drop-shadow(0 0 9px rgba(255,216,154,.95))}}
+#mapBtn[hidden]{display:none}
+.back{position:fixed;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));font-size:14px;padding:0 14px;border-radius:22px;background:var(--glass);border:1px solid var(--edge);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);opacity:0;pointer-events:none;transition:opacity .25s;z-index:5}
+.back.on{opacity:1;pointer-events:auto}
+.hint{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--dock,120px) + 16px);font-size:13px;color:var(--dim);background:rgba(5,6,15,.7);padding:6px 12px;border-radius:12px;max-width:calc(100% - 24px);text-align:center;transition:opacity .6s;pointer-events:none;z-index:3}
+/* A card for whatever you tap, in one place above the dock (as the planet card, DEC-0121). */
+.card{position:fixed;left:50%;bottom:calc(var(--dock,120px) + 12px);transform:translate(-50%,10px);width:min(320px,calc(100% - 24px));padding:12px 14px 10px;border-radius:16px;background:var(--glass);border:1px solid var(--edge);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;z-index:6}
+.card.on{opacity:1;pointer-events:auto;transform:translate(-50%,0)}
+.card .hd{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.card .hd b{font-size:16px;display:flex;align-items:center;gap:8px}
+.card .hd i{width:12px;height:12px;border-radius:50%;display:inline-block}
+.card .hd button{min-height:36px;width:36px;padding:0;color:var(--dim)}
+.card p{margin:4px 0 8px;color:var(--dim);font-size:14px}
+.card .acts{display:flex;gap:6px}
+.card .acts button{flex:1;background:rgba(255,216,154,.13);color:var(--gold);font-weight:600}
+.card .acts button.plain{background:rgba(255,255,255,.07);color:var(--ink);font-weight:400}
+.toast{position:fixed;left:50%;top:max(16px,env(safe-area-inset-top));transform:translateX(-50%);font-size:14px;background:var(--glass);border:1px solid var(--edge);padding:8px 14px;border-radius:14px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:9;max-width:calc(100% - 120px);text-align:center}
+.toast.on{opacity:1}
+/* The Journal: the world paused and dimmed behind glass (INF-01, INF-05). */
+.journal{position:fixed;inset:0;z-index:8;opacity:0;pointer-events:none;transition:opacity .22s}
+.journal.on{opacity:1;pointer-events:auto}
+.journal .dimmer{position:absolute;inset:0;background:rgba(5,6,15,.55);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+.jp{position:absolute;left:50%;transform:translateX(-50%);width:min(460px,100%);background:rgba(16,18,38,.88);border:1px solid var(--edge);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);display:flex;flex-direction:column;overflow:hidden}
+.jp.sheet{bottom:0;height:min(86%,720px);border-radius:22px 22px 0 0;padding-bottom:env(safe-area-inset-bottom)}
+.jp.pages{top:0;bottom:0;border-radius:0;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+@media(min-width:470px){.jp.pages{top:16px;bottom:16px;border-radius:22px}}
+.jhd{display:flex;align-items:center;gap:6px;padding:10px 10px 4px 18px}
+.jhd h2{flex:1;margin:0;font-size:19px;font-weight:600}
+.jhd button{width:44px;padding:0;color:var(--dim)}
+.jhd .backp{width:auto;padding:0 8px 0 0;color:var(--cool)}
+.paused{font-size:12px;color:var(--dim);letter-spacing:.06em;text-transform:uppercase;padding:0 18px 6px}
+.tabs{display:flex;gap:4px;overflow-x:auto;padding:4px 12px 8px;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{min-height:36px;font-size:13.5px;border-radius:18px;padding:0 10px;background:rgba(255,255,255,.06)}
+.tabs button[aria-selected=true]{background:rgba(255,216,154,.16);color:var(--gold);font-weight:600}
+.tabs button.later{color:#6d6a86}
+.jbody{flex:1;overflow-y:auto;padding:4px 18px 18px}
+.list button{display:flex;align-items:center;gap:12px;width:100%;text-align:left;min-height:60px;padding:6px 6px;border-bottom:1px solid rgba(255,255,255,.06);border-radius:0}
+.list button svg{width:26px;height:26px;flex:none;stroke:var(--gold);fill:none;stroke-width:1.5}
+.list button span{display:flex;flex-direction:column;white-space:normal}
+.list button small{color:var(--dim);font-size:13px}
+.list button.later svg{stroke:#5b5874}
+.list button.later span{color:#6d6a86}
+.sect{font-size:12px;color:var(--dim);letter-spacing:.06em;text-transform:uppercase;margin:14px 0 6px}
+.stat{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.06);font-size:15px}
+.stat b{font-weight:600;font-variant-numeric:tabular-nums}
+.stat a{color:var(--cool);font-size:13px;text-decoration:none;cursor:pointer}
+.choice{display:flex;flex-wrap:wrap;gap:4px;background:rgba(255,255,255,.05);border-radius:12px;padding:3px}
+.choice button{flex:1;min-height:38px;font-size:14px;padding:0 6px}
+.choice button[aria-pressed=true]{background:rgba(255,216,154,.16);color:var(--gold);font-weight:600}
+.small{font-size:13px;color:var(--dim);margin:6px 0 0;line-height:1.45}
+.hold{position:relative;overflow:hidden;width:100%;margin-top:8px;background:rgba(255,120,110,.1);color:#ffb3a8}
+.hold i{position:absolute;left:0;top:0;bottom:0;width:0;background:rgba(255,120,110,.22)}
+.hold span{position:relative}
+.silh{margin-top:18px;text-align:center;color:#6d6a86}
+.silh svg{width:64px;height:64px;stroke:#4a4862;fill:none;stroke-width:1.2}
+/* The mockup's own panel (not the game's). */
+.dock{position:fixed;left:50%;transform:translateX(-50%);bottom:max(10px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:5px;padding:6px;border-radius:16px;background:var(--glass);border:1px solid var(--edge);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);width:min(440px,calc(100% - 16px));z-index:4}
+.seg{display:grid;grid-template-columns:4.4em repeat(3,1fr);align-items:center;background:rgba(255,255,255,.06);border-radius:11px;padding:3px}
+.seg.two{grid-template-columns:4.4em repeat(2,1fr)}
+.seg span{font-size:12px;color:var(--dim);padding-left:7px}
+.seg button{min-height:36px;font-size:14px}
+.seg button[aria-pressed=true],.tog[aria-pressed=true]{background:rgba(255,216,154,.16);color:var(--gold);font-weight:600}
+.dacts{display:flex;gap:6px}
+.dacts button{flex:1}
+.more{position:fixed;left:50%;bottom:calc(var(--dock,120px) + 12px);transform:translate(-50%,12px);width:min(440px,calc(100% - 16px));max-height:calc(100% - var(--dock,120px) - 70px);overflow-y:auto;background:var(--glass);border:1px solid var(--edge);border-radius:16px;padding:12px 16px 10px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:7}
+.more.on{opacity:1;pointer-events:auto;transform:translate(-50%,0)}
+.more .seg{margin:6px 0}
+.row{display:grid;grid-template-columns:6.4em minmax(0,1fr) 4.2em;align-items:center;gap:8px;min-height:40px;font-size:14px}
+.row output{font-size:13px;color:var(--dim);text-align:right;font-variant-numeric:tabular-nums}
+.note{font-size:13px;color:var(--dim);margin:4px 0 8px;line-height:1.45}
+.note b{color:var(--ink);font-weight:600}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:28px;background:transparent}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:4px;background:rgba(255,255,255,.16)}
+input[type=range]::-moz-range-track{height:4px;border-radius:4px;background:rgba(255,255,255,.16)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-9px;border-radius:50%;background:var(--gold);box-shadow:0 0 12px var(--gold)}
+input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radius:50%;background:var(--gold)}
+@media(max-width:380px){.seg button{padding:0 3px;font-size:13px}.seg{grid-template-columns:3.8em repeat(3,1fr)}.seg.two{grid-template-columns:3.8em repeat(2,1fr)}}
+@media(prefers-reduced-motion:reduce){.card,.more,.journal,.hint,.back{transition:none}.glyph.new{animation:none}}
+</style>
+</head>
+<body>
+<div id="game"><canvas id="c"></canvas></div>
+
+<div class="corner">
+  <button class="glyph" id="journalBtn" aria-label="Journal">
+    <svg viewBox="0 0 24 24"><path d="M5 4.5h9.5a3 3 0 0 1 3 3V20H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h9.5"/><path d="M11 7.2l.9 1.9 2 .3-1.5 1.4.4 2-1.8-1-1.8 1 .4-2L8.1 9.4l2-.3z"/></svg>
+  </button>
+  <button class="glyph" id="mapBtn" aria-label="Map" hidden>
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg>
+  </button>
+</div>
+<button class="back" id="backBtn">Back to you</button>
+<div class="hint" id="hint">Pinch out (or scroll) to see the map</div>
+<div class="toast" id="toast"></div>
+
+<div class="card" id="card" role="dialog" aria-label="Place">
+  <div class="hd"><b><i id="cardDot"></i><span id="cardTitle"></span></b><button id="cardClose" aria-label="Close">✕</button></div>
+  <p id="cardLine"></p>
+  <div class="acts" id="cardActs"></div>
+</div>
+
+<div class="journal" id="journal" role="dialog" aria-label="Journal" aria-modal="true">
+  <div class="dimmer" id="jdim"></div>
+  <div class="jp sheet" id="jp"></div>
+</div>
+
+<div class="more" id="more" role="dialog" aria-label="Options">
+  <p class="note"><b>UI-020 rev 1, the map and the Journal (PH4.6).</b> The map is the world seen from far away (CTL-17): <b>pinch out</b> (or scroll) past the closest zoom you have now and the world keeps shrinking until you see everywhere you have been. Your sparks become marks, and so do the things still to do (INF-07): a <b>half-full beacon</b>, <b>sparks waiting</b> to be found. <b>Tap anything</b> for its card. Only where you have been shows (WLD-14).</p>
+  <p class="note">The <b>Journal</b> is the faint glyph in the corner (about 40%, glowing softly when something new is worth seeing, never a number). It <b>pauses the game</b> and opens over the dimmed world; only here do numbers appear (INF-02). In PH4 it has <b>Settings</b> and, if you want it, a <b>World</b> page; the other pages come with their phases.</p>
+  <div class="seg two" role="group" aria-label="Map button"><span>Map</span><button data-mapbtn="off">Pinch only</button><button data-mapbtn="on">Pinch + glyph</button></div>
+  <p class="note">Pinch + glyph adds a second faint glyph beside the Journal's: a tap flies out to the whole map, another flies back to you. Either way a <b>Back to you</b> pill shows on the map.</p>
+  <div class="seg two" role="group" aria-label="Journal layout"><span>Journal</span><button data-jl="sheet">Sheet + tabs</button><button data-jl="pages">Full + list</button></div>
+  <div class="seg two" role="group" aria-label="Pages not built yet"><span>Later</span><button data-later="show">Show, dim</button><button data-later="hide">Hide</button></div>
+  <p class="note">Later: the Journal’s pages for later phases (Flock, Colonies, Species, Memory) shown dim with what they will hold, or hidden until they exist.</p>
+  <div class="seg two" role="group" aria-label="Something new"><span>Glyph</span><button class="tog" id="newTog" aria-pressed="false">Something new</button><button class="act" id="toYou">Back to you</button></div>
+  <div class="row"><label for="s-size">Mark size</label><input id="s-size" type="range" min="0.6" max="1.8" step="0.05"><output id="o-size"></output></div>
+  <div class="row"><label for="s-alpha">Mark light</label><input id="s-alpha" type="range" min="0.3" max="1" step="0.05"><output id="o-alpha"></output></div>
+  <div class="row"><label for="s-from">Map from</label><input id="s-from" type="range" min="0.04" max="0.22" step="0.01"><output id="o-from"></output></div>
+  <div class="row"><label for="s-seen">Seen ground</label><input id="s-seen" type="range" min="0" max="1" step="0.05"><output id="o-seen"></output></div>
+  <p class="note">Map from: the zoom where your sparks turn into marks (the game now stops at 0.22×; the map goes on out to about 0.007×, the whole of rings 1 to 3). Seen ground: how bright the ground you have flown is on the Chart and Stars looks.</p>
+  <p class="note">A made-up world for the look and the touch: the game’s map would draw the real world you have flown, from the save (PH4.5). In Send, a card could also send the selected group there; here it only says so.</p>
+</div>
+
+<div class="dock" id="dock">
+  <div class="seg" role="group" aria-label="Map look"><span>Look</span><button data-look="world">World</button><button data-look="chart">Chart</button><button data-look="stars">Stars</button></div>
+  <div class="seg" role="group" aria-label="Marks"><span>Marks</span><button data-marks="glyphs">Glyphs</button><button data-marks="words">+ Words</button><button data-marks="pulse">+ Pulse</button></div>
+  <div class="dacts">
+    <button class="act tog" id="pilot" aria-pressed="false">Show me</button>
+    <button class="act" id="mapToggle">Map</button>
+    <button class="act" id="moreBtn" aria-expanded="false">More</button>
+  </div>
+</div>
+
+<script>
+'use strict';
+// ---------- Options ----------
+const DEFAULTS = { look: 'world', marks: 'words', mapbtn: 'off', jl: 'sheet', later: 'show', size: 1, alpha: 0.9, from: 0.1, seen: 0.5 };
+const opt = { ...DEFAULTS };
+
+// ---------- A made-up world (world px; a screen is 1,300 px; rings at 3, 8, 15 screens) ----------
+const SCREEN = 1300, RING = [3 * SCREEN, 8 * SCREEN, 15 * SCREEN];
+let seed = 20261229;
+const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+const HOME = { x: -430, y: 425, r: 52 };
+const HOME_LIGHT = 52 + 1500;
+const BEACON_LIGHT = 2600;
+
+// Your flight so far: a wandering path out from home and round.
+const path = [];
+{
+  let x = 0, y = 0, a = 2.3, turn = 0;
+  for (let i = 0; i < 230; i++) {
+    path.push({ x, y });
+    turn += (rnd() - 0.5) * 0.35; turn *= 0.9;
+    const d = Math.hypot(x, y);
+    if (d > 17500) { const back = Math.atan2(-y, -x); let da = back - a; da = Math.atan2(Math.sin(da), Math.cos(da)); turn += da * 0.08; }
+    a += turn;
+    x += Math.cos(a) * 320; y += Math.sin(a) * 320;
+  }
+}
+const you = path[path.length - 1];
+
+// Planets on a jittered grid, 3.6 screens apart, sized and coloured by ring (PH4.2).
+const planets = [];
+{
+  const sp = 3.6 * SCREEN;
+  for (let gx = -8; gx <= 8; gx++) for (let gy = -8; gy <= 8; gy++) {
+    if (rnd() > 0.62) continue;
+    const x = (gx + 0.2 + rnd() * 0.6) * sp, y = (gy + 0.2 + rnd() * 0.6) * sp;
+    const d = Math.hypot(x - HOME.x, y - HOME.y);
+    if (d < 2600) continue;
+    const ring = d < RING[0] ? 0 : d < RING[1] ? 1 : 2;
+    const r = [22, 32, 48][ring] + rnd() * [20, 30, 46][ring];
+    planets.push({ x, y, r, ring, seen: false });
+  }
+}
+const RING_COL = ['#e6a777', '#5fb8c9', '#a083e6'];
+
+// Beacons, one a cell 3 screens wide (PH4.3).
+const beacons = [];
+{
+  const sp = 3 * SCREEN;
+  for (let gx = -9; gx <= 9; gx++) for (let gy = -9; gy <= 9; gy++) {
+    const x = (gx + 0.25 + rnd() * 0.5) * sp, y = (gy + 0.25 + rnd() * 0.5) * sp;
+    if (Math.hypot(x - HOME.x, y - HOME.y) < 1800) continue;
+    beacons.push({ x, y, fill: 0, lit: false, seen: false });
+  }
+}
+const nearestBeacon = (p, skip) => { let best = null, bd = Infinity; for (const b of beacons) { if (skip.includes(b)) continue; const d = Math.hypot(b.x - p.x, b.y - p.y); if (d < bd) { bd = d; best = b; } } return best; };
+const lit1 = nearestBeacon(path[40], []); lit1.lit = true; lit1.fill = 1;
+const lit2 = nearestBeacon(path[120], [lit1]); lit2.lit = true; lit2.fill = 1;
+const half = nearestBeacon(path[196], [lit1, lit2]); half.fill = 0.5;
+
+// Groups and the sparks waiting (yours gold; another group sent away; sparks knocked loose).
+const groups = [
+  { name: 'Your flock', colour: '#ffd89a', x: you.x, y: you.y, n: 23, you: true, line: 'You lead them.' },
+];
+{
+  const far = planets.filter((p) => Math.hypot(p.x - path[150].x, p.y - path[150].y) < 2400)[0] ?? path[150];
+  groups.push({ name: 'Ember', colour: '#ff9e7a', x: far.x + (far.r ?? 0) + 140, y: far.y, n: 9, you: false, line: 'Holding beside a planet, where you sent it.' });
+}
+const waiting = { x: path[88].x + 160, y: path[88].y - 90, n: 3 };
+
+// ---------- Where you have been: a mask, 128 px a cell over rings 1 to 3 ----------
+const MASK_W = 512, MASK_SPAN = 65536, MASK_MIN = -MASK_SPAN / 2, CELL = MASK_SPAN / MASK_W;
+const soft = document.createElement('canvas'); soft.width = soft.height = MASK_W;
+{
+  const g = soft.getContext('2d');
+  const blob = (x, y, r, ramp) => {
+    const cx = (x - MASK_MIN) / CELL, cy = (y - MASK_MIN) / CELL, rr = (r + ramp) / CELL, r0 = Math.max(0, (r - ramp) / CELL);
+    const grad = g.createRadialGradient(cx, cy, r0, cx, cy, rr);
+    grad.addColorStop(0, 'rgba(255,255,255,1)'); grad.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = grad; g.beginPath(); g.arc(cx, cy, rr, 0, Math.PI * 2); g.fill();
+  };
+  for (const p of path) blob(p.x, p.y, 700, 240);
+  blob(HOME.x, HOME.y, HOME_LIGHT, 260);
+  for (const b of beacons) if (b.lit) blob(b.x, b.y, BEACON_LIGHT, 280);
+  // Which cells you have seen, to show only the planets and beacons there.
+  const src = g.getImageData(0, 0, MASK_W, MASK_W).data;
+  const inside = new Uint8Array(MASK_W * MASK_W);
+  for (let i = 0; i < inside.length; i++) inside[i] = src[i * 4 + 3] > 110 ? 1 : 0;
+  const seenAt = (x, y) => { const i = Math.floor((x - MASK_MIN) / CELL), j = Math.floor((y - MASK_MIN) / CELL); return i >= 0 && j >= 0 && i < MASK_W && j < MASK_W && inside[j * MASK_W + i] === 1; };
+  for (const p of planets) p.seen = seenAt(p.x, p.y);
+  for (const b of beacons) b.seen = seenAt(b.x, b.y);
+  half.seen = true;
+}
+
+// ---------- Screen ----------
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+const dark = document.createElement('canvas');
+const dctx = dark.getContext('2d');
+let W = 0, H = 0, DPR = 1;
+function resize() {
+  DPR = Math.min(2, window.devicePixelRatio || 1);
+  W = innerWidth; H = innerHeight;
+  for (const c of [canvas, dark]) { c.width = Math.round(W * DPR); c.height = Math.round(H * DPR); }
+  document.documentElement.style.setProperty('--dock', `${document.getElementById('dock').offsetHeight + 10}px`);
+}
+addEventListener('resize', resize);
+
+// Stars in screen space with a little drift, so the far map never fills with them.
+const stars = Array.from({ length: 260 }, () => ({ x: rnd(), y: rnd(), s: rnd() < 0.1 ? 1.4 : 0.7, a: 0.25 + rnd() * 0.6, p: 0.004 + rnd() * 0.01 }));
+
+// ---------- Camera ----------
+const ZOOM_PLAY = 1.1, ZOOM_MAX = 4.4, ZOOM_MIN = 0.007;
+const cam = { x: you.x, y: you.y, zoom: ZOOM_PLAY };
+let follow = true;
+let fly = null; // {from:{x,y,zoom}, to:{x,y,zoom}, t0, dur}
+const sx = (x) => (x - cam.x) * cam.zoom + W / 2;
+const sy = (y) => (y - cam.y) * cam.zoom + H / 2;
+const wx = (x) => (x - W / 2) / cam.zoom + cam.x;
+const wy = (y) => (y - H / 2) / cam.zoom + cam.y;
+const smooth = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+/** 0 in play, 1 on the map. */
+const mapness = () => smooth(Math.log(opt.from * 1.7), Math.log(opt.from * 0.6), Math.log(cam.zoom));
+function zoomAt(f, px, py) {
+  const bx = wx(px), by = wy(py);
+  cam.zoom = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, cam.zoom * f));
+  cam.x = bx - (px - W / 2) / cam.zoom; cam.y = by - (py - H / 2) / cam.zoom;
+  follow = false; fly = null;
+}
+function flyTo(x, y, zoom, dur = 1.6) {
+  fly = { from: { ...cam }, to: { x, y, zoom }, t0: performance.now() / 1000, dur };
+}
+function fitMap() {
+  let minX = HOME.x, maxX = HOME.x, minY = HOME.y, maxY = HOME.y;
+  for (const p of path) { minX = Math.min(minX, p.x); maxX = Math.max(maxX, p.x); minY = Math.min(minY, p.y); maxY = Math.max(maxY, p.y); }
+  const pad = 3200;
+  const z = Math.min(W / (maxX - minX + pad * 2), (H - 200) / (maxY - minY + pad * 2));
+  return { x: (minX + maxX) / 2, y: (minY + maxY) / 2 + 60 / z, zoom: Math.max(ZOOM_MIN, z) };
+}
+function toMap() { const f = fitMap(); follow = false; flyTo(f.x, f.y, f.zoom, 1.8); }
+function toYou() { follow = true; flyTo(you.x, you.y, ZOOM_PLAY, 1.6); }
+
+// ---------- Drawing ----------
+/** Draws a world-space mask image with its visible part only. */
+function drawMask(g, img, alpha = 1) {
+  const x0 = Math.max(0, (wx(0) - MASK_MIN) / CELL), y0 = Math.max(0, (wy(0) - MASK_MIN) / CELL);
+  const x1 = Math.min(MASK_W, (wx(W) - MASK_MIN) / CELL), y1 = Math.min(MASK_W, (wy(H) - MASK_MIN) / CELL);
+  if (x1 <= x0 || y1 <= y0) return;
+  g.globalAlpha = alpha;
+  g.drawImage(img, x0, y0, x1 - x0, y1 - y0, sx(MASK_MIN + x0 * CELL), sy(MASK_MIN + y0 * CELL), (x1 - x0) * CELL * cam.zoom, (y1 - y0) * CELL * cam.zoom);
+  g.globalAlpha = 1;
+}
+const onScreen = (x, y, r) => sx(x) > -r && sx(x) < W + r && sy(y) > -r && sy(y) < H + r;
+
+function glow(x, y, r, col, a) {
+  const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+  g.addColorStop(0, col.replace('A', String(a))); g.addColorStop(1, col.replace('A', '0'));
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+}
+
+let clock = 0;
+function drawWorld(m, t) {
+  // Space behind everything, then the lights of home and lit beacons (VIS-01, VIS-04).
+  const look = opt.look;
+  const worldA = look === 'world' ? 1 : 1 - m;
+  ctx.fillStyle = '#05060f'; ctx.fillRect(0, 0, W, H);
+  const starA = look === 'chart' ? 1 - m : 1;
+  for (const s of stars) {
+    const x = ((s.x * W - cam.x * s.p * 0.05) % W + W) % W, y = ((s.y * H - cam.y * s.p * 0.05) % H + H) % H;
+    ctx.globalAlpha = s.a * starA; ctx.fillStyle = '#cfd6ff'; ctx.fillRect(x, y, s.s, s.s);
+  }
+  ctx.globalAlpha = 1;
+  if (worldA > 0) {
+    // Faint nebula wash near home and where you have been.
+    ctx.globalAlpha = worldA * 0.5;
+    glow(sx(-3000), sy(-6000), 9000 * cam.zoom + 160, 'rgba(70,60,140,A)', 0.35);
+    glow(sx(9000), sy(5000), 8000 * cam.zoom + 160, 'rgba(40,90,130,A)', 0.3);
+    ctx.globalAlpha = worldA;
+    glow(sx(HOME.x), sy(HOME.y), HOME_LIGHT * cam.zoom, 'rgba(255,200,130,A)', 0.12);
+    for (const b of beacons) if (b.lit && onScreen(b.x, b.y, BEACON_LIGHT * cam.zoom)) glow(sx(b.x), sy(b.y), BEACON_LIGHT * cam.zoom, 'rgba(255,214,150,A)', 0.1);
+    ctx.globalAlpha = 1;
+  }
+  // Planets: discs up close; on the map only those you have seen, as dots.
+  for (const p of planets) {
+    const r = p.r * cam.zoom;
+    if (!onScreen(p.x, p.y, r + 8)) continue;
+    if (m > 0.5 && !p.seen) continue;
+    const x = sx(p.x), y = sy(p.y), rr = Math.max(r, 1.6 * opt.size * m);
+    ctx.globalAlpha = look === 'stars' ? 1 - m * 0.4 : 1;
+    if (r > 3) {
+      const g = ctx.createRadialGradient(x - rr * 0.35, y - rr * 0.35, rr * 0.1, x, y, rr);
+      g.addColorStop(0, RING_COL[p.ring]); g.addColorStop(1, '#0b0c1c');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, rr, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,.18)'; ctx.lineWidth = 1; ctx.stroke();
+    } else {
+      ctx.fillStyle = RING_COL[p.ring]; ctx.beginPath(); ctx.arc(x, y, rr, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  ctx.globalAlpha = 1;
+  // Home, glowing gold (Glow), with its ring of sparks up close.
+  {
+    const x = sx(HOME.x), y = sy(HOME.y), r = Math.max(HOME.r * cam.zoom, 2);
+    glow(x, y, r * 2.6 + 6, 'rgba(255,210,140,A)', 0.55);
+    const g = ctx.createRadialGradient(x - r * 0.3, y - r * 0.3, r * 0.1, x, y, r);
+    g.addColorStop(0, '#fff0cf'); g.addColorStop(1, '#c98c3a');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+    if (r > 8) for (let k = 0; k < 14; k++) {
+      const a = t * 0.32 + (k / 14) * Math.PI * 2;
+      ctx.fillStyle = '#ffe7b8'; ctx.beginPath(); ctx.arc(x + Math.cos(a) * (r + 4 * cam.zoom + 2), y + Math.sin(a) * (r + 4 * cam.zoom + 2), Math.max(1, 1.6 * cam.zoom), 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  // Beacons up close: a ring filling gold; lit, a whole ring and a white core.
+  if (m < 1) for (const b of beacons) {
+    const r = 26 * cam.zoom;
+    if (r < 2.5 || !onScreen(b.x, b.y, r + 6)) continue;
+    const x = sx(b.x), y = sy(b.y);
+    ctx.globalAlpha = 1 - m;
+    ctx.lineWidth = Math.max(1, 3 * cam.zoom);
+    ctx.strokeStyle = 'rgba(255,255,255,.12)'; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.stroke();
+    if (b.fill > 0) { ctx.strokeStyle = '#ffd89a'; ctx.beginPath(); ctx.arc(x, y, r, -Math.PI / 2, -Math.PI / 2 + b.fill * Math.PI * 2); ctx.stroke(); }
+    ctx.fillStyle = b.lit ? '#fff7e6' : 'rgba(255,216,154,' + (0.15 + b.fill * 0.6) + ')';
+    ctx.beginPath(); ctx.arc(x, y, r * (b.lit ? 0.42 : 0.18 + b.fill * 0.24), 0, Math.PI * 2); ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+  // Sparks up close: your flock, the other group, the three waiting.
+  const sparkA = 1 - smooth(0.5, 0.95, m);
+  if (sparkA > 0) {
+    ctx.globalAlpha = sparkA;
+    for (const g of groups) dotsAt(g.x, g.y, g.n, g.colour, t, g.you ? 1 : 0.9, g.you);
+    dotsAt(waiting.x, waiting.y, waiting.n, '#ffd89a', t * 0.3, 0.75, false, 30);
+    ctx.globalAlpha = 1;
+  }
+}
+
+function dotsAt(x0, y0, n, col, t, a, lead, spread = 0) {
+  const R = spread || 14 + Math.sqrt(n) * 7;
+  for (let k = 0; k < n; k++) {
+    const ang = k * 2.399 + t * (0.4 + (k % 5) * 0.07);
+    const rad = R * Math.sqrt((k + 0.5) / n);
+    const x = sx(x0 + Math.cos(ang) * rad), y = sy(y0 + Math.sin(ang) * rad * 0.8);
+    const s = Math.max(0.8, 1.7 * Math.min(1.6, cam.zoom));
+    ctx.fillStyle = col; ctx.globalAlpha *= 1; ctx.beginPath(); ctx.arc(x, y, s, 0, Math.PI * 2); ctx.fill();
+  }
+  if (lead) { const s = Math.max(1.2, 3 * Math.min(1.6, cam.zoom)); glow(sx(x0), sy(y0), s * 5, 'rgba(255,230,170,A)', 0.7); ctx.fillStyle = '#fff6dc'; ctx.beginPath(); ctx.arc(sx(x0), sy(y0), s, 0, Math.PI * 2); ctx.fill(); }
+}
+
+function drawDark(m) {
+  // The dark where you have never been (VIS-03, WLD-14): black, cut out where you have.
+  dctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  dctx.globalCompositeOperation = 'source-over';
+  dctx.clearRect(0, 0, W, H);
+  dctx.fillStyle = '#020309'; dctx.fillRect(0, 0, W, H);
+  dctx.globalCompositeOperation = 'destination-out';
+  drawMask(dctx, soft, 1);
+  dctx.globalCompositeOperation = 'source-over';
+  ctx.drawImage(dark, 0, 0, W, H);
+}
+
+// The ground you have seen as vector circles, so the Chart's edge stays sharp at any zoom.
+const SEEN_R = 700, seenCircles = [...path.map((p) => ({ x: p.x, y: p.y, r: SEEN_R })), { x: HOME.x, y: HOME.y, r: HOME_LIGHT }, ...beacons.filter((b) => b.lit).map((b) => ({ x: b.x, y: b.y, r: BEACON_LIGHT }))];
+const litCircles = seenCircles.slice(path.length);
+const outline = document.createElement('canvas');
+function circlesPath(g, list) {
+  g.beginPath();
+  for (const c of list) { const r = c.r * cam.zoom; if (!onScreen(c.x, c.y, r)) continue; g.moveTo(sx(c.x) + r, sy(c.y)); g.arc(sx(c.x), sy(c.y), r, 0, Math.PI * 2); }
+}
+function edgeOf(list, col, width, alpha) {
+  if (outline.width !== canvas.width || outline.height !== canvas.height) { outline.width = canvas.width; outline.height = canvas.height; }
+  const g = outline.getContext('2d');
+  g.setTransform(DPR, 0, 0, DPR, 0, 0);
+  g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, W, H);
+  circlesPath(g, list); g.strokeStyle = col; g.lineWidth = width * 2; g.stroke();
+  g.globalCompositeOperation = 'destination-out'; g.fill();
+  ctx.globalAlpha = alpha; ctx.drawImage(outline, 0, 0, W, H); ctx.globalAlpha = 1;
+}
+function seenFill(col, alpha) { ctx.globalAlpha = alpha; ctx.fillStyle = col; circlesPath(ctx, seenCircles); ctx.fill(); ctx.globalAlpha = 1; }
+
+function drawChart(m) {
+  // Chart: flat ground you have seen with a fine outline, the lit places in gold, ring circles.
+  ctx.save();
+  ctx.globalAlpha = m;
+  ctx.fillStyle = '#03040b'; ctx.fillRect(0, 0, W, H);
+  seenFill('#7896e8', m * (0.06 + opt.seen * 0.18));
+  ctx.globalAlpha = m * 0.07; ctx.fillStyle = '#ffd89a'; circlesPath(ctx, litCircles); ctx.fill();
+  edgeOf(seenCircles, '#a8c8ff', 1.2, m * 0.8);
+  edgeOf(litCircles, '#ffd89a', 1.2, m * 0.9);
+  ctx.globalAlpha = m * 0.22;
+  ctx.setLineDash([4, 6]); ctx.strokeStyle = '#9fb4ff'; ctx.lineWidth = 1;
+  for (const r of RING) { ctx.beginPath(); ctx.arc(sx(HOME.x), sy(HOME.y), r * cam.zoom, 0, Math.PI * 2); ctx.stroke(); }
+  ctx.setLineDash([]);
+  ctx.globalAlpha = m * 0.45; ctx.fillStyle = '#9fb4ff'; ctx.font = '11px Figtree, system-ui';
+  ['Ring 2', 'Ring 3', 'Ring 4'].forEach((s, i) => ctx.fillText(s, sx(HOME.x) + 6, sy(HOME.y) - RING[i] * cam.zoom - 5));
+  ctx.restore();
+}
+
+function drawStars(m) {
+  // Stars: the ground you have seen barely there, your flight as a fine line of light.
+  ctx.save();
+  seenFill('#96aaff', m * (0.02 + opt.seen * 0.08));
+  ctx.globalAlpha = m * 0.55; ctx.strokeStyle = '#ffe2a8'; ctx.lineWidth = 1; ctx.setLineDash([1, 5]);
+  ctx.beginPath(); path.forEach((p, i) => (i ? ctx.lineTo(sx(p.x), sy(p.y)) : ctx.moveTo(sx(p.x), sy(p.y)))); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.restore();
+}
+
+// ---------- Marks (INF-07) ----------
+let hits = [];
+function marks(m, t) {
+  hits = [];
+  if (m <= 0.02) return;
+  const a = m * opt.alpha, S = opt.size;
+  const words = opt.marks !== 'glyphs', pulse = opt.marks === 'pulse';
+  ctx.save();
+  ctx.font = '600 12px Figtree, system-ui'; ctx.textAlign = 'center';
+  const label = (x, y, text, col = '#e9e6f5', sub) => {
+    if (!words) return;
+    ctx.globalAlpha = a; ctx.fillStyle = 'rgba(5,6,15,.6)';
+    const w = ctx.measureText(text).width + 10; ctx.beginPath(); ctx.roundRect(x - w / 2, y + 2, w, 17, 8); ctx.fill();
+    ctx.fillStyle = col; ctx.fillText(text, x, y + 14.5);
+    if (sub) { ctx.font = '11px Figtree, system-ui'; ctx.fillStyle = '#a7a3c2'; ctx.fillText(sub, x, y + 29); ctx.font = '600 12px Figtree, system-ui'; }
+  };
+  const ring = (x, y, r, col, w = 1.6) => { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.stroke(); };
+  const pulseRing = (x, y, r, col) => {
+    if (!pulse) return;
+    const k = (t * 0.6) % 1;
+    ctx.globalAlpha = a * (1 - k) * 0.8; ring(x, y, r + k * 16 * S, col, 1.2); ctx.globalAlpha = a;
+  };
+  // Lit beacons and the ones you have seen.
+  for (const b of beacons) {
+    if (!b.seen || b === half) continue;
+    const x = sx(b.x), y = sy(b.y);
+    if (!onScreen(b.x, b.y, 30)) continue;
+    ctx.globalAlpha = a * (b.lit ? 1 : 0.5);
+    if (b.lit) { glow(x, y, 9 * S, 'rgba(255,220,160,A)', 0.8); ring(x, y, 4.5 * S, '#ffd89a', 1.6 * S); ctx.fillStyle = '#fff7e6'; ctx.beginPath(); ctx.arc(x, y, 1.8 * S, 0, Math.PI * 2); ctx.fill(); }
+    else ring(x, y, 3.5 * S, 'rgba(255,255,255,.5)', 1.1);
+    hits.push({ x, y, r: 18, kind: b.lit ? 'lit' : 'dark', ref: b });
+  }
+  // The half-full beacon: unfinished business.
+  {
+    const x = sx(half.x), y = sy(half.y);
+    ctx.globalAlpha = a;
+    ring(x, y, 6 * S, 'rgba(255,255,255,.28)', 2 * S);
+    ctx.strokeStyle = '#ffd89a'; ctx.lineWidth = 2 * S; ctx.beginPath(); ctx.arc(x, y, 6 * S, -Math.PI / 2, Math.PI / 2); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,216,154,.7)'; ctx.beginPath(); ctx.arc(x, y, 2 * S, 0, Math.PI * 2); ctx.fill();
+    pulseRing(x, y, 7 * S, '#ffd89a');
+    label(x, y + 6 * S, 'Half full');
+    hits.push({ x, y, r: 22, kind: 'half', ref: half });
+  }
+  // Sparks waiting to be found.
+  {
+    const x = sx(waiting.x), y = sy(waiting.y);
+    ctx.globalAlpha = a;
+    ctx.setLineDash([2, 3]); ring(x, y, 7 * S, 'rgba(255,216,154,.75)', 1.2); ctx.setLineDash([]);
+    ctx.fillStyle = '#ffd89a';
+    for (let k = 0; k < 3; k++) { const an = k * 2.094 + t * 0.4; ctx.beginPath(); ctx.arc(x + Math.cos(an) * 3 * S, y + Math.sin(an) * 3 * S, 1.4 * S, 0, Math.PI * 2); ctx.fill(); }
+    pulseRing(x, y, 8 * S, '#ffd89a');
+    label(x, y + 7 * S, 'Waiting');
+    hits.push({ x, y, r: 22, kind: 'waiting', ref: waiting });
+  }
+  // Home.
+  {
+    const x = sx(HOME.x), y = sy(HOME.y);
+    ctx.globalAlpha = a; ring(x, y, 7.5 * S, '#ffd89a', 1.4 * S);
+    label(x, y + 8 * S, 'Home', '#ffd89a');
+    hits.push({ x, y, r: 24, kind: 'home' });
+  }
+  // Groups: a dot in its colour, bigger with more sparks; yours with your light in it.
+  for (const g of groups) {
+    const x = sx(g.x), y = sy(g.y), r = (3 + Math.sqrt(g.n) * 0.8) * S;
+    ctx.globalAlpha = a;
+    glow(x, y, r * 2.4, g.you ? 'rgba(255,220,160,A)' : 'rgba(255,160,120,A)', 0.5);
+    ctx.fillStyle = g.colour; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+    if (g.you) { ctx.fillStyle = '#fffaf0'; ctx.beginPath(); ctx.arc(x, y, r * 0.42, 0, Math.PI * 2); ctx.fill(); }
+    label(x, y + r + 1, g.you ? 'You' : g.name, g.colour);
+    hits.push({ x, y, r: 24, kind: 'group', ref: g });
+  }
+  // Planets you have seen can be tapped too (small, under the rest).
+  for (const p of planets) if (p.seen) hits.push({ x: sx(p.x), y: sy(p.y), r: 12, kind: 'planet', ref: p, low: true });
+  ctx.restore();
+}
+
+// ---------- Frame ----------
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (!paused) clock += dt;
+  if (fly) {
+    const k = Math.min(1, (now / 1000 - fly.t0) / fly.dur), e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+    const lz = Math.log(fly.from.zoom) + (Math.log(fly.to.zoom) - Math.log(fly.from.zoom)) * e;
+    cam.zoom = Math.exp(lz);
+    // Move in a way that keeps the motion even on screen as the zoom changes.
+    cam.x = fly.from.x + (fly.to.x - fly.from.x) * e; cam.y = fly.from.y + (fly.to.y - fly.from.y) * e;
+    if (k >= 1) fly = null;
+  } else if (follow) { cam.x = you.x; cam.y = you.y; }
+  pilotStep(now / 1000);
+  const m = mapness();
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  drawWorld(m, clock);
+  if (opt.look === 'world' || m < 1) {
+    ctx.save(); ctx.globalAlpha = opt.look === 'world' ? 1 : 1 - m; drawDark(m); ctx.restore();
+    if (opt.look === 'world' && m > 0) seenFill('#8aa4ff', m * opt.seen * 0.09);
+  }
+  if (opt.look === 'chart' && m > 0) { drawChart(m); redrawOnChart(m); }
+  if (opt.look === 'stars' && m > 0) drawStars(m);
+  marks(m, clock);
+  document.getElementById('backBtn').classList.toggle('on', m > 0.6 || (!follow && Math.hypot(cam.x - you.x, cam.y - you.y) * cam.zoom > W * 0.8));
+  hint.style.opacity = m > 0.3 || hintDone ? '0' : '1';
+  if (m > 0.6) hintDone = true;
+  requestAnimationFrame(frame);
+}
+function redrawOnChart(m) {
+  // On the Chart, planets you have seen as crisp dots in their ring's colour, over the flat ground.
+  for (const p of planets) {
+    if (!p.seen || !onScreen(p.x, p.y, 8)) continue;
+    ctx.globalAlpha = m; ctx.fillStyle = RING_COL[p.ring];
+    ctx.beginPath(); ctx.arc(sx(p.x), sy(p.y), Math.max(p.r * cam.zoom, 1.8 * opt.size), 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+const hint = document.getElementById('hint');
+let hintDone = false;
+
+// ---------- Touch: pinch to zoom, drag to look, tap for a card ----------
+const ptrs = new Map();
+let pinch = null, drag = null, down = null;
+const game = document.getElementById('game');
+game.addEventListener('pointerdown', (e) => {
+  game.setPointerCapture(e.pointerId);
+  ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  stopPilot();
+  if (ptrs.size === 1) { down = { x: e.clientX, y: e.clientY, t: performance.now() }; drag = { x: e.clientX, y: e.clientY }; }
+  if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) }; drag = null; down = null; }
+});
+game.addEventListener('pointermove', (e) => {
+  if (!ptrs.has(e.pointerId)) return;
+  ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pinch && ptrs.size >= 2) {
+    const [a, b] = [...ptrs.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y);
+    zoomAt(d / Math.max(1, pinch.d), (a.x + b.x) / 2, (a.y + b.y) / 2); pinch.d = d;
+  } else if (drag) {
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 8) down = null;
+    if (!down) { cam.x -= dx / cam.zoom; cam.y -= dy / cam.zoom; follow = false; fly = null; }
+    drag = { x: e.clientX, y: e.clientY };
+  }
+});
+const up = (e) => {
+  ptrs.delete(e.pointerId);
+  if (ptrs.size < 2) pinch = null;
+  if (down && performance.now() - down.t < 400) tapAt(e.clientX, e.clientY);
+  down = null; if (ptrs.size === 0) drag = null;
+};
+game.addEventListener('pointerup', up);
+game.addEventListener('pointercancel', (e) => { ptrs.delete(e.pointerId); pinch = null; drag = null; down = null; });
+game.addEventListener('wheel', (e) => { e.preventDefault(); stopPilot(); zoomAt(Math.exp(-e.deltaY * 0.0018), e.clientX, e.clientY); }, { passive: false });
+
+function tapAt(x, y) {
+  const m = mapness();
+  if (m < 0.4) {
+    // Up close: home and the half-full beacon still open their cards; the rest of play is the game's.
+    const near = (wx0, wy0, r) => Math.hypot(sx(wx0) - x, sy(wy0) - y) < Math.max(26, r * cam.zoom + 10);
+    if (near(HOME.x, HOME.y, HOME.r)) return openCard({ kind: 'home' });
+    closeCard(); return;
+  }
+  let best = null, bd = Infinity;
+  for (const h of hits) { const d = Math.hypot(h.x - x, h.y - y) + (h.low ? 8 : 0); if (d < h.r && d < bd) { bd = d; best = h; } }
+  if (best) openCard(best); else closeCard();
+}
+
+// ---------- Cards ----------
+const card = document.getElementById('card');
+let cardFor = null;
+function openCard(h) {
+  cardFor = h;
+  const t = document.getElementById('cardTitle'), l = document.getElementById('cardLine'), acts = document.getElementById('cardActs'), dot = document.getElementById('cardDot');
+  acts.replaceChildren();
+  const act = (text, fn, plain) => { const b = document.createElement('button'); b.textContent = text; if (plain) b.className = 'plain'; b.onclick = fn; acts.append(b); };
+  const show = (x, y) => act('Show', () => { closeCard(); follow = false; flyTo(x, y, 0.9, 1.5); }, true);
+  let col = '#ffd89a';
+  switch (h.kind) {
+    case 'home': t.textContent = 'Home'; l.textContent = 'Your first planet. Its ring is filling; it makes a new spark every little while until it is full.'; act('Open its card', () => toast('Opens the planet card (CTL-23)')); show(HOME.x, HOME.y); break;
+    case 'half': t.textContent = 'A dark beacon'; l.textContent = 'About half full. Stop beside it to pour in your light, and its light is yours for good.'; act('Send a group here', () => toast('In Send: sends the selected group')); show(half.x, half.y); break;
+    case 'lit': t.textContent = 'A lit beacon'; l.textContent = 'Its light is yours for good. Your flock heals in it.'; show(h.ref.x, h.ref.y); break;
+    case 'dark': t.textContent = 'A dark beacon'; col = '#8f8ca8'; l.textContent = 'Empty. Stop beside it with light in your pool to fill it.'; act('Send a group here', () => toast('In Send: sends the selected group')); show(h.ref.x, h.ref.y); break;
+    case 'waiting': t.textContent = 'Sparks waiting'; l.textContent = 'Three of your sparks were knocked loose here. They wait until a group comes by to take them back.'; act('Send a group here', () => toast('In Send: sends the selected group')); show(waiting.x, waiting.y); break;
+    case 'group': col = h.ref.colour; t.textContent = h.ref.you ? 'Your flock' : h.ref.name; l.textContent = h.ref.line + (h.ref.you ? '' : ' About nine sparks.'); if (!h.ref.you) act('Bring it to you', () => toast('In Send: it joins your flock')); show(h.ref.x, h.ref.y); break;
+    case 'planet': col = RING_COL[h.ref.ring]; t.textContent = 'A planet'; l.textContent = ['Small and warm, near home.', 'Sea blue, out in ring 2.', 'Big and violet, out in ring 3.'][h.ref.ring] + ' Nobody lives here yet.'; act('Send a group here', () => toast('In Send: sends the selected group')); show(h.ref.x, h.ref.y); break;
+  }
+  dot.style.background = col;
+  card.classList.add('on');
+}
+function closeCard() { card.classList.remove('on'); cardFor = null; }
+document.getElementById('cardClose').onclick = closeCard;
+let toastTimer = 0;
+function toast(text) { const el = document.getElementById('toast'); el.textContent = text; el.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('on'), 2000); }
+
+// ---------- The Journal ----------
+let paused = false;
+const journal = document.getElementById('journal'), jp = document.getElementById('jp');
+const ICONS = {
+  world: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/></svg>',
+  flock: '<svg viewBox="0 0 24 24"><circle cx="8" cy="10" r="1.6"/><circle cx="13" cy="7" r="1.6"/><circle cx="16" cy="12" r="1.6"/><circle cx="11" cy="15" r="1.6"/><circle cx="7" cy="16" r="1.2"/></svg>',
+  colonies: '<svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="6"/><path d="M6 13h12"/></svg>',
+  species: '<svg viewBox="0 0 24 24"><path d="M12 4l2.5 5 5.5.8-4 3.9.9 5.5L12 16.6 7.1 19.2 8 13.7 4 9.8 9.5 9z"/></svg>',
+  memory: '<svg viewBox="0 0 24 24"><path d="M5 18c3-1 4-6 7-6s4 5 7 6"/><circle cx="8" cy="7" r="1"/><circle cx="16" cy="6" r="1"/><circle cx="12" cy="4" r="1"/></svg>',
+  settings: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></svg>',
+};
+const PAGES = [
+  { id: 'world', name: 'World', line: 'How far you have come', now: true },
+  { id: 'flock', name: 'Flock', line: 'Every spark, by name, with your veterans', when: 'Comes with veterans (PH7)' },
+  { id: 'colonies', name: 'Colonies', line: 'Settlements and outposts you know', when: 'Comes with species (PH6)' },
+  { id: 'species', name: 'Species', line: 'Everyone you have met', when: 'Comes with species (PH6)' },
+  { id: 'memory', name: 'Memory', line: 'The veterans you lost, and their stories', when: 'Comes with veterans (PH7)' },
+  { id: 'settings', name: 'Settings', line: 'Graphics, motion, your world', now: true },
+];
+let page = 'settings';
+let settings = { quality: 'auto', motion: 'phone' };
+function openJournal() {
+  paused = true; closeCard(); document.getElementById('journalBtn').classList.remove('new'); document.getElementById('newTog').setAttribute('aria-pressed', 'false');
+  page = opt.jl === 'sheet' ? (page === 'list' ? 'settings' : page) : 'list';
+  renderJournal(); journal.classList.add('on');
+}
+function closeJournal() { paused = false; journal.classList.remove('on'); }
+document.getElementById('jdim').onclick = closeJournal;
+function visiblePages() { return PAGES.filter((p) => p.now || opt.later === 'show'); }
+function renderJournal() {
+  jp.className = 'jp ' + opt.jl;
+  const head = (title, back) => `<div class="jhd">${back ? '<button class="backp" data-go="list">‹ Journal</button>' : ''}<h2>${back ? '' : title}</h2><button data-close aria-label="Close">✕</button></div><div class="paused">Paused · ${back ? title : 'the world waits'}</div>`;
+  let html = '';
+  if (opt.jl === 'sheet') {
+    html += head('Journal');
+    html += '<div class="tabs" role="tablist">' + visiblePages().map((p) => `<button role="tab" data-go="${p.id}" aria-selected="${p.id === page}" class="${p.now ? '' : 'later'}">${p.name}</button>`).join('') + '</div>';
+    html += `<div class="jbody">${body(page)}</div>`;
+  } else if (page === 'list') {
+    html += head('Journal');
+    html += '<div class="jbody"><div class="list">' + visiblePages().map((p) => `<button data-go="${p.id}" class="${p.now ? '' : 'later'}">${ICONS[p.id]}<span>${p.name}<small>${p.now ? p.line : p.when}</small></span></button>`).join('') + '</div></div>';
+  } else {
+    const p = PAGES.find((q) => q.id === page);
+    html += head(p.name, true) + `<div class="jbody">${body(page)}</div>`;
+  }
+  jp.innerHTML = html;
+  jp.querySelectorAll('[data-close]').forEach((b) => (b.onclick = closeJournal));
+  jp.querySelectorAll('[data-go]').forEach((b) => (b.onclick = () => { page = b.dataset.go; renderJournal(); }));
+  jp.querySelectorAll('[data-set]').forEach((b) => (b.onclick = () => { const [k, v] = b.dataset.set.split(':'); settings[k] = v; renderJournal(); }));
+  jp.querySelectorAll('[data-map]').forEach((b) => (b.onclick = () => { closeJournal(); const t = b.dataset.map; if (t === 'home') { follow = false; flyTo(HOME.x, HOME.y, 0.05, 1.6); } else if (t === 'half') { follow = false; flyTo(half.x, half.y, 0.05, 1.6); } else toMap(); }));
+  const hold = jp.querySelector('.hold');
+  if (hold) {
+    let t0 = 0, raf = 0;
+    const bar = hold.querySelector('i');
+    const run = () => { const k = Math.min(1, (performance.now() - t0) / 2000); bar.style.width = k * 100 + '%'; if (k >= 1) { toast('A new world would begin (the old one kept as a backup)'); bar.style.width = '0'; return; } raf = requestAnimationFrame(run); };
+    hold.onpointerdown = () => { t0 = performance.now(); run(); };
+    const stop = () => { cancelAnimationFrame(raf); bar.style.width = '0'; };
+    hold.onpointerup = stop; hold.onpointerleave = stop; hold.onpointercancel = stop;
+  }
+}
+function choice(key, opts) { return '<div class="choice">' + opts.map(([v, label]) => `<button data-set="${key}:${v}" aria-pressed="${settings[key] === v}">${label}</button>`).join('') + '</div>'; }
+function body(id) {
+  if (id === 'settings') return `
+    <div class="sect">Graphics</div>
+    ${choice('quality', [['auto', 'Auto'], ['low', 'Low'], ['mid', 'Medium'], ['high', 'High'], ['top', 'Highest']])}
+    <p class="small">${settings.quality === 'auto' ? 'Auto picks what this phone draws smoothly. Now: <b>Highest</b>.' : 'Held here, whatever the frame rate.'}</p>
+    <div class="sect">Motion</div>
+    ${choice('motion', [['phone', 'As my phone'], ['less', 'Less'], ['full', 'Full']])}
+    <p class="small">Less: no camera moves on their own (the zoom out when a beacon lights), steadier light, no shimmer.</p>
+    <div class="sect">Your world</div>
+    <div class="stat"><span>Kept on this phone</span><b>saved a moment ago</b></div>
+    <p class="small">Add Kindred Light to your home screen so your phone keeps your world safe.</p>
+    <button class="act hold"><i></i><span>Hold to start a new world</span></button>
+    <p class="small">The world you have now is kept as a backup.</p>`;
+  if (id === 'world') return `
+    <div class="sect">So far</div>
+    <div class="stat"><span>Played</span><b>2 h 14 min</b></div>
+    <div class="stat"><span>Sparks</span><b>46</b></div>
+    <div class="stat"><span>Groups</span><b>2</b></div>
+    <div class="stat"><span>Farthest out</span><b>ring 3</b></div>
+    <div class="sect">Places</div>
+    <div class="stat"><span>Home · 14 on it, holds 20</span><a data-map="home">Show on map</a></div>
+    <div class="stat"><span>Beacons lit · 2</span><a data-map="all">Show on map</a></div>
+    <div class="stat"><span>A beacon half full</span><a data-map="half">Show on map</a></div>
+    <div class="stat"><span>Motes gathered</span><b>312</b></div>`;
+  const p = PAGES.find((q) => q.id === id);
+  return `<div class="silh">${ICONS[id]}<p>${p.line}.</p><p class="small">${p.when}.</p></div>`;
+}
+document.getElementById('journalBtn').onclick = () => (journal.classList.contains('on') ? closeJournal() : openJournal());
+
+// ---------- Options wiring ----------
+function bindSeg(attr, key, after) {
+  const btns = document.querySelectorAll(`[data-${attr}]`);
+  const paint = () => btns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset[attr] === opt[key])));
+  btns.forEach((b) => (b.onclick = () => { opt[key] = b.dataset[attr]; paint(); after?.(); }));
+  paint();
+}
+bindSeg('look', 'look');
+bindSeg('marks', 'marks');
+bindSeg('mapbtn', 'mapbtn', () => (document.getElementById('mapBtn').hidden = opt.mapbtn !== 'on'));
+bindSeg('jl', 'jl', () => journal.classList.contains('on') && openJournal());
+bindSeg('later', 'later', () => journal.classList.contains('on') && renderJournal());
+function bindRange(id, key, fmt) {
+  const el = document.getElementById('s-' + id), out = document.getElementById('o-' + id);
+  el.value = opt[key]; out.textContent = fmt(opt[key]);
+  el.oninput = () => { opt[key] = Number(el.value); out.textContent = fmt(opt[key]); };
+}
+bindRange('size', 'size', (v) => Math.round(v * 100) + '%');
+bindRange('alpha', 'alpha', (v) => Math.round(v * 100) + '%');
+bindRange('from', 'from', (v) => v.toFixed(2) + '×');
+bindRange('seen', 'seen', (v) => Math.round(v * 100) + '%');
+document.getElementById('mapBtn').onclick = () => (mapness() > 0.5 ? toYou() : toMap());
+document.getElementById('mapToggle').onclick = () => { stopPilot(); mapness() > 0.5 ? toYou() : toMap(); };
+document.getElementById('backBtn').onclick = () => { closeCard(); toYou(); };
+document.getElementById('toYou').onclick = () => { closeCard(); toYou(); };
+document.getElementById('newTog').onclick = (e) => { const on = e.currentTarget.getAttribute('aria-pressed') !== 'true'; e.currentTarget.setAttribute('aria-pressed', String(on)); document.getElementById('journalBtn').classList.toggle('new', on); };
+const more = document.getElementById('more'), moreBtn = document.getElementById('moreBtn');
+moreBtn.onclick = () => { const on = !more.classList.contains('on'); more.classList.toggle('on', on); moreBtn.setAttribute('aria-expanded', String(on)); };
+
+// ---------- Show me: out to the map, a card or two, the Journal, back ----------
+let pilot = null;
+const pilotBtn = document.getElementById('pilot');
+pilotBtn.onclick = () => (pilot ? stopPilot() : startPilot());
+function startPilot() {
+  closeCard(); closeJournal(); more.classList.remove('on');
+  follow = true; cam.x = you.x; cam.y = you.y; cam.zoom = ZOOM_PLAY;
+  pilot = { t0: performance.now() / 1000, done: new Set() };
+  pilotBtn.setAttribute('aria-pressed', 'true');
+}
+function stopPilot() { if (!pilot) return; pilot = null; pilotBtn.setAttribute('aria-pressed', 'false'); }
+const SCRIPT = [
+  [0.8, () => { const f = fitMap(); follow = false; flyTo(f.x, f.y, f.zoom, 3.2); }],
+  [4.6, () => openCard(hits.find((h) => h.kind === 'half'))],
+  [7.2, () => closeCard()],
+  [7.8, () => openCard(hits.find((h) => h.kind === 'waiting'))],
+  [10.2, () => closeCard()],
+  [10.8, () => openCard(hits.find((h) => h.kind === 'group' && !h.ref.you))],
+  [13.2, () => closeCard()],
+  [14, () => { page = 'world'; openJournal(); if (opt.jl === 'pages') { page = 'world'; renderJournal(); } }],
+  [16.8, () => { page = 'settings'; renderJournal(); }],
+  [19.6, () => closeJournal()],
+  [20.4, () => toYou()],
+  [22.6, () => stopPilot()],
+];
+function pilotStep(now) {
+  if (!pilot) return;
+  const t = now - pilot.t0;
+  SCRIPT.forEach(([at, fn], i) => { if (t >= at && !pilot.done.has(i)) { pilot.done.add(i); fn(); } });
+}
+
+resize();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
