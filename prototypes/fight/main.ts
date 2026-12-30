@@ -58,9 +58,9 @@ const DEF = {
   nSwarm: 24,
   zapK: 0.4,
   /** Glitter thrown off where two beams meet: how many a second, per duel. */
-  glit: 22,
+  glit: 48,
   /** How long each of those lasts on average, s. */
-  glitLife: 0.3,
+  glitLife: 0.35,
 };
 type Opt = typeof DEF;
 /** The owner chose Tug for who is winning (UI-024 rev 1); Front and Arc stay off. */
