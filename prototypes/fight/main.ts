@@ -57,6 +57,10 @@ const DEF = {
   nHome: 16,
   nSwarm: 24,
   zapK: 0.4,
+  /** Glitter thrown off where two beams meet: how many a second, per duel. */
+  glit: 22,
+  /** How long each of those lasts on average, s. */
+  glitLife: 0.3,
 };
 type Opt = typeof DEF;
 /** The owner chose Tug for who is winning (UI-024 rev 1); Front and Arc stay off. */
@@ -743,7 +747,7 @@ async function main(): Promise<void> {
     c.tint = SHADE_COL;
     c.alpha = (0.5 + 0.5 * SHADE.bright) * dimBy;
   }
-  function sprinkle(x: number, y: number, n: number, speed: number, cols: readonly number[], dirX = 0, dirY = 0, linger = 0): void {
+  function sprinkle(x: number, y: number, n: number, speed: number, cols: readonly number[], dirX = 0, dirY = 0, linger = 0, avg = 0): void {
     if (glitter.length > 1500) return;
     const z = Math.max(0.3, cam.z);
     for (let i = 0; i < n; i++) {
@@ -751,7 +755,7 @@ async function main(): Promise<void> {
       // Thrown mostly across the beams, as sparks fly sideways off a meeting point.
       if (dirX || dirY) a = Math.atan2(dirY, dirX) + Math.PI / 2 + (Math.random() < 0.5 ? 0 : Math.PI) + (Math.random() - 0.5) * 1.6;
       const v = (speed * (0.4 + Math.random() * 0.9)) / z;
-      glitter.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t0: now, life: 0.3 + linger + Math.random() * 0.45, col: cols[Math.floor(Math.random() * cols.length)] ?? 0xffffff, size: 0.6 + Math.random() * 0.8 });
+      glitter.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t0: now, life: avg > 0 ? avg * (0.5 + Math.random()) : 0.3 + linger + Math.random() * 0.45, col: cols[Math.floor(Math.random() * cols.length)] ?? 0xffffff, size: 0.6 + Math.random() * 0.8 });
     }
   }
   const mix = (a: number, b: number, k: number): number => {
@@ -864,11 +868,11 @@ async function main(): Promise<void> {
     k3.tint = cold;
     k3.alpha = 0.35;
     if (!reduced) {
-      const n = Math.floor(40 * dt + Math.random());
+      const n = Math.floor(opt.glit * dt + Math.random());
       if (n > 0) {
         const wx = a.x + (b.x - a.x) * knotK;
         const wy = a.y + (b.y - a.y) * knotK;
-        sprinkle(wx, wy, n, 45 * clamp(cam.z, 0.55, 1.6), [0xffffff, 0xffffff, warm, cold], ux, uy, 0.15);
+        sprinkle(wx, wy, n, 45 * clamp(cam.z, 0.55, 1.6), [0xffffff, 0xffffff, warm, cold], ux, uy, 0, opt.glitLife);
       }
     }
     // Where each beam leaves its caster: a small glow.
@@ -1157,6 +1161,8 @@ async function main(): Promise<void> {
     nHome: (v) => String(v),
     nSwarm: (v) => String(v),
     zapK: (v) => Math.round(v * 100) + '%',
+    glit: (v) => `${v}/s`,
+    glitLife: (v) => `${v.toFixed(2)} s`,
   };
   const ids: Record<string, string> = { zapK: 'zap' };
   for (const [k, f] of Object.entries(SL)) {
