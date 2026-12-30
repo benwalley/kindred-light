@@ -3,7 +3,7 @@ title: Seeing information and the Journal
 status: approved
 owner: Project owner
 last_updated: 2026-12-29
-decisions: [DEC-0035, DEC-0114]
+decisions: [DEC-0035, DEC-0114, DEC-0125]
 ---
 
 # Seeing information
@@ -16,16 +16,17 @@ Play shows no numbers or panels. Information comes in three layers, each deeper 
 |---|---|
 | Long press on a group or spark | Time nearly freezes and the group spreads out. Species show as shapes, light as brightness, veterans show their names. Tap a spark for its page. |
 | Long press on a planet | A small glowing card: who lives there, how they feel about you, hearth brightness, what they need, and one line of your history with them. |
-| Pinch zoom all the way out | The map: lit regions, outposts and light lines, each settlement's mood, rivals, and unfinished business. Tap anything for its card. Zooming is smooth, so the map is just the world seen from far away (CTL-17). Only where you have been shows; the rest is dark (WLD-14, DEC-0114). |
+| Pinch zoom all the way out | The map: lit regions, outposts and light lines, each settlement's mood, rivals, and unfinished business. Tap anything for its card. Zooming is smooth, so the map is just the world seen from far away (CTL-17). Only where you have been shows; the rest is dark (WLD-14, DEC-0114). The map keeps the world's own look, and marks carry a short word (Home, You, a group's name, Half full, Waiting); there is no map button, only the pinch (UI-020, DEC-0125). |
 
 > **Changed:** pinching in used to open these views. Pinch is now zoom, and the quick looks moved to a long press (DEC-0035).
 
 ## The Journal button
 
-One small, faint glyph sits in the top corner at about 40% opacity, with a 44 px touch area. It glows softly when something new is worth seeing (a new species met, a veteran's new story), never with a number badge. Tapping it pauses the game: the world freezes and dims behind a glass panel. Here, and only here, numbers appear.
+One small, faint glyph sits in the top corner at about 40% opacity, with a 44 px touch area. It glows softly when something new is worth seeing (a new species met, a veteran's new story), never with a number badge. Tapping it pauses the game: the world freezes and dims behind a glass panel. Here, and only here, numbers appear. The Journal opens as a glass sheet from the bottom with a row of tabs, on the page you last used; only pages that are built show, the rest arrive with their phases (UI-020, DEC-0125).
 
 | Page | What it shows | Built in |
 |---|---|---|
+| World | How far you have come: time played, sparks, groups, the farthest ring, home, beacons lit, a beacon half full, motes gathered, each place with "Show on map". | PH4 |
 | Flock | Total followers, split by species as a row of colored dots; total and average light; how many sparks your home can support; your veterans; how many are hurt and how badly. Tap a species to list all its members. | PH7 |
 | A single spark | Every spark has a generated name. Its page shows species, light, toughness, how long it has been with you, where it joined, and counts of notable moments. Veterans add their written history. Actions: mark as a favorite (its trail glows so you can spot it in play) or make it an outpost keeper. | PH7 |
 | Colonies | Every settlement and outpost you know, sortable by distance, mood or need. | PH6 |

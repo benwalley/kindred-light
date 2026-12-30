@@ -138,7 +138,7 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radiu
 </div>
 
 <div class="more" id="more" role="dialog" aria-label="Options">
-  <p class="note"><b>UI-020 rev 1, the map and the Journal (PH4.6).</b> The map is the world seen from far away (CTL-17): <b>pinch out</b> (or scroll) past the closest zoom you have now and the world keeps shrinking until you see everywhere you have been. Your sparks become marks, and so do the things still to do (INF-07): a <b>half-full beacon</b>, <b>sparks waiting</b> to be found. <b>Tap anything</b> for its card. Only where you have been shows (WLD-14).</p>
+  <p class="note"><b>UI-020 rev 2, the map and the Journal (PH4.6).</b> Your choices are now the defaults: World, + Words, Sheet + tabs, Pinch only, later pages hidden. The map is the world seen from far away (CTL-17): <b>pinch out</b> (or scroll) past the closest zoom you have now and the world keeps shrinking until you see everywhere you have been. Your sparks become marks, and so do the things still to do (INF-07): a <b>half-full beacon</b>, <b>sparks waiting</b> to be found. <b>Tap anything</b> for its card. Only where you have been shows (WLD-14).</p>
   <p class="note">The <b>Journal</b> is the faint glyph in the corner (about 40%, glowing softly when something new is worth seeing, never a number). It <b>pauses the game</b> and opens over the dimmed world; only here do numbers appear (INF-02). In PH4 it has <b>Settings</b> and, if you want it, a <b>World</b> page; the other pages come with their phases.</p>
   <div class="seg two" role="group" aria-label="Map button"><span>Map</span><button data-mapbtn="off">Pinch only</button><button data-mapbtn="on">Pinch + glyph</button></div>
   <p class="note">Pinch + glyph adds a second faint glyph beside the Journal's: a tap flies out to the whole map, another flies back to you. Either way a <b>Back to you</b> pill shows on the map.</p>
@@ -167,7 +167,7 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radiu
 <script>
 'use strict';
 // ---------- Options ----------
-const DEFAULTS = { look: 'world', marks: 'words', mapbtn: 'off', jl: 'sheet', later: 'show', size: 1, alpha: 0.9, from: 0.1, seen: 0.5 };
+const DEFAULTS = { look: 'world', marks: 'words', mapbtn: 'off', jl: 'sheet', later: 'hide', size: 1, alpha: 0.9, from: 0.1, seen: 0.5 };
 const opt = { ...DEFAULTS };
 
 // ---------- A made-up world (world px; a screen is 1,300 px; rings at 3, 8, 15 screens) ----------
