@@ -2,8 +2,8 @@
 title: Flock, impacts, light and healing
 status: approved
 owner: Project owner
-last_updated: 2026-12-29
-decisions: [DEC-0013, DEC-0016, DEC-0017, DEC-0019, DEC-0020, DEC-0021, DEC-0032, DEC-0035, DEC-0036, DEC-0038, DEC-0043, DEC-0044, DEC-0047, DEC-0048, DEC-0054, DEC-0055, DEC-0056, DEC-0057, DEC-0064, DEC-0068, DEC-0071, DEC-0072, DEC-0075, DEC-0078, DEC-0083, DEC-0084, DEC-0085, DEC-0086, DEC-0088, DEC-0089, DEC-0090, DEC-0091, DEC-0092, DEC-0093, DEC-0094, DEC-0095, DEC-0096, DEC-0097, DEC-0098, DEC-0107, DEC-0109, DEC-0115, DEC-0122]
+last_updated: 2026-12-30
+decisions: [DEC-0013, DEC-0016, DEC-0017, DEC-0019, DEC-0020, DEC-0021, DEC-0032, DEC-0035, DEC-0036, DEC-0038, DEC-0043, DEC-0044, DEC-0047, DEC-0048, DEC-0054, DEC-0055, DEC-0056, DEC-0057, DEC-0064, DEC-0068, DEC-0071, DEC-0072, DEC-0075, DEC-0078, DEC-0083, DEC-0084, DEC-0085, DEC-0086, DEC-0088, DEC-0089, DEC-0090, DEC-0091, DEC-0092, DEC-0093, DEC-0094, DEC-0095, DEC-0096, DEC-0097, DEC-0098, DEC-0107, DEC-0109, DEC-0115, DEC-0122, DEC-0130]
 ---
 
 # Flock, impacts, light and healing
@@ -183,7 +183,7 @@ Loose light motes drift in the world; the flock collects them by passing through
 
 | ID | Rule |
 |---|---|
-| LGT-13 | **Gathering** (mockup UI-014, DEC-0097): a loose mote drifts slowly where it lies, alone or in a drift of about 20. A spark of yours passing within `motes.reach` (16 px) gathers it: the mote is drawn into that spark in a quick streak and the spark flashes whiter for a moment (Absorb). Its light, `motes.worth` (100, one spark's full light), goes into the pool, not into that spark. A mote looks like a soft warm orb with a small bright heart that breathes slowly (Ember), steady with reduced motion. |
+| LGT-13 | **Gathering** (mockup UI-014, DEC-0097): a loose mote drifts slowly where it lies, alone or in a drift of about 20. A spark of yours passing within `motes.reach` (48 px, DEC-0130) gathers it: the mote is drawn into that spark in a quick streak and the spark flashes whiter for a moment (Absorb). Its light, `motes.worth` (100, one spark's full light), goes into the pool, not into that spark. A mote looks like a soft warm orb with a small bright heart that breathes slowly (Ember), steady with reduced motion. |
 | LGT-14 | **The pool shows as Halo** (UI-014, DEC-0097): a faint warm halo round your spark grows wider and brighter as the pool fills, fullest at `motes.fullLook` (3,000). Never a number in play (NO-09). (Was open: shown in play or only in the Journal.) |
 | LGT-15 | **Spending heals on its own, for now** (Auto, UI-014, DEC-0097): while the pool holds light, it flows into every hurt spark of yours at `motes.autoRate` (20 light a second each) until they are full or the pool is empty. It is the exception to LGT-10's cap. Revisited at PH4.3 (DEC-0115): while you feed a beacon (stopped beside it, WLD-10), the pool goes to the beacon; everywhere else it still heals on its own. |
 

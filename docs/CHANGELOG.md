@@ -39,6 +39,7 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Tuning
 
+- **Motes are gathered from further away** (LGT-13, DEC-0130): `motes.reach` 16 → 48 px; a spark now draws in motes from three times as far.
 - `crystals.*` (PH4.7, DEC-0129): `spacing` 2.6 screens, `clear` 140 px, `rocksMin`–`rocksMax` 3–6, `spread` 110 px, `size` 15 px, `sizeGrow` 18%, `holdChance` 45%, `perRock` 10, `mineTime` 15 s, `reach` 170 px, `leadReach` 320 px, `waitTime` 90 s, `landSpeed` 240 px/s, `landMax` 2.5 s, `peckReach` 26 px, `peckTime` 1.3 s, `takeOffSpeed` 60 px/s, `first` 5%, `farther` 1.8, `holdsFirst` 4, `budsFirst` 10%.
 - `map.*` (PH4.6, DEC-0126): `on`, `zoomMin` 0.007×, `from` 0.16×, `full` 0.06×, `marks`, `markLight`, `lift`, `together`, `fly`, `backZoom`, `showZoom`. `camera.zoomMin` (0.22×) is now play's farthest zoom; the map goes past it.
 - **The wave and home** (PH4.4, DEC-0120, DEC-0122): new `wave.*` (zoom out with the light, 2 s spread, burst 1.9, fades over 1.5 s, trail 100%, holds 0.5 s, back over 1.8 s) for beacons and home, replacing `beacons.zoomOut`, `outTime`, `holdTime`, `backTime`, `waveTime` and `waveDelay`; new `home.*`; `heal.zoneRate` is now `heal.homeRate`; `heal.zoneRadius`, `heal.hearthRate`, `heal.hearthReach` and `field.hearth*` are gone; `flock.count` 1,000 → 10; the start planet moves to (−430, 425).
@@ -46,6 +47,7 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Docs
 
+- **Mote reach** (DEC-0130): flock-and-light and tuning-reference updated.
 - **PH4.7 built** (DEC-0129): simulation, modularity, save-system, architecture, tuning-reference, progression, information-and-journal, controls (the taps on glowing rocks, DEC-0128), ui-mockups and phases updated.
 - **Glowing rocks' look chosen** (DEC-0128, mockup UI-021 rev 2): Geodes for now, Peck, Rise, the crystal row; drawn planets and rocks added to the backlog (EP-047).
 - **Mockup UI-021 rev 1, glowing rocks and crystals** (PH4.7, DEC-0127): rock looks, mining, the moment a rock opens, the planet card's crystals and the Journal's Stores page; ui-mockups and phases updated.

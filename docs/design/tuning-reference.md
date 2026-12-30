@@ -3,7 +3,7 @@ title: Starting numbers (tuning reference)
 status: living
 owner: Lead developer
 last_updated: 2026-12-30
-decisions: [DEC-0016, DEC-0017, DEC-0022, DEC-0025, DEC-0032, DEC-0033, DEC-0035, DEC-0038, DEC-0039, DEC-0040, DEC-0042, DEC-0043, DEC-0044, DEC-0046, DEC-0047, DEC-0054, DEC-0055, DEC-0056, DEC-0057, DEC-0058, DEC-0061, DEC-0065, DEC-0068, DEC-0071, DEC-0072, DEC-0073, DEC-0076, DEC-0078, DEC-0080, DEC-0082, DEC-0083, DEC-0084, DEC-0085, DEC-0086, DEC-0089, DEC-0090, DEC-0094, DEC-0095, DEC-0098, DEC-0104, DEC-0105, DEC-0107, DEC-0111, DEC-0113, DEC-0115, DEC-0116, DEC-0117, DEC-0118, DEC-0122, DEC-0126, DEC-0129]
+decisions: [DEC-0016, DEC-0017, DEC-0022, DEC-0025, DEC-0032, DEC-0033, DEC-0035, DEC-0038, DEC-0039, DEC-0040, DEC-0042, DEC-0043, DEC-0044, DEC-0046, DEC-0047, DEC-0054, DEC-0055, DEC-0056, DEC-0057, DEC-0058, DEC-0061, DEC-0065, DEC-0068, DEC-0071, DEC-0072, DEC-0073, DEC-0076, DEC-0078, DEC-0080, DEC-0082, DEC-0083, DEC-0084, DEC-0085, DEC-0086, DEC-0089, DEC-0090, DEC-0094, DEC-0095, DEC-0098, DEC-0104, DEC-0105, DEC-0107, DEC-0111, DEC-0113, DEC-0115, DEC-0116, DEC-0117, DEC-0118, DEC-0122, DEC-0126, DEC-0129, DEC-0130]
 ---
 
 # Starting numbers
@@ -240,7 +240,7 @@ All are on the debug tuning panel.
 | `motes.loneChance` | Chance of each of 8 lone motes in a tile | 0.3 | 0.3 (PH2.5) |
 | `motes.clearStart`, `motes.rockGap` | No motes this close to the start planet, or to a planet's surface | 900 px, 40 px | 900, 40 (PH2.5) |
 | `motes.wander`, `motes.wanderPace` | How wide a circle each mote drifts round its place, and how fast at most | 28 px, 0.4 | 28, 0.4 (PH2.5) |
-| `motes.reach` | A spark this close to a mote gathers it (LGT-13) | 16 px | 16 (PH2.5) |
+| `motes.reach` | A spark this close to a mote gathers it (LGT-13) | 16 px | 48 (DEC-0130) |
 | `motes.worth` | Light one mote adds to the pool (one spark's full light) | 100 | 100 (PH2.5, DEC-0097) |
 | `motes.spend` | How the pool is spent (MOD-03): 0 `auto` (flows into hurt sparks, LGT-15), 1 `none` (only gathers) | 0 | 0 (PH2.5, DEC-0098) |
 | `motes.autoRate` | Auto: light each hurt spark gets from the pool a second, past `heal.cap` (LGT-15) | 20 | 20 (PH2.5, DEC-0097) |

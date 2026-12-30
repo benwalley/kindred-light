@@ -1042,12 +1042,12 @@ export const tuningSpec = {
       ref: 'LGT-13, UI-014',
       note: 'How fast a mote drifts round its circle, at most',
     }),
-    reach: num(16, {
+    reach: num(48, {
       min: 2,
-      max: 80,
+      max: 160,
       step: 1,
       unit: 'px',
-      ref: 'LGT-13, DEC-0097, UI-014',
+      ref: 'LGT-13, DEC-0097, DEC-0130, UI-014',
       note: 'A spark passing this close to a mote gathers it',
     }),
     worth: num(100, {
