@@ -15,6 +15,7 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Docs
 
+- **Mockup UI-022 rev 2, the Gloom and the fight** (PH5.1, DEC-0136): drawn with the game's own sky, sparks and wave of energy; sparks and shades lock together with electricity and drain each other until one goes out in a small puff of light; help or pull back mid-fight; shades as dark sparks; Gloom planets covered in dark smoke; three looks each for shades, electricity and smoke; awaiting the owner's approval.
 - **Fights take time** (DEC-0136): sparks and shades drain each other's light with electricity between them; the loser goes out in a puff of light; outnumbering wins sooner; slow enough to reinforce or pull back. Shades look like dark sparks; a Gloom planet is covered in dark smoke. flock-and-light (LGT-33), gloom (GLM-11, GLM-23, GLM-32), glossary and ui-mockups updated; DEC-0134 amended.
 - **Mockup UI-022 rev 1, the Gloom and the fight** (PH5.1): shades, Gloom planets' shadows and fights in three looks each, attacking from the planet card, the Held and their three choices, and a swarm coming for Home with a warning; awaiting the owner's approval.
 - **Held sparks** (DEC-0135): some Gloom planets keep a people dim as Held sparks, who never fight; once the Gloom is beaten you take the planet, leave them, or give them light, and they may trust you or attack you. gloom (GLM-39 to GLM-42; GLM-13 amended), species-and-trust (SOC-21, SOC-54), progression, glossary, open-questions (OQ-41), phases and world-generation updated.
