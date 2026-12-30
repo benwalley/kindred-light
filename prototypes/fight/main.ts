@@ -43,8 +43,8 @@ import {
 import { createGloomSmoke, createPuffs, type Puff } from '../gloom/look';
 
 const DEF = {
-  zap: 'laser',
-  pop: 'ring',
+  zap: 'ribbon',
+  pop: 'puff',
   smoke: 'faint',
   drain: 3,
   dark: 60,
@@ -59,7 +59,8 @@ const DEF = {
   zapK: 1,
 };
 type Opt = typeof DEF;
-const SHOW = { tug: true, front: true, arc: false };
+/** The owner chose Tug for who is winning (UI-024 rev 1); Front and Arc stay off. */
+const SHOW = { tug: true, front: false, arc: false };
 
 const $ = (id: string): HTMLElement => document.getElementById(id) as HTMLElement;
 const TAU = Math.PI * 2;
@@ -71,17 +72,17 @@ const SPARK_CORE = 0xfff2d6;
 const GOLD = 0xffd89a;
 const VIO = 0xa98bff;
 /** World px: lock within this; a lock breaks past this; attackers stand this far outside their foe. */
-const ENGAGE = 62;
-const BREAK = 100;
+const ENGAGE = 48;
+const BREAK = 80;
 /** How far apart two duellists stand, so the beams between them read. */
-const DUEL = 46;
+const DUEL = 32;
 /** How long a pop lasts, s. */
 const POP_LIFE = 0.65;
 /** Defenders along their line stand about this far apart, world px. */
 const POST_GAP = 15;
 const GROUP_SPEED = 120;
 const ATTACK_SPEED = 80;
-const PUFF_LIFE = 0.9;
+const PUFF_LIFE = 0.6;
 /** UI-023 rev 2, approved (DEC-0138). */
 const SHADE = { hue: 266, bright: 0.2, core: 0.55, ringCore: 1, soft: 0.85, dark: 2.5, black: 1, ringGap: 6, ringTurn: 0.34 };
 function hash(a: number, b: number, c = 0): number {
@@ -215,6 +216,7 @@ async function main(): Promise<void> {
     glow: pool(sparkGlowL, sharpGlow),
     dot: pool(sparkDotL, sharpDot),
     knot: pool(knotL, sharpGlow),
+    cloud: pool(knotL, sharpGlow),
   };
   const texHome = planetTexture(START_PLANET_HUE);
   const texGloom = planetTexture(RING_PLANET_HUES[0] ?? [225, 160, 120], RING_PLANET_LIGHT);
@@ -388,9 +390,9 @@ async function main(): Promise<void> {
     u.out = now;
     u.foe = null;
     const col = u.side === 0 ? (u.g >= 0 ? (groups[u.g] as Group).col : RING_GOLD) : 0xc9b2ff;
-    if (opt.pop === 'wisp') puffList.push({ x: u.x, y: u.y, t0: now, r: 6, kind: u.side === 0 ? 'spark' : 'shade', seed: u.id });
+    if (opt.pop === 'puff') puffList.push({ x: u.x, y: u.y, t0: now, r: 7, kind: u.side === 0 ? 'spark' : 'shade', seed: u.id });
     pops.push({ x: u.x, y: u.y, t0: now, col, seed: u.id });
-    if (!reduced) sprinkle(u.x, u.y, opt.pop === 'spark' ? 10 : 7, opt.pop === 'spark' ? 45 : 35, [0xffffff, col, col], 0, 0, 0.6);
+    if (!reduced && opt.pop === 'burst') sprinkle(u.x, u.y, 9, 45, [0xffffff, col, col], 0, 0, 0.5);
     for (const v of units) if (v.foe === u) v.foe = null;
   }
   /** Light left on each side round planet `pi`: its defenders', and the attackers'. */
@@ -496,10 +498,14 @@ async function main(): Promise<void> {
         let tx = p.x + Math.cos(a) * R;
         let ty = p.y + Math.sin(a) * R;
         if (u.foe) {
-          // Lean a little toward the one it drains, never leaving its place.
+          // Near its place, it leans in and pulls back from the one it drains, and shifts along the line.
           const d = dist(u, u.foe) || 1;
-          tx += ((u.foe.x - u.x) / d) * Math.min(5, d);
-          ty += ((u.foe.y - u.y) / d) * Math.min(5, d);
+          const fq = 0.3 + 0.35 * hash(u.id, 9);
+          const ph = hash(u.id, 8) * TAU;
+          const lean = reduced ? 4 : 2 + 7 * Math.sin(now * fq + ph);
+          const slide = reduced ? 0 : 4 * Math.sin(now * fq * 0.8 + ph * 2);
+          tx += ((u.foe.x - u.x) / d) * Math.min(lean, d) - Math.sin(a) * slide;
+          ty += ((u.foe.y - u.y) / d) * Math.min(lean, d) + Math.cos(a) * slide;
         }
         steer(u, tx, ty, 5, 4.2, 55, dt);
       });
@@ -545,9 +551,14 @@ async function main(): Promise<void> {
           if (best) claims.set(best, (claims.get(best) ?? 0) + 1);
         }
         if (foe) {
-          // Stand off from it, outward from the planet and a little to one side, as duellists do.
-          const a = Math.atan2(foe.y - p.y, foe.x - p.x) + (hash(u.id, 5) - 0.5) * 0.5;
-          steer(u, foe.x + Math.cos(a) * DUEL, foe.y + Math.sin(a) * DUEL, 5, 4.2, ATTACK_SPEED, dt);
+          // Stand off from it, outward from the planet and a little to one side, as duellists do;
+          // once locked, keep moving (the owner): pressing in, backing off, circling a little.
+          const fq = 0.3 + 0.35 * hash(u.id, 9);
+          const ph = hash(u.id, 8) * TAU;
+          const move = u.foe && !reduced ? 1 : 0;
+          const dd = DUEL * (1 + move * (0.4 * Math.sin(now * fq + ph) + 0.12 * Math.sin(now * fq * 2.6 + ph * 2)));
+          const a = Math.atan2(foe.y - p.y, foe.x - p.x) + (hash(u.id, 5) - 0.5) * 0.5 + move * 0.4 * Math.sin(now * fq * 0.7 + ph * 3);
+          steer(u, foe.x + Math.cos(a) * dd, foe.y + Math.sin(a) * dd, 5, 4.2, ATTACK_SPEED, dt);
           if (!u.foe && dist(u, foe) < ENGAGE) {
             u.foe = foe;
             u.tgt = null;
@@ -770,38 +781,57 @@ async function main(): Promise<void> {
     const knotK = clamp(split + (reduced ? 0 : 0.025 * Math.sin(t * 9 + seed)), 0.06, 0.94);
     const kx = ax + dx * knotK;
     const ky = ay + dy * knotK;
-    /** A point `k` of the way along a side's beam (0 at its source, 1 at the knot), pushed sideways `off`. */
-    const offAt = (side: number, k: number): number => {
-      const along = k * (side === 0 ? knotK : 1 - knotK) * len;
-      if (opt.zap === 'crackle') {
-        // Jagged and fizzing, wildest near its source, steadier toward the knot.
-        return (hash(seed + side * 7, bucket, Math.floor(along / 6)) - 0.5) * 2 * 3.2 * w * (1.1 - k * 0.7);
-      }
-      if (opt.zap === 'ribbon') return Math.sin(along / (7 * w) - t * 14 * (side ? -1 : 1)) * 2.4 * w * Math.sin(k * Math.PI);
-      return (hash(seed + side, bucket, Math.floor(along / 10)) - 0.5) * 0.8 * w * k;
+    /**
+     * Ribbons (the owner liked them, with more variety): each duel has its own twist, width and
+     * speed from its seed, and its twist breathes over time. Braid has three strands; Wild swells in
+     * surges and carries a second, faster ripple. Strands pinch together at the caster and the knot.
+     */
+    const strands = opt.zap === 'braid' ? 3 : 2;
+    const wild = opt.zap === 'wild';
+    const rib = [0, 1].map((sd) => {
+      const h = (n: number): number => hash(seed + sd * 13, 7 + n);
+      const breathe = 0.7 + 0.4 * Math.sin(t * (0.5 + h(3)) + seed);
+      const surge = wild ? 1 + 0.9 * Math.max(0, Math.sin(t * (1.2 + h(5)) + seed * 3)) ** 4 : 1;
+      return {
+        lam: (opt.zap === 'braid' ? 4 + 3 * h(1) : 5 + 6 * h(1)) * w,
+        amp: (opt.zap === 'braid' ? 1.3 + 1.1 * h(2) : 1.5 + 2 * h(2)) * w * breathe * surge,
+        speed: (8 + 11 * h(4)) * (sd ? -1 : 1),
+        phase: h(6) * TAU,
+      };
+    });
+    /** Sideways offset of `strand` of a side's beam, `k` of the way from its caster to the knot (-1: the centre line). */
+    const offAt = (sd: number, k: number, strand: number): number => {
+      if (strand < 0) return 0;
+      const q = rib[sd] as (typeof rib)[number];
+      const along = k * (sd === 0 ? knotK : 1 - knotK) * len;
+      const ph = q.phase + (strand * TAU) / strands;
+      const env = Math.sin(k * Math.PI) ** 0.8;
+      let o = Math.sin(along / q.lam - t * q.speed + ph);
+      if (wild) o += 0.45 * Math.sin(along / (q.lam * 0.43) + t * q.speed * 1.7 + ph * 2);
+      return o * q.amp * env;
     };
-    const pt = (side: number, k: number, sign = 1): [number, number] => {
-      const f = side === 0 ? k * knotK : 1 - k * (1 - knotK);
-      const off = offAt(side, k) * sign;
+    const pt = (sd: number, k: number, strand: number): [number, number] => {
+      const f = sd === 0 ? k * knotK : 1 - k * (1 - knotK);
+      const off = offAt(sd, k, strand);
       return [ax + dx * f + nx * off, ay + dy * f + ny * off];
     };
-    const side = (s: number, col: number): void => {
-      const steps = opt.zap === 'laser' ? 6 : 12;
-      const stroke = (from: number, to: number, width: number, color: number, alpha: number, sign = 1): void => {
-        const [x0, y0] = pt(s, from, sign);
+    const side = (sd: number, col: number): void => {
+      const steps = 14;
+      const stroke = (from: number, to: number, width: number, color: number, alpha: number, strand: number): void => {
+        const [x0, y0] = pt(sd, from, strand);
         zap.moveTo(x0, y0);
         for (let i = 1; i <= steps; i++) {
-          const [x, y] = pt(s, from + ((to - from) * i) / steps, sign);
+          const [x, y] = pt(sd, from + ((to - from) * i) / steps, strand);
           zap.lineTo(x, y);
         }
         zap.stroke({ width, color, alpha, cap: 'round', join: 'round' });
       };
-      stroke(0, 1, 6 * w * flick, col, 0.12);
-      stroke(0, 1, 2.6 * w * flick, col, 0.4);
-      if (opt.zap === 'ribbon') stroke(0, 1, 0.9 * w, mix(col, 0xffffff, 0.3), 0.75, -1);
-      stroke(0, 1, 1 * w, mix(col, 0xffffff, 0.2), 0.95);
+      // A soft glow along the middle, the strands twisting through it.
+      stroke(0, 1, 6 * w * flick, col, 0.12, -1);
+      stroke(0, 1, 2.4 * w * flick, col, 0.28, -1);
+      for (let j = 0; j < strands; j++) stroke(0, 1, (j === 0 ? 1.1 : 0.8) * w, mix(col, 0xffffff, j === 0 ? 0.2 : 0.35), j === 0 ? 0.95 : 0.75, j);
       // White-hot only just before the knot.
-      stroke(0.78, 1, 1.3 * w, mix(col, 0xffffff, 0.75), 0.9);
+      stroke(0.8, 1, 1.3 * w, mix(col, 0xffffff, 0.75), 0.9, -1);
     };
     side(0, warm);
     side(1, cold);
@@ -849,39 +879,32 @@ async function main(): Promise<void> {
       const age = now - q.t0;
       const X = sx(q.x);
       const Y = sy(q.y);
-      if (age < 0.24) {
-        // The flash: white, in a breath of its own colour.
-        const k = age / 0.24;
+      if (age < 0.16) {
+        // The pop: a quick white flash in a breath of its own colour.
+        const k = age / 0.16;
         const f = P.knot.get();
         f.position.set(X, Y);
-        f.width = f.height = 14 * w * (0.7 + k * 0.8);
+        f.width = f.height = 13 * w * (0.7 + k * 0.7);
         f.tint = 0xffffff;
         f.alpha = 1 - k;
         const c = P.knot.get();
         c.position.set(X, Y);
-        c.width = c.height = 30 * w * (0.6 + k * 0.6);
+        c.width = c.height = 24 * w * (0.6 + k * 0.6);
         c.tint = q.col;
-        c.alpha = 0.55 * (1 - k);
+        c.alpha = 0.5 * (1 - k);
       }
-      const k = age / POP_LIFE;
-      if (opt.pop === 'ring') {
-        // Two crisp rings, the second a beat behind and smaller.
-        pop.circle(X, Y, (2 + 15 * ease(k)) * w).stroke({ width: 1.6 * w * (1 - k * 0.7), color: mix(q.col, 0xffffff, 0.35), alpha: (1 - k) ** 1.5 });
-        if (k > 0.18) {
-          const k2 = (k - 0.18) / 0.82;
-          pop.circle(X, Y, (1 + 8 * ease(k2)) * w).stroke({ width: 1 * w, color: q.col, alpha: 0.8 * (1 - k2) ** 1.5 });
-        }
-      } else if (opt.pop === 'spark') {
-        // A tiny firework: short streaks flying out and burning down.
-        for (let i = 0; i < 9; i++) {
-          const a = (i / 9) * TAU + hash(q.seed, i) * 0.6;
-          const reach = (11 + 8 * hash(q.seed, i, 2)) * w;
-          const r1 = reach * ease(k * 1.3);
-          const r0 = Math.max(0, r1 - 6 * w * (1 - k));
-          const c = Math.cos(a);
-          const sn = Math.sin(a);
-          pop.moveTo(X + c * r0, Y + sn * r0).lineTo(X + c * r1, Y + sn * r1);
-          pop.stroke({ width: 1.3 * w * (1 - k * 0.5), color: i % 3 ? q.col : 0xffffff, alpha: (1 - k) ** 1.2, cap: 'round' });
+      if (opt.pop === 'poof' || opt.pop === 'burst') {
+        // A little cloud bursting out: soft puffs flung out fast, swelling as they slow and fade.
+        const k = age / POP_LIFE;
+        const out = 1 - (1 - clamp(k, 0, 1)) ** 4;
+        for (let i = 0; i < 7; i++) {
+          const a = (i / 7) * TAU + hash(q.seed, i) * 0.8;
+          const d = (5 + 6 * hash(q.seed, i, 3)) * out * w;
+          const b = P.cloud.get();
+          b.position.set(X + Math.cos(a) * d, Y + Math.sin(a) * d);
+          b.width = b.height = (9 + 6 * hash(q.seed, i, 4)) * w * (0.6 + 0.8 * out);
+          b.tint = mix(q.col, 0xffffff, 0.15);
+          b.alpha = 0.85 * (1 - k) ** 1.3;
         }
       }
     }
@@ -959,7 +982,14 @@ async function main(): Promise<void> {
       drawZap(a, b, a.id * 31 + b.id, dt);
     }
     drawPops();
-    puffs.draw(puffList, now, PUFF_LIFE, toScreen, z);
+    // Front-loaded, so the smoke poofs out at once and then thins away.
+    puffs.draw(
+      puffList.map((q) => ({ ...q, t0: now - ease((now - q.t0) / PUFF_LIFE) * PUFF_LIFE * 0.999 })),
+      now,
+      PUFF_LIFE,
+      toScreen,
+      z,
+    );
     waves.begin(dt);
     for (const w of freed) {
       const k = (now - w.t0) / tuning.wave.time;
