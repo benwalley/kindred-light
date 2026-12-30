@@ -2,8 +2,8 @@
 title: Feature backlog
 status: living
 owner: Project owner
-last_updated: 2026-12-27
-decisions: [DEC-0035, DEC-0104]
+last_updated: 2026-12-29
+decisions: [DEC-0035, DEC-0104, DEC-0128]
 ---
 
 # Feature backlog
@@ -28,6 +28,7 @@ Horizons: **H1 Deepen**, **H2 Expand**, **H3 Reach**, **H4 Explore**, **ENG** (e
 | EP-006 | Landmarks | Hand-authored set pieces placed by the generator at fixed rules (great wells, ancient beacons) | P4, P5 | H2 | No | Idea |
 | EP-007 | Wordless lore | Discoverable traces of the hollow's past told through light and shape, collected in the Journal | P4 | H2 | No | Idea |
 | EP-008 | Gloom variants | Gloom hearts that seed clouds, slow storms, tendrils that reach for passing flocks | P3, P1 | H2 | No | Idea |
+| EP-047 | Drawn planets and rocks | Redraw the planets with finer art, and the glowing rocks with them: the Geodes look stands until then (DEC-0128) | P5 | H1 | No (look: a mockup) | Idea |
 | EP-009 | Ring palettes | Distinct color and nebula treatment per ring, within the chosen style | P5 | H1 | No | Idea |
 
 ## Social web

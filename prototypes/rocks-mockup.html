@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600&display=swap">
 <style>
 /* VOICE  the game's: quiet, a few words, no numbers in play (cards and the Journal may)
-   IDEA   UI-021 rev 1 (PH4.7, DEC-0127): glowing rocks in groups, mined all at once; a crystal or nothing; crystals into your stores, set into a planet from its card
+   IDEA   UI-021 rev 2 (PH4.7, DEC-0127, DEC-0128): glowing rocks in groups, mined all at once; a crystal or nothing; crystals into your stores, set into a planet from its card
    PICTURE a made-up corner of ring 2 in the game's look: home, three groups, a rock field with a group of glowing rocks
    COLOUR the game's: gold for you and home, the groups' own colours, one colour per crystal kind
    TYPE   Figtree */
@@ -125,7 +125,7 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radiu
   <div class="jp" id="jp"></div>
 </div>
 <div class="more" id="more" role="dialog" aria-label="Options">
-  <p class="note"><b>UI-021 rev 1, glowing rocks and crystals (PH4.7, DEC-0127).</b> A group of glowing rocks is one target: <b>tap it</b>, pick who goes, and they split up about ten to a rock and mine them all at once. Each rock holds a <b>crystal or nothing</b>, a surprise until it is mined. Crystals go into your <b>stores</b> (the Journal glyph); <b>tap Home</b> to set one into it, for good. You start with one crystal found earlier.</p>
+  <p class="note"><b>UI-021 rev 2, glowing rocks and crystals (PH4.7, DEC-0127).</b> Your choices are now the defaults: <b>Geodes</b> (for now; drawn properly with the planets later), <b>Peck</b>, <b>Rise</b> and the <b>crystal row</b> (DEC-0128). A group of glowing rocks is one target: <b>tap it</b>, pick who goes, and they split up about ten to a rock and mine them all at once. Each rock holds a <b>crystal or nothing</b>, a surprise until it is mined. Crystals go into your <b>stores</b> (the Journal glyph); <b>tap Home</b> to set one into it, for good. You start with one crystal found earlier.</p>
   <div class="seg two" role="group" aria-label="Crystals on the planet card"><span>Card</span><button data-o="card:row">Crystal row</button><button data-o="card:tab">Crystals tab</button></div>
   <p class="note">Crystal row: a row under the planet's name, always there. Crystals tab: a third tab beside Put on and Take off.</p>
   <div class="row"><label for="s-n">Rocks in a group</label><input id="s-n" type="range" min="2" max="9" step="1"><output id="o-n"></output></div>
@@ -154,7 +154,7 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radiu
 const $ = (id) => document.getElementById(id);
 const cv = $('c'), ctx = cv.getContext('2d');
 const TAU = Math.PI * 2;
-const DEF = { rocks: 'embers', mine: 'swarm', found: 'crack', card: 'row', n: 5, chance: 0.45, per: 10, time: 12, ring: 2, glow: 0.85, first: 5, farther: 1.8 };
+const DEF = { rocks: 'geodes', mine: 'peck', found: 'rise', card: 'row', n: 5, chance: 0.45, per: 10, time: 12, ring: 2, glow: 0.85, first: 5, farther: 1.8 };
 const KINDS = [
   { name: 'Speed', col: '#7fe3ff', swarm: true, says: 'Your whole swarm flies faster.' },
   { name: 'Toughness', col: '#ff9b7a', swarm: true, says: 'Your whole swarm flies safely faster in Send and takes harder hits.' },
