@@ -61,6 +61,10 @@ describe('PH0.4 event types (MOD-05)', () => {
       'Landed',
       'Budded',
       'HomeSettled',
+      'MineOn',
+      'MineOff',
+      'RockMined',
+      'CrystalSet',
     ]);
   });
 

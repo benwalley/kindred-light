@@ -51,3 +51,4 @@ Full records for decisions big enough to need context, options and consequences.
 | [DEC-0123 PH4.5 saves the world in IndexedDB](DEC-0123-save-built.md) | Accepted |
 | [DEC-0126 PH4.6 builds the map and the Journal shell](DEC-0126-map-built.md) | Accepted |
 | [DEC-0127 Glowing rocks hold crystals for your stores](DEC-0127-glowing-rocks-crystals-stores.md) | Accepted |
+| [DEC-0129 PH4.7 builds glowing rocks and crystals](DEC-0129-glowing-rocks-built.md) | Accepted |

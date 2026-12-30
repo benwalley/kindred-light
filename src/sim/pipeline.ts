@@ -23,6 +23,7 @@ import { light } from './light/system';
 import { beaconsSystem } from './beacons/system';
 import { motesSystem } from './motes/system';
 import { homeSystem } from './home/system';
+import { crystalsSystem } from './crystals/system';
 import { sightSystem } from './sight/system';
 import { spatialHash } from './spatial-hash/system';
 import type { FieldInfo } from './state';
@@ -57,11 +58,13 @@ import type { SimSystem, StepContext, SystemContract } from './system';
  * after Motes and before Light, asking for the pool while you feed a beacon; Sight, last,
  * remembering where your groups have seen (DEC-0118). PH4.4: Home, right after the commands and
  * before Groups, so the sparks it puts on, takes off or makes reach Groups in the same step
- * (DEC-0122).
+ * (DEC-0122). PH4.7: Crystals, right after Home and before Groups for the same reason: the sparks
+ * it sends to mine and brings back reach Groups in the same step (DEC-0127).
  */
 const GAME_ORDER = [
   'inputApply',
   'home',
+  'crystals',
   'groups',
   'field',
   'spatialHash',
@@ -89,6 +92,7 @@ export function gameSystems(swap: Partial<Record<GameSystemName, SimSystem>> = {
   const parts: Record<GameSystemName, SimSystem> = {
     inputApply,
     home: homeSystem,
+    crystals: crystalsSystem,
     groups: groupsSystem,
     field,
     spatialHash,
@@ -264,6 +268,11 @@ export interface PipelineOptions<S, F extends string> extends PipelineSpec<S, F>
    * may be off: a required system reported off makes the pipeline invalid.
    */
   readonly isEnabled?: (name: string) => boolean;
+  /**
+   * The tuning systems see for a step, from the state: for the game, the live tuning with the
+   * crystals' boosts in it (DEC-0127, crystals/boosts.ts). Left out, every step sees `tuning`.
+   */
+  readonly tuningFor?: (state: S) => Tuning;
 }
 
 export interface Pipeline<S> {
@@ -332,12 +341,13 @@ export function createPipeline<S extends { tick: number }, F extends string>(
       refreshEnabled();
       if (checks) checkCommandTicks(commands, state.tick);
       events.beginStep();
+      const stepTuning = options.tuningFor ? options.tuningFor(state) : tuning;
       for (let r = 0; r < running.length; r++) {
         const i = running[r] ?? 0;
         const system = systems[i];
         const ctx = contexts[i];
         if (!system || !ctx) continue;
-        ctx.prepare(state.tick, commands);
+        ctx.prepare(state.tick, commands, stepTuning);
         system.step(state, ctx);
         if (checks) checkInvariants(state, system.contract.name);
       }
@@ -371,7 +381,7 @@ class SystemContext implements StepContext {
     private readonly contract: SystemContract<string>,
     private readonly index: number,
     private readonly buffer: EventBuffer,
-    readonly tuning: Tuning,
+    public tuning: Tuning,
     private readonly checks: boolean,
   ) {
     this.dt = 1 / tuning.sim.hz;
@@ -380,8 +390,9 @@ class SystemContext implements StepContext {
     this.allowedEmits = typeTable(contract.emits);
   }
 
-  prepare(tick: number, commands: readonly Command[]): void {
+  prepare(tick: number, commands: readonly Command[], tuning: Tuning): void {
     this.tick = tick;
+    this.tuning = tuning;
     this.commands.length = 0;
     for (let i = 0; i < commands.length; i++) {
       const command = commands[i];

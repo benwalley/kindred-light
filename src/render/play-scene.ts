@@ -39,6 +39,7 @@ import { createBeaconMoment, createBeaconsLayer } from './beacons-layer';
 import { createDarkness } from './effects/darkness';
 import { createSmokeWaves } from './effects/smoke-wave';
 import { createHomeLayer } from './home-layer';
+import { createRocksLayer } from './rocks-layer';
 import { createMapMarks, type MapMark } from './map/map-marks';
 import { mapness, zoomRange } from './map/map-view';
 import { createEffects, type SkyDraws } from './effects/effects';
@@ -136,6 +137,8 @@ export interface PlaySceneOptions {
   readonly reducedMotion: () => boolean;
   /** The quality tier to draw at (PH3.3, DEC-0104); T3 if not given. */
   readonly tier?: () => Tier;
+  /** The Journal glyph's middle on screen, which found crystals fly to (PH4.7); if any. */
+  readonly glyphAt?: () => { x: number; y: number } | undefined;
 }
 
 /** The split card's preview (UI-007). */
@@ -226,6 +229,10 @@ export interface PlayScene {
   homeSettled(): void;
   /** Spark `spark` just joined home's ring (a `Landed` event): it glints. */
   homeLanded(spark: number): void;
+  /** Glowing rock `rockId` was just mined (a `RockMined` event, PH4.7): Rise, with `kind` or nothing. */
+  rockMined(rockId: number, kind: number): void;
+  /** A crystal of kind `kind` was just set into home (a `CrystalSet` event, PH4.7). */
+  crystalSet(kind: number): void;
   /** Whether screen point `x`, `y` is on home, your first planet, or just round it (CTL-23). */
   onHome(x: number, y: number): boolean;
   /** A finger touched the screen: a moment's zoom out eases back at once. */
@@ -721,6 +728,14 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
   });
   const beacons = createBeaconsLayer({ queries, tuning, waves: smokeWaves });
   const home = createHomeLayer({ queries, tuning, waves: smokeWaves, glow: coreTexture });
+  // Glowing rocks (PH4.7, UI-021 rev 2): under the dark like the planets; the reveal over it.
+  const glowRocks = createRocksLayer({
+    queries,
+    tuning,
+    glow: coreTexture,
+    host: options.host,
+    ...(options.glyphAt ? { glyphAt: options.glyphAt } : {}),
+  });
   const moment = createBeaconMoment(tuning);
   const sightGroups = createGroupList();
   const root = new Container({ label: 'play' });
@@ -736,10 +751,12 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
     moteOrbs,
     moteHearts,
     beacons.under,
+    glowRocks.under,
     darkness.mesh,
     home.over,
     smokeWaves.layer,
     beacons.over,
+    glowRocks.over,
     under,
     fx.trails,
     selection,
@@ -886,7 +903,9 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
     reduced: boolean,
     alpha: number,
   ): void => {
-    const { sight, field } = tuning;
+    const { field } = tuning;
+    // Sight crystals reach farther (PH4.7, DEC-0127).
+    const { sight } = queries.getTuning();
     darkness.clearSources();
     // Home's light (PH4.4): none until it is settled, then spreading as the wave (DEC-0120).
     const homeReach = home.light(alpha);
@@ -1283,11 +1302,11 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
     },
     hit(i, speed) {
       // Only a hit that would hurt shows (UI-003); a gentle touch is just a bounce.
-      if (!(speed > tuning.impact.soft)) return;
+      if (!(speed > queries.getTuning().impact.soft)) return;
       const { posX, posY } = queries.getSparkArrays();
       spark.x = posX[i] ?? 0;
       spark.y = posY[i] ?? 0;
-      const kind = speed > tuning.impact.hard ? 'crash' : 'hit';
+      const kind = speed > queries.getTuning().impact.hard ? 'crash' : 'hit';
       bursts.push({ kind, x: spark.x, y: spark.y, strength: 0, age: 0 });
       if (i >= 0 && i < flash.length) flash[i] = FLASH_SECONDS;
     },
@@ -1340,6 +1359,12 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
     },
     beaconFed(id) {
       beacons.fed(id);
+    },
+    rockMined(rockId, kind) {
+      glowRocks.mined(rockId, kind);
+    },
+    crystalSet(kind) {
+      glowRocks.set(kind);
     },
     interrupt() {
       moment.cancel();
@@ -1550,6 +1575,14 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
       drawPlanets(w, h, zoom, sx, sy);
       smokeWaves.begin(seconds);
       home.draw(sx, sy, zoom, alpha, seconds, reduced);
+      glowRocks.draw(
+        sx,
+        sy,
+        { camX: camera.x, camY: camera.y, zoom, w, h },
+        alpha,
+        seconds,
+        reduced,
+      );
       drawMotes(w, h, zoom, sx, sy, alpha, seconds, reduced);
       drawDark(w, h, zoom, sx, sy, lx, ly, seconds, reduced, alpha);
       smokeWaves.end();
@@ -1557,8 +1590,10 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
       // Followers, then the leader. In Send the selected group glows cool under its sparks.
       const count = flock.count;
       ensureFollowers(count);
-      const top = tuning.lead.topSpeed;
-      const safe = tuning.send.safeSpeed;
+      // With the crystals' boosts in them (PH4.7, DEC-0127).
+      const boosted = queries.getTuning();
+      const top = boosted.lead.topSpeed;
+      const safe = boosted.send.safeSpeed;
       const sparkArrays = queries.getSparkArrays();
       const { velX, velY, turnRate, streamFactor, bendRate, density } = sparkArrays;
       const headingOf = sparkArrays.heading;
@@ -1856,7 +1891,12 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
           const hx = sx((heading.x[end] ?? 0) + shiftX);
           const hy = sy((heading.y[end] ?? 0) + shiftY);
           const speed = heading.hitSpeed;
-          const color = speed > tuning.impact.hard ? RED : speed > tuning.impact.soft ? AMBER : INK;
+          const color =
+            speed > queries.getTuning().impact.hard
+              ? RED
+              : speed > queries.getTuning().impact.soft
+                ? AMBER
+                : INK;
           const c = (CROSS_HALF * zoom) / Math.max(zoom, 0.6);
           under
             .moveTo(hx - c, hy - c)
@@ -1904,6 +1944,8 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
       marks.alpha = 1 - mapM;
       beacons.under.alpha = 1 - mapM;
       beacons.over.alpha = 1 - mapM;
+      glowRocks.under.alpha = 1 - mapM;
+      glowRocks.over.alpha = 1 - mapM;
       marks.clear();
       if (lead && li >= 0) {
         drawSpeedRing(marks, lsx, lsy, leader.speed / top, safe / top);
@@ -2017,6 +2059,7 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
       fx.destroy();
       beacons.destroy();
       home.destroy();
+      glowRocks.destroy();
       smokeWaves.destroy();
       darkness.destroy();
       root.destroy({ children: true });

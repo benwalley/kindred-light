@@ -2,8 +2,8 @@
 title: Seeing information and the Journal
 status: approved
 owner: Project owner
-last_updated: 2026-12-29
-decisions: [DEC-0035, DEC-0114, DEC-0125, DEC-0126, DEC-0127]
+last_updated: 2026-12-30
+decisions: [DEC-0035, DEC-0114, DEC-0125, DEC-0126, DEC-0127, DEC-0129]
 ---
 
 # Seeing information
@@ -45,7 +45,7 @@ One small, faint glyph sits in the top corner at about 40% opacity, with a 44 px
 | INF-04 | The Journal glyph never shows a count badge, only a soft glow. |
 | INF-05 | Opening the Journal pauses the simulation completely. |
 | INF-06 | The Journal is fully usable with screen readers and system text size (see [accessibility.md](accessibility.md)). |
-| INF-08 | A **Stores** page (DEC-0127, PH4.7) lists the crystals you hold, where each one is set, and what your swarm has from them; it appears once glowing rocks are built (DEC-0125). |
+| INF-08 | A **Stores** page (DEC-0127, PH4.7) lists the crystals you hold, where each one is set, and what your swarm has from them; it appears once glowing rocks are built (DEC-0125). *Built PH4.7 (DEC-0129)*: In your stores, Set in Home, What your swarm has (each value without crystals → with them) and Home's limit and budding. A crystal found makes the glyph glow (INF-04). |
 | INF-07 | The map shows "unfinished business" markers: a Gloom rock you passed, a half-full beacon, a rival you could win back, joiners waiting, a veteran one moment from a new story line. |
 
 ## Future extensions

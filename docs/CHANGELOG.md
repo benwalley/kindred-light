@@ -2,7 +2,7 @@
 title: Changelog
 status: living
 owner: Lead developer
-last_updated: 2026-12-29
+last_updated: 2026-12-30
 ---
 
 # Changelog
@@ -15,6 +15,7 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Added
 
+- **Glowing rocks and crystals** (PH4.7, PRG-09, DEC-0127 to DEC-0129, mockup UI-021 rev 2): groups of glowing rocks lie out in the rings, one about every 2.6 screens. Tap a group (in Lead when you are near it, in Send from anywhere), pick who goes, and your sparks share out about 10 to a rock and peck at them all at once; each rock opens to show a crystal or nothing. Crystals fly to the Journal glyph and go into your stores; tap Home and set one into it for good from the card's new crystal row. Speed, Toughness, Sight and Light help your whole swarm; Holds more and Makes faster help Home. Farther rings give more. The Journal's new Stores page shows your crystals and what your swarm has from them. Numbers are `crystals.*`; the tuning panel has Jump to glowing rocks and Give a crystal.
 - **The map and the Journal** (PH4.6, DEC-0126, mockup UI-020 rev 2): pinch out past play's farthest zoom and the world becomes a map of everywhere you have been, with marks and words for home, your groups, lit beacons, beacons started and sparks waiting; tap one for its card (Show, Send here, Select, Back to you). On the map a drag moves the camera in Lead too, and Back to you flies home to your leader. The Journal glyph in the top left pauses the game and opens World (time played, sparks, groups, farthest ring, places with Show on map) and Settings (Graphics, Motion, Your world, Hold to start a new world, the old one kept as a backup).
 - **The world is saved** (PH4.5, P4, DEC-0123): your world is kept on this device as you play, every few seconds and whenever you leave the page, and carries on where you left it when you come back. Each preview build keeps its own. The tuning panel's New world starts again.
 - **Your first planet** (PH4.4, WLD-20, OUT-02, DEC-0119, DEC-0121, DEC-0122, mockup UI-019 rev 7): a new game starts with you and 10 sparks about 550 px from one empty planet. Orbit it in Lead and tap it, or tap it in Send from anywhere, to open its card at the bottom of the screen: put sparks on (one settles it), or take its sparks off into a new group or a group nearby. A gold ring closes, it glows as home, its light spreads as a wave of smoke, gold at the edge with a blue trail, and lifts the dark for good; it heals your flock in its light and buds a new spark every 10 s up to 20, which wait in a tight ring round it. Numbers are `home.*` on the tuning panel.
@@ -31,18 +32,21 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Save format
 
+- **Schema 2: crystals** (PH4.7, DEC-0129): a new `crystals` section (version 1) holds the rocks mined, mining under way, your stores and the crystals set; a schema 1 save loads with none; golden save `tests/saves/v2.json`.
 - **The first save format** (PH4.5, DEC-0123): IndexedDB, schema 1, sections `world`, `flock`, `motes`, `beacons`, `explored` and `home`, each version 1; golden save `tests/saves/v1.json`.
 - **Home** (PH4.4, DEC-0122): the world now holds `home` (settled or not, its ring, sparks landing and buds), and the spark arrays keep 256 spare slots for buds. Nothing is saved yet (PH4.5).
 - **Beacons and where you have been** (PH4.3, DEC-0118): the world now holds `beaconFill`, `beaconsLit` and `explored`. Nothing is saved yet (PH4.5).
 
 ### Tuning
 
+- `crystals.*` (PH4.7, DEC-0129): `spacing` 2.6 screens, `clear` 140 px, `rocksMin`–`rocksMax` 3–6, `spread` 110 px, `size` 15 px, `sizeGrow` 18%, `holdChance` 45%, `perRock` 10, `mineTime` 15 s, `reach` 170 px, `leadReach` 320 px, `waitTime` 90 s, `landSpeed` 240 px/s, `landMax` 2.5 s, `peckReach` 26 px, `peckTime` 1.3 s, `takeOffSpeed` 60 px/s, `first` 5%, `farther` 1.8, `holdsFirst` 4, `budsFirst` 10%.
 - `map.*` (PH4.6, DEC-0126): `on`, `zoomMin` 0.007×, `from` 0.16×, `full` 0.06×, `marks`, `markLight`, `lift`, `together`, `fly`, `backZoom`, `showZoom`. `camera.zoomMin` (0.22×) is now play's farthest zoom; the map goes past it.
 - **The wave and home** (PH4.4, DEC-0120, DEC-0122): new `wave.*` (zoom out with the light, 2 s spread, burst 1.9, fades over 1.5 s, trail 100%, holds 0.5 s, back over 1.8 s) for beacons and home, replacing `beacons.zoomOut`, `outTime`, `holdTime`, `backTime`, `waveTime` and `waveDelay`; new `home.*`; `heal.zoneRate` is now `heal.homeRate`; `heal.zoneRadius`, `heal.hearthRate`, `heal.hearthReach` and `field.hearth*` are gone; `flock.count` 1,000 → 10; the start planet moves to (−430, 425).
 - **A full swipe adds 5.1 px/s** (CTL-14, DEC-0113): `lead.kick` 2.1 → 5.1, so about 83 full swipes take you from rest to top speed, not about 200.
 
 ### Docs
 
+- **PH4.7 built** (DEC-0129): simulation, modularity, save-system, architecture, tuning-reference, progression, information-and-journal, controls (the taps on glowing rocks, DEC-0128), ui-mockups and phases updated.
 - **Glowing rocks' look chosen** (DEC-0128, mockup UI-021 rev 2): Geodes for now, Peck, Rise, the crystal row; drawn planets and rocks added to the backlog (EP-047).
 - **Mockup UI-021 rev 1, glowing rocks and crystals** (PH4.7, DEC-0127): rock looks, mining, the moment a rock opens, the planet card's crystals and the Journal's Stores page; ui-mockups and phases updated.
 - **Glowing rocks, crystals and stores decided** (DEC-0127, closes OQ-40 but for the look and numbers): progression, outposts, gloom, controls, information-and-journal, world, glossary, open-questions and phases updated.

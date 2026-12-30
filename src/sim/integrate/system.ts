@@ -1,3 +1,4 @@
+import { indexOfRock, RockSites, siteOfRock, createRockSite } from '../crystals/sites';
 import { EventType } from '../events';
 import { moveSpark } from '../motion';
 import { NO_ROCKS, touchRocks, type Touch } from '../rocks';
@@ -33,6 +34,8 @@ function jump(state: SimState, x: number, y: number): void {
 
 export function createIntegrate(): SimSystem {
   const touch: Touch = { rock: -1, speed: 0 };
+  const sites = new RockSites();
+  const site = createRockSite();
   return {
     contract: integrateContract,
     step(state: SimState, ctx) {
@@ -46,7 +49,24 @@ export function createIntegrate(): SimSystem {
       while (events.next()) {
         // Taken off home (PH4.4): from its place on the ring, outward.
         const i = events.sparkId;
-        if (events.type !== EventType.TakeOff || i < 0 || i >= state.sparkCount) continue;
+        if (i < 0 || i >= state.sparkCount) continue;
+        if (events.type === EventType.MineOff) {
+          // Back from mining (PH4.7): from just outside its rock, outward, each at its own angle.
+          sites.siteById(state.seed, ctx.tuning, siteOfRock(events.rockId), site);
+          const k = indexOfRock(events.rockId);
+          const turn = ((i * 0.618034) % 1) * 2 - 1;
+          // A direction without trigonometry (SIM-03): a point on the square's edge, scaled to 1.
+          const ex = turn;
+          const ey = (i & 1) === 0 ? 1 - Math.abs(turn) : Math.abs(turn) - 1;
+          const n = Math.sqrt(ex * ex + ey * ey) || 1;
+          const r = (site.rr[k] ?? 0) + ctx.tuning.home.ringGap;
+          posX[i] = (site.rx[k] ?? 0) + (ex / n) * r;
+          posY[i] = (site.ry[k] ?? 0) + (ey / n) * r;
+          velX[i] = (ex / n) * ctx.tuning.crystals.takeOffSpeed;
+          velY[i] = (ey / n) * ctx.tuning.crystals.takeOffSpeed;
+          continue;
+        }
+        if (events.type !== EventType.TakeOff) continue;
         const { field, home } = ctx.tuning;
         const ux = Math.cos(events.value);
         const uy = Math.sin(events.value);

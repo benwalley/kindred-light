@@ -7,9 +7,12 @@ import type { Display } from '../render/display';
 import type { SceneSkyDraws } from '../render/play-scene';
 import {
   createBeaconList,
+  createGlowRockList,
   createGroupList,
   createLeaderSummary,
   createOrderSummary,
+  createRockSite,
+  CRYSTAL_KINDS,
   type PlayMode,
   type Sim,
 } from '../sim';
@@ -40,7 +43,8 @@ export interface DebugTools {
  * PH2.1), `.skyDraws()` (the nebula cache's draws, PH3.2), `.quality()` (the tier and what the
  * governor is doing, PH3.3), `.beacon()` (the beacon Jump to a beacon goes to), `.explored()`
  * (the map of where you have been, and the pool, PH4.3) and `.save()` (how the world began and
- * what the saver has done, PH4.5).
+ * what the saver has done, PH4.5), `.rocks()` (the glowing rocks Jump to glowing rocks goes to)
+ * and `.crystals()` (your stores, the crystals set and the jobs, PH4.7).
  */
 export interface DebugHook {
   leader(): { x: number; y: number; velX: number; velY: number; speed: number };
@@ -76,6 +80,16 @@ export interface DebugHook {
   beacon(): { x: number; y: number; fill: number; lit: boolean } | null;
   /** The chunks of the map of where you have been, and the pool (PH4.3). */
   explored(): { chunks: number; pool: number };
+  /** The glowing rocks `Jump to glowing rocks` goes to (PH4.7), or null. */
+  rocks(): NearRocks | null;
+  /** Crystals (PH4.7): your stores and the crystals set (kinds), the jobs, the rocks mined. */
+  crystals(): {
+    stores: number[];
+    set: number[];
+    jobs: { site: number; miners: number; waiting: number }[];
+    mined: number;
+    boosts: Record<string, number>;
+  };
   /** How the world began (`new`, `loaded`, ...) and what the saver has done (PH4.5). */
   save(): {
     status: string;
@@ -112,6 +126,44 @@ function nearestBeacon(
     }
   }
   return best;
+}
+
+/** A group of glowing rocks with rocks left (PH4.7): its ID, middle and rocks left. */
+export interface NearRocks {
+  site: number;
+  x: number;
+  y: number;
+  left: number;
+  rocks: { x: number; y: number }[];
+}
+
+/** `Jump to glowing rocks` stops you this far below them, px, near enough to tap (DEC-0128). */
+const ROCKS_JUMP_BELOW = 200;
+/** The kind `Give a crystal` gives next. */
+let crystalTurn = 0;
+
+/** The nearest group of glowing rocks with rocks left to (`x`, `y`), within a few cells. */
+function nearestRocks(sim: Sim, tuning: Tuning, x: number, y: number): NearRocks | undefined {
+  const r = tuning.crystals.spacing * tuning.field.screen * 2.5;
+  const list = sim.queries.getRockSites(x - r, y - r, x + r, y + r, createGlowRockList());
+  let best = -1;
+  let bestD = Infinity;
+  for (let k = 0; k < list.count; k++) {
+    if (list.mined[k]) continue;
+    const d = Math.hypot((list.x[k] ?? 0) - x, (list.y[k] ?? 0) - y);
+    if (d < bestD) {
+      bestD = d;
+      best = list.site[k] ?? -1;
+    }
+  }
+  if (best < 0) return undefined;
+  const site = sim.queries.getRockSite(best, createRockSite());
+  const rocks: { x: number; y: number }[] = [];
+  for (let k = 0; k < list.count; k++) {
+    if (list.site[k] === best && !list.mined[k])
+      rocks.push({ x: list.x[k] ?? 0, y: list.y[k] ?? 0 });
+  }
+  return { site: best, x: site.x, y: site.y, left: rocks.length, rocks };
 }
 
 /** `klDebug.quality()` (PH3.3, DEC-0104). */
@@ -249,6 +301,24 @@ export function startDebugTools(
         },
       },
       {
+        label: 'Jump to glowing rocks',
+        name: 'rocks',
+        run() {
+          // The nearest with rocks left (PH4.7); you stop below them, near enough to tap them.
+          const { x, y } = sim.queries.getLeader(createLeaderSummary());
+          const near = nearestRocks(sim, tuning, x, y);
+          if (near) play.queue({ t: 'debugJump', x: near.x, y: near.y + ROCKS_JUMP_BELOW });
+        },
+      },
+      {
+        label: 'Give a crystal',
+        name: 'crystal',
+        run() {
+          // Each kind in turn, from ring 2 (PH4.7).
+          play.queue({ t: 'debugCrystal', kind: crystalTurn++ % CRYSTAL_KINDS, ring: 2 });
+        },
+      },
+      {
         label: 'Heal all',
         name: 'heal',
         run() {
@@ -323,6 +393,24 @@ export function startDebugTools(
     beacon() {
       const { x, y } = sim.queries.getLeader(createLeaderSummary());
       return nearestBeacon(sim, tuning, x, y) ?? null;
+    },
+    rocks() {
+      const { x, y } = sim.queries.getLeader(createLeaderSummary());
+      return nearestRocks(sim, tuning, x, y) ?? null;
+    },
+    crystals() {
+      const c = sim.queries.getCrystals();
+      return {
+        stores: c.stores.map((k) => k.kind),
+        set: c.set.map((k) => k.kind),
+        jobs: c.jobs.map((j) => ({
+          site: j.site,
+          miners: j.miners.length,
+          waiting: j.wait.length,
+        })),
+        mined: c.mined.size,
+        boosts: { ...c.boosts },
+      };
     },
     explored: () => ({ chunks: sim.queries.getExploredChunks(), pool: sim.queries.getLightPool() }),
     save: () => ({

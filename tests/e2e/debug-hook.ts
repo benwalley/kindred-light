@@ -63,7 +63,14 @@ declare global {
       order(): OrderReading;
       groups(): GroupReading[];
       selected(): readonly number[];
-      panels(): { split: boolean; info: boolean; chooser: boolean; toast: boolean };
+      panels(): {
+        split: boolean;
+        info: boolean;
+        chooser: boolean;
+        toast: boolean;
+        card?: boolean;
+        rocks?: boolean;
+      };
       toScreen(x: number, y: number): { x: number; y: number };
       light(): { you: number; mean: number; lowest: number; lit: number; out: number };
       skyDraws(): {
@@ -74,6 +81,24 @@ declare global {
         starTile: number;
       };
       quality(): QualityReading;
+      /** Queues a sim command for the next step (tests only). */
+      queue(command: Record<string, unknown>): void;
+      /** The nearest glowing rocks with rocks left (PH4.7), or null. */
+      rocks(): {
+        site: number;
+        x: number;
+        y: number;
+        left: number;
+        rocks: { x: number; y: number }[];
+      } | null;
+      /** Crystals (PH4.7): stores and set (kinds), jobs, rocks mined. */
+      crystals(): {
+        stores: number[];
+        set: number[];
+        jobs: { site: number; miners: number; waiting: number }[];
+        mined: number;
+        boosts: Record<string, number>;
+      };
       save(): {
         status: string;
         note: string;

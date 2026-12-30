@@ -374,7 +374,23 @@ function hits(state: SimState, ctx: StepContext, offs: number[]): void {
     const g = group[i] ?? 0;
     // Home's sparks (PH4.4): on a planet or budding, out of play; taken off, they join a group
     // with the `takeOff` command. Home never takes your spark or a group's leader.
-    if (events.type === EventType.PutOn || events.type === EventType.Budded) {
+    // Miners (PH4.7): mining a glowing rock, out of play; back, they rejoin their group, or
+    // yours if it is gone. Crystals never takes your spark or a group's leader.
+    if (events.type === EventType.MineOff) {
+      if (g !== HELD) continue;
+      const into = Math.round(events.value);
+      const slot =
+        inGroup(into) && into < MAX_GROUPS && groups.kind[into] !== GroupKind.free ? into : 0;
+      group[i] = slot;
+      loose[i] = 0;
+      groups.size[slot] = (groups.size[slot] ?? 0) + 1;
+      continue;
+    }
+    if (
+      events.type === EventType.PutOn ||
+      events.type === EventType.Budded ||
+      events.type === EventType.MineOn
+    ) {
       if (i === state.leader) continue;
       group[i] = HELD;
       loose[i] = 0;

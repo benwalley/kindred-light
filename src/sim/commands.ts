@@ -55,6 +55,15 @@
  *   that group is in use, or else a new group going to world point `x`, `y` (a clear place beside
  *   it, chosen by the app). Replaces OUT-01's old `recall`.
  *
+ * - `mine` (PH4.7, DEC-0127): groups `groups` mine the group of glowing rocks `site` (its ID):
+ *   each group's sparks but its leader (for yours, but you) split up `crystals.perRock` to a rock
+ *   once its leader is within `crystals.reach` of the rocks. The app sends the groups there too
+ *   (`send`); in Lead, your group is already beside them (DEC-0128).
+ * - `setCrystal` (PH4.7): the crystal at `index` in your stores is set into planet `rockId`, a
+ *   planet you hold (for now only home, once settled), for good.
+ * - `debugCrystal` (debug builds only, PH4.7): a crystal of kind `kind` from ring `ring` goes into
+ *   your stores, so the planet card's crystal row can be tried on the phone.
+ *
  * Which groups are selected is view state, not a command: it never changes what a step does,
  * and each command names its groups (DEC-0068, DEC-0072). The how-many card's `count` on `send`
  * and `join` went with DEC-0072: you split first, then send.
@@ -113,6 +122,24 @@ export type Command =
       readonly rockId: number;
       readonly group: number;
       readonly count: number;
+    }
+  | {
+      readonly t: 'mine';
+      readonly tick: number;
+      readonly site: number;
+      readonly groups: readonly number[];
+    }
+  | {
+      readonly t: 'setCrystal';
+      readonly tick: number;
+      readonly index: number;
+      readonly rockId: number;
+    }
+  | {
+      readonly t: 'debugCrystal';
+      readonly tick: number;
+      readonly kind: number;
+      readonly ring: number;
     }
   | {
       readonly t: 'takeOff';

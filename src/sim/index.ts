@@ -14,6 +14,7 @@ import type { Tuning } from '../config/tuning';
 import { CONTENT_FIELDS } from '../content';
 import { NO_COMMANDS, type Command } from './commands';
 import { EventReader, type EventTypeId } from './events';
+import { BoostedTuning } from './crystals/boosts';
 import { CORE_INVARIANTS } from './invariants';
 import { createPipeline, SYSTEMS } from './pipeline';
 import { createQueries, type SimQueries } from './queries';
@@ -97,6 +98,7 @@ export function createSim(options: SimOptions): Sim {
       ...(options.sparks === undefined ? {} : { sparks: options.sparks }),
       ...(options.seed === undefined ? {} : { seed: options.seed }),
     });
+  const boosted = new BoostedTuning();
   const pipeline = createPipeline({
     systems: options.systems ?? SYSTEMS,
     fields: STATE_FIELDS,
@@ -107,6 +109,8 @@ export function createSim(options: SimOptions): Sim {
     checks,
     invariants: CORE_INVARIANTS,
     isEnabled: options.isEnabled ?? tuningSwitch(tuning),
+    // Every system sees the crystals' boosts in its tuning (PH4.7, DEC-0127).
+    tuningFor: (s) => boosted.get(tuning, s.crystals.boosts),
   });
   if (checks) pipeline.checkInvariants(state, 'load');
 
@@ -146,11 +150,13 @@ export type { Command, PlayMode } from './commands';
 export { EventType, type EventTypeId, type EventReader } from './events';
 export {
   createBeaconList,
+  createGlowRockList,
   createGroupList,
   createLeaderSummary,
   createOrderSummary,
   createWorldTally,
   type BeaconList,
+  type GlowRockList,
   type GroupList,
   type LeaderSummary,
   type OrderSummary,
@@ -177,3 +183,13 @@ export { CHUNK as EXPLORED_CHUNK, EDGE as EXPLORED_EDGE } from './sight/explored
 export { LONE } from './state';
 export { PLANET_RINGS, RING_HUES, RING_LOOK0 } from './rings-field';
 export { homeLight, homeRoom, ringAngle } from './home/ring';
+export { crystalGives } from './crystals/boosts';
+export { createRockSite, MAX_ROCKS, rockId, siteOfRock, type RockSite } from './crystals/sites';
+export {
+  CRYSTAL_KINDS,
+  CrystalKind,
+  swarmKind,
+  type Crystal,
+  type Crystals,
+  type SetCrystal,
+} from './state';

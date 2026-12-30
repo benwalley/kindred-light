@@ -21,7 +21,9 @@ import { MOTE_PAGE, SCHEMA_VERSION, type SectionDef } from '../../src/save/schem
 import { createSim, EventType, type Command } from '../../src/sim';
 import { IdSet } from '../../src/sim/motes/taken';
 import { CHUNK, ExploredMap } from '../../src/sim/sight/explored';
-import { HomePhase, STATE_FIELDS, type SimState } from '../../src/sim/state';
+import { rockId, siteId } from '../../src/sim/crystals/sites';
+import { START_PLANET_ID } from '../../src/sim/rocks';
+import { CrystalKind, HomePhase, STATE_FIELDS, type SimState } from '../../src/sim/state';
 import { playedWorld, scripted } from '../support/save-world';
 
 /**
@@ -260,6 +262,10 @@ describe('PH4.5 SAV-02: golden saves', () => {
   if (process.env['UPDATE_GOLDEN'] && !existsSync(file)) {
     const w = playedWorld(11);
     w.run(w.tuning.sim.hz * 30);
+    // From schema 2 (PH4.7): crystals in the stores and one set, so their section is not empty.
+    w.state.crystals.mined.add(rockId(siteId(1, 0), 2));
+    w.state.crystals.stores.push({ kind: CrystalKind.speed, ring: 2 });
+    w.state.crystals.set.push({ kind: CrystalKind.holds, ring: 1, planet: START_PLANET_ID });
     writeFileSync(file, `${saveToJson(wholeSave(w.state, { ...TAKE, now: 1_767_052_800_000 }))}\n`);
   }
 

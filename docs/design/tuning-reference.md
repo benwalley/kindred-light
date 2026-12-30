@@ -2,8 +2,8 @@
 title: Starting numbers (tuning reference)
 status: living
 owner: Lead developer
-last_updated: 2026-12-29
-decisions: [DEC-0016, DEC-0017, DEC-0022, DEC-0025, DEC-0032, DEC-0033, DEC-0035, DEC-0038, DEC-0039, DEC-0040, DEC-0042, DEC-0043, DEC-0044, DEC-0046, DEC-0047, DEC-0054, DEC-0055, DEC-0056, DEC-0057, DEC-0058, DEC-0061, DEC-0065, DEC-0068, DEC-0071, DEC-0072, DEC-0073, DEC-0076, DEC-0078, DEC-0080, DEC-0082, DEC-0083, DEC-0084, DEC-0085, DEC-0086, DEC-0089, DEC-0090, DEC-0094, DEC-0095, DEC-0098, DEC-0104, DEC-0105, DEC-0107, DEC-0111, DEC-0113, DEC-0115, DEC-0116, DEC-0117, DEC-0118, DEC-0122, DEC-0126]
+last_updated: 2026-12-30
+decisions: [DEC-0016, DEC-0017, DEC-0022, DEC-0025, DEC-0032, DEC-0033, DEC-0035, DEC-0038, DEC-0039, DEC-0040, DEC-0042, DEC-0043, DEC-0044, DEC-0046, DEC-0047, DEC-0054, DEC-0055, DEC-0056, DEC-0057, DEC-0058, DEC-0061, DEC-0065, DEC-0068, DEC-0071, DEC-0072, DEC-0073, DEC-0076, DEC-0078, DEC-0080, DEC-0082, DEC-0083, DEC-0084, DEC-0085, DEC-0086, DEC-0089, DEC-0090, DEC-0094, DEC-0095, DEC-0098, DEC-0104, DEC-0105, DEC-0107, DEC-0111, DEC-0113, DEC-0115, DEC-0116, DEC-0117, DEC-0118, DEC-0122, DEC-0126, DEC-0129]
 ---
 
 # Starting numbers
@@ -261,6 +261,10 @@ All are on the debug tuning panel.
 | `wave.zoomOut`, `wave.hold`, `wave.back` | The moment, for a lit beacon and for home settled (WLD-13, DEC-0120): the camera zooms out with the light as it spreads, holds, then eases back. Replaces `beacons.zoomOut`, `outTime`, `holdTime`, `backTime` | on, 0.5 s, 1.8 s | The owner's (UI-019 rev 7, DEC-0122) |
 | `wave.time`, `wave.burst`, `wave.fade`, `wave.trail` | The smoke wave (Wisps): how long the light takes to spread, how fast it bursts out (gentler at first with more), how long the smoke fades over before it ends with the light, how long the blue trail is. Replaces `beacons.waveTime`, `waveDelay` | 2 s, 1.9, 1.5 s, 100% | The owner's (UI-019 rev 7, DEC-0122) |
 | `home.*` | Home (PH4.4, OUT-02, DEC-0119, DEC-0122): `need` (sparks to settle the first planet), `settleTime`, `holds` (its limit), `every`, `firstBud`, `budTime` (budding), `landSpeed`, `landMin`, `landMax` (flying down), `ringGap`, `ringTurn` (its ring), `takeOffSpeed`, `orbitReach` (where a tap in Lead opens its card), `joinReach` (groups it offers to join), `newGap` (how far out a new group goes) | 1, 2.5 s, 20, 10 s, 3 s, 2.6 s, 320 px/s, 1.1 s, 14 s, 4 px, 0.32 rad/s, 40 px/s, 75 px, 260 px, 170 px | UI-019 rev 7 |
+| `crystals.spacing`, `clear`, `rocksMin`, `rocksMax`, `spread`, `size`, `sizeGrow`, `holdChance` | Glowing rocks (PH4.7, DEC-0127, DEC-0129): one group in each square this many screens wide, none in home's; this far clear of planets; rocks in a group; how far they lie from its middle; a ring 1 rock's size and how much bigger each ring out; how often a rock holds a crystal (not live: they move the rocks) | — | 2.6, 140 px, 3–6, 110 px, 15 px, +18%, 45% (UI-021 rev 2) |
+| `crystals.perRock`, `mineTime`, `reach`, `leadReach`, `waitTime` | Mining: sparks to a rock before another opens; seconds 10 sparks take on one rock; how near a group's leader must be to start; how near your spark must be to tap rocks in Lead (and for your flock to start); how long a group sent to mine may take to arrive | — | 10, 15 s, 170 px, 320 px, 90 s |
+| `crystals.landSpeed`, `landMax`, `peckReach`, `peckTime`, `takeOffSpeed` | How it looks: miners fly in at this speed, at most this long; dart in from this far out, once this often; leave their rock at this speed | — | 240 px/s, 2.5 s, 26 px, 1.3 s, 60 px/s |
+| `crystals.first`, `farther`, `holdsFirst`, `budsFirst` | What a ring 1 crystal gives (Speed, Toughness, Sight, Light: a share more; Holds more: sparks; Makes faster: a share faster), and how many times more each ring out, with no ceiling (PRG-09) | — | 5%, 1.8, 4 sparks, 10% |
 | `sight.reach`, `sight.spread` | You see this far round each group's middle, plus this many times its sparks' spread (WLD-16; upgradable later, PRG-09) | 1,250 px, 1.5 | 625, 1.5 (PH4.3, DEC-0116) |
 | `sight.homeLight` | Your planet lights this far past its surface (WLD-15) | 1,500 px | 1,500 (PH4.3, UI-017) |
 | `sight.markEvery` | How often where your groups can see is added to where you have been (WLD-17) | 0.1 s | 0.1 (PH4.3, DEC-0118) |

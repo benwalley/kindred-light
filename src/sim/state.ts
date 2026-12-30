@@ -149,6 +149,105 @@ export interface SimState {
    * settled, the sparks on it and flying down to it (`HELD`), and the sparks it is making.
    */
   home: Home;
+  /**
+   * Glowing rocks and crystals (Crystals, PH4.7, PRG-09, DEC-0127): the rocks mined, the groups
+   * of rocks being mined and their miners (`HELD`), the crystals in your stores, those set into
+   * planets, and what they give (`boosts`).
+   */
+  crystals: Crystals;
+}
+
+/**
+ * The kinds of crystal (DEC-0127), by number (saved). Swarm crystals help the whole swarm wherever
+ * they are set; planet crystals only the planet they are set in. Defence waits for PH5.
+ */
+export const CrystalKind = {
+  speed: 0,
+  tough: 1,
+  sight: 2,
+  light: 3,
+  holds: 4,
+  buds: 5,
+} as const;
+export type CrystalKindId = (typeof CrystalKind)[keyof typeof CrystalKind];
+/** How many kinds a rock can hold. */
+export const CRYSTAL_KINDS = 6;
+/** Whether kind `k` helps the whole swarm (Speed, Toughness, Sight, Light). */
+export function swarmKind(k: number): boolean {
+  return k >= 0 && k < 4;
+}
+
+/** A crystal: its kind and the ring it was found in (farther is richer). */
+export interface Crystal {
+  kind: number;
+  ring: number;
+}
+
+/** A crystal set into a planet (`planet`, a rock ID), for good (DEC-0127). */
+export interface SetCrystal extends Crystal {
+  planet: number;
+}
+
+/**
+ * A spark mining (PH4.7): its group, to rejoin when the rocks are mined out; its rock (an index
+ * in its group of rocks); and its flight there, from (`x`, `y`) at tick `from` to tick `to`.
+ */
+export interface Miner {
+  spark: number;
+  group: number;
+  rock: number;
+  x: number;
+  y: number;
+  from: number;
+  to: number;
+}
+
+/**
+ * A group of glowing rocks being mined (PH4.7): its ID (`siteId`), the groups on their way, each
+ * rock's progress (0 to 1; done rocks are in `mined`), and the sparks on it.
+ */
+export interface MiningJob {
+  site: number;
+  /** Groups sent to mine it that haven't arrived, and the tick each was sent. */
+  wait: { group: number; since: number }[];
+  progress: number[];
+  miners: Miner[];
+}
+
+/**
+ * What the crystals set give (DEC-0127), worked out again only when one is set: shares added to
+ * the swarm's values (0.05 is 5%), and to home's: more sparks it holds, and a share faster budding.
+ */
+export interface Boosts {
+  speed: number;
+  tough: number;
+  sight: number;
+  light: number;
+  holds: number;
+  buds: number;
+}
+
+export interface Crystals {
+  /** The glowing rocks mined, by rock ID: used up for good. */
+  mined: IdSet;
+  /** Groups of rocks being mined: a handful at most. */
+  jobs: MiningJob[];
+  /** The crystals in your stores, oldest first. */
+  stores: Crystal[];
+  /** The crystals set into planets, for good. */
+  set: SetCrystal[];
+  /** What the crystals set give. */
+  boosts: Boosts;
+  /** How many set crystals `boosts` was worked out from; -1 to work it out again (on load). */
+  boostsOf: number;
+}
+
+export function noBoosts(): Boosts {
+  return { speed: 0, tough: 0, sight: 0, light: 0, holds: 0, buds: 0 };
+}
+
+export function createCrystals(): Crystals {
+  return { mined: new IdSet(), jobs: [], stores: [], set: [], boosts: noBoosts(), boostsOf: -1 };
 }
 
 /** Where home is in its life (DEC-0119). */
@@ -458,6 +557,10 @@ export const STATE_FIELDS = {
     saved: true,
     note: 'Home: settled or not, the sparks on it and those it is making (PH4.4, DEC-0122)',
   },
+  crystals: {
+    saved: true,
+    note: 'Glowing rocks mined and being mined, your stores, crystals set and what they give (PH4.7, DEC-0127)',
+  },
 } as const satisfies Record<string, FieldInfo>;
 
 export type StateField = keyof typeof STATE_FIELDS;
@@ -554,6 +657,7 @@ export function createState(options: StateOptions = {}): SimState {
     beaconsLit: new IdSet(),
     explored: new ExploredMap(),
     home: createHome(),
+    crystals: createCrystals(),
   };
   const rng = createRng(seed, 'spawn');
   const radius = options.startRadius ?? 0;

@@ -8,8 +8,17 @@ import {
   type JournalSection,
   type MotionChoice,
   type SettingsView,
+  type StoresView,
 } from '../render/journal-ui';
-import { createGroupList, createWorldTally, HomePhase, homeRoom, type SimQueries } from '../sim';
+import { crystalLook, crystalValue, crystalWhere, fmt } from '../render/crystal-look';
+import {
+  createGroupList,
+  createWorldTally,
+  HomePhase,
+  homeRoom,
+  START_PLANET_ID,
+  type SimQueries,
+} from '../sim';
 import type { Loop } from './loop';
 import type { Quality } from './quality/quality';
 import type { World } from './world';
@@ -41,6 +50,8 @@ export interface Journal {
   readonly open: boolean;
   /** Something new is worth seeing: the glyph glows until the Journal is opened. */
   markNew(): void;
+  /** The glyph's middle on screen, CSS px (found crystals fly to it, PH4.7). */
+  glyphAt(): { x: number; y: number } | undefined;
   close(): void;
   destroy(): void;
 }
@@ -74,6 +85,53 @@ export function savedWords(lastAt: number, now: number): string {
   if (ago < 15) return 'just now';
   if (ago < 90) return 'a moment ago';
   return `${Math.round(ago / 60)} min ago`;
+}
+
+/**
+ * The Stores page (PH4.7, INF-08, mockup UI-021 rev 2): your stores, the crystals set in home, and
+ * what they give: each value as it is without crystals and, where they change it, with them.
+ */
+export function storesView(queries: SimQueries, tuning: Tuning): StoresView {
+  const c = queries.getCrystals();
+  const now = queries.getTuning();
+  const stat = (label: string, from: number, to: number, unit: string, digits = false) => {
+    const a = digits ? fmt(from) : String(Math.round(from));
+    const b = digits ? fmt(to) : String(Math.round(to));
+    return a === b ? { label, from: a, unit } : { label, from: a, to: b, unit };
+  };
+  const swarm = [
+    stat('Top speed', tuning.lead.topSpeed, now.lead.topSpeed, 'px/s'),
+    stat('Safe speed', tuning.send.safeSpeed, now.send.safeSpeed, 'px/s'),
+    stat('Hits cost nothing under', tuning.impact.soft, now.impact.soft, 'px/s'),
+    stat('Sight', tuning.sight.reach, now.sight.reach, 'px'),
+    stat('Light a spark holds', 100, 100 * (1 + c.boosts.light), ''),
+  ];
+  const home = queries.getHome();
+  return {
+    stores: c.stores.map((k) => ({
+      kind: k.kind,
+      name: crystalLook(k.kind).name,
+      where: crystalWhere(k.kind, k.ring),
+      value: crystalValue(k, tuning),
+    })),
+    set: c.set
+      .filter((k) => k.planet === START_PLANET_ID)
+      .map((k) => ({
+        kind: k.kind,
+        name: crystalLook(k.kind).name,
+        where: `ring ${k.ring}`,
+        value: crystalValue(k, tuning),
+      })),
+    swarm,
+    ...(home.phase === HomePhase.home
+      ? {
+          home: [
+            stat('Holds', tuning.home.holds, now.home.holds, 'sparks'),
+            stat('Buds one every', tuning.home.every, now.home.every, 's', true),
+          ],
+        }
+      : {}),
+  };
 }
 
 /** The ring `d` px from the middle of the world is in, by name or "Ring n" (content/rings). */
@@ -169,7 +227,9 @@ export function createJournal(options: JournalOptions): Journal {
     const home = queries.getHome();
     const held = home.ring.length + home.landing.length + home.buds.length;
     const startedAll = queries.getBeaconsStarted(started);
-    const { field, home: ht } = tuning;
+    const { field } = tuning;
+    // Home holds more with crystals set in it (PH4.7).
+    const ht = queries.getTuning().home;
     const farthest = queries.getExploredFarthest(0, 0);
     return {
       seconds: queries.getTick() / tuning.sim.hz,
@@ -207,11 +267,14 @@ export function createJournal(options: JournalOptions): Journal {
     };
   };
 
+  const crystalsOn = (): boolean => queries.getActiveSystems().includes('crystals');
   const paint = (): void => {
+    if (page === 'stores' && !crystalsOn()) page = 'world';
     ui.show({
       page,
       world: page === 'world' ? worldSections(facts()) : [],
       note: saveNote(world?.status ?? 'off', world?.fresh ?? []),
+      ...(crystalsOn() ? { stores: storesView(queries, tuning) } : {}),
       settings: settings(),
     });
   };
@@ -277,6 +340,7 @@ export function createJournal(options: JournalOptions): Journal {
     markNew() {
       if (!ui.open) ui.setNew(true);
     },
+    glyphAt: () => ui.glyphAt(),
     close,
     destroy() {
       close();

@@ -26,6 +26,8 @@ export const groupsContract: SystemContract = {
     EventType.PutOn,
     EventType.TakeOff,
     EventType.Budded,
+    EventType.MineOn,
+    EventType.MineOff,
   ],
   emits: [EventType.Gathered],
   tuning: ['send', 'field', 'group', 'orbit', 'follow', 'flock'],

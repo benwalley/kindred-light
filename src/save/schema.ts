@@ -1,4 +1,10 @@
-import type { SimState, StateField } from '../sim/state';
+import {
+  createCrystals,
+  CRYSTAL_KINDS,
+  type CrystalKindId,
+  type SimState,
+  type StateField,
+} from '../sim/state';
 import { IdSet } from '../sim/motes/taken';
 import { CHUNK } from '../sim/sight/explored';
 import {
@@ -13,9 +19,10 @@ import {
 /**
  * The save's layout (PH4.5, DEC-0123, save-system.md). `SCHEMA_VERSION` changes only when the
  * overall layout does (the stores, the meta); each section has its own version and migrations
- * (SAV-11), so changing one system migrates only its section.
+ * (SAV-11), so changing one system migrates only its section. Schema 2 (PH4.7) adds the `crystals`
+ * section; a schema 1 save loads without it, as a world with no crystals yet.
  */
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 
 /** How the world is made from the seed (GEN-04): saved so a later generator can tell. */
 export const GENERATOR_VERSION = 1;
@@ -220,7 +227,93 @@ export const SECTIONS: readonly SectionDef[] = [
     },
   },
   plain('home', 1, ['home'], { owner: 'home' }),
+  {
+    // Glowing rocks and crystals (PH4.7, DEC-0127): the rocks mined, the groups of rocks being
+    // mined with their miners, your stores and the crystals set. `boosts` is worked out on load.
+    name: 'crystals',
+    version: 1,
+    owner: 'crystals',
+    fields: ['crystals'],
+    migrations: {},
+    save: (state) => {
+      const c = state.crystals;
+      return {
+        mined: c.mined.ids(),
+        jobs: c.jobs.map((j) => ({
+          site: j.site,
+          wait: j.wait.map((w) => [w.group, w.since]),
+          progress: [...j.progress],
+          miners: j.miners.map((m) => [m.spark, m.group, m.rock, m.x, m.y, m.from, m.to]),
+        })),
+        stores: c.stores.map((k) => [k.kind, k.ring]),
+        set: c.set.map((k) => [k.kind, k.ring, k.planet]),
+      };
+    },
+    load(state, data) {
+      const d = objectOf(data, 'crystals');
+      const c = createCrystals();
+      for (const id of numbers(d['mined'], 'crystals.mined')) c.mined.add(id);
+      const jobs = d['jobs'];
+      if (!Array.isArray(jobs)) throw new SaveShapeError('crystals.jobs', 'expected a list');
+      jobs.forEach((job, i) => {
+        const j = objectOf(job, `crystals.jobs[${i}]`);
+        const site = j['site'];
+        if (typeof site !== 'number')
+          throw new SaveShapeError(`crystals.jobs[${i}].site`, 'expected a number');
+        c.jobs.push({
+          site,
+          wait: tuples(j['wait'], 2, `crystals.jobs[${i}].wait`).map(([group, since]) => ({
+            group: group ?? 0,
+            since: since ?? 0,
+          })),
+          progress: numbers(j['progress'], `crystals.jobs[${i}].progress`),
+          miners: tuples(j['miners'], 7, `crystals.jobs[${i}].miners`).map((m) => {
+            const spark = m[0] ?? 0;
+            if (!(spark >= 0 && spark < state.sparkCount)) {
+              throw new SaveShapeError(`crystals.jobs[${i}].miners`, 'not a spark in use');
+            }
+            return {
+              spark,
+              group: m[1] ?? 0,
+              rock: m[2] ?? 0,
+              x: m[3] ?? 0,
+              y: m[4] ?? 0,
+              from: m[5] ?? 0,
+              to: m[6] ?? 0,
+            };
+          }),
+        });
+      });
+      c.stores = tuples(d['stores'], 2, 'crystals.stores').map(([kind, ring]) =>
+        crystal(kind ?? 0, ring ?? 0, 'crystals.stores'),
+      );
+      c.set = tuples(d['set'], 3, 'crystals.set').map(([kind, ring, planet]) => ({
+        ...crystal(kind ?? 0, ring ?? 0, 'crystals.set'),
+        planet: planet ?? 0,
+      }));
+      state.crystals = c;
+    },
+  },
 ];
+
+/** A list of lists of `n` numbers each. */
+function tuples(value: SaveValue | undefined, n: number, path: string): number[][] {
+  if (!Array.isArray(value)) throw new SaveShapeError(path, 'expected a list');
+  return value.map((v, i) => {
+    const row = numbers(v, `${path}[${i}]`);
+    if (row.length !== n) throw new SaveShapeError(`${path}[${i}]`, `expected ${n} numbers`);
+    return row;
+  });
+}
+
+/** A crystal of a kind this build knows, from a ring of at least 1. */
+function crystal(kind: number, ring: number, path: string): { kind: CrystalKindId; ring: number } {
+  if (!Number.isInteger(kind) || kind < 0 || kind >= CRYSTAL_KINDS) {
+    throw new SaveShapeError(path, `unknown kind ${kind}`);
+  }
+  if (!Number.isInteger(ring) || ring < 1) throw new SaveShapeError(path, `bad ring ${ring}`);
+  return { kind: kind as CrystalKindId, ring };
+}
 
 /** The section with this name. */
 export function sectionNamed(name: string): SectionDef | undefined {

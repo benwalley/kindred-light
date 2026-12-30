@@ -4,6 +4,15 @@ import { groupRadius } from '../groups/system';
 import { nextGroupColour } from '../groups/names';
 import { pickSpread } from '../groups/pick';
 import { BeaconSites, cellOf, cellPx, fillOf } from '../beacons/sites';
+import { BoostedTuning } from '../crystals/boosts';
+import {
+  createRockSite,
+  rockCellOf,
+  rockCellPx,
+  rockId,
+  RockSites,
+  type RockSite,
+} from '../crystals/sites';
 import { MoteField, type MoteList } from '../motes/field';
 import { RockField, type RockList } from '../rocks';
 import {
@@ -12,6 +21,7 @@ import {
   inGroup,
   MAX_GROUPS,
   outOfPlay,
+  type Crystals,
   type Home,
   type OrderKind,
   type SimState,
@@ -52,6 +62,36 @@ export interface SimQueries {
    * settled and the sparks on it, landing and budding. The live state: read only.
    */
   getHome(): Readonly<Home>;
+  /**
+   * Glowing rocks and crystals (PH4.7, DEC-0127): the rocks mined, the groups of rocks being mined
+   * and their miners, your stores, the crystals set and what they give. The live state: read only.
+   */
+  getCrystals(): Readonly<Crystals>;
+  /**
+   * The tuning the systems see this step: the live tuning with the crystals' boosts in it
+   * (DEC-0127). Read what crystals change from here (top speed, safe speed, sight, home's limit).
+   */
+  getTuning(): Tuning;
+  /**
+   * The glowing rocks of the groups whose middle is in the box (PH4.7), each with its group, place,
+   * size and how far it is mined; never what it holds, a surprise until mined (DEC-0127).
+   */
+  getRockSites(
+    minX: number,
+    minY: number,
+    maxX: number,
+    maxY: number,
+    out: GlowRockList,
+  ): GlowRockList;
+  /**
+   * The group of glowing rocks with rocks left whose middle is nearest world `x`, `y`, within
+   * `reach` px of its nearest rock, or -1 (a tap on rocks, DEC-0128).
+   */
+  getRockSiteAt(x: number, y: number, reach: number): number;
+  /** Group of rocks `id`, copied into `out` (its rocks' `kind` must not be shown before mined). */
+  getRockSite(id: number, out: RockSite): RockSite;
+  /** How many of group `id`'s rocks are mined. */
+  getRocksMined(id: number): number;
   /**
    * The renderer's fast path to the spark arrays (MOD-06): the live arrays, valid up to
    * `getSparkCount()`. Read only; render code reaches them through one adapter
@@ -228,6 +268,50 @@ export interface SparkArrays {
   readonly light: Float32Array;
 }
 
+/** Glowing rocks found by `getRockSites` (PH4.7): `count` entries, one per rock. */
+export interface GlowRockList {
+  count: number;
+  /** The rock's ID, and its group's. */
+  id: Float64Array;
+  site: Float64Array;
+  x: Float64Array;
+  y: Float64Array;
+  r: Float64Array;
+  /** How far mined, 0 to 1 (1 once mined out). */
+  progress: Float32Array;
+  /** 1 once mined out. */
+  mined: Uint8Array;
+  /** The ring its group is in. */
+  ring: Uint8Array;
+}
+
+export function createGlowRockList(capacity = 64): GlowRockList {
+  return {
+    count: 0,
+    id: new Float64Array(capacity),
+    site: new Float64Array(capacity),
+    x: new Float64Array(capacity),
+    y: new Float64Array(capacity),
+    r: new Float64Array(capacity),
+    progress: new Float32Array(capacity),
+    mined: new Uint8Array(capacity),
+    ring: new Uint8Array(capacity),
+  };
+}
+
+function growGlowRocks(out: GlowRockList): void {
+  const next = createGlowRockList(out.id.length * 2);
+  next.id.set(out.id);
+  next.site.set(out.site);
+  next.x.set(out.x);
+  next.y.set(out.y);
+  next.r.set(out.r);
+  next.progress.set(out.progress);
+  next.mined.set(out.mined);
+  next.ring.set(out.ring);
+  Object.assign(out, { ...next, count: out.count });
+}
+
 /** Beacons found by `getBeacons` (PH4.3): `count` entries. */
 /** Totals for the Journal (PH4.6). */
 export interface WorldTally {
@@ -321,6 +405,9 @@ export function createQueries(
   const field = new RockField();
   const motes = new MoteField();
   const beaconSites = new BeaconSites();
+  const rockSites = new RockSites();
+  const rockSite = createRockSite();
+  const boosted = new BoostedTuning();
   let picked = new Int32Array(0);
   const sumX = new Float64Array(MAX_GROUPS);
   const sumY = new Float64Array(MAX_GROUPS);
@@ -333,6 +420,69 @@ export function createQueries(
     isOut: (i) => state.group[i] === GONE,
     inPlay: (i) => i >= 0 && i < state.sparkCount && !outOfPlay(state.group[i] ?? 0),
     getHome: () => state.home,
+    getCrystals: () => state.crystals,
+    getTuning: () => boosted.get(tuning, state.crystals.boosts),
+    getRockSites(minX, minY, maxX, maxY, out) {
+      out.count = 0;
+      const size = rockCellPx(tuning.crystals, tuning.field);
+      const pad = Math.max(0, tuning.crystals.spread) + Math.max(1, tuning.crystals.size) * 3;
+      for (let cy = rockCellOf(minY - pad, size); cy <= rockCellOf(maxY + pad, size); cy++) {
+        for (let cx = rockCellOf(minX - pad, size); cx <= rockCellOf(maxX + pad, size); cx++) {
+          const site = rockSites.site(state.seed, tuning, cx, cy, rockSite);
+          if (!site.real) continue;
+          if (
+            site.x < minX - pad ||
+            site.x > maxX + pad ||
+            site.y < minY - pad ||
+            site.y > maxY + pad
+          )
+            continue;
+          const job = state.crystals.jobs.find((j) => j.site === site.id);
+          for (let k = 0; k < site.count; k++) {
+            if (out.count === out.id.length) growGlowRocks(out);
+            const n = out.count++;
+            const id = rockId(site.id, k);
+            const mined = state.crystals.mined.has(id);
+            out.id[n] = id;
+            out.site[n] = site.id;
+            out.x[n] = site.rx[k] ?? 0;
+            out.y[n] = site.ry[k] ?? 0;
+            out.r[n] = site.rr[k] ?? 0;
+            out.mined[n] = mined ? 1 : 0;
+            out.progress[n] = mined ? 1 : (job?.progress[k] ?? 0);
+            out.ring[n] = site.ring;
+          }
+        }
+      }
+      return out;
+    },
+    getRockSiteAt(x, y, reach) {
+      const size = rockCellPx(tuning.crystals, tuning.field);
+      let best = -1;
+      let bestD = Infinity;
+      for (let cy = rockCellOf(y, size) - 1; cy <= rockCellOf(y, size) + 1; cy++) {
+        for (let cx = rockCellOf(x, size) - 1; cx <= rockCellOf(x, size) + 1; cx++) {
+          const site = rockSites.site(state.seed, tuning, cx, cy, rockSite);
+          if (!site.real) continue;
+          for (let k = 0; k < site.count; k++) {
+            if (state.crystals.mined.has(rockId(site.id, k))) continue;
+            const d = len((site.rx[k] ?? 0) - x, (site.ry[k] ?? 0) - y) - (site.rr[k] ?? 0);
+            if (d <= reach && d < bestD) {
+              bestD = d;
+              best = site.id;
+            }
+          }
+        }
+      }
+      return best;
+    },
+    getRockSite: (id, out) => rockSites.siteById(state.seed, tuning, id, out),
+    getRocksMined(id) {
+      const site = rockSites.siteById(state.seed, tuning, id, rockSite);
+      let n = 0;
+      for (let k = 0; k < site.count; k++) if (state.crystals.mined.has(rockId(id, k))) n++;
+      return n;
+    },
     countLit() {
       let lit = 0;
       for (let i = 0; i < state.sparkCount; i++) if (!outOfPlay(state.group[i] ?? 0)) lit++;

@@ -117,6 +117,24 @@ export const EventType = {
    * light spreads as the wave and the moment's zoom out begins (DEC-0120).
    */
   HomeSettled: 39,
+  /**
+   * Crystals: spark `sparkId` left its group to mine glowing rock `rockId` (PH4.7, DEC-0127);
+   * Groups takes it out of play (`HELD`). `value` is the seconds it takes to get there.
+   */
+  MineOn: 40,
+  /**
+   * Crystals: spark `sparkId` came off glowing rock `rockId`, its group of rocks mined out;
+   * Groups puts it back into group `value` (yours if that group is gone), Integrate sets it off
+   * from the rock.
+   */
+  MineOff: 41,
+  /**
+   * Crystals: glowing rock `rockId` was mined out (PH4.7). `value` is the kind of crystal it held
+   * (`CrystalKind`), now in your stores, or -1 for nothing. The renderer draws it rising (UI-021).
+   */
+  RockMined: 42,
+  /** Crystals: a crystal of kind `value` was set into planet `rockId`, for good (DEC-0127). */
+  CrystalSet: 43,
 } as const;
 
 export type EventTypeName = keyof typeof EventType;

@@ -8,6 +8,8 @@ import { createPlayScene } from '../render/play-scene';
 import type { Tier } from '../render/quality/tiers';
 import { createGroupUi, type ChooserRow } from '../render/group-ui';
 import { createPlanetCard, type PlanetCardChoice } from '../render/planet-card';
+import { createNotice, createRockCard, type RockCardChoice } from '../render/rock-card';
+import { crystalLook, fmt } from '../render/crystal-look';
 import { createMapCard } from '../render/map-card';
 import type { MapMark } from '../render/map/map-marks';
 import { groupCss } from '../render/group-colours';
@@ -24,6 +26,7 @@ import {
   createGroupList,
   createLeaderSummary,
   createOrderSummary,
+  createRockSite,
   EventType,
   GroupKind,
   HomePhase,
@@ -67,6 +70,12 @@ import { splitPlace } from './split-place';
  *   anywhere. Both wait out a double tap, so switching mode never opens it. Put sparks on (yours,
  *   or in Send a group's: `putOn`) or take its sparks off into a group orbiting there or a new
  *   group beside it (`takeOff`). Switching mode closes it, and so in Lead does leaving orbit.
+ *   On home, its crystal row sets a crystal from your stores into it for good (`setCrystal`, PH4.7).
+ * - **The glowing rocks' card** (PH4.7, DEC-0127, DEC-0128, UI-021 rev 2): in Lead, a single tap on
+ *   a group of glowing rocks your spark is near (within `crystals.leadReach`); in Send, a tap on one
+ *   from anywhere, waiting out a double tap. Pick who goes and "Mine": the groups are sent there
+ *   (`send`; in Lead, your own flock is already there) and set to mine it (`mine`). A crystal found
+ *   flies to the Journal glyph, which glows, with a short notice.
  * - Camera and zoom are view state, never commands (CTL-08). A cancelled touch, or one that
  *   becomes a pinch, commits nothing.
  */
@@ -94,6 +103,8 @@ export interface Play {
     card: boolean;
     /** The map's card (PH4.6). */
     mapCard: boolean;
+    /** The glowing rocks' card (PH4.7). */
+    rocks: boolean;
   };
   /** How far into the map the camera is, 0 play to 1 map (PH4.6), for debug tools and tests. */
   readonly mapness: number;
@@ -118,6 +129,14 @@ interface Press {
 
 /** In Lead, the planet card closes this long after your spark leaves orbit round home, s. */
 const CARD_AWAY = 1.2;
+/** A tap finds glowing rocks this close to one, screen px (PH4.7). */
+const ROCK_HIT = 22;
+/** A found crystal reaches the Journal glyph this long after its rock is mined, ms (Rise). */
+const CRYSTAL_ARRIVES = 2900;
+const NUMBER_WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];
+/** "five", or "12" past nine. */
+const numberWord = (n: number): string => NUMBER_WORDS[n] ?? String(n);
+const capital = (w: string): string => w.charAt(0).toUpperCase() + w.slice(1);
 
 /** The last tap in Send, so a second can undo it and stop a group or switch mode. */
 interface LastTap {
@@ -158,6 +177,7 @@ export function startPlay(
     EventType.Landed,
     EventType.HomeSettled,
   ]);
+  const rockEvents = sim.createEventReader([EventType.RockMined, EventType.CrystalSet]);
   const taps = createTapSorter(tuning.input);
   const point = { x: 0, y: 0 };
   const place = { x: 0, y: 0 };
@@ -215,6 +235,27 @@ export function startPlay(
   let mapDrag = false;
   /** A tap on home in Send, waiting out a double tap: when, and the selection before it. */
   let planetTap: { time: number; selected: number[]; tap: LastTap } | undefined;
+  /**
+   * The glowing rocks' card (PH4.7): open or not, on which group of rocks, where it was opened,
+   * who is picked to go, and how long your spark has been away from them (Lead).
+   */
+  const rocksCard = {
+    open: false,
+    site: -1,
+    mode: 'lead' as PlayMode,
+    picked: new Set<number>(),
+    away: 0,
+  };
+  /** A tap on glowing rocks in Send, waiting out a double tap. */
+  let rockTap: { time: number; selected: number[]; tap: LastTap; site: number } | undefined;
+  const rockSite = createRockSite();
+  /** The planet card's crystal row (PH4.7): your stores open in it, and the crystal picked. */
+  const crystalRow = { choosing: false, chosen: -1 };
+  /** Found crystals on their way to the glyph: when each arrives, page ms, and its kind. */
+  const arriving: { at: number; kind: number }[] = [];
+  const notice = createNotice(host);
+  /** The Journal glyph's middle, which found crystals fly to (set once the Journal exists). */
+  const glyph: { at?: () => { x: number; y: number } | undefined } = {};
 
   const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
   /** Motion as chosen in the Journal's Settings (PH4.6): as the phone says, less or full. */
@@ -344,7 +385,22 @@ export function startPlay(
     },
     go: () => cardGo(),
     close: () => closeCard(),
+    choose() {
+      crystalRow.choosing = !crystalRow.choosing;
+      crystalRow.chosen = -1;
+    },
+    pickCrystal(index) {
+      crystalRow.chosen = crystalRow.chosen === index ? -1 : index;
+    },
+    setCrystal() {
+      if (crystalRow.chosen < 0) return;
+      queue.push({ t: 'setCrystal', index: crystalRow.chosen, rockId: START_PLANET_ID });
+      crystalRow.chosen = -1;
+      crystalRow.choosing = false;
+    },
   });
+  /** Whether the glowing rocks and crystals are on (an optional system, MOD-07). */
+  const crystalsOn = (): boolean => sim.queries.getActiveSystems().includes('crystals');
   /** How far your spark is from home's surface, px (Infinity with no home). */
   const fromHome = (x: number, y: number): number => {
     const { field } = tuning;
@@ -388,7 +444,7 @@ export function startPlay(
   const cardMost = (): number => {
     const home = sim.queries.getHome();
     return card.dir === 'on'
-      ? Math.min(free(cardSource()), homeRoom(home, tuning.home))
+      ? Math.min(free(cardSource()), homeRoom(home, sim.queries.getTuning().home))
       : home.ring.length;
   };
   const openCard = (mode: PlayMode, selectedBefore: readonly number[]): void => {
@@ -407,6 +463,9 @@ export function startPlay(
     card.dir = home.ring.length > 0 && home.phase === HomePhase.home ? 'off' : 'on';
     card.n = card.lastN[card.dir];
     card.dest = -2;
+    crystalRow.choosing = false;
+    crystalRow.chosen = -1;
+    closeRocks();
   };
   const closeCard = (): void => {
     card.open = false;
@@ -415,7 +474,9 @@ export function startPlay(
   const paintCard = (): void => {
     const home = sim.queries.getHome();
     const need = Math.max(1, Math.round(tuning.home.need));
-    const holds = Math.round(tuning.home.holds);
+    // Holds more and Makes faster crystals change these (PH4.7).
+    const boosted = sim.queries.getTuning().home;
+    const holds = Math.round(boosted.holds);
     const on = home.ring.length;
     const coming = on + home.landing.length;
     const empty = home.phase === HomePhase.empty;
@@ -440,7 +501,7 @@ export function startPlay(
               ? 'Settle it with 1 spark'
               : `Settle it with ${n}`
             : `Put ${n} on · ${need - coming - n} more needed`;
-    const full = homeRoom(home, tuning.home) === 0;
+    const full = homeRoom(home, boosted) === 0;
     const note =
       card.dir === 'on' && max === 0
         ? full
@@ -457,7 +518,7 @@ export function startPlay(
         ? coming > 0
           ? `${coming} of ${need} on their way or on it`
           : 'Put sparks on it to make it yours.'
-        : `${on} on it · holds ${holds}${home.phase === HomePhase.home ? ` · buds one every ${Math.round(tuning.home.every)} s` : ''}`,
+        : `${on} on it · holds ${holds}${home.phase === HomePhase.home ? ` · buds one every ${fmt(boosted.every)} s` : ''}`,
       need: empty ? need : undefined,
       dir: card.dir,
       offDisabled: on === 0,
@@ -470,7 +531,126 @@ export function startPlay(
       go,
       goDisabled: n < 1,
       note,
+      ...(home.phase === HomePhase.home && crystalsOn()
+        ? {
+            crystals: {
+              set: sim.queries
+                .getCrystals()
+                .set.filter((c) => c.planet === START_PLANET_ID)
+                .map((c) => c.kind),
+              stores: sim.queries.getCrystals().stores,
+              choosing: crystalRow.choosing,
+              chosen: crystalRow.chosen,
+            },
+          }
+        : {}),
     });
+  };
+
+  /* ---------- The glowing rocks' card (PH4.7, DEC-0127, DEC-0128, UI-021 rev 2) ---------- */
+  const rockCard = createRockCard(host, {
+    pick(id) {
+      if (rocksCard.picked.has(id)) rocksCard.picked.delete(id);
+      else rocksCard.picked.add(id);
+    },
+    go: () => mineGo(),
+    close: () => closeRocks(),
+  });
+  /** The group of glowing rocks with rocks left under screen point `x`, `y`, or -1. */
+  const rocksAt = (x: number, y: number): number => {
+    if (!crystalsOn()) return -1;
+    scene.toWorld(x, y, point);
+    return sim.queries.getRockSiteAt(
+      point.x,
+      point.y,
+      ROCK_HIT / Math.max(0.05, scene.camera.zoom),
+    );
+  };
+  /** In Lead, your spark is near group of rocks `site` (DEC-0128). */
+  const nearRocks = (site: number): boolean => {
+    sim.queries.getLeader(leaderNow);
+    if (leaderNow.index < 0) return false;
+    sim.queries.getRockSite(site, rockSite);
+    return (
+      Math.hypot(leaderNow.x - rockSite.x, leaderNow.y - rockSite.y) <= tuning.crystals.leadReach
+    );
+  };
+  const openRocks = (mode: PlayMode, site: number, selectedBefore: readonly number[]): void => {
+    closeCard();
+    closeInfo();
+    closeSplit();
+    closeChooser();
+    rocksCard.open = true;
+    rocksCard.site = site;
+    rocksCard.mode = mode;
+    rocksCard.away = 0;
+    rocksCard.picked = new Set(mode === 'lead' ? [0] : selectedBefore.filter((id) => free(id) > 0));
+  };
+  function closeRocks(): void {
+    rocksCard.open = false;
+    rockCard.hide();
+  }
+  /** The groups picked that can go: each keeps its leader (for yours, you). */
+  const rockGoers = (waiting: ReadonlySet<number>): number[] =>
+    [...rocksCard.picked].filter((id) => indexOf(id) >= 0 && free(id) > 0 && !waiting.has(id));
+  const paintRocks = (): void => {
+    const s = sim.queries.getRockSite(rocksCard.site, rockSite);
+    const left = s.count - sim.queries.getRocksMined(s.id);
+    const job = sim.queries.getCrystals().jobs.find((j) => j.site === s.id);
+    const waiting = new Set(job?.wait.map((w) => w.group) ?? []);
+    const goers = rockGoers(waiting);
+    const choices: RockCardChoice[] = [];
+    for (let k = 0; k < groups.count; k++) {
+      const id = groups.id[k] ?? 0;
+      const n = free(id);
+      choices.push({
+        id,
+        label: `${id === 0 ? 'You' : nameOf(id)} · ${n}`,
+        colour: groupCss(groups.colour[k] ?? 0),
+        pressed: goers.includes(id),
+        disabled: n < 1 || waiting.has(id),
+      });
+    }
+    choices.sort((a, b) => a.id - b.id);
+    const total = goers.reduce((sum, id) => sum + free(id), 0);
+    const per = Math.max(1, tuning.crystals.perRock);
+    let plan = 'Pick who goes';
+    if (total > 0 && left > 0) {
+      const at = Math.min(left, Math.max(1, Math.floor(total / per)));
+      const each = Math.floor(total / at);
+      plan =
+        at === left
+          ? `${left === 1 ? 'The rock' : `All ${numberWord(left)} at once`}, about ${each} to a rock`
+          : `${capital(numberWord(at))} at a time, about ${each} to a rock`;
+    }
+    rockCard.show({
+      sub:
+        left === 0
+          ? 'Mined out'
+          : job
+            ? 'Your sparks are mining these'
+            : `${left} ${left === 1 ? 'rock' : 'rocks'} · what’s inside shows once they’re mined`,
+      done: left === 0,
+      groups: choices,
+      plan,
+      go: job ? 'Send them too' : `Mine with ${total} ${total === 1 ? 'spark' : 'sparks'}`,
+      goDisabled: total === 0,
+    });
+  };
+  /** "Mine": the groups picked go to the rocks and mine them (PH4.7). */
+  const mineGo = (): void => {
+    const s = sim.queries.getRockSite(rocksCard.site, rockSite);
+    const job = sim.queries.getCrystals().jobs.find((j) => j.site === s.id);
+    const goers = rockGoers(new Set(job?.wait.map((w) => w.group) ?? []));
+    if (goers.length === 0) return;
+    const lead = rocksCard.mode === 'lead';
+    for (const id of goers) {
+      if (lead && id === 0) continue;
+      queue.push({ t: 'send', x: s.x, y: s.y, group: id });
+    }
+    queue.push({ t: 'mine', site: s.id, groups: goers });
+    if (!lead || goers.some((id) => id !== 0)) scene.sent(s.x, s.y);
+    closeRocks();
   };
   /** The card's button: put sparks on, or take them off (PH4.4). */
   const cardGo = (): void => {
@@ -595,7 +775,9 @@ export function startPlay(
     taps.clear();
     lastTap = undefined;
     planetTap = undefined;
+    rockTap = undefined;
     closeCard();
+    closeRocks();
     press = undefined;
     selected = new Set([0]);
     closeInfo();
@@ -645,8 +827,20 @@ export function startPlay(
       planetTap = { time, selected: [...selected], tap };
       return;
     }
+    // So does a tap on glowing rocks (PH4.7).
+    if (hit < 0) {
+      const site = rocksAt(x, y);
+      if (site >= 0) {
+        rockTap = { time, selected: [...selected], tap, site };
+        return;
+      }
+    }
     if (card.open) {
       closeCard();
+      return;
+    }
+    if (rocksCard.open) {
+      closeRocks();
       return;
     }
     if (hit >= 0) {
@@ -759,6 +953,7 @@ export function startPlay(
     aim: gesture,
     reducedMotion: reduced,
     ...(tier ? { tier } : {}),
+    glyphAt: () => glyph.at?.(),
   });
 
   // The Journal (PH4.6, UI-020): the glyph in the corner; opening it pauses the game.
@@ -775,6 +970,7 @@ export function startPlay(
     onShow(x, y) {
       closeMapCard();
       closeCard();
+      closeRocks();
       const z = tuning.map.full * 0.7;
       if (Number.isNaN(x)) {
         sim.queries.getLeader(leaderNow);
@@ -782,6 +978,8 @@ export function startPlay(
       } else scene.flyTo(x, y, z);
     },
   });
+
+  glyph.at = () => journal.glyphAt();
 
   // The map's card and Back to you (PH4.6, UI-020 rev 2).
   const closeMapCard = (): void => {
@@ -851,6 +1049,7 @@ export function startPlay(
     if (mark) {
       mapCardMark = mark;
       closeCard();
+      closeRocks();
       closeInfo();
       paintMapCard();
       return true;
@@ -964,6 +1163,26 @@ export function startPlay(
           journal.markNew();
         } else scene.beaconFed(beaconEvents.rockId);
       }
+      // Glowing rocks (PH4.7): a rock mined rises open; a crystal found flies to the glyph, and
+      // one set into home flashes there.
+      rockEvents.open();
+      while (rockEvents.next()) {
+        const kind = Math.round(rockEvents.value);
+        if (rockEvents.type === EventType.RockMined) {
+          scene.rockMined(rockEvents.rockId, kind);
+          if (kind >= 0) {
+            arriving.push({ at: performance.now() + (reduced() ? 400 : CRYSTAL_ARRIVES), kind });
+          }
+        } else {
+          scene.crystalSet(kind);
+          const look = crystalLook(kind);
+          notice.show(
+            look.swarm
+              ? look.says
+              : `Home ${look.says.replace('This planet ', '').replace(/\.$/, '')}.`,
+          );
+        }
+      }
       // A split just made: its new group is selected (UI-007).
       if (splitBefore) {
         sim.queries.getGroups(groups);
@@ -986,14 +1205,37 @@ export function startPlay(
       const list = selectedList();
 
       // The planet card (CTL-23): a single tap on home in Lead while orbiting it, or in Send.
+      // The rocks' card (PH4.7): a single tap on rocks you are near in Lead, or any in Send.
       if (!send) {
         const single = taps.due(now);
         if (single && scene.onHome(single.x, single.y) && orbitingHome()) openCard('lead', []);
+        else if (single) {
+          const site = rocksAt(single.x, single.y);
+          if (site >= 0 && nearRocks(site)) openRocks('lead', site, []);
+        }
       } else if (planetTap && now - planetTap.time >= tuning.input.doubleTapWindow) {
         const waited = planetTap;
         planetTap = undefined;
         // Only if no second tap came: a double tap switches mode instead.
         if (lastTap === waited.tap) openCard('send', waited.selected);
+      } else if (rockTap && now - rockTap.time >= tuning.input.doubleTapWindow) {
+        const waited = rockTap;
+        rockTap = undefined;
+        if (lastTap === waited.tap) openRocks('send', waited.site, waited.selected);
+      }
+      if (rocksCard.open) {
+        if (rocksCard.mode !== scene.mode) closeRocks();
+        else if (rocksCard.mode === 'lead' && !nearRocks(rocksCard.site)) {
+          rocksCard.away += seconds;
+          if (rocksCard.away > CARD_AWAY) closeRocks();
+        } else rocksCard.away = 0;
+      }
+      if (rocksCard.open) paintRocks();
+      // Found crystals reach the glyph: it glows, with a notice.
+      while (arriving.length > 0 && (arriving[0]?.at ?? Infinity) <= now) {
+        const kind = arriving.shift()?.kind ?? 0;
+        journal.markNew();
+        notice.show(`${crystalLook(kind).name} crystal · into your stores`);
       }
       if (card.open) {
         if (card.mode !== scene.mode) closeCard();
@@ -1139,6 +1381,7 @@ export function startPlay(
         toast: !!press && !press.choosing && gesture.active,
         card: card.open,
         mapCard: mapCard.open,
+        rocks: rocksCard.open,
       };
     },
     get mapness() {
@@ -1154,6 +1397,8 @@ export function startPlay(
     destroy() {
       ui.destroy();
       planetCard.destroy();
+      rockCard.destroy();
+      notice.destroy();
       mapCard.destroy();
       journal.destroy();
       gesture.destroy();

@@ -9,7 +9,8 @@ import type { SystemContract } from '../system';
  * bounce is its to make (MOD-02); each touch is told with a `Contact` event (spark, planet,
  * speed into the surface) for the Impact model (PH2.2) and the hit flashes. The debug
  * `debugJump` command moves your group to a point (PH4.3). PH4.4 (DEC-0122): a spark Home takes
- * off a planet (`TakeOff`) sets off from its place on the planet's ring.
+ * off a planet (`TakeOff`) sets off from its place on the planet's ring, and one back from mining
+ * (`MineOff`, PH4.7) from just outside its glowing rock.
  */
 export const integrateContract: SystemContract = {
   name: 'integrate',
@@ -28,12 +29,13 @@ export const integrateContract: SystemContract = {
     'rockSlot',
     'group',
     'leader',
+    'seed',
   ],
   writes: ['posX', 'posY', 'velX', 'velY'],
   commands: ['debugJump'],
-  consumes: [EventType.TakeOff],
+  consumes: [EventType.TakeOff, EventType.MineOff],
   emits: [EventType.Contact],
-  tuning: ['flock', 'rock', 'field', 'home'],
+  tuning: ['flock', 'rock', 'field', 'home', 'crystals'],
   content: [],
   optional: false,
 };

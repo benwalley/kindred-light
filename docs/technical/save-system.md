@@ -2,8 +2,8 @@
 title: Save system
 status: approved
 owner: Lead developer
-last_updated: 2026-12-29
-decisions: [DEC-0004, DEC-0014, DEC-0016, DEC-0028, DEC-0098, DEC-0104, DEC-0114, DEC-0115, DEC-0118, DEC-0123, DEC-0124]
+last_updated: 2026-12-30
+decisions: [DEC-0004, DEC-0014, DEC-0016, DEC-0028, DEC-0098, DEC-0104, DEC-0114, DEC-0115, DEC-0118, DEC-0123, DEC-0124, DEC-0129]
 ---
 
 # Save system
@@ -38,6 +38,9 @@ Each simulation system owns its part of the save (MOD-10). The save is a set of 
 | `beacons` | Beacons (optional) | `beaconFill` (beacon ID and light, unlit beacons you have fed) and `beaconsLit` | whole (a few numbers) |
 | `explored` | Sight (optional) | where you have been: 128 px cells, a byte each, in 64 × 64 chunks (4 KiB a chunk) | only the chunks changed since the last write (`ExploredMap.takeChanged`); rewritten whole after a debug clear |
 | `home` | Home (optional) | home's phase, settling, next bud, ring, landings and buds | whole |
+| `crystals` | Crystals (optional, PH4.7, DEC-0129) | the glowing rocks mined (IDs), the jobs under way (groups waiting, each rock's progress, the miners), your stores and the crystals set; the boosts are worked out on load | whole (grows only with the rocks you mine) |
+
+**Schema 2** (PH4.7): adds the `crystals` section. A schema 1 save has no `crystals` section and loads as a world with no crystals yet; golden saves `tests/saves/v1.json` and `v2.json` both load.
 
 Planned with the systems that bring them: `gloom`, `social`, `outposts`, `veterans`, `journal`.
 

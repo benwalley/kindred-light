@@ -3,10 +3,13 @@
  * canvas. One faint glyph in the top left corner, about 40% bright with a 44 px touch area, that
  * glows softly (never a number) when something new is worth seeing. A tap opens a glass sheet
  * from the bottom over the dimmed world, with a row of tabs, on the page last used; only pages
- * that are built show (World and Settings in PH4). Numbers appear here and only here (INF-02).
- * Play decides what it says (`JournalView`) and what its controls do.
+ * that are built show (World and Settings in PH4, and Stores with the crystals, PH4.7, INF-08).
+ * Numbers appear here and only here (INF-02). Play decides what it says (`JournalView`) and what
+ * its controls do.
  */
-export type JournalPage = 'world' | 'settings';
+import { gemSvg } from './crystal-look';
+
+export type JournalPage = 'world' | 'stores' | 'settings';
 export type MotionChoice = 'phone' | 'less' | 'full';
 
 export interface JournalRow {
@@ -19,6 +22,33 @@ export interface JournalRow {
 export interface JournalSection {
   readonly title: string;
   readonly rows: readonly JournalRow[];
+}
+
+/** A crystal on the Stores page (PH4.7, mockup UI-021 rev 2). */
+export interface JournalCrystal {
+  readonly kind: number;
+  readonly name: string;
+  /** "Whole swarm · ring 2", or for one set, "ring 2". */
+  readonly where: string;
+  /** "+5% top speed". */
+  readonly value: string;
+}
+
+/** A value crystals change: "Top speed 420 → 441 px/s" (`to` only when it differs). */
+export interface JournalStat {
+  readonly label: string;
+  readonly from: string;
+  readonly to?: string;
+  readonly unit: string;
+}
+
+/** The Stores page (PH4.7, INF-08): your stores, the crystals set, and what they give. */
+export interface StoresView {
+  readonly stores: readonly JournalCrystal[];
+  readonly set: readonly JournalCrystal[];
+  readonly swarm: readonly JournalStat[];
+  /** Home's values, once it is settled; else undefined. */
+  readonly home?: readonly JournalStat[];
 }
 
 export interface SettingsView {
@@ -40,6 +70,8 @@ export interface JournalView {
   readonly world: readonly JournalSection[];
   /** A calm line at the top of the World page, such as part of the save starting fresh (SAV-13). */
   readonly note?: string;
+  /** The Stores page, while the crystals are on (PH4.7); else undefined and its tab hidden. */
+  readonly stores?: StoresView;
   readonly settings: SettingsView;
 }
 
@@ -60,6 +92,8 @@ export interface JournalUi {
   hide(): void;
   /** The glyph glows while something new is worth seeing. */
   setNew(on: boolean): void;
+  /** The glyph's middle on screen, CSS px. */
+  glyphAt(): { x: number; y: number } | undefined;
   destroy(): void;
 }
 
@@ -68,6 +102,7 @@ export const NEW_WORLD_HOLD = 2000;
 
 const PAGES: readonly (readonly [JournalPage, string])[] = [
   ['world', 'World'],
+  ['stores', 'Stores'],
   ['settings', 'Settings'],
 ];
 const QUALITY: readonly (readonly [number, string])[] = [
@@ -116,6 +151,10 @@ const CSS = `
 .kl-jn-small { margin: 6px 0 0; font-size: 13px; line-height: 1.45; color: var(--kl-dim); }
 .kl-jn-small b { color: var(--kl-ink); font-weight: 600; }
 .kl-jn-note { margin: 2px 0 4px; }
+.kl-jn-row em { font-style: normal; color: var(--kl-gold); }
+.kl-jn-gem { display: flex; align-items: center; gap: 10px; padding: 4px 0; }
+.kl-jn-gem small { display: block; font-size: 13px; color: var(--kl-dim); }
+.kl-gem { flex: none; display: block; }
 .kl-gui .kl-jn-hold { position: relative; overflow: hidden; width: 100%; margin-top: 10px; background: rgba(255, 120, 110, 0.1); color: #ffb3a8; }
 .kl-jn-hold i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: rgba(255, 120, 110, 0.24); }
 .kl-jn-hold span { position: relative; }
@@ -222,6 +261,48 @@ export function createJournalUi(host: HTMLElement, handlers: JournalHandlers): J
       }
     }
   };
+  const crystalRows = (list: readonly JournalCrystal[], empty: string): void => {
+    if (list.length === 0) el('p', 'kl-jn-small', body, empty);
+    for (const c of list) {
+      const r = el('div', 'kl-jn-row', body);
+      const left = el('span', 'kl-jn-gem', r);
+      left.innerHTML = gemSvg(c.kind, 20);
+      const words = el('span', '', left, c.name);
+      el('small', '', words, c.where);
+      el('b', '', r, c.value);
+    }
+  };
+  const statRows = (list: readonly JournalStat[]): void => {
+    for (const st of list) {
+      const r = el('div', 'kl-jn-row', body);
+      el('span', '', r, st.label);
+      const b = el('b', '', r);
+      if (st.to === undefined) b.textContent = `${st.from} ${st.unit}`.trim();
+      else {
+        b.append(`${st.from} → `);
+        el('em', '', b, st.to);
+        if (st.unit) b.append(` ${st.unit}`);
+      }
+    }
+  };
+  const storesPage = (v: StoresView): void => {
+    el('div', 'kl-jn-sect', body, 'In your stores');
+    crystalRows(v.stores, 'Empty. Mine glowing rocks to find crystals.');
+    el('div', 'kl-jn-sect', body, 'Set in Home');
+    crystalRows(v.set, 'None yet. Tap Home in play to set one.');
+    el('div', 'kl-jn-sect', body, 'What your swarm has');
+    statRows(v.swarm);
+    if (v.home) {
+      el('div', 'kl-jn-sect', body, 'Home');
+      statRows(v.home);
+    }
+    el(
+      'p',
+      'kl-jn-small',
+      body,
+      'Crystals set in a planet stay there for good, and are lost if it is taken; then your swarm loses what they gave.',
+    );
+  };
   const settingsPage = (s: SettingsView): void => {
     el('div', 'kl-jn-sect', body, 'Graphics');
     choice(body, QUALITY, s.quality, (v) => handlers.quality(v));
@@ -293,12 +374,15 @@ export function createJournalUi(host: HTMLElement, handlers: JournalHandlers): J
     show(view) {
       const opening = overlay.hidden;
       overlay.hidden = false;
-      for (const [page, b] of tabButtons)
+      for (const [page, b] of tabButtons) {
         b.setAttribute('aria-selected', String(page === view.page));
+        b.hidden = page === 'stores' && !view.stores;
+      }
       const top = body.scrollTop;
       cancelAnimationFrame(holdFrame);
       body.replaceChildren();
       if (view.page === 'world') worldPage(view.world, view.note);
+      else if (view.page === 'stores' && view.stores) storesPage(view.stores);
       else settingsPage(view.settings);
       body.scrollTop = opening ? 0 : top;
       if (opening) close.focus({ preventScroll: true });
@@ -308,6 +392,10 @@ export function createJournalUi(host: HTMLElement, handlers: JournalHandlers): J
       cancelAnimationFrame(holdFrame);
       overlay.hidden = true;
       glyph.focus({ preventScroll: true });
+    },
+    glyphAt() {
+      const r = glyph.getBoundingClientRect();
+      return r.width > 0 ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : undefined;
     },
     setNew(on) {
       glyph.classList.toggle('kl-new', on);
