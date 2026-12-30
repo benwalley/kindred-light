@@ -85,6 +85,30 @@ export function ringWords(d: number, screen: number): string {
   return (ring.name ? STRINGS[ring.name] : undefined) ?? `Ring ${ring.order}`;
 }
 
+/** What a save section starting fresh means for the player, in words (SAV-13). */
+const FRESH_WORDS: Readonly<Record<string, string>> = {
+  explored: 'where you have been is dark again',
+  beacons: 'the beacons are unlit again',
+  motes: 'the motes you gathered are back',
+  home: 'your first planet is empty again',
+};
+
+/**
+ * The calm note at the top of the World page (SAV-13, DEC-0123): part of the save couldn't be
+ * read and started fresh, or the whole save couldn't and is kept while a new world begins.
+ * Empty when there is nothing to say. It lasts until the page is loaded again.
+ */
+export function saveNote(status: string, fresh: readonly string[]): string {
+  if (status === 'recovered') {
+    return "The saved world couldn't be read. It is kept safe, and this is a new world.";
+  }
+  if (status !== 'loaded' || fresh.length === 0) return '';
+  const parts = [...new Set(fresh.map((s) => FRESH_WORDS[s] ?? 'part of it starts over'))];
+  const last = parts.pop() ?? '';
+  const said = parts.length > 0 ? `${parts.join(', ')} and ${last}` : last;
+  return `Part of the saved world couldn't be read, so ${said}.`;
+}
+
 export interface WorldFacts {
   readonly seconds: number;
   readonly sparks: number;
@@ -184,7 +208,12 @@ export function createJournal(options: JournalOptions): Journal {
   };
 
   const paint = (): void => {
-    ui.show({ page, world: page === 'world' ? worldSections(facts()) : [], settings: settings() });
+    ui.show({
+      page,
+      world: page === 'world' ? worldSections(facts()) : [],
+      note: saveNote(world?.status ?? 'off', world?.fresh ?? []),
+      settings: settings(),
+    });
   };
 
   const close = (): void => {

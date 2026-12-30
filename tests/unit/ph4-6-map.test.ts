@@ -3,6 +3,7 @@ import {
   playedWords,
   readMotion,
   ringWords,
+  saveNote,
   savedWords,
   worldSections,
   type WorldFacts,
@@ -251,6 +252,19 @@ describe('PH4.6 the Journal: the World page and Settings (INF-02, INF-03)', () =
     ]);
     expect(places?.rows[0]?.link?.id).toBe('home');
     expect(places?.rows[2]?.link?.id).toBe('beacon:11');
+  });
+
+  it('says calmly when part of the save started fresh (SAV-13)', () => {
+    expect(saveNote('loaded', [])).toBe('');
+    expect(saveNote('new', ['beacons'])).toBe('');
+    expect(saveNote('loaded', ['beacons'])).toBe(
+      "Part of the saved world couldn't be read, so the beacons are unlit again.",
+    );
+    expect(saveNote('loaded', ['explored', 'motes', 'home'])).toBe(
+      "Part of the saved world couldn't be read, so where you have been is dark again, " +
+        'the motes you gathered are back and your first planet is empty again.',
+    );
+    expect(saveNote('recovered', [])).toMatch(/kept safe, and this is a new world/);
   });
 
   it('says time and rings in words', () => {

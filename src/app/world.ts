@@ -33,6 +33,8 @@ export interface World {
   readonly status: WorldStatus;
   /** Why the save wasn't used, for `recovered` and `readOnly`; a section that started fresh for `loaded`. */
   readonly note: string;
+  /** For `loaded`: the optional save sections that couldn't be read and started fresh (SAV-13). */
+  readonly fresh: readonly string[];
   /** What the saver has done, or undefined if this world isn't saved. */
   readonly report: SaveReport | undefined;
   /** Call between steps: writes when it is time, and asks to keep storage once home is settled. */
@@ -68,6 +70,8 @@ export async function openWorld(tuning: Tuning, options: WorldOptions): Promise<
   if (result.kind === 'loaded') {
     const note = result.problems.join('; ');
     if (note) console.warn(`Kindred Light: part of the save started fresh: ${note}`);
+    // Each problem is "section: why" (restoreSave).
+    const fresh = result.problems.map((p) => p.slice(0, Math.max(0, p.indexOf(':'))));
     return saved(
       store,
       result.state,
@@ -75,6 +79,7 @@ export async function openWorld(tuning: Tuning, options: WorldOptions): Promise<
       note,
       createTracker(result.state, result.meta),
       result.meta.created,
+      fresh,
     );
   }
   const state = createWorldState(tuning);
@@ -96,6 +101,7 @@ export async function openWorld(tuning: Tuning, options: WorldOptions): Promise<
     note: string,
     tracker: ReturnType<typeof createTracker>,
     created: number,
+    fresh: readonly string[] = [],
   ): World {
     const saver: Saver = createSaver({
       state,
@@ -117,6 +123,7 @@ export async function openWorld(tuning: Tuning, options: WorldOptions): Promise<
       state,
       status,
       note,
+      fresh,
       report: saver.report,
       afterSteps() {
         saver.tick();
@@ -150,6 +157,7 @@ function unsaved(state: SimState, status: WorldStatus, note: string): World {
     state,
     status,
     note,
+    fresh: [],
     report: undefined,
     created: Date.now(),
     afterSteps: () => undefined,

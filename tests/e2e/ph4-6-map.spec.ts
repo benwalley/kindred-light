@@ -66,3 +66,56 @@ test('PH4.6: the map, its cards and Back to you; the Journal pauses and keeps Se
   await expect.poll(() => page.evaluate(() => window.klDebug?.quality().tier)).toBe(0);
   expect(errors).toEqual([]);
 });
+
+/**
+ * SAV-13 (DEC-0123, PH4.6): a save section that can't be read starts fresh, and the Journal's
+ * World page says so in one calm line.
+ */
+test('PH4.6: the Journal says calmly when part of the save started fresh (SAV-13)', async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on('pageerror', (err) => errors.push(err.message));
+  await withoutSky(page);
+  const boot = async (): Promise<void> => {
+    await expect(page.locator('html')).toHaveAttribute('data-boot', 'ok');
+    await expect.poll(() => page.evaluate(() => typeof window.klDebug)).toBe('object');
+  };
+  await page.goto('./?debug');
+  await boot();
+  await expect
+    .poll(async () => (await page.evaluate(() => window.klDebug?.save()))?.writes ?? 0)
+    .toBeGreaterThanOrEqual(1);
+
+  // Spoil the beacons section where it is stored.
+  await page.evaluate(async () => {
+    const all = await indexedDB.databases();
+    const name = all.find((d) => d.name?.startsWith('kindred-light'))?.name;
+    if (!name) throw new Error('no save database');
+    await new Promise<void>((resolve, reject) => {
+      const open = indexedDB.open(name);
+      open.onerror = () => reject(open.error ?? new Error('open failed'));
+      open.onsuccess = () => {
+        const db = open.result;
+        const tx = db.transaction('sections', 'readwrite');
+        tx.objectStore('sections').put('not a section', 'beacons');
+        tx.oncomplete = () => {
+          db.close();
+          resolve();
+        };
+        tx.onerror = () => reject(tx.error ?? new Error('write failed'));
+      };
+    });
+  });
+
+  await page.reload();
+  await boot();
+  await expect(page.locator('html')).toHaveAttribute('data-save', 'loaded');
+  await page.getByRole('button', { name: /^Journal/ }).click();
+  const journal = page.getByRole('dialog', { name: 'Journal' });
+  await expect(journal).toContainText(
+    "Part of the saved world couldn't be read, so the beacons are unlit again.",
+  );
+  await journal.getByRole('button', { name: 'Close' }).click();
+  expect(errors).toEqual([]);
+});

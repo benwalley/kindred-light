@@ -38,6 +38,8 @@ export interface SettingsView {
 export interface JournalView {
   readonly page: JournalPage;
   readonly world: readonly JournalSection[];
+  /** A calm line at the top of the World page, such as part of the save starting fresh (SAV-13). */
+  readonly note?: string;
   readonly settings: SettingsView;
 }
 
@@ -113,6 +115,7 @@ const CSS = `
 .kl-gui .kl-jn-choice button[aria-pressed='true'] { background: rgba(255, 216, 154, 0.16); color: var(--kl-gold); font-weight: 600; }
 .kl-jn-small { margin: 6px 0 0; font-size: 13px; line-height: 1.45; color: var(--kl-dim); }
 .kl-jn-small b { color: var(--kl-ink); font-weight: 600; }
+.kl-jn-note { margin: 2px 0 4px; }
 .kl-gui .kl-jn-hold { position: relative; overflow: hidden; width: 100%; margin-top: 10px; background: rgba(255, 120, 110, 0.1); color: #ffb3a8; }
 .kl-jn-hold i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: rgba(255, 120, 110, 0.24); }
 .kl-jn-hold span { position: relative; }
@@ -204,7 +207,8 @@ export function createJournalUi(host: HTMLElement, handlers: JournalHandlers): J
   };
 
   let holdFrame = 0;
-  const worldPage = (sections: readonly JournalSection[]): void => {
+  const worldPage = (sections: readonly JournalSection[], note: string | undefined): void => {
+    if (note) el('p', 'kl-jn-small kl-jn-note', body, note);
     for (const section of sections) {
       el('div', 'kl-jn-sect', body, section.title);
       for (const row of section.rows) {
@@ -294,7 +298,7 @@ export function createJournalUi(host: HTMLElement, handlers: JournalHandlers): J
       const top = body.scrollTop;
       cancelAnimationFrame(holdFrame);
       body.replaceChildren();
-      if (view.page === 'world') worldPage(view.world);
+      if (view.page === 'world') worldPage(view.world, view.note);
       else settingsPage(view.settings);
       body.scrollTop = opening ? 0 : top;
       if (opening) close.focus({ preventScroll: true });

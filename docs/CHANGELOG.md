@@ -25,6 +25,7 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Changed
 
+- **The Journal says when part of the save started fresh** (PH4.6, SAV-13, DEC-0123, DEC-0126): if part of the saved world can't be read, the World page says so in one calm line, in what it means ("the beacons are unlit again"); if none of it can, it says the old world is kept safe and this is a new one.
 - **The light's wave is smoke** (PH4.3, WLD-13, DEC-0120, DEC-0122): a lit beacon's light now spreads as a wave of smoke with a gold edge and a blue trail, ending exactly as the light does, and the camera zooms out with it rather than first. A filling beacon shows a spark of light inside that grows until it fills it (DEC-0121).
 - **The hearth and the lit zone are gone** (DEC-0122): your settled home heals in its light instead.
 
