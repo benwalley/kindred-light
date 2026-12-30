@@ -47,6 +47,7 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Docs
 
+- **PH4.7 confirmed** (DEC-0129): the owner checked glowing rocks on the phone; phases updated, with the PH4 exit checklist's generation test across seeds (`tests/unit/ph4-exit-generation.test.ts`).
 - **Mote reach** (DEC-0130): flock-and-light and tuning-reference updated.
 - **PH4.7 built** (DEC-0129): simulation, modularity, save-system, architecture, tuning-reference, progression, information-and-journal, controls (the taps on glowing rocks, DEC-0128), ui-mockups and phases updated.
 - **Glowing rocks' look chosen** (DEC-0128, mockup UI-021 rev 2): Geodes for now, Peck, Rise, the crystal row; drawn planets and rocks added to the backlog (EP-047).

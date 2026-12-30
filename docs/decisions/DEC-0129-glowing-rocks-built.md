@@ -51,4 +51,4 @@ How it scales (DEC-0079): finding rocks costs the cells in view (a 64-group cach
 
 ## Follow-up
 
-- [ ] Owner checks glowing rocks, mining and setting a crystal on the phone.
+- [x] Owner checks glowing rocks, mining and setting a crystal on the phone (confirmed 2026-12-30).
