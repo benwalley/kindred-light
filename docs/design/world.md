@@ -3,7 +3,7 @@ title: The world
 status: approved
 owner: Project owner
 last_updated: 2026-12-30
-decisions: [DEC-0011, DEC-0017, DEC-0019, DEC-0020, DEC-0022, DEC-0035, DEC-0037, DEC-0044, DEC-0061, DEC-0064, DEC-0079, DEC-0094, DEC-0098, DEC-0107, DEC-0109, DEC-0110, DEC-0111, DEC-0114, DEC-0115, DEC-0116, DEC-0118, DEC-0119, DEC-0120, DEC-0121, DEC-0122, DEC-0127, DEC-0132]
+decisions: [DEC-0011, DEC-0017, DEC-0019, DEC-0020, DEC-0022, DEC-0035, DEC-0037, DEC-0044, DEC-0061, DEC-0064, DEC-0079, DEC-0094, DEC-0098, DEC-0107, DEC-0109, DEC-0110, DEC-0111, DEC-0114, DEC-0115, DEC-0116, DEC-0118, DEC-0119, DEC-0120, DEC-0121, DEC-0122, DEC-0127, DEC-0132, DEC-0134]
 ---
 
 # The world
@@ -43,7 +43,7 @@ Ring names other than Hearthfield wait for their encounters ([OQ-01](../open-que
 | **Rock fields** | Fields of small rocks between the planets, so rushing stays risky with so few planets (P1, DEC-0110). About one on every few trips between planets: a patch of 12 to 38 small dull grey rocks, a little bigger farther out (UI-016 rev 2, DEC-0111). |
 | **Glowing rocks** | Groups of rocks your swarm mines all at once, about 10 sparks to a rock; each rock is used up and holds a crystal or nothing, a surprise until mined; farther out the crystals are richer (DEC-0110, DEC-0127, PRG-09). Placed from the seed, like beacons; how many to a group and how often a rock holds a crystal are set in the PH4.7 mockup. |
 | **Settlements** | Rocks with a hearth and a species living on them. Each has a hearth light level and a trust level toward you. You meet them from orbit; after beating any Gloom there you attack or talk, and talking may earn a landing (DEC-0110). See [species-and-trust.md](species-and-trust.md). |
-| **Gloom rocks** | Settlements the Gloom has latched onto. They show how much shadow covers them. See [gloom.md](gloom.md). |
+| **Gloom planets** | Planets the Gloom holds, more and stronger farther out. They make shades, and their shadow shows how many they hold. See [gloom.md](gloom.md). |
 | **Beacons** | Dead lights out in the dark, about one every 3 screens. Stop a group beside one and its sparks pour their light in, each keeping a fifth of its limit, and it lights a round area for good: the Gloom can't grow there and your flock heals there (WLD-10 to WLD-13, DEC-0115). |
 | **Loose light** | Drifting motes that the flock collects by passing through them (LGT-13). As built (PH2.5, DEC-0098): out in the dark, beyond about 900 px of the start, in drifts of about 20 and alone, never close to a planet; placed from the seed, and once gathered gone for good (DEC-0109): fresh loose light is always farther out. |
 | **Home** | Your first rock. It grows as species settle there, and makes sparks like any planet you hold (DEC-0064). |
@@ -79,7 +79,7 @@ Every rock draws sparks in a little, so a flock can land on it, be caught in orb
 | ID | Rule |
 |---|---|
 | WLD-10 | Each region has one beacon: placed from the seed about one every 3 screens, clear of planets and rocks, none in home's own area; the first, nearest home, starts half full (DEC-0115). Like everything else, a beacon shows only once your light has reached it (WLD-14, DEC-0116). **Feeding:** stop beside it, within its reach (about 260 px), and that group's sparks pour their light into it (about 500 light a second in all) while they stay, each keeping 20% of its limit so none goes out (LGT-15, DEC-0132; until then the collected-light pool fed it); passing by takes nothing. About 3,000 light lights it for good. |
-| WLD-11 | A lit beacon lights a roundish area about 2,600 px round it, with the darkness's cloud edge, as bright as round your groups (WLD-15): the Gloom cannot grow there and your flock heals slowly there. Home's light heals the same way once it is settled (PH4.4, DEC-0122); the lit zone round the start planet (PH2.4) and the test field's hearth are gone. |
+| WLD-11 | A lit beacon lights a roundish area about 2,600 px round it, with the darkness's cloud edge, as bright as round your groups (WLD-15): your flock heals slowly there (it no longer keeps the Gloom out; your sparks do, DEC-0134). Home's light heals the same way once it is settled (PH4.4, DEC-0122); the lit zone round the start planet (PH2.4) and the test field's hearth are gone. |
 | WLD-12 | A half-fed beacon keeps its progress forever: its ring of 12 segments shows how full it is (mockup UI-017, Ring), and a spark of light inside it grows brighter as it fills until it fills the middle as it lights (DEC-0121, UI-019 rev 5), and it shows as unfinished business on the map. |
 | WLD-13 | Lighting a beacon is a big moment: it flares, the camera eases out to show its whole light, the light grows out from it as a wave of energy in one strong colour (DEC-0120; was a thin bright ring at its front, the Wave; its look is chosen in UI-019 rev 2), and the camera eases back; settling a planet has the same wave; a swell of sound comes with audio ([progression.md](progression.md#the-big-moments)). Time never slows (DEC-0046): the zoom out stands in for a slow-down (DEC-0115). |
 

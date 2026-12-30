@@ -2,8 +2,8 @@
 title: Teaching without text
 status: draft
 owner: Project owner
-last_updated: 2026-12-09
-decisions: [DEC-0020, DEC-0035, DEC-0038]
+last_updated: 2026-12-30
+decisions: [DEC-0020, DEC-0035, DEC-0038, DEC-0134]
 ---
 
 # Teaching without text
@@ -30,7 +30,7 @@ The game is taught through the first few rocks only, with no text tutorial. Buil
 | 5 | Rushing hurts; slowing down helps | A tight gap between planets that is safe at an easy speed and costly at full speed, with the rush telegraph (FLK-84). |
 | 6 | Scattered sparks come back | A scatter happens near home; passing back picks them up. |
 | 7 | Orbit and give | A small, friendly Glimmer settlement with a dim hearth next to home; the flock is drawn into orbit and giving is the obvious first act. |
-| 8 | Gloom and freeing | A tiny Gloom rock in sight of home that a full flock can free easily. |
+| 8 | Gloom and freeing | A tiny Gloom planet in sight of home that a full flock can free easily. |
 | 9 | Beacons | The first beacon, half full, near the edge of Hearthfield. |
 
 ## Open

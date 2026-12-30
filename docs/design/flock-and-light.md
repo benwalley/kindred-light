@@ -3,7 +3,7 @@ title: Flock, impacts, light and healing
 status: approved
 owner: Project owner
 last_updated: 2026-12-30
-decisions: [DEC-0013, DEC-0016, DEC-0017, DEC-0019, DEC-0020, DEC-0021, DEC-0032, DEC-0035, DEC-0036, DEC-0038, DEC-0043, DEC-0044, DEC-0047, DEC-0048, DEC-0054, DEC-0055, DEC-0056, DEC-0057, DEC-0064, DEC-0068, DEC-0071, DEC-0072, DEC-0075, DEC-0078, DEC-0083, DEC-0084, DEC-0085, DEC-0086, DEC-0088, DEC-0089, DEC-0090, DEC-0091, DEC-0092, DEC-0093, DEC-0094, DEC-0095, DEC-0096, DEC-0097, DEC-0098, DEC-0107, DEC-0109, DEC-0115, DEC-0122, DEC-0130, DEC-0131, DEC-0132]
+decisions: [DEC-0013, DEC-0016, DEC-0017, DEC-0019, DEC-0020, DEC-0021, DEC-0032, DEC-0035, DEC-0036, DEC-0038, DEC-0043, DEC-0044, DEC-0047, DEC-0048, DEC-0054, DEC-0055, DEC-0056, DEC-0057, DEC-0064, DEC-0068, DEC-0071, DEC-0072, DEC-0075, DEC-0078, DEC-0083, DEC-0084, DEC-0085, DEC-0086, DEC-0088, DEC-0089, DEC-0090, DEC-0091, DEC-0092, DEC-0093, DEC-0094, DEC-0095, DEC-0096, DEC-0097, DEC-0098, DEC-0107, DEC-0109, DEC-0115, DEC-0122, DEC-0130, DEC-0131, DEC-0132, DEC-0134]
 ---
 
 # Flock, impacts, light and healing
@@ -87,7 +87,7 @@ Checked by contract tests ([testing-strategy.md](../technical/testing-strategy.m
 | FLK-50 | Removed: the gravity preview (DEC-0035). Whether Lead shows where the leader is heading is decided in mockup UI-003. |
 | FLK-51 | **Readable danger:** anything that can hurt or lose sparks besides a direct impact (sparks falling behind, the tail cutting a corner) is visible as it starts and grows with something the player controls: speed and turn tightness. |
 | FLK-52 | **Deterministic and allocation-free** (SIM-02, SIM-05). Shimmer and any other noise use the seeded flock stream. |
-| FLK-53 | **Only moving sparks are moved:** scattered, captured and outpost sparks are left to their own rules; regathering (FLK-11) is separate. |
+| FLK-53 | **Only moving sparks are moved:** scattered and outpost sparks are left to their own rules; regathering (FLK-11) is separate. |
 
 ## Alternative models (kept for comparison)
 
@@ -108,7 +108,7 @@ Every spark has light from 0 up to its **limit**, `light.limit` (100 to start, t
 | Below the soft limit (about a third of top speed, about 140 px/s) | Bounce and settle. No loss. Sparks at the safe speed never hit anything (FLK-83). Since PH1.10 every touch bounces: 0.35 of the speed into the surface back, and 0.7 of the velocity kept (DEC-0044). |
 | Soft to hard limit (about 140 to 280 px/s) | The spark **scatters**: it leaves the stream and drifts slowly, keeping its light. |
 | Above the hard limit (about two thirds of top speed, about 280 px/s) | The spark loses light in proportion to how far over the limit it was. |
-| Light reaches 0 | The spark goes out and is gone, unless it was next to the Gloom, in which case the Gloom captures it and it can be freed later. |
+| Light reaches 0 | The spark goes out and is gone, wherever it is; the Gloom captures nothing (DEC-0134). |
 
 > **Changed:** the limits were about 250 and 500 px/s at the old speeds. They keep the same proportions to top speed after the slowdown (DEC-0016).
 
@@ -119,7 +119,7 @@ Every spark has light from 0 up to its **limit**, `light.limit` (100 to start, t
 | LGT-01 | Impact speed is the velocity component along the surface normal at contact. |
 | LGT-02 | Soft and hard limits scale with each species' toughness. |
 | LGT-03 | Light loss above the hard limit is proportional to overspeed: `loss = (speed − hard) × lossPerOverspeed × (1 / toughness)`. The coefficient is a tuning value. |
-| LGT-04 | A spark at 0 light goes out permanently unless it is within Gloom range, in which case it becomes **captured** and is stored on that Gloom rock ([gloom.md](gloom.md)). Every spark can go out, the one leading the group you fly included (DEC-0131). As built (PH2.2, DEC-0089; no Gloom yet, so never captured): Light emits `SparkOut` and the spark is gone from play, skipped by every system, keeping its slot in the arrays. |
+| LGT-04 | A spark at 0 light goes out permanently, near the Gloom too: nothing is captured (DEC-0134; was: captured and held by the Gloom until freed). Every spark can go out, the one leading the group you fly included (DEC-0131). As built (PH2.2, DEC-0089): Light emits `SparkOut` and the spark is gone from play, skipped by every system, keeping its slot in the arrays. |
 | LGT-05 | Judging how fast you can fly through what is ahead, slowing down in time (swiping against your travel) and taking wide turns at speed are the core flying skills (DEC-0035). |
 | LGT-06 | Every light loss is visible as it happens (flash, dimming, a sound in PH8). No silent damage. |
 | LGT-08 | Removed (DEC-0131): your spark never went out, its light stopping at `light.youMin` (DEC-0084). No spark is you now, and any spark can go out (LGT-04). |
@@ -128,13 +128,14 @@ Every spark has light from 0 up to its **limit**, `light.limit` (100 to start, t
 
 ## Fighting the Gloom's swarm
 
-DEC-0064, as in Auralux but not one for one. The numbers are [OQ-33](../open-questions.md).
+DEC-0064, as in Auralux but not one for one; a fight dims a spark (DEC-0134). The numbers are tuning values, set by feel in PH5.3.
 
 | ID | Rule |
 |---|---|
-| LGT-30 | Where your sparks meet the Gloom's dark motes ([GLM-32](gloom.md#the-glooms-swarm)) they wipe each other out. |
-| LGT-31 | **Not one for one:** a spark's worth in the trade comes from its **light**, its **species** (for example Beacons-folk count double), its **age and veteran status** (PRG-01) and its **upgrades** ([OQ-26](../open-questions.md)). |
+| LGT-30 | Where your sparks meet the Gloom's shades ([GLM-32](gloom.md#the-glooms-swarm)) they wipe each other out. |
+| LGT-31 | **Not one for one:** how many shades a spark outlasts comes from its **light** and its **worth**: its **species** (for example Beacons-folk count double), its **age and veteran status** (PRG-01) and its **upgrades** ([OQ-26](../open-questions.md)); see LGT-33. |
 | LGT-32 | Every loss in a fight is visible as it happens (LGT-06), and which side is stronger is readable before you commit (PRG-06). |
+| LGT-33 | **A fight dims** (DEC-0134): when a spark meets a shade, the shade is gone and the spark loses light equal to the shade's strength divided by the spark's **worth** (species, age and veteran status, and upgrades such as Toughness; 1 until those are built). More light means a spark lasts through more shades; it goes out only when its light runs out (LGT-04). Shades farther out are stronger. |
 
 ## Scattering and gathering
 
@@ -152,13 +153,13 @@ Sparks that leave the flock live their own stories (DEC-0019). The player never 
 
 | ID | Rule |
 |---|---|
-| FLK-70 | **Strays:** groups no longer turn into strays (FLK-85, DEC-0131); where strays come from is for the strays phase; left-behind sparks wait where they stopped instead (FLK-14, DEC-0078), and whether they ever become strays is for the strays phase ([OQ-19](../open-questions.md#oq-19)). Strays are built in PH5.3 (DEC-0092). It keeps drifting, bent by planet pull (WLD-40), until it lands on a planet or is drawn into orbit. |
+| FLK-70 | **Strays:** groups no longer turn into strays (FLK-85, DEC-0131); where strays come from is for the strays phase; left-behind sparks wait where they stopped instead (FLK-14, DEC-0078), and whether they ever become strays is for the strays phase ([OQ-19](../open-questions.md#oq-19)). Strays are built in PH5.6 (DEC-0092, DEC-0134). It keeps drifting, bent by planet pull (WLD-40), until it lands on a planet or is drawn into orbit. |
 | FLK-71 | **Their own choice:** what a stray does when it arrives is chosen by the stray, from its species, character (veteran traits) and light. Choices are seeded and deterministic (SIM-02). |
 | FLK-72 | **At a populated rock:** strays orbit. Over time they may become friends with the residents, joining that settlement and raising its trust in you, or be attacked by them, depending on who lives there ([species-and-trust.md](species-and-trust.md#strays-at-settlements)). |
 | FLK-73 | **At an empty rock:** strays may settle there, making a small outpost of yours ([outposts.md](outposts.md#strays-who-settle)). |
 | FLK-74 | **At the Gloom:** strays may attack the Gloom, or orbit and be slowly picked off by it ([gloom.md](gloom.md#strays-and-the-gloom)). |
 | FLK-75 | **Only while you play:** strays travel and choose only while the game runs (NO-06, WLD-32). |
-| FLK-76 | **Found by looking:** there are no notices about strays. You learn what became of them only by going to look: their orbit, their new outpost, or the Gloom rock that holds them is there to find (DEC-0021). |
+| FLK-76 | **Found by looking:** there are no notices about strays. You learn what became of them only by going to look: their orbit, their new outpost, or the Gloom planet they fought is there to find (DEC-0021). |
 
 ## Healing
 

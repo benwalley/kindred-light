@@ -2,8 +2,8 @@
 title: Roadmap
 status: living
 owner: Project owner
-last_updated: 2026-12-09
-decisions: [DEC-0006, DEC-0012, DEC-0031, DEC-0035]
+last_updated: 2026-12-30
+decisions: [DEC-0006, DEC-0012, DEC-0031, DEC-0035, DEC-0134]
 ---
 
 # Roadmap
@@ -19,7 +19,7 @@ Phases are grouped into **milestones** so there are clear, shippable points alon
 | **M0 Foundation** | PH0 | Open a preview link on a phone; empty scene at 60 fps | Every later step ships the same way |
 | **M1 Feel** | PH1, PH2 | Fly and send a flock, dodge, crash, scatter, lose light, heal | The toy is fun on its own; everything else rests on this |
 | **M2 First light** | PH3 | The same toy, in the chosen look, at budget | The game looks like itself |
-| **M3 Core loop** | PH4, PH5 | Explore a persistent generated world, light beacons, free Gloom rocks, come back tomorrow to the same world | **Base functionality complete:** the full minute-to-hour loop works end to end |
+| **M3 Core loop** | PH4, PH5 | Explore a persistent generated world, light beacons, free Gloom planets, come back tomorrow to the same world | **Base functionality complete:** the full minute-to-hour loop works end to end |
 | **M4 Kindred** | PH6, PH7 | Species, trust, rivals, veterans, memory sky, outposts, home | The game's heart: connection and your own story |
 | **M5 Release 1.0** | PH8, PH9 | Rings 4–6, sound, onboarding, offline PWA, polish | Public release |
 

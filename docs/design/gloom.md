@@ -2,77 +2,86 @@
 title: The Gloom
 status: approved
 owner: Project owner
-last_updated: 2026-12-29
-decisions: [DEC-0019, DEC-0020, DEC-0034, DEC-0064, DEC-0091, DEC-0110, DEC-0127]
+last_updated: 2026-12-30
+decisions: [DEC-0019, DEC-0020, DEC-0034, DEC-0064, DEC-0091, DEC-0110, DEC-0127, DEC-0134]
 ---
 
 # The Gloom
 
-> **Open:** the owner wants the Gloom to become **its own species that sucks in light** (DEC-0034). How they move, hunt, capture and whether they can be won over is [OQ-24](../open-questions.md), decided before PH5. Until then the rules below are the earlier plan.
->
-> **Partly decided:** the Gloom is the game's rival that expands, with **its own swarm**, as in Auralux ([DEC-0064](../decisions/DEC-0064-planets-make-sparks.md)). See [the Gloom's swarm](#the-glooms-swarm). Still open: whether it can be befriended and whether it captures sparks (OQ-24), and where it acts ([OQ-32](../open-questions.md)).
-
-The Gloom is darkness that spreads. It is the world's pressure, not a villain with a face: it is always light pushing back dark.
-
-## Behavior
-
-| ID | Rule |
-|---|---|
-| GLM-01 | The Gloom grows where light is low: far from beacons and near hearths that have been drained. |
-| GLM-02 | It drifts slowly between nearby rocks and latches onto weak settlements, turning them into **Gloom rocks**. |
-| GLM-03 | The Gloom cannot grow inside a lit region (a lit beacon's area or an outpost's light). |
-| GLM-04 | Attacking a settlement strengthens the Gloom nearby ([species-and-trust.md](species-and-trust.md)). |
-| GLM-05 | The Gloom only changes while you play, and only near you (WLD-30, NO-06). |
-| GLM-06 | The Gloom presses on weak or isolated outposts and can take over a small outpost far from light, after a visible warning ([outposts.md](outposts.md#stakes)). |
+The Gloom is darkness that spreads. It is the game's one rival, a swarm of **shades** and the planets it holds, as in Auralux ([DEC-0064](../decisions/DEC-0064-planets-make-sparks.md), [DEC-0134](../decisions/DEC-0134-the-gloom-is-shades-and-planets.md)). It is pressure, not a villain with a face: it is always light pushing back dark.
 
 ## The Gloom's swarm
 
-DEC-0064. These rules sit over the earlier behavior above; PH5 is re-planned with them.
-
 | ID | Rule |
 |---|---|
-| GLM-35 | **Small swarms roam** and attack your swarm. The longer you stay at your planet, the more they come for it; a planet you hold, home included, can be taken while you are away, while the game is open, always with a warning first (OUT-11, DEC-0110). A planet taken loses every crystal set in it (OUT-16, DEC-0127). |
-| GLM-30 | **Gloom planets make dark motes** *(working name)*: each planet the Gloom holds makes them up to a limit, as your planets make sparks (OUT-02). |
-| GLM-31 | **It expands:** the Gloom sends dark motes to take empty planets and weak settlements, and to attack your planets and your flock. |
-| GLM-32 | **Swarms cancel out:** where sparks and dark motes meet they wipe each other out, but not one for one ([LGT-30](flock-and-light.md#fighting-the-glooms-swarm)). |
-| GLM-33 | **Freeing a Gloom planet** means sending enough light to wipe out the motes it holds and push back its shadow (amends GLM-10). The freeing moment (GLM-12) stays the signature moment. |
+| GLM-36 | **Always the enemy** (DEC-0134): the Gloom is never befriended, freed or won over, and never talks. You free planets from it, never the Gloom itself. |
+| GLM-30 | **Gloom planets make shades**: each planet the Gloom holds makes shades up to a limit, as your planets make sparks (OUT-02). Some planets start Gloom-held, from the seed, and farther out there are more of them, holding more and stronger shades (DEC-0110). |
+| GLM-31 | **It expands:** the Gloom sends shades to take empty planets and to attack your planets and your groups. Settlements under attack come with species (PH6). |
+| GLM-32 | **Swarms cancel out:** where sparks and shades meet they wipe each other out, but not one for one: the shade is gone and the spark dims ([LGT-30](flock-and-light.md#fighting-the-glooms-swarm), LGT-33). |
+| GLM-33 | **Freeing a Gloom planet** means wiping out every shade it holds. When the last is gone the planet is freed, with the freeing moment (GLM-12). |
 | GLM-34 | **The only rival empire:** species never expand against you. You win them by kindness; attacking one stays a choice with its costs (SOC-54). |
+| GLM-35 | **Small swarms roam** and attack your groups. The longer your groups stay at one planet, the more come for it. A planet you hold, home included, can be taken while you are away, while the game is open (GLM-37, DEC-0110). |
+| GLM-37 | **Coming for your planet** (DEC-0134): you are warned when a swarm enters the light round a planet you hold (WLD-15). It attacks slowly at first, then faster; the sparks on the planet and in orbit round it fight back on their own. With no sparks left to defend it, the planet is taken: it becomes a Gloom planet and loses every crystal set in it (OUT-16). Leaving sparks on or near a planet to guard it is part of the strategy. |
+| GLM-38 | **Wherever you hold a planet**, while the game is open and never while it is closed (NO-06, DEC-0134): the Gloom acts near your groups and your planets, however far apart they are. Elsewhere it waits (see [how it scales](#how-it-scales)). |
 
-## Freeing a rock
+## Attacking and freeing a Gloom planet
 
 | ID | Rule |
 |---|---|
-| GLM-10 | Push back a Gloom rock's shadow with enough total light to outweigh it. If people still live there, you fight the Gloom from orbit (you can't land, SOC-50); if no one does, you land on it. Bright sparks (Beacons-folk) count double. It is always light pushing back dark (GLM-23). |
-| GLM-11 | Shadow strength is shown visually (how much of the rock is covered, how thick the writhing is), never as a number during play. |
+| GLM-10 | **Attack from the planet card** (DEC-0134): orbit a Gloom planet (fly there in Lead, or send a group in Send), tap it to open its planet card, and choose how many sparks attack, as you choose how many go onto your own planet (DEC-0119). They dive in and fight its shades. The rest stay in orbit and fight any shades that come out at them. Bright sparks last longer (LGT-33). It is always light pushing back dark (GLM-23). Where people still live under the Gloom, you beat the Gloom first and then talk or take (DEC-0110, PH6). |
+| GLM-11 | A Gloom planet's **shadow** is the shades it holds: it shows how many (how much of the planet is covered, how thick the writhing is), never as a number during play, and it shrinks as they go. Which side is stronger is readable before you commit (LGT-32). |
 | GLM-12 | When freed, the shadow shrinks and flees in a big, slowed-down burst of light. This is the game's signature moment and gets real effort ([progression.md](progression.md#the-big-moments)). |
-| GLM-13 | A freed settlement gives a small light gift, a large trust gain (kin gain too), and often sends one or two sparks to join you right away. |
-| GLM-14 | Sparks captured by that rock are released back to your flock when it is freed. |
+| GLM-13 | A freed settlement gives a small light gift, a large trust gain (kin gain too), and often sends one or two sparks to join you right away (PH6). |
+| GLM-16 | **A freed empty planet is empty again** (DEC-0134): settle it from its planet card, like home (DEC-0119), if you want it. |
+| GLM-14 | Removed (DEC-0134): there is no capture, so freeing a planet releases no sparks. |
 
 ## Strays and the Gloom
 
 | ID | Rule |
 |---|---|
-| GLM-15 | Strays (DEC-0019, [FLK-74](flock-and-light.md#strays-sparks-on-their-own)) that reach a Gloom rock choose for themselves: they may attack the Gloom, spending their light against its shadow, or orbit and be slowly picked off (captured, GLM-21). Brave species and bright sparks attack more often. |
+| GLM-15 | Strays (DEC-0019, [FLK-74](flock-and-light.md#strays-sparks-on-their-own)) that meet shades fight them like any spark, dimming and perhaps going out (LGT-33). A stray that reaches a Gloom planet may attack it on its own; brave species and bright sparks do so more often. (Was: they attack or are captured, DEC-0134.) |
 
 ## Danger
 
 | ID | Rule |
 |---|---|
-| GLM-20 | Sparks touching a Gloom cloud lose light slowly. This includes sparks left waiting on their own: nothing else takes their light (FLK-10, DEC-0091). |
-| GLM-21 | Sparks that go out next to the Gloom are captured instead of lost, and can be freed later ("rescue as redemption"). |
+| GLM-20 | **Only shades take light** from sparks, by fighting them (LGT-33). This includes sparks left waiting on their own: nothing else takes their light (FLK-10, DEC-0091). (Was: sparks touching a Gloom cloud lose light slowly; there are no clouds, DEC-0134.) |
+| GLM-21 | Removed (DEC-0134): a spark that goes out near the Gloom is lost like any other; nothing is captured. |
 | GLM-22 | The Gloom is readable at a glance against the dark background at every quality tier (VIS-R01). |
 | GLM-23 | No fighting animation: the interaction is always light pushing back dark. |
 
+## Removed: Gloom clouds
+
+DEC-0134. The Gloom is only its shades and the planets it holds.
+
+| ID | Rule |
+|---|---|
+| GLM-01 | Removed: the Gloom grew where light is low. |
+| GLM-02 | Removed: it drifted between rocks and latched onto weak settlements. It now takes planets with its shades (GLM-31). |
+| GLM-03 | Removed: it could not grow inside a lit region. Lit regions no longer keep the Gloom out; your sparks do. |
+| GLM-04 | Removed: attacking a settlement strengthened the Gloom nearby. |
+| GLM-05 | Removed: it changed only near you. It now acts wherever you hold a planet (GLM-38). |
+| GLM-06 | Removed: it pressed on and took small outposts far from light. It now comes for any planet you hold, with a warning (GLM-37). |
+
 ## Look
 
-Inky, slowly writhing noise with a faint violet edge and a slight warp of whatever is behind it. See [visual-direction.md](visual-direction.md).
+Inky, slowly writhing noise with a faint violet edge and a slight warp of whatever is behind it, on shades and over Gloom planets. Mocked up first (VIS-06, PH5.1), see [visual-direction.md](visual-direction.md).
+
+## How it scales
+
+[DEC-0079](../decisions/DEC-0079-built-for-a-huge-world.md); the lead developer's plan, recorded in DEC-0134 and checked as PH5.2 to PH5.5 are built.
+
+- Gloom planets live in the world's planet index. One far from everything of yours is a count of shades and when it last filled; it is brought up to date from play time when it is next needed, costing nothing per step.
+- A swarm out of sight is one record (shade count, strength, position, target) moving straight at a low rate, and becomes individual shades only near the camera or your sparks. The number of swarms out at once has a cap.
+- Only Gloom planets within a set reach of your planets or groups send swarms.
+- So cost per step grows with the shades on screen and the swarm cap, never with the world's size, distances or play time.
 
 ## Tuning questions for PH5
 
-- How fast does the Gloom spread relative to how fast a kind player can light regions?
-- How much shadow does a "large" Gloom rock carry, so freeing it needs a full, healthy flock but not perfection?
-- How long does the freeing slow-down last before it stops feeling good?
+- How fast the Gloom comes for an unguarded planet, against how fast a player can get back to it.
+- How many shades a "large" Gloom planet holds, and how strong, so freeing it needs a full, healthy flock but not perfection.
+- How long the freeing slow-down lasts before it stops feeling good.
 
 ## Future extensions
 
-Gloom variants such as Gloom hearts that seed new clouds, slow-moving storms, and tendrils that reach for passing flocks ([EP-008](../roadmap/backlog.md)).
+Gloom variants such as slow-moving storms and tendrils that reach for passing flocks ([EP-008](../roadmap/backlog.md)). Monsters, which come with the deeper rings, reuse the fight (OQ-39).

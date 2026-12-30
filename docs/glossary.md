@@ -3,7 +3,7 @@ title: Glossary
 status: living
 owner: Project owner
 last_updated: 2026-12-30
-decisions: [DEC-0035, DEC-0036, DEC-0037, DEC-0038, DEC-0043, DEC-0064, DEC-0072, DEC-0107, DEC-0110, DEC-0127, DEC-0131, DEC-0132]
+decisions: [DEC-0035, DEC-0036, DEC-0037, DEC-0038, DEC-0043, DEC-0064, DEC-0072, DEC-0107, DEC-0110, DEC-0127, DEC-0131, DEC-0132, DEC-0134]
 ---
 
 # Glossary
@@ -33,13 +33,12 @@ Names marked *(working)* are not final ([OQ-01](open-questions.md)). When a name
 | **Planet** | Any body in space; older docs say **rock** (DEC-0037). |
 | **Soft limit / hard limit** | Impact speeds above which a spark scatters / loses light. Scaled by toughness. |
 | **Scatter** | A spark knocked out of the flock; drifts and glows, and can be gathered back. |
-| **Go out** | A spark's light reaches 0 and it is lost for good (unless captured). |
-| **Captured** | A spark that went out next to the Gloom; held by that Gloom rock until freed. |
+| **Go out** | A spark's light reaches 0 and it is lost for good. |
 | **Group** | Sparks that travel together behind one leader. At first the whole flock is one group; you split off more with Split (DEC-0035, DEC-0072). No group is yours more than another (DEC-0131). |
 | **Left behind** | Sparks that fall too far behind their group, after a scatter or a sharp turn at speed. They keep their light and can be gathered back. |
 | **Stream / stream factor** | The dense river of light the flock becomes after a few seconds of straight travel; the stream factor (0 to 1) is how far each spark has gone from murmuration to stream. |
 | **Rock pull** | Every rock's gentle attraction on sparks, letting them land, orbit or slingshot. |
-| **Orbit** | Circling a rock under its pull. Populated rocks hold visitors in orbit instead of letting them land; you give, attack or fight the Gloom from orbit. |
+| **Orbit** | Circling a rock under its pull. Populated rocks hold visitors in orbit instead of letting them land; you give or attack from orbit, and attack a Gloom planet from its planet card. |
 | **Stray** | A spark on its own, away from the flock. It flies until it lands or orbits, then makes its own choices. |
 | **Bound** | Sparks made from the light left over when you attack and destroy a settlement. They fly with your flock. |
 | **Attack** | Destroying a settlement from orbit: the planet becomes yours and some of them join you, Bound; the fastest gain and the heaviest cost (P3, DEC-0110). |
@@ -59,14 +58,14 @@ Names marked *(working)* are not final ([OQ-01](open-questions.md)). When a name
 | **Chunk** | A square piece of the world, generated from the seed and its coordinates. |
 | **Region** | A group of chunks sharing one beacon. |
 | **Beacon** | A dead light; feed it enough light and its whole region is lit for good. |
-| **Lit region** | Area where the Gloom can't grow, your flock heals slowly and hidden things appear. |
+| **Lit region** | Area where your flock heals slowly and hidden things appear. |
 | **Rock** | The older word for a planet (DEC-0037). |
 | **Settlement** | A rock with a hearth and a species living on it. |
 | **Hearth** | A settlement's light. You give to it from orbit. |
-| **Gloom** | The rival that expands: holds planets that make dark motes and sends them to take planets and attack yours (DEC-0064). Drains sparks. |
-| **Dark mote** *(working)* | One unit of the Gloom's swarm. Sparks and dark motes wipe each other out where they meet, not one for one (DEC-0064). |
-| **Gloom rock** | A rock the Gloom has latched onto; freed by pushing back its shadow with light, from orbit if people live there. |
-| **Shadow** | How strong the Gloom is on a rock. |
+| **Gloom** | The rival that expands, and always the enemy: holds planets that make shades and sends them to take planets and attack yours and your groups (DEC-0064, DEC-0134). |
+| **Shade** | One unit of the Gloom's swarm (DEC-0134; was "dark mote"). Where a spark meets a shade the shade is gone and the spark dims (LGT-33). |
+| **Gloom planet** | A planet the Gloom holds (was "Gloom rock"). It makes shades; attack it from its planet card and it is freed when its last shade is gone (GLM-10, GLM-33). |
+| **Shadow** | The dark over a Gloom planet: the shades it holds, shrinking as they go (GLM-11). |
 | **Species** | A people of sparks with one movement trait and one trust unlock. Glimmers, Clingers, Puffs, Stones, Menders, Beacons-folk *(working)*. |
 | **Trust** | A settlement's feeling toward you, −100 to +100, never shown as a number in play. |
 | **Kin reputation** | A species' combined feeling toward you, built from all its settlements. |
@@ -82,7 +81,7 @@ Names marked *(working)* are not final ([OQ-01](open-questions.md)). When a name
 | **Keeper** | A veteran left in charge of an outpost. |
 | **Veteran** | A long-lived or notable spark with a name, trail color, small bonus and short history. Max 12. |
 | **Memory sky** | The sky above home where lost veterans become named stars. |
-| **Unfinished business** | Map markers for things worth returning to: passed Gloom rocks, half-fed beacons, rivals, waiting joiners. |
+| **Unfinished business** | Map markers for things worth returning to: passed Gloom planets, half-fed beacons, rivals, waiting joiners. |
 | **Journal** | The paused, HTML panel holding every number and detail. |
 | **Rock card** | The small glowing card from a long press on a planet. |
 | **Quality tier** | T0–T3 render settings chosen from measured frame time. |

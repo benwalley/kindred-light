@@ -2,8 +2,8 @@
 title: Game design index
 status: living
 owner: Project owner
-last_updated: 2026-12-28
-decisions: [DEC-0106, DEC-0107]
+last_updated: 2026-12-30
+decisions: [DEC-0106, DEC-0107, DEC-0134]
 ---
 
 # Game design
@@ -34,7 +34,7 @@ flowchart LR
   Gesture[Swipe / tap / hold] --> Flock
   Flock -->|impacts| Light
   Light -->|frees| Gloom
-  Gloom -->|captures, drains| Light
+  Gloom -->|shades dim| Light
   Flock -->|give / attack from orbit| Trust
   Trust -->|joining, gifts, healing, routes| Flock
   Trust -->|attacking darkens| Gloom

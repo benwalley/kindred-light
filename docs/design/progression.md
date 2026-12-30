@@ -3,7 +3,7 @@ title: Progression, veterans and stakes
 status: approved
 owner: Project owner
 last_updated: 2026-12-30
-decisions: [DEC-0020, DEC-0022, DEC-0035, DEC-0064, DEC-0107, DEC-0110, DEC-0114, DEC-0127, DEC-0129, DEC-0132]
+decisions: [DEC-0020, DEC-0022, DEC-0035, DEC-0064, DEC-0107, DEC-0110, DEC-0114, DEC-0127, DEC-0129, DEC-0132, DEC-0134]
 ---
 
 # Progression and stakes
@@ -18,7 +18,7 @@ The game gets more fun over time because everything you build multiplies: more s
 | PRG-02 | **A short history:** every spark has a short story (DEC-0064); each veteran remembers up to three moments, written automatically ("helped free a Glimmer hearth", "flew home from the second ring on almost no light"). You read them at home or in the Journal, never during play. |
 | PRG-03 | **A knowable core:** at most 12 veterans at a time, so you can actually know them. Everyone else is the crowd. |
 | PRG-04 | **The memory sky:** when a veteran goes out, it becomes a named star in the sky above your home. Your home sky slowly fills with your history. |
-| PRG-05 | **Rescue as redemption:** sparks captured by the Gloom can be freed later, so some losses become reasons to go back. |
+| PRG-05 | Removed (DEC-0134): rescue as redemption. Sparks that go out near the Gloom are lost like any other; nothing is captured. |
 | PRG-06 | **Losses must feel fair:** danger is visible before it hits, impacts are predictable, and the slow-motion preview shows where you will land. A loss should always feel like your choice. |
 | PRG-07 | Every spark has a generated name from the start (shown in the Journal); veterans are the ones whose names appear in play. |
 | PRG-09 | **Glowing rocks and crystals** (DEC-0110, DEC-0127; built PH4.7, DEC-0129): glowing rocks lie in groups; your swarm mines a whole group at once, about 10 sparks to a rock, and each rock is used up. A rock holds a **crystal** or nothing, a surprise until it is mined (fixed by the seed; a whole group can be empty). Crystals go into your **stores**; you **set** each into a planet you hold from its planet card, for good. **Swarm crystals** (Speed, Toughness, Sight, Light: Light raises every spark's light limit, DEC-0132) help the whole swarm wherever they are set; **planet crystals** (holds more sparks, makes sparks faster, defence) help only their planet. A planet that is taken loses every crystal in it (OUT-16). Crystals from farther out give more, with no ceiling by design. Upgrades never come from time spent (NO-05). |
@@ -38,7 +38,7 @@ The game gets more fun over time because everything you build multiplies: more s
 
 ## Pulling you back without pressure
 
-The game never nags. It shows you unfinished business instead: a Gloom rock you passed, a beacon that is half full, a rival you could win back, a veteran one moment away from a new story line. These sit on the map when you open the game, so a two-minute session always has an obvious next step (INF-07, NO-01 to NO-06).
+The game never nags. It shows you unfinished business instead: a Gloom planet you passed, a beacon that is half full, a rival you could win back, a veteran one moment away from a new story line. These sit on the map when you open the game, so a two-minute session always has an obvious next step (INF-07, NO-01 to NO-06).
 
 ## Difficulty
 
@@ -52,7 +52,7 @@ The game never nags. It shows you unfinished business instead: a Gloom rock you 
 
 Design, tune and playtest these deliberately. Each gets the strongest light, a short slow-down and a swell of sound (VIS-R03).
 
-1. A large Gloom rock bursting free, its people pouring into your flock.
+1. A large Gloom planet bursting free, and with species (PH6), its people pouring into your flock.
 2. A beacon lighting a whole region and revealing what was hidden.
 3. The first slingshot round a planet with the whole flock (deep wells were dropped, DEC-0107).
 4. Bringing a badly dimmed flock home safely after a risky trip.

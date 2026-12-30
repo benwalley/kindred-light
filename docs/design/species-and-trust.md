@@ -2,8 +2,8 @@
 title: Species, trust and the social web
 status: approved
 owner: Project owner
-last_updated: 2026-12-28
-decisions: [DEC-0007, DEC-0019, DEC-0020, DEC-0021, DEC-0034, DEC-0064, DEC-0107, DEC-0110]
+last_updated: 2026-12-30
+decisions: [DEC-0007, DEC-0019, DEC-0020, DEC-0021, DEC-0034, DEC-0064, DEC-0107, DEC-0110, DEC-0134]
 ---
 
 # Species, trust and the social web
@@ -84,7 +84,7 @@ You can't just land on someone else's home (DEC-0020). Approaching a settlement 
 |---|---|
 | SOC-50 | You can't land on a rock where lights that aren't yours live unless they let you in (talking, DEC-0110). Approaching it draws the flock into orbit (rock pull, WLD-44). |
 | SOC-51 | From orbit, a hold that starts on the rock chooses: drag toward the rock to **give light** (they may willingly join you over time), or toward your flock to **attack** (attach, destroy the residents, and bind any light left over as **Bound** sparks of yours). |
-| SOC-52 | If the Gloom is latched onto them, you can fight it from orbit and save them ([GLM-10](gloom.md#freeing-a-rock)). |
+| SOC-52 | If the Gloom holds their planet, you can attack it from the planet card and save them ([GLM-10](gloom.md#attacking-and-freeing-a-gloom-planet), DEC-0134). |
 | SOC-53 | You touch down on a populated rock once its residents let you in (DEC-0110), have joined you, or are gone. A planet whose population you destroy becomes yours, in your colour (DEC-0110). |
 | SOC-58 | **Betrayal is easier:** once a settlement has let you land, destroying it is twice as easy (DEC-0110). It still carries every cost of attacking (SOC-54). |
 | SOC-54 | **Attack is taking.** To keep P3 ("taking pays now, costs later"), it carries the largest kin loss, can make the species a rival at once, and strengthens the Gloom nearby. |

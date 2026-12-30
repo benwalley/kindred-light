@@ -3,7 +3,7 @@ title: Development phases
 status: approved
 owner: Project owner
 last_updated: 2026-12-30
-decisions: [DEC-0006, DEC-0012, DEC-0013, DEC-0014, DEC-0015, DEC-0016, DEC-0017, DEC-0018, DEC-0019, DEC-0020, DEC-0021, DEC-0022, DEC-0023, DEC-0024, DEC-0025, DEC-0026, DEC-0027, DEC-0028, DEC-0029, DEC-0030, DEC-0031, DEC-0032, DEC-0033, DEC-0034, DEC-0035, DEC-0036, DEC-0037, DEC-0038, DEC-0039, DEC-0040, DEC-0041, DEC-0042, DEC-0043, DEC-0044, DEC-0047, DEC-0054, DEC-0055, DEC-0056, DEC-0058, DEC-0061, DEC-0064, DEC-0065, DEC-0066, DEC-0067, DEC-0068, DEC-0070, DEC-0072, DEC-0073, DEC-0080, DEC-0081, DEC-0082, DEC-0083, DEC-0084, DEC-0085, DEC-0086, DEC-0088, DEC-0089, DEC-0090, DEC-0091, DEC-0092, DEC-0093, DEC-0094, DEC-0095, DEC-0096, DEC-0097, DEC-0098, DEC-0100, DEC-0102, DEC-0104, DEC-0105, DEC-0106, DEC-0107, DEC-0108, DEC-0109, DEC-0110, DEC-0111, DEC-0112, DEC-0113, DEC-0114, DEC-0115, DEC-0116, DEC-0118, DEC-0119, DEC-0120, DEC-0121, DEC-0122, DEC-0123, DEC-0124, DEC-0126, DEC-0127, DEC-0128, DEC-0129, DEC-0131]
+decisions: [DEC-0006, DEC-0012, DEC-0013, DEC-0014, DEC-0015, DEC-0016, DEC-0017, DEC-0018, DEC-0019, DEC-0020, DEC-0021, DEC-0022, DEC-0023, DEC-0024, DEC-0025, DEC-0026, DEC-0027, DEC-0028, DEC-0029, DEC-0030, DEC-0031, DEC-0032, DEC-0033, DEC-0034, DEC-0035, DEC-0036, DEC-0037, DEC-0038, DEC-0039, DEC-0040, DEC-0041, DEC-0042, DEC-0043, DEC-0044, DEC-0047, DEC-0054, DEC-0055, DEC-0056, DEC-0058, DEC-0061, DEC-0064, DEC-0065, DEC-0066, DEC-0067, DEC-0068, DEC-0070, DEC-0072, DEC-0073, DEC-0080, DEC-0081, DEC-0082, DEC-0083, DEC-0084, DEC-0085, DEC-0086, DEC-0088, DEC-0089, DEC-0090, DEC-0091, DEC-0092, DEC-0093, DEC-0094, DEC-0095, DEC-0096, DEC-0097, DEC-0098, DEC-0100, DEC-0102, DEC-0104, DEC-0105, DEC-0106, DEC-0107, DEC-0108, DEC-0109, DEC-0110, DEC-0111, DEC-0112, DEC-0113, DEC-0114, DEC-0115, DEC-0116, DEC-0118, DEC-0119, DEC-0120, DEC-0121, DEC-0122, DEC-0123, DEC-0124, DEC-0126, DEC-0127, DEC-0128, DEC-0129, DEC-0131, DEC-0134]
 ---
 
 # Development phases
@@ -21,7 +21,7 @@ Update this table as work moves. Estimates are rough guesses for one developer w
 | PH2 Light, impacts and healing | M1 | Done | 1–2 weeks | 8 days | Owner confirmed 2026-12-23 on the phone: risky landings, losses you cause, sparks going out, waiting sparks that glint when found, healing at the lit zone and the hearth, loose motes and the pool. Exit checklist: every LGT and FLK rule built has a unit test (feel and look rules with no number checked on the phone); 300 sparks about 0.2 ms a sim step, flat over 20 minutes spread 40,000 px wide (PERF-01, DEC-0079). Released as 0.2.0 |
 | PH3 Visual style tests | M2 | Done | 1–2 weeks | 3 days | Owner confirmed 2026-12-28 on the phone: the space behind the flock in Aurora (UI-015 rev 7) with crisp sparks (DEC-0106), quality tiers that pick themselves and hold T3 on the iPhone 17 (DEC-0105). Exit checklist: OQ-06 closed (DEC-0106); T0 and T1 checked on the test phone by holding them (no lower-end phone to hand; slower phones are covered by the governor's faked-phone tests); danger readable at every tier, as tiers change only the backdrop and the followers' glow and planets keep their rims. Released as 0.3.0 |
 | PH4 The world | M3 | Done | 2–4 weeks | 3 days | Owner closed it 2026-12-30 after confirming every step on the phone: the rings, the dark and beacons, settling home, saves, the map and Journal, glowing rocks and crystals. Exit checklist: generation across seeds tested (`ph4-exit-generation`); save round trip tested (DEC-0123); storage eviction checked on the iPhone, Android not to hand (DEC-0124). PH5 not started until the owner says. Released as 0.4.0 |
-| PH5 The Gloom | M3 | Not started | 1–3 weeks | | |
+| PH5 The Gloom | M3 | In progress | 1–3 weeks | | |
 | PH6 Species and trust | M4 | Not started | 3–4 weeks | | |
 | PH7 Veterans, outposts and home | M4 | Not started | 3–5 weeks | | |
 | PH8 Deeper rings and sound | M5 | Not started | 3–5 weeks | | |
@@ -146,18 +146,21 @@ Status values: Not started, In progress, At gate, Done.
 
 **Goal:** pressure and the signature moment. **End of M3: base functionality complete.**
 
-> **To re-plan before PH5 starts:** small Gloom swarms roam and attack your swarm, come for your planet the longer you stay, and can take a planet you hold while you're away, with a warning (GLM-35, DEC-0110). The Gloom is now a rival swarm with planets that make dark motes, and fights cancel out by each spark's worth (DEC-0064, GLM-30 to GLM-34, LGT-30 to LGT-32). The steps below are the earlier plan. OQ-24, OQ-32, OQ-33 and OQ-34 are decided first. The Gloom's look (VIS-06) gets a mockup before it is built (DEC-0106).
+Re-planned (DEC-0134) around the Gloom as shades and the planets it holds (GLM-30 to GLM-38): it is always the enemy, a fight dims a spark (LGT-33), nothing is captured, you attack a Gloom planet from its planet card, and it comes for your planets with a warning when a swarm enters their light. Monsters come later (PH8). Started 2026-12-30.
 
 | Step | Work |
 |---|---|
-| PH5.1 | Add Gloom clouds that grow where light is low and drift between nearby rocks (GLM-01 to GLM-05). |
-| PH5.2 | Add Gloom rocks with visible shadow strength, and freeing by pushing back the shadow with light: by landing on empty Gloom rocks and from orbit on inhabited ones (GLM-10, GLM-11). |
-| PH5.3 | Add capture of sparks that go out near the Gloom, and their release when the rock is freed (GLM-14, GLM-21). Add the Strays system with its first choices: strays fight the Gloom or are picked off (GLM-15). Also, moved from PH2.3 (DEC-0092): strays drift until they land on or orbit a planet, travelling beyond the active area on a cheap path (FLK-70, FLK-75, WLD-32). Groups no longer become strays: a new leader takes over at once (FLK-85, DEC-0131). |
-| PH5.4 | **(mockup first)** Build the freeing moment: slow-down, light burst, sound placeholder (GLM-12). |
+| PH5.1 | **(mockup first)** The Gloom's look and the fight (VIS-06): shades, a Gloom planet and its shadow (GLM-11), sparks dimming as they fight (LGT-33), attacking from the planet card (GLM-10), the warning at your planet (GLM-37). Mockup UI-022. |
+| PH5.2 | Gloom planets and shades: some planets start Gloom-held from the seed, more and stronger farther out; each makes shades up to a limit; its shadow shows how many it holds; saved (GLM-30, GLM-11, GEN). |
+| PH5.3 | The fight: sparks and shades meet and trade light (LGT-30 to LGT-33); small roaming swarms attack your groups (GLM-35); which side is stronger is readable before you commit (LGT-32). Fight numbers set by feel. |
+| PH5.4 | Attacking a Gloom planet from its planet card, and freeing it when its last shade is gone; a freed empty planet is empty again, yours to settle (GLM-10, GLM-33, GLM-16). |
+| PH5.5 | The Gloom comes for your planets: a warning when a swarm enters a planet's light, an attack that starts slowly and speeds up, sparks on and near it defending, a planet taken (losing its crystals, OUT-16); the Gloom takes empty planets (GLM-31, GLM-37, GLM-38). |
+| PH5.6 | Strays, moved from PH2.3 (DEC-0092): they drift until they land on or orbit a planet, travelling beyond the active area on a cheap path (FLK-70, FLK-75, WLD-32), and fight shades they meet (GLM-15). Groups no longer become strays: a new leader takes over at once (FLK-85, DEC-0131). |
+| PH5.7 | **(mockup first)** The freeing moment: slow-down, light burst, sound placeholder (GLM-12). |
 
-**Gate:** freeing a large Gloom rock is the best moment in the game so far, in playtests.
+**Gate:** freeing a large Gloom planet is the best moment in the game so far, in playtests.
 
-**Exit checklist:** Gloom readable at every tier; Gloom doesn't change while the app is closed (test).
+**Exit checklist:** Gloom readable at every tier; Gloom doesn't change while the app is closed (test); with Gloom planets and swarms across a huge world, a sim step stays flat over a long session spread wide (PERF-01, DEC-0079).
 
 ---
 

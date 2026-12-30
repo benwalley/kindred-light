@@ -54,3 +54,4 @@ Full records for decisions big enough to need context, options and consequences.
 | [DEC-0129 PH4.7 builds glowing rocks and crystals](DEC-0129-glowing-rocks-built.md) | Accepted |
 | [DEC-0131 No spark is you; you lead any group, and any spark can go out](DEC-0131-no-spark-is-you.md) | Accepted |
 | [DEC-0132 Light lives in the sparks; no pool, a limit Light crystals raise, and beacons fed from the sparks](DEC-0132-light-lives-in-sparks.md) | Accepted |
+| [DEC-0134 The Gloom is shades and the planets it holds; fights dim sparks; PH5 re-planned](DEC-0134-the-gloom-is-shades-and-planets.md) | Accepted |

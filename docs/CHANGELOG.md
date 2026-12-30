@@ -13,6 +13,10 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ## Unreleased
 
+### Docs
+
+- **The Gloom re-planned; PH5 started** (DEC-0134): the Gloom is shades and the planets it holds, always the enemy; no clouds and no capture; a fight dims a spark; attack a Gloom planet from its planet card; it comes for your planets with a warning when a swarm enters their light. gloom, flock-and-light (LGT-33 new), progression (PRG-05 removed), world, onboarding, information-and-journal, glossary (Shade, Gloom planet), open-questions (OQ-24, OQ-32, OQ-33, OQ-34, OQ-37 closed), phases (PH5 in seven steps, in progress), roadmap, backlog, playtesting, simulation, modularity, architecture and world-generation updated.
+
 ## 0.4.0 (2026-12-30): PH4 The world
 
 ### Added

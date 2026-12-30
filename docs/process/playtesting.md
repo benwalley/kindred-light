@@ -2,8 +2,8 @@
 title: Playtesting
 status: review
 owner: Project owner
-last_updated: 2026-12-28
-decisions: [DEC-0035, DEC-0106]
+last_updated: 2026-12-30
+decisions: [DEC-0035, DEC-0106, DEC-0134]
 ---
 
 # Playtesting
@@ -40,7 +40,7 @@ Recruiting playtesters is open ([OQ-12](../open-questions.md)).
 | PH2 | Risky landings create real tension; losses feel self-caused | After a loss: "What happened there?" Do they name their own speed or choice? |
 | PH3 | Chosen style runs within budget | Style-test scores below |
 | PH4 | Explore 30 minutes, light beacons, resume exactly | Kill the app mid-trip, reopen: is everything where it was? |
-| PH5 | Freeing a large Gloom rock is the best moment so far | "What was the best moment?" unprompted |
+| PH5 | Freeing a large Gloom planet is the best moment so far | "What was the best moment?" unprompted |
 | PH6 | Players notice and talk about species reactions unprompted | Do they mention a species' mood without being asked? |
 | PH7 | Players remember a veteran by name; build several outposts unprompted | After a few sessions: "Tell me about your flock." |
 | PH8 | Each new ring teaches its rule without text | Time to first intentional use of the new rule |

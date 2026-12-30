@@ -2,8 +2,8 @@
 title: World generation
 status: approved
 owner: Lead developer
-last_updated: 2026-12-29
-decisions: [DEC-0003, DEC-0004, DEC-0011, DEC-0107, DEC-0111, DEC-0112, DEC-0115, DEC-0118]
+last_updated: 2026-12-30
+decisions: [DEC-0003, DEC-0004, DEC-0011, DEC-0107, DEC-0111, DEC-0112, DEC-0115, DEC-0118, DEC-0134]
 ---
 
 # World generation
@@ -33,7 +33,7 @@ Mockup UI-016 rev 2 (DEC-0111) sets what PH4.2 generates; `prototypes/rings/ring
 1. Pick ring (or blend) from distance.
 2. Place planets with a jittered grid or Poisson-disk sampler using the chunk stream, at the ring's sizes and spacing; choose planet kinds from the ring's weights (DEC-0107).
 3. Place settlements on suitable rocks; assign species from the ring's species list; set starting hearth light and trust.
-4. Seed the Gloom: some settlements start as Gloom rocks, with strength rising with distance.
+4. Seed the Gloom: some planets start as Gloom planets, more of them and holding more and stronger shades farther out (GLM-30, DEC-0134).
 5. Place loose light motes.
 6. If the chunk holds the region's beacon, place it.
 7. Run guarantees (GEN-07).
