@@ -57,3 +57,4 @@ Full records for decisions big enough to need context, options and consequences.
 | [DEC-0134 The Gloom is shades and the planets it holds; fights dim sparks; PH5 re-planned](DEC-0134-the-gloom-is-shades-and-planets.md) | Accepted |
 | [DEC-0135 Some Gloom planets keep Held sparks; once the Gloom is beaten you take, leave or give light](DEC-0135-held-sparks.md) | Accepted |
 | [DEC-0136 Fights take time; sparks and shades drain each other, and the Gloom looks like dark sparks and smoke](DEC-0136-fights-take-time.md) | Accepted |
+| [DEC-0137 Shades ring their planet as your sparks ring yours; defenders come out to meet attackers; longer fights that show who is winning](DEC-0137-shades-ring-defenders-come-out.md) | Accepted |

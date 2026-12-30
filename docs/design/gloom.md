@@ -3,7 +3,7 @@ title: The Gloom
 status: approved
 owner: Project owner
 last_updated: 2026-12-30
-decisions: [DEC-0019, DEC-0020, DEC-0034, DEC-0064, DEC-0091, DEC-0110, DEC-0127, DEC-0134, DEC-0135, DEC-0136]
+decisions: [DEC-0019, DEC-0020, DEC-0034, DEC-0064, DEC-0091, DEC-0110, DEC-0127, DEC-0134, DEC-0135, DEC-0136, DEC-0137]
 ---
 
 # The Gloom
@@ -21,14 +21,16 @@ The Gloom is darkness that spreads. It is the game's one rival, a swarm of **sha
 | GLM-33 | **Freeing a Gloom planet** means wiping out every shade it holds. When the last is gone the planet is freed, with the freeing moment (GLM-12). |
 | GLM-34 | **The only rival empire:** species never expand against you. You win them by kindness; attacking one stays a choice with its costs (SOC-54). |
 | GLM-35 | **Small swarms roam** and attack your groups. The longer your groups stay at one planet, the more come for it. A planet you hold, home included, can be taken while you are away, while the game is open (GLM-37, DEC-0110). |
-| GLM-37 | **Coming for your planet** (DEC-0134): you are warned when a swarm enters the light round a planet you hold (WLD-15). It attacks slowly at first, then faster; the sparks on the planet and in orbit round it fight back on their own. With no sparks left to defend it, the planet is taken: it becomes a Gloom planet and loses every crystal set in it (OUT-16). Leaving sparks on or near a planet to guard it is part of the strategy. |
+| GLM-37 | **Coming for your planet** (DEC-0134): you are warned when a swarm enters the light round a planet you hold (WLD-15). It attacks slowly at first, then faster; the sparks on the planet and in orbit round it come out to meet it on their own (GLM-44). With no sparks left to defend it, the planet is taken: it becomes a Gloom planet and loses every crystal set in it (OUT-16). Leaving sparks on or near a planet to guard it is part of the strategy. |
+| GLM-44 | **Defenders come out** (DEC-0137): whenever an attacking force comes near a planet, its defenders come out to meet it and fight rather than waiting to be attacked: a Gloom planet's shades against your sparks, your planet's sparks and guards against a swarm. They stay close to their planet while they fight, between it and the attackers, so the two sides stay apart and it is plain who is winning. |
 | GLM-38 | **Wherever you hold a planet**, while the game is open and never while it is closed (NO-06, DEC-0134): the Gloom acts near your groups and your planets, however far apart they are. Elsewhere it waits (see [how it scales](#how-it-scales)). |
 
 ## Attacking and freeing a Gloom planet
 
 | ID | Rule |
 |---|---|
-| GLM-10 | **Attack from the planet card** (DEC-0134): orbit a Gloom planet (fly there in Lead, or send a group in Send), tap it to open its planet card, and choose how many sparks attack, as you choose how many go onto your own planet (DEC-0119). They dive in and fight its shades. The rest stay in orbit and fight any shades that come out at them. Bright sparks last longer (LGT-33). It is always light pushing back dark (GLM-23). Where Held sparks live under the Gloom, you beat the Gloom first and then choose what to do with them (GLM-41, DEC-0110, DEC-0135). |
+| GLM-10 | **Attack from the planet card** (DEC-0134): orbit a Gloom planet (fly there in Lead, or send a group in Send), tap it to open its planet card, and choose how many sparks attack, as you choose how many go onto your own planet (DEC-0119). Its shades come out to meet them (GLM-44). The rest stay in orbit and fight any shades that come out at them. Bright sparks last longer (LGT-33). It is always light pushing back dark (GLM-23). Where Held sparks live under the Gloom, you beat the Gloom first and then choose what to do with them (GLM-41, DEC-0110, DEC-0135). |
+| GLM-43 | **Shades ring their planet** (DEC-0137) the way your sparks ring yours (OUT-02): one ring just above its surface, evenly spaced, slowly turning, each shade with a tiny drift of its own. How full the ring is shows how strong the planet is. |
 | GLM-11 | A Gloom planet's **shadow** is dark smoke covering it (DEC-0136), as thick as the shades it holds; it thins as they go. It shows how many by how much of the planet it covers and how thick it is, never as a number during play. Which side is stronger is readable before you commit (LGT-32). |
 | GLM-12 | When freed, the shadow shrinks and flees in a big, slowed-down burst of light. This is the game's signature moment and gets real effort ([progression.md](progression.md#the-big-moments)). |
 | GLM-13 | **Freeing alone earns nothing** (DEC-0135): a freed planet gives no gift, trust or sparks just for being freed; what follows is your choice (GLM-41) and how its people react (GLM-42). (Was: a small light gift, a large trust gain and often one or two sparks.) |
@@ -42,6 +44,7 @@ DEC-0135. Some Gloom planets hold only shades; others also keep a people prisone
 | ID | Rule |
 |---|---|
 | GLM-39 | **The Held:** some Gloom planets also hold **Held** sparks, a people the Gloom keeps dim on their own planet. Which planets, and how many Held, comes from the seed. |
+| GLM-45 | **The Held ring it too** (DEC-0137), even closer to the planet than its shades, turning very slowly. |
 | GLM-40 | **Only shades fight:** when you attack, the Held huddle dim and never fight, so you cannot harm them by accident. |
 | GLM-41 | **Then you choose,** from the planet card, once its last shade is gone. **Take it:** destroy the Held; the planet becomes yours in your colour and some of them join you as Bound (DEC-0110, SOC-51, SOC-53), with every cost of attacking (SOC-54). **Leave them:** they stay a free, dim settlement that brightens slowly on its own; the Gloom can come back for it (GLM-31), and you can come back later. **Give them light** (GLM-42). |
 | GLM-42 | **Giving the Held light:** they brighten by how much light you give. How they take it varies: they may trust you a little or a lot, or even attack you, and a planet that attacked you may still come to side with you in time. What decides it is [OQ-41](../open-questions.md#oq-41); their reaction is built with trust (PH6). |
@@ -76,7 +79,7 @@ DEC-0134. The Gloom is only its shades and the planets it holds.
 
 ## Look
 
-A shade looks like a spark, but dark: a purple core with blackness round it. A Gloom planet is covered in dark, slowly rolling smoke, in the spirit of the space behind (UI-015) and the wave of energy (UI-019) (DEC-0136). Mocked up first (VIS-06, PH5.1, UI-022), see [visual-direction.md](visual-direction.md).
+A shade looks like a spark, but dark: a purple core with blackness round it. Shades ring their planet as your sparks ring yours, the Held closer in and slower (GLM-43, GLM-45). A Gloom planet is covered in dark, slowly rolling smoke, in the spirit of the space behind (UI-015) and the wave of energy (UI-019) (DEC-0136). Mocked up first (VIS-06, PH5.1, UI-022), then piece by piece (DEC-0137): the shades (UI-023), the fight, the smoke, see [visual-direction.md](visual-direction.md).
 
 ## How it scales
 
