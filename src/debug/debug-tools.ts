@@ -44,6 +44,11 @@ export interface DebugTools {
  */
 export interface DebugHook {
   leader(): { x: number; y: number; velX: number; velY: number; speed: number };
+  /** The map (PH4.6): how far into it, whether its card is open, and the mark at a screen point. */
+  map(): { mapness: number; card: boolean };
+  mapMarkAt(x: number, y: number): { kind: string; x: number; y: number; id: number } | null;
+  /** Queues a sim command for the next step (tests and checks only). */
+  queue(command: PendingCommand): void;
   timeScale(): number;
   tick(): number;
   zoom(): number;
@@ -147,8 +152,17 @@ export interface PlayView {
   readonly zoom: number;
   readonly mode: PlayMode;
   readonly selected: readonly number[];
-  readonly panels: { split: boolean; info: boolean; chooser: boolean; toast: boolean };
+  readonly panels: {
+    split: boolean;
+    info: boolean;
+    chooser: boolean;
+    toast: boolean;
+    mapCard: boolean;
+  };
   readonly skyDraws: SceneSkyDraws;
+  /** How far into the map, and its mark at a screen point (PH4.6). */
+  readonly mapness: number;
+  mapMarkAt(x: number, y: number): { kind: string; x: number; y: number; id: number } | undefined;
   toScreen(x: number, y: number): { x: number; y: number };
   /** Queues a command for the next step (the panel's Hit and Heal). */
   queue(command: PendingCommand): void;
@@ -269,6 +283,12 @@ export function startDebugTools(
   );
 
   const hook: DebugHook = {
+    map: () => ({ mapness: play.mapness, card: play.panels.mapCard }),
+    mapMarkAt(x, y) {
+      const m = play.mapMarkAt(x, y);
+      return m ? { kind: m.kind, x: m.x, y: m.y, id: m.id } : null;
+    },
+    queue: (command) => play.queue(command),
     leader() {
       const { x, y, velX, velY, speed } = sim.queries.getLeader(createLeaderSummary());
       return { x, y, velX, velY, speed };

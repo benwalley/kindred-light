@@ -9,6 +9,7 @@ import {
   type SaveReport,
   type Saver,
   type SaveStore,
+  wholeSave,
 } from '../save';
 import { createWorldState, HomePhase, tuningSwitch } from '../sim';
 import type { SimState } from '../sim/state';
@@ -36,8 +37,13 @@ export interface World {
   readonly report: SaveReport | undefined;
   /** Call between steps: writes when it is time, and asks to keep storage once home is settled. */
   afterSteps(): void;
-  /** Forgets the saved world and starts again (debug). */
-  newWorld(): Promise<void>;
+  /**
+   * Forgets the saved world and starts again: from Settings (PH4.6) the world you had is kept as
+   * a backup first (`keep`); the debug panel's New world forgets it.
+   */
+  newWorld(keep?: boolean): Promise<void>;
+  /** When the world began, ms since the epoch (wall time; display only). */
+  readonly created: number;
   destroy(): void;
 }
 
@@ -119,8 +125,14 @@ export async function openWorld(tuning: Tuning, options: WorldOptions): Promise<
           void askToKeepStorage();
         }
       },
-      async newWorld() {
+      created,
+      async newWorld(keep = false) {
         saver.stop();
+        if (keep) {
+          await store.backup(
+            wholeSave(state, { isEnabled, now: Date.now(), created, hz: tuning.sim.hz }),
+          );
+        }
         await store.clear();
         window.location.reload();
       },
@@ -139,6 +151,7 @@ function unsaved(state: SimState, status: WorldStatus, note: string): World {
     status,
     note,
     report: undefined,
+    created: Date.now(),
     afterSteps: () => undefined,
     newWorld() {
       window.location.reload();

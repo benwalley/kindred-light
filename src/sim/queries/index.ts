@@ -121,6 +121,24 @@ export interface SimQueries {
   ): void;
   /** How many chunks the map of where you have been holds: what it costs (WLD-17). */
   getExploredChunks(): number;
+  /**
+   * When chunk `kx`, `ky` of the map of where you have been (`EXPLORED_CHUNK` cells a side) last
+   * changed, comparable with `getExploredVersion`; 0 if it has never been made. The map caches
+   * chunks by it (PH4.6).
+   */
+  getExploredStamp(kx: number, ky: number): number;
+  /**
+   * How far from world `x`, `y` the farthest place you have seen lies, px, or 0 (the Journal,
+   * PH4.6). Costs about the chunks made: ask when the Journal opens, never per frame.
+   */
+  getExploredFarthest(x: number, y: number): number;
+  /** Totals for the Journal (PH4.6): motes gathered, beacons lit, beacons started but not lit. */
+  getTally(out: WorldTally): WorldTally;
+  /**
+   * The beacons with light poured in but not yet lit (PH4.3), up to `out.length` of them, their
+   * ids written into `out`; returns how many there are in all. Costs those beacons, not the world.
+   */
+  getBeaconsStarted(out: Uint32Array): number;
   /** Every group in use, yours first, written into `out` (PH1.12, DEC-0068). */
   getGroups(out: GroupList): GroupList;
   /** Group `group`'s name, or '' for a free slot (DEC-0072). */
@@ -211,6 +229,20 @@ export interface SparkArrays {
 }
 
 /** Beacons found by `getBeacons` (PH4.3): `count` entries. */
+/** Totals for the Journal (PH4.6). */
+export interface WorldTally {
+  /** Loose light motes gathered since the world began (PH2.5). */
+  motes: number;
+  /** Beacons lit for good (PH4.3). */
+  beaconsLit: number;
+  /** Beacons with light poured in, not yet lit. */
+  beaconsStarted: number;
+}
+
+export function createWorldTally(): WorldTally {
+  return { motes: 0, beaconsLit: 0, beaconsStarted: 0 };
+}
+
 export interface BeaconList {
   count: number;
   id: Uint32Array;
@@ -393,6 +425,26 @@ export function createQueries(
     getExploredCell: () => state.explored.cell,
     readExplored: (ox, oy, w, h, out, stride = 1) => state.explored.read(ox, oy, w, h, out, stride),
     getExploredChunks: () => state.explored.chunkCount,
+    getExploredStamp: (kx, ky) => state.explored.stamp(kx, ky),
+    getExploredFarthest: (x, y) => state.explored.farthest(x, y),
+    getTally(out) {
+      out.motes = state.motesTaken.size;
+      out.beaconsLit = state.beaconsLit.size;
+      let started = 0;
+      for (const [id, fill] of state.beaconFill)
+        if (fill > 0 && !state.beaconsLit.has(id)) started++;
+      out.beaconsStarted = started;
+      return out;
+    },
+    getBeaconsStarted(out) {
+      let n = 0;
+      for (const [id, fill] of state.beaconFill) {
+        if (!(fill > 0) || state.beaconsLit.has(id)) continue;
+        if (n < out.length) out[n] = id;
+        n++;
+      }
+      return n;
+    },
     getGroups(out) {
       const { groups, order } = state;
       const n = state.sparkCount;

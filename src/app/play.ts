@@ -8,6 +8,16 @@ import { createPlayScene } from '../render/play-scene';
 import type { Tier } from '../render/quality/tiers';
 import { createGroupUi, type ChooserRow } from '../render/group-ui';
 import { createPlanetCard, type PlanetCardChoice } from '../render/planet-card';
+import { createMapCard } from '../render/map-card';
+import type { MapMark } from '../render/map/map-marks';
+import { groupCss } from '../render/group-colours';
+import { RING_PLANET_HUES } from '../render/textures';
+import { mapCardView } from './map-cards';
+import { createJournal, readMotion } from './journal';
+import type { MotionChoice } from '../render/journal-ui';
+import type { DevicePrefs } from '../platform/device-prefs';
+import type { Quality } from './quality/quality';
+import type { World } from './world';
 import { holdProgress, holdStage } from '../input/hold';
 import type { MarkerPlace, SceneSkyDraws } from '../render/play-scene';
 import {
@@ -82,7 +92,13 @@ export interface Play {
     chooser: boolean;
     toast: boolean;
     card: boolean;
+    /** The map's card (PH4.6). */
+    mapCard: boolean;
   };
+  /** How far into the map the camera is, 0 play to 1 map (PH4.6), for debug tools and tests. */
+  readonly mapness: number;
+  /** The map's mark under screen point `x`, `y`, for debug tools and tests. */
+  mapMarkAt(x: number, y: number): MapMark | undefined;
   /** The screen point over world point `x`, `y`, for debug tools and tests. */
   toScreen(x: number, y: number): { x: number; y: number };
   /** Queues a command for the next step, for debug tools (the panel's Hit and Heal, PH2.1). */
@@ -122,6 +138,8 @@ export function startPlay(
   tuning: Tuning,
   /** The quality tier to draw at (PH3.3, DEC-0104); T3 if not given. */
   tier?: () => Tier,
+  /** For the Journal's Settings and World page (PH4.6): the quality, the world and its save, this device's preferences. */
+  extras: { quality?: Quality; world?: World; prefs?: DevicePrefs } = {},
 ): Play {
   const queue = new CommandQueue();
   // Play always opens in Lead, on your spark: a world saved in Send (PH4.5) is put back to Lead.
@@ -191,12 +209,21 @@ export function startPlay(
     dest: -1,
     away: 0,
   };
+  /** The map's card (PH4.6, UI-020): the mark it is about, while open. */
+  let mapCardMark: MapMark | undefined;
+  /** The finger touched down on the map: a drag moves the camera, in Lead too (DEC-0126). */
+  let mapDrag = false;
   /** A tap on home in Send, waiting out a double tap: when, and the selection before it. */
   let planetTap: { time: number; selected: number[]; tap: LastTap } | undefined;
 
   const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+  /** Motion as chosen in the Journal's Settings (PH4.6): as the phone says, less or full. */
+  let motion: MotionChoice = readMotion(extras.prefs);
+  const reduced = (): boolean => motion === 'less' || (motion === 'phone' && motionQuery.matches);
   const applyMotion = (): void => {
-    loop.reducedMotion = motionQuery.matches;
+    if (motion === 'phone') delete document.documentElement.dataset['motion'];
+    else document.documentElement.dataset['motion'] = motion;
+    loop.reducedMotion = reduced();
   };
   applyMotion();
   motionQuery.addEventListener('change', applyMotion);
@@ -651,15 +678,17 @@ export function startPlay(
       scene.interrupt();
       flingTrack.reset();
       flingTrack.add(x, y, gesture.pressTime);
-      loop.slowTime = scene.mode === 'lead';
+      mapDrag = scene.mapness >= 0.5;
+      const leadPlay = scene.mode === 'lead' && !mapDrag;
+      loop.slowTime = leadPlay;
       press = scene.mode === 'send' ? { x, y, t0: gesture.pressTime, choosing: false } : undefined;
-      leadPress = scene.mode === 'lead' ? gesture.pressTime : undefined;
+      leadPress = leadPlay ? gesture.pressTime : undefined;
     },
     move(x, y, dragging, time) {
       flingTrack.add(x, y, time);
       // In Send a drag past the dead zone moves the camera (a shorter one may still be a tap or
       // a hold); once the chooser is open the finger moves nothing.
-      if (scene.mode === 'send' && dragging && !press?.choosing) {
+      if ((scene.mode === 'send' || mapDrag) && dragging && !press?.choosing) {
         press = undefined;
         scene.pan(x - lastX, y - lastY);
       }
@@ -676,6 +705,16 @@ export function startPlay(
       const held = press;
       press = undefined;
       leadPress = undefined;
+      if (scene.mode === 'lead' && mapDrag) {
+        // On the map a drag moves the camera, and a tap is on the map (PH4.6, DEC-0126).
+        if (tap) {
+          if (!tapMap(gesture.x, gesture.y)) tapped(gesture.liftTime, gesture.x, gesture.y);
+        } else if (!reading.isTap) {
+          flingTrack.release(gesture.x, gesture.y, gesture.liftTime, tuning.camera, flingOut);
+          scene.fling(flingOut.x, flingOut.y);
+        }
+        return;
+      }
       if (scene.mode === 'lead') {
         // A hold that braked ends on lifting; it is not a tap (DEC-0082).
         if (braking) {
@@ -696,8 +735,9 @@ export function startPlay(
       }
       if (!tap || !held || held.choosing) return;
       const seconds = (gesture.liftTime - held.t0) / 1000;
-      if (holdStage(seconds, tuning.send) === 'tap') tapSend(gesture.liftTime, held.x, held.y);
-      else releaseHold(held.x, held.y);
+      if (holdStage(seconds, tuning.send) === 'tap') {
+        if (!tapMap(held.x, held.y)) tapSend(gesture.liftTime, held.x, held.y);
+      } else releaseHold(held.x, held.y);
     },
     cancel() {
       loop.slowTime = false;
@@ -717,9 +757,110 @@ export function startPlay(
     tuning,
     flock,
     aim: gesture,
-    reducedMotion: () => motionQuery.matches,
+    reducedMotion: reduced,
     ...(tier ? { tier } : {}),
   });
+
+  // The Journal (PH4.6, UI-020): the glyph in the corner; opening it pauses the game.
+  const journal = createJournal({
+    host,
+    queries: sim.queries,
+    loop,
+    tuning,
+    ...extras,
+    onMotion(choice) {
+      motion = choice;
+      applyMotion();
+    },
+    onShow(x, y) {
+      closeMapCard();
+      closeCard();
+      const z = tuning.map.full * 0.7;
+      if (Number.isNaN(x)) {
+        sim.queries.getLeader(leaderNow);
+        scene.flyTo(leaderNow.x, leaderNow.y, z);
+      } else scene.flyTo(x, y, z);
+    },
+  });
+
+  // The map's card and Back to you (PH4.6, UI-020 rev 2).
+  const closeMapCard = (): void => {
+    mapCardMark = undefined;
+    mapCard.hide();
+  };
+  const mapCard = createMapCard(host, {
+    act(id) {
+      const mark = mapCardMark;
+      if (!mark) return;
+      if (id === 'show') {
+        closeMapCard();
+        scene.flyTo(mark.x, mark.y, tuning.map.showZoom);
+      } else if (id === 'back') {
+        closeMapCard();
+        scene.backToYou();
+      } else if (id === 'send') {
+        const list = selectedList();
+        if (list.length > 0) go(list, false, mark.x, mark.y);
+        closeMapCard();
+      } else if (id === 'select') {
+        if (selected.has(mark.id)) selected.delete(mark.id);
+        else selected.add(mark.id);
+        scene.touched(mark.id, false);
+        paintMapCard();
+      }
+    },
+    close: () => closeMapCard(),
+    back() {
+      closeMapCard();
+      scene.backToYou();
+    },
+  });
+  const paintMapCard = (): void => {
+    const mark = mapCardMark;
+    if (!mark) return;
+    if (mark.kind === 'group' && indexOf(mark.id) < 0) {
+      closeMapCard();
+      return;
+    }
+    mapCard.show(
+      mapCardView(mark, {
+        send: scene.mode === 'send',
+        selected: selectedList(),
+        homeSettled: sim.queries.getHome().phase === HomePhase.home,
+        groupName: (id) => sim.queries.getGroupName(id),
+        groupCss: (id) => groupCss(groups.colour[indexOf(id)] ?? 0),
+        groupDoing(id) {
+          const k = indexOf(id);
+          if (groups.kind[k] === GroupKind.join) return 'joining';
+          return groups.moving[k] === 1 ? 'moving' : 'waiting';
+        },
+        planetCss(look) {
+          const [r, g, b] = RING_PLANET_HUES[look - 5] ?? [143, 140, 168];
+          return `rgb(${r}, ${g}, ${b})`;
+        },
+      }),
+    );
+  };
+  /**
+   * A tap on the map (PH4.6, INF-07): on a mark it opens its card; anywhere else it closes an open
+   * card. Returns whether the tap was used, so play's own taps (mode switches) still work.
+   */
+  const tapMap = (x: number, y: number): boolean => {
+    if (scene.mapness < 0.5) return false;
+    const mark = scene.mapMarkAt(x, y);
+    if (mark) {
+      mapCardMark = mark;
+      closeCard();
+      closeInfo();
+      paintMapCard();
+      return true;
+    }
+    if (mapCard.open) {
+      closeMapCard();
+      return true;
+    }
+    return false;
+  };
 
   /**
    * A tap in Lead, lifted at page time `time`: the second of a double tap switches mode at once
@@ -811,14 +952,17 @@ export function startPlay(
         else if (homeEvents.type === EventType.Landed) scene.homeLanded(homeEvents.sparkId);
         else {
           scene.homeSettled();
+          journal.markNew();
           closeCard();
         }
       }
       // Light poured into a beacon flies to it; a beacon lit flares and the moment begins (UI-017).
       beaconEvents.open();
       while (beaconEvents.next()) {
-        if (beaconEvents.type === EventType.BeaconLit) scene.beaconLit(beaconEvents.rockId);
-        else scene.beaconFed(beaconEvents.rockId);
+        if (beaconEvents.type === EventType.BeaconLit) {
+          scene.beaconLit(beaconEvents.rockId);
+          journal.markNew();
+        } else scene.beaconFed(beaconEvents.rockId);
       }
       // A split just made: its new group is selected (UI-007).
       if (splitBefore) {
@@ -938,11 +1082,16 @@ export function startPlay(
         } else closeSplit();
       }
 
+      // The map (PH4.6): its card closes as you pinch back in; Back to you shows on the map.
+      if (mapCard.open && scene.mapness < 0.4) closeMapCard();
+      if (mapCard.open) paintMapCard();
+      mapCard.setBack(scene.mapness >= 0.5);
+
       // The floating buttons, and the info popup, which follows the one group selected.
       const one = list.length === 1;
       if (infoGroup >= 0 && !(one && list[0] === infoGroup)) closeInfo();
       ui.buttons(
-        !send || list.length === 0 || splitting || chooser || card.open
+        !send || list.length === 0 || splitting || chooser || card.open || mapCard.open
           ? 'none'
           : one
             ? 'split'
@@ -989,8 +1138,13 @@ export function startPlay(
         chooser: ui.chooserOpen,
         toast: !!press && !press.choosing && gesture.active,
         card: card.open,
+        mapCard: mapCard.open,
       };
     },
+    get mapness() {
+      return scene.mapness;
+    },
+    mapMarkAt: (x, y) => scene.mapMarkAt(x, y),
     toScreen(x, y) {
       const out = { x: 0, y: 0 };
       scene.toScreen(x, y, out);
@@ -1000,6 +1154,8 @@ export function startPlay(
     destroy() {
       ui.destroy();
       planetCard.destroy();
+      mapCard.destroy();
+      journal.destroy();
       gesture.destroy();
       motionQuery.removeEventListener('change', applyMotion);
       scene.destroy();

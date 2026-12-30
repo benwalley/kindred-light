@@ -84,12 +84,17 @@ async function boot(): Promise<void> {
 
   // Quality tiers (PH3.3, DEC-0104): the tier drawn, held by `quality.force` or picked from
   // measured frame time, and remembered on this device (SAV-06).
+  const prefs = localDevicePrefs(import.meta.env.BASE_URL);
   const quality = createQuality({
     tuning,
-    prefs: localDevicePrefs(import.meta.env.BASE_URL),
+    prefs,
     webgl: display.renderer.type === RendererType.WEBGL,
   });
-  const play: Play = startPlay(host, display, sim, loop, tuning, () => quality.tier);
+  const play: Play = startPlay(host, display, sim, loop, tuning, () => quality.tier, {
+    quality,
+    world,
+    prefs,
+  });
   loop.onFrame((frame) => quality.frame(frame, play.skyDraws.atOnce));
   const showTier = (tier: number): void => {
     document.documentElement.dataset['tier'] = String(tier);

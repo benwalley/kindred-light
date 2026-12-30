@@ -1,4 +1,4 @@
-// VIS-03, WLD-14, WLD-15: the dark where you have never been (PH4.3, mockup UI-017 rev 3, DEC-0114 to
+// VIS-03, WLD-14, WLD-15, UI-020: the dark where you have never been (PH4.3, mockup UI-017 rev 3, DEC-0114 to
 // DEC-0118). uSeen is a window of the map of where you have been round the camera (r: 0 never
 // seen, 0.5 the edge of sight, 1 well inside); uSrc are the bright circles this frame (round your
 // groups, your planet and lit beacons, xy from the camera, z the reach, world px). Where you have
@@ -23,6 +23,7 @@ uniform float uSrcN;
 uniform float uDark;        // how bright never-seen space is, 0 black
 uniform float uEdgeW;       // how wide and ragged the cloud edge is
 uniform float uTime;        // seconds, for the drift (stopped with reduced motion)
+uniform float uLift;        // on the map: how much the ground you have seen is tinted blue (PH4.6)
 
 // The cloud pushes the edge in and out, fading out from 0.8 (about 300 px inside the edge) so
 // everything 512 px or more inside is always fully lit: darkness.ts skips the pass then.
@@ -47,5 +48,7 @@ void main() {
     lit = max(lit, edgeOf(v, n, halfW));
   }
   float alpha = 1.0 - max(uDark, lit);
-  finalColor = vec4(0.0, 0.0, 0.0, alpha);
+  // Premultiplied: the dark is black at `alpha`; the lift a faint blue where you have been.
+  float k = uLift * lit;
+  finalColor = vec4(vec3(0.54, 0.64, 1.0) * k, min(1.0, alpha + k));
 }

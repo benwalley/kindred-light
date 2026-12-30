@@ -157,7 +157,9 @@ test('PH1.7 CTL-02, DEC-0080: a tap does not push, and a single tap in Lead does
   expect(errors).toEqual([]);
 });
 
-test('PH1.7 CTL-17: pinch zooms, stays inside the range, and never pushes', async ({ page }) => {
+test('PH1.7 CTL-17: pinch zooms, out past play into the map, and never pushes', async ({
+  page,
+}) => {
   const errors = collectErrors(page);
   await open(page);
   // Play starts close in, at the closest zoom (camera.zoomStart, DEC-0080).
@@ -177,7 +179,7 @@ test('PH1.7 CTL-17: pinch zooms, stays inside the range, and never pushes', asyn
   );
   expect(await zoom(page)).toBeCloseTo(2.2, 5);
 
-  // Pinching in hard stops at the farthest zoom (camera.zoomMin).
+  // Pinching hard goes on past play's farthest zoom (camera.zoomMin) into the map (PH4.6, DEC-0126).
   await pinch(
     page,
     [
@@ -189,7 +191,7 @@ test('PH1.7 CTL-17: pinch zooms, stays inside the range, and never pushes', asyn
       [200, 420],
     ],
   );
-  expect(await zoom(page)).toBeCloseTo(0.22, 5);
+  expect(await zoom(page)).toBeCloseTo((2.2 * 10) / 350, 5);
 
   // The first finger moved 170 px, but a pinch is never a swipe.
   await page.waitForTimeout(200);
@@ -204,5 +206,8 @@ test('PH1.7 CTL-17: the mouse wheel zooms too, for testing on a computer', async
   await page.mouse.wheel(0, 200);
   await expect.poll(() => zoom(page)).toBeLessThan(4.3);
   await page.mouse.wheel(0, 5000);
-  await expect.poll(() => zoom(page)).toBeCloseTo(0.22, 5);
+  await expect.poll(() => zoom(page)).toBeLessThan(0.22);
+  // Out to the map's farthest zoom (map.zoomMin, PH4.6), and no farther.
+  for (let k = 0; k < 6; k++) await page.mouse.wheel(0, 5000);
+  await expect.poll(() => zoom(page)).toBeCloseTo(0.007, 5);
 });

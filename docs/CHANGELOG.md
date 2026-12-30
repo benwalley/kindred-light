@@ -15,6 +15,7 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Added
 
+- **The map and the Journal** (PH4.6, DEC-0126, mockup UI-020 rev 2): pinch out past play's farthest zoom and the world becomes a map of everywhere you have been, with marks and words for home, your groups, lit beacons, beacons started and sparks waiting; tap one for its card (Show, Send here, Select, Back to you). On the map a drag moves the camera in Lead too, and Back to you flies home to your leader. The Journal glyph in the top left pauses the game and opens World (time played, sparks, groups, farthest ring, places with Show on map) and Settings (Graphics, Motion, Your world, Hold to start a new world, the old one kept as a backup).
 - **The world is saved** (PH4.5, P4, DEC-0123): your world is kept on this device as you play, every few seconds and whenever you leave the page, and carries on where you left it when you come back. Each preview build keeps its own. The tuning panel's New world starts again.
 - **Your first planet** (PH4.4, WLD-20, OUT-02, DEC-0119, DEC-0121, DEC-0122, mockup UI-019 rev 7): a new game starts with you and 10 sparks about 550 px from one empty planet. Orbit it in Lead and tap it, or tap it in Send from anywhere, to open its card at the bottom of the screen: put sparks on (one settles it), or take its sparks off into a new group or a group nearby. A gold ring closes, it glows as home, its light spreads as a wave of smoke, gold at the edge with a blue trail, and lifts the dark for good; it heals your flock in its light and buds a new spark every 10 s up to 20, which wait in a tight ring round it. Numbers are `home.*` on the tuning panel.
 - **Beacons and the dark** (PH4.3, WLD-10 to WLD-17, DEC-0114 to DEC-0116, DEC-0118, mockup UI-017 rev 3): space you have never seen is black, however far you zoom out; round your groups (about 625 px), your planet and lit beacons it is bright, and everywhere you have been stays as bright, for good, with a slowly drifting cloud edge. Beacons stand in the dark, one about every 3 screens (the first, nearest home, half full): stop beside one and your pool of gathered light pours in, filling its ring; at 3,000 light it lights for good, flares, the camera eases out to show its light grow across 2,600 px, and eases back. Its light heals your flock. Numbers are under `beacons.*`, `sight.*` and `heal.beaconRate`; the tuning panel has Fill the pool and Jump to a beacon.
@@ -35,11 +36,13 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Tuning
 
+- `map.*` (PH4.6, DEC-0126): `on`, `zoomMin` 0.007×, `from` 0.16×, `full` 0.06×, `marks`, `markLight`, `lift`, `together`, `fly`, `backZoom`, `showZoom`. `camera.zoomMin` (0.22×) is now play's farthest zoom; the map goes past it.
 - **The wave and home** (PH4.4, DEC-0120, DEC-0122): new `wave.*` (zoom out with the light, 2 s spread, burst 1.9, fades over 1.5 s, trail 100%, holds 0.5 s, back over 1.8 s) for beacons and home, replacing `beacons.zoomOut`, `outTime`, `holdTime`, `backTime`, `waveTime` and `waveDelay`; new `home.*`; `heal.zoneRate` is now `heal.homeRate`; `heal.zoneRadius`, `heal.hearthRate`, `heal.hearthReach` and `field.hearth*` are gone; `flock.count` 1,000 → 10; the start planet moves to (−430, 425).
 - **A full swipe adds 5.1 px/s** (CTL-14, DEC-0113): `lead.kick` 2.1 → 5.1, so about 83 full swipes take you from rest to top speed, not about 200.
 
 ### Docs
 
+- **PH4.6 built** (DEC-0126): controls (CTL-17's range and the drag on the map), information-and-journal, tuning-reference, rendering, architecture, modularity, phases and ui-mockups.
 - **The map and the Journal's look** (DEC-0125): from UI-020 the owner chose the World look, marks with words, the Journal as a sheet with tabs, pinch only, and only built pages shown; information-and-journal gains the World page; mockup rev 2 makes these the defaults.
 - **Mockup UI-020 rev 1** (PH4.6): the map (pinch out to see everywhere you have been, marks for what is still to do, cards in words) and the Journal shell with Settings and a World page; three map looks and three mark styles to choose from. Waiting for the owner.
 - **PH4.5 confirmed; PH4 stays open for PH4.6 and PH4.7** (DEC-0124): the owner confirmed the save on the phone and checked on the iPhone that the world stays; Android is unchecked.

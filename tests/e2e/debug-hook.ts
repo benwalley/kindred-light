@@ -54,6 +54,8 @@ declare global {
   interface Window {
     klDebug?: {
       leader(): LeaderReading;
+      map(): { mapness: number; card: boolean };
+      mapMarkAt(x: number, y: number): { kind: string; x: number; y: number; id: number } | null;
       timeScale(): number;
       tick(): number;
       zoom(): number;

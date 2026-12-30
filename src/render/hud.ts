@@ -21,6 +21,8 @@ export interface Hud {
    * headed for went with DEC-0065.
    */
   update(speed: number, safeSpeed: number, selected: number): void;
+  /** On the map (PH4.6): the chip and corner marks hide, and Back to you takes the chip's place. */
+  setMap(on: boolean): void;
   /** Shows label `k` reading `text` centred at screen `x`, `y` (a marker's count, UI-007). */
   label(k: number, x: number, y: number, text: string): void;
   /** Hides labels from `k` on. */
@@ -68,6 +70,7 @@ const CSS = `
   display: none;
 }
 .kl-hud[data-mode='send'] .kl-corner { display: block; }
+.kl-hud[data-map] .kl-chip, .kl-hud[data-map] .kl-corner { display: none; }
 .kl-corner.t { top: calc(var(--kl-hud-top) + 42px); }
 .kl-corner.b { bottom: max(12px, env(safe-area-inset-bottom)); }
 .kl-corner.l { left: max(12px, env(safe-area-inset-left)); border-left-width: 2px; }
@@ -136,6 +139,11 @@ export function createHud(host: HTMLElement): Hud {
   };
 
   return {
+    setMap(on) {
+      if (on === (root.dataset['map'] !== undefined)) return;
+      if (on) root.dataset['map'] = '';
+      else delete root.dataset['map'];
+    },
     setMode(next, announce) {
       mode = next;
       root.dataset['mode'] = next;

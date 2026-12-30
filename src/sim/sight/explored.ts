@@ -27,6 +27,8 @@ export class ExploredMap {
   cleared = 0;
   /** Chunks changed since the save last looked (not saved). */
   private readonly changed = new Set<number>();
+  /** Each chunk's `version` when it last changed (not saved; for readers that cache chunks, the map). */
+  private readonly stamps = new Map<number, number>();
 
   constructor(
     /** World px per cell. */
@@ -95,7 +97,9 @@ export class ExploredMap {
           if (old < EDGE && v >= EDGE) this.cellsSeen++;
           c[k] = v;
           this.version++;
-          this.changed.add(this.key(kx, ky));
+          const key = this.key(kx, ky);
+          this.changed.add(key);
+          this.stamps.set(key, this.version);
         }
       }
     }
@@ -135,6 +139,7 @@ export class ExploredMap {
   clear(): void {
     this.chunks.clear();
     this.changed.clear();
+    this.stamps.clear();
     this.cellsSeen = 0;
     this.version++;
     this.cleared++;
@@ -166,5 +171,50 @@ export class ExploredMap {
     this.chunks.set(key, cells.slice());
     for (const v of cells) if (v >= EDGE) this.cellsSeen++;
     this.version++;
+    this.stamps.set(key, this.version);
+  }
+
+  /**
+   * When chunk `kx`, `ky` (in chunks, `CHUNK` cells each) last changed, as a `version`; 0 if it
+   * has never been made. A reader that caches a chunk rebuilds it only when this moves (the map,
+   * PH4.6).
+   */
+  stamp(kx: number, ky: number): number {
+    return this.stamps.get(this.key(kx, ky)) ?? 0;
+  }
+
+  /**
+   * How far from world `x`, `y` the farthest cell you have seen (at the edge of sight or past it)
+   * lies, px, or 0 if none (the Journal, PH4.6). Asked for when the Journal opens, never per step:
+   * it looks at every chunk's corners, then only at the cells of chunks that could beat the best
+   * found so far, farthest first, so it costs about the chunks made, not their cells.
+   */
+  farthest(x: number, y: number): number {
+    const span = CHUNK * this.cell;
+    const order: [number, number, number][] = [];
+    for (const key of this.chunks.keys()) {
+      const kx = Math.floor(key / 65536) - 32768;
+      const ky = (key % 65536) - 32768;
+      const fx = Math.max(Math.abs(kx * span - x), Math.abs((kx + 1) * span - x));
+      const fy = Math.max(Math.abs(ky * span - y), Math.abs((ky + 1) * span - y));
+      order.push([Math.sqrt(fx * fx + fy * fy), kx, ky]);
+    }
+    order.sort((a, b) => b[0] - a[0]);
+    let best = 0;
+    for (const [far, kx, ky] of order) {
+      if (far <= best) break;
+      const c = this.chunks.get(this.key(kx, ky));
+      if (!c) continue;
+      for (let j = 0; j < CHUNK; j++) {
+        for (let i = 0; i < CHUNK; i++) {
+          if ((c[j * CHUNK + i] ?? 0) < EDGE) continue;
+          const dx = (kx * CHUNK + i + 0.5) * this.cell - x;
+          const dy = (ky * CHUNK + j + 0.5) * this.cell - y;
+          const d = Math.sqrt(dx * dx + dy * dy);
+          if (d > best) best = d;
+        }
+      }
+    }
+    return best;
   }
 }

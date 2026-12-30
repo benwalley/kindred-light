@@ -39,6 +39,8 @@ import { createBeaconMoment, createBeaconsLayer } from './beacons-layer';
 import { createDarkness } from './effects/darkness';
 import { createSmokeWaves } from './effects/smoke-wave';
 import { createHomeLayer } from './home-layer';
+import { createMapMarks, type MapMark } from './map/map-marks';
+import { mapness, zoomRange } from './map/map-view';
 import { createEffects, type SkyDraws } from './effects/effects';
 import type { Tier } from './quality/tiers';
 import {
@@ -93,6 +95,11 @@ import {
  *   cool ring round you. A tap leaves a cool ring where it sent the group; until it arrives, a
  *   dashed gold line runs from you to a pulsing gold ring there. When you are off screen, a
  *   gold arrow at the edge points to you; tap it to glide back.
+ * - **The map** (PH4.6, CTL-17, UI-020 rev 2, DEC-0125): past `map.from` the pinch goes on out to
+ *   `map.zoomMin`; your sparks, beacons and marks fade and the map's marks take over
+ *   (map/map-marks.ts), planets stay as dots, the dark shows only where you have been (drawn
+ *   coarser, effects/darkness.ts) and the ground you have seen is faintly lifted. On the map a
+ *   drag moves the camera in Lead too; pinching back in, or Back to you, returns it to your leader.
  * - **Switching** (CTL-18): a ripple where you double tapped, plus the HUD's label, chip and
  *   corner marks (render/hud.ts).
  * - **Light** (PH2.1, UI-011 Shrink, DEC-0083): a spark losing light shrinks to `light.shrinkTo`
@@ -227,6 +234,14 @@ export interface PlayScene {
   onArrow(x: number, y: number): boolean;
   /** Glides the camera to your leader (a tap on the edge arrow). */
   recentre(): void;
+  /** How far into the map the camera is: 0 in play, 1 all map (PH4.6). */
+  readonly mapness: number;
+  /** The map's mark under screen point `x`, `y`, if the map shows marks (PH4.6, INF-07). */
+  mapMarkAt(x: number, y: number): MapMark | undefined;
+  /** Flies the camera to world `x`, `y` at `zoom` over `map.fly` (a map card's Show). */
+  flyTo(x: number, y: number, zoom: number): void;
+  /** Flies the camera back to your leader at `map.backZoom` (Back to you, PH4.6). */
+  backToYou(): void;
   /** Shows the groups in `selected` as selected in Send (PH1.12, DEC-0072). */
   setSelection(selected: ReadonlySet<number>): void;
   /** While the split card is open: what it would do (UI-007), else undefined. */
@@ -431,6 +446,8 @@ const HALO_ALPHA = 0.08;
 const OUTLINE_WIDTH = 1.2;
 const OUTLINE_ALPHA = 0.35;
 const OUTLINE_MAP_ALPHA = 0.4;
+/** On the map, planets stay at least this big, px, so the ones you have seen show (UI-020). */
+const PLANET_MAP_DOT = 1.6;
 /** The map look fades in from this zoom over this much more zoom out (UI-003). */
 const MAP_ZOOM = 0.5;
 const MAP_SPAN = 0.18;
@@ -732,6 +749,15 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
   );
   display.stage.addChildAt(root, 0);
   const hud = createHud(options.host);
+  // The map's marks (PH4.6, UI-020), over everything.
+  const mapMarks = createMapMarks({ queries, tuning, host: options.host });
+  root.addChild(mapMarks.layer);
+  /** How far into the map the camera is this frame (0 play, 1 map). */
+  let mapM = 0;
+  /** In Lead on the map, the camera has been moved off your leader (a drag or a Show). */
+  let mapFree = false;
+  /** A camera flight (Show, Back to you): from, to, how far through, and whether to your leader. */
+  const flight = { on: false, x0: 0, y0: 0, z0: 1, x: 0, y: 0, z: 1, t: 0, toYou: false };
 
   const followers: Sprite[] = [];
   const glows: Sprite[] = [];
@@ -883,7 +909,7 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
       reduced,
     };
     beacons.draw(view, sx, sy, youX, youY, (x, y, r) => darkness.source(x, y, r));
-    darkness.frame(camera.x, camera.y, zoom, w, h, seconds, reduced);
+    darkness.frame(camera.x, camera.y, zoom, w, h, seconds, reduced, mapM * tuning.map.lift);
   };
 
   const drawMotes = (
@@ -1140,7 +1166,7 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
     for (let k = 0; k < rocks.count; k++) {
       const x = sx(rocks.x[k] ?? 0);
       const y = sy(rocks.y[k] ?? 0);
-      const r = (rocks.r[k] ?? 0) * zoom;
+      const r = Math.max((rocks.r[k] ?? 0) * zoom, PLANET_MAP_DOT * mapM);
       const look = home.look(rocks.look[k] ?? 0);
       if (haloAlpha > 0) {
         const ring = pooled(haloSprites, halos, haloCount++, halo);
@@ -1188,28 +1214,38 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
       mode = next;
       glide.on = false;
       slide.x = slide.y = 0;
-      if (next === 'lead') lockLeft = tuning.camera.lockTime;
+      if (next === 'lead') {
+        lockLeft = tuning.camera.lockTime;
+        // On the map the camera stays where it is; it returns to you as you pinch back in.
+        mapFree = mapM >= 0.5;
+      }
       const announce = x !== undefined && y !== undefined;
       hud.setMode(next, announce);
       if (announce) bursts.push({ kind: next, x, y, strength: 0, age: 0 });
     },
     zoomBy(factor, x, y) {
-      // In Lead the camera stays on the leader, so the pinch's centre doesn't move it.
-      if (mode === 'lead') zoomBy(camera, factor, tuning.camera);
+      flight.on = false;
+      const range = zoomRange(tuning);
+      // In Lead the camera stays on the leader, so the pinch's centre doesn't move it (unless
+      // it was moved off it on the map).
+      if (mode === 'lead' && !mapFree) zoomBy(camera, factor, range);
       else {
         const { cssWidth: w, cssHeight: h } = display.size;
-        zoomAt(camera, factor, x, y, w, h, tuning.camera);
+        zoomAt(camera, factor, x, y, w, h, range);
       }
     },
     pan(dx, dy) {
-      if (mode !== 'send') return;
+      const onMap = mapM >= 0.5;
+      if (mode !== 'send' && !onMap) return;
+      if (mode === 'lead') mapFree = true;
+      flight.on = false;
       glide.on = false;
       slide.x = slide.y = 0;
       pan(camera, dx, dy);
     },
     fling(vx, vy) {
       // Reduced motion: the camera only moves with the finger.
-      const on = mode === 'send' && !options.reducedMotion();
+      const on = (mode === 'send' || mapFree) && !options.reducedMotion();
       slide.x = on ? vx : 0;
       slide.y = on ? vy : 0;
       if (on && (vx !== 0 || vy !== 0)) glide.on = false;
@@ -1318,6 +1354,46 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
       glide.x = leader.x;
       glide.y = leader.y;
     },
+    get mapness() {
+      return mapM;
+    },
+    mapMarkAt(x, y) {
+      const { cssWidth: w, cssHeight: h } = display.size;
+      return mapMarks.at(x, y, camera, w, h);
+    },
+    flyTo(x, y, zoom) {
+      const range = zoomRange(tuning);
+      if (mode === 'lead') mapFree = true;
+      glide.on = false;
+      slide.x = slide.y = 0;
+      Object.assign(flight, {
+        on: true,
+        x0: camera.x,
+        y0: camera.y,
+        z0: camera.zoom,
+        x,
+        y,
+        z: Math.max(range.zoomMin, Math.min(range.zoomMax, zoom)),
+        t: 0,
+        toYou: false,
+      });
+    },
+    backToYou() {
+      queries.getLeader(leader);
+      glide.on = false;
+      slide.x = slide.y = 0;
+      Object.assign(flight, {
+        on: true,
+        x0: camera.x,
+        y0: camera.y,
+        z0: camera.zoom,
+        x: leader.x,
+        y: leader.y,
+        z: tuning.map.backZoom,
+        t: 0,
+        toYou: true,
+      });
+    },
     setSelection(next) {
       selectedGroups = next;
     },
@@ -1379,8 +1455,41 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
       const reduced = options.reducedMotion();
       // The beacon moment eases the camera out past the farthest zoom, then back (WLD-13).
       const momentZoom = moment.step(seconds);
-      camera.zoom = Number.isNaN(momentZoom) ? clampZoom(camera.zoom, tuning.camera) : momentZoom;
+      if (flight.on) {
+        // A flight (Show, Back to you): eased, the zoom on its log so it feels even (UI-020).
+        const dur = reduced ? 0 : Math.max(0.05, tuning.map.fly);
+        flight.t = dur > 0 ? Math.min(1, flight.t + seconds / dur) : 1;
+        const k = flight.t;
+        const e = k < 0.5 ? 4 * k * k * k : 1 - (-2 * k + 2) ** 3 / 2;
+        if (flight.toYou) {
+          queries.getLeader(leader);
+          flight.x = leader.x;
+          flight.y = leader.y;
+        }
+        camera.zoom = Math.exp(
+          Math.log(flight.z0) + (Math.log(flight.z) - Math.log(flight.z0)) * e,
+        );
+        camera.x = flight.x0 + (flight.x - flight.x0) * e;
+        camera.y = flight.y0 + (flight.y - flight.y0) * e;
+        if (k >= 1) {
+          flight.on = false;
+          if (flight.toYou) {
+            mapFree = false;
+            lockLeft = 0;
+          }
+        }
+      }
+      camera.zoom = Number.isNaN(momentZoom)
+        ? clampZoom(camera.zoom, zoomRange(tuning))
+        : momentZoom;
       const zoom = camera.zoom;
+      mapM = mapness(zoom, tuning.map);
+      // Pinched back in from the map in Lead: the camera glides back to your leader.
+      if (mapFree && mode === 'lead' && mapM < 0.3 && !flight.on) {
+        mapFree = false;
+        lockLeft = tuning.camera.lockTime;
+      }
+      hud.setMap(mapM >= 0.5);
       queries.getLeader(leader);
       queries.getOrder(order);
       const li = leader.index;
@@ -1389,7 +1498,15 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
       // The leader drawn between the last two steps.
       const lx = li >= 0 ? flock.x(li, alpha) : leader.x;
       const ly = li >= 0 ? flock.y(li, alpha) : leader.y;
-      if (lead) {
+      if (flight.on) {
+        // The flight above moved the camera.
+      } else if (lead && mapFree) {
+        // On the map, moved off your leader: a flung drag slides on (CTL-22).
+        if (slide.x !== 0 || slide.y !== 0) {
+          pan(camera, slide.x * seconds, slide.y * seconds);
+          slowFling(slide, seconds, tuning.camera);
+        }
+      } else if (lead) {
         // On the leader (FLK-03); after a switch to Lead it glides there first (UI-003).
         if (lockLeft > 0 && !reduced) {
           const lockTime = Math.max(1e-3, tuning.camera.lockTime);
@@ -1778,6 +1895,15 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
         under.circle(dx, dy, r).stroke({ width: 1.3, color: GOLD, alpha: 0.7 });
       }
 
+      // The map takes over (UI-020): sparks, their marks and beacons fade into the map's marks.
+      const sparksShown = 1 - Math.min(1, Math.max(0, (mapM - 0.5) / 0.45));
+      sparks.alpha = sparksShown;
+      selection.alpha = sparksShown;
+      fx.glow.alpha = sparksShown;
+      under.alpha = 1 - mapM;
+      marks.alpha = 1 - mapM;
+      beacons.under.alpha = 1 - mapM;
+      beacons.over.alpha = 1 - mapM;
       marks.clear();
       if (lead && li >= 0) {
         drawSpeedRing(marks, lsx, lsy, leader.speed / top, safe / top);
@@ -1823,7 +1949,7 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
         }
       }
       // Markers in both modes (DEC-0074); selection shows only in Send.
-      hud.hideLabelsFrom(drawMarkers(w, h, zoom, glow, lead, sx, sy));
+      hud.hideLabelsFrom(mapM >= 0.5 ? 0 : drawMarkers(w, h, zoom, glow, lead, sx, sy));
       if (lead && li >= 0 && aim.active && !aim.reading.isTap) {
         drawPush(marks, lsx, lsy, aim.reading);
       }
@@ -1873,19 +1999,21 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
       }
 
       // In Send, a gold arrow at the edge points to you when you are off screen (UI-003).
-      arrow.on = !lead && li >= 0 && (lsx < 0 || lsx > w || lsy < 0 || lsy > h);
+      arrow.on = !lead && mapM < 0.5 && li >= 0 && (lsx < 0 || lsx > w || lsy < 0 || lsy > h);
       if (arrow.on) {
         arrow.x = clampTo(lsx, EDGE_MARGIN, w - EDGE_MARGIN);
         arrow.y = clampTo(lsy, EDGE_TOP, h - EDGE_BOTTOM);
         drawEdgeArrow(marks, arrow.x, arrow.y, Math.atan2(lsy - arrow.y, lsx - arrow.x));
       }
 
+      mapMarks.draw(mapM, camera, w, h, clock);
       fx.end();
       hud.update(leader.speed, safe, selectedCount);
     },
     destroy() {
       unsubscribeResize();
       hud.destroy();
+      mapMarks.destroy();
       fx.destroy();
       beacons.destroy();
       home.destroy();

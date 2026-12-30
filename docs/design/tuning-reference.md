@@ -3,7 +3,7 @@ title: Starting numbers (tuning reference)
 status: living
 owner: Lead developer
 last_updated: 2026-12-29
-decisions: [DEC-0016, DEC-0017, DEC-0022, DEC-0025, DEC-0032, DEC-0033, DEC-0035, DEC-0038, DEC-0039, DEC-0040, DEC-0042, DEC-0043, DEC-0044, DEC-0046, DEC-0047, DEC-0054, DEC-0055, DEC-0056, DEC-0057, DEC-0058, DEC-0061, DEC-0065, DEC-0068, DEC-0071, DEC-0072, DEC-0073, DEC-0076, DEC-0078, DEC-0080, DEC-0082, DEC-0083, DEC-0084, DEC-0085, DEC-0086, DEC-0089, DEC-0090, DEC-0094, DEC-0095, DEC-0098, DEC-0104, DEC-0105, DEC-0107, DEC-0111, DEC-0113, DEC-0115, DEC-0116, DEC-0117, DEC-0118, DEC-0122]
+decisions: [DEC-0016, DEC-0017, DEC-0022, DEC-0025, DEC-0032, DEC-0033, DEC-0035, DEC-0038, DEC-0039, DEC-0040, DEC-0042, DEC-0043, DEC-0044, DEC-0046, DEC-0047, DEC-0054, DEC-0055, DEC-0056, DEC-0057, DEC-0058, DEC-0061, DEC-0065, DEC-0068, DEC-0071, DEC-0072, DEC-0073, DEC-0076, DEC-0078, DEC-0080, DEC-0082, DEC-0083, DEC-0084, DEC-0085, DEC-0086, DEC-0089, DEC-0090, DEC-0094, DEC-0095, DEC-0098, DEC-0104, DEC-0105, DEC-0107, DEC-0111, DEC-0113, DEC-0115, DEC-0116, DEC-0117, DEC-0118, DEC-0122, DEC-0126]
 ---
 
 # Starting numbers
@@ -41,6 +41,13 @@ Units: px are CSS pixels at the reference zoom; s is simulation seconds.
 | `send.followMargin` | In Send a follower wants no more than the safe speed × this (CTL-15) | 1.05 | 1.05 | UI-003, DEC-0043 |
 | `camera.ease`, `camera.lockTime` | How fast the camera glides back to the leader (on switching to Lead, or the edge arrow); after a switch to Lead it locks on within this | 6 per s, 0.67 s | 6, 0.67 | UI-003, DEC-0043 |
 | `camera.zoomMin`, `camera.zoomMax` | Farthest and closest zoom (CTL-17) | about 0.22 and 2.2 | 0.22, 4.4 (closest doubled, DEC-0080) | UI-003, DEC-0080 |
+| `map.on` | The map: pinch out past `camera.zoomMin` (PH4.6) | 1 | 1 | DEC-0126 |
+| `map.zoomMin` | How far the map zooms out | 0.007× | 0.007× | UI-020 |
+| `map.from`, `map.full` | The map starts to take over; all map | 0.16×, 0.06× | 0.16×, 0.06× | UI-020 |
+| `map.marks`, `map.markLight` | How big and bright the marks and words are | 1×, 0.9 | 1×, 0.9 | INF-07, UI-020 |
+| `map.lift` | The faint blue lift of the ground you have seen | 0.05 | 0.05 | UI-020 |
+| `map.together` | Sparks waiting this close on screen share a mark | 36 px | 36 px | UI-020 |
+| `map.fly`, `map.backZoom`, `map.showZoom` | Flights: how long; Back to you's zoom; Show's zoom | 1.6 s, 1.1×, 0.6× | 1.6 s, 1.1×, 0.6× | UI-020 |
 | `camera.zoomStart` | Zoom when play starts (CTL-17): close in, on your one spark | the closest zoom | 4.4 | DEC-0080 |
 | `camera.flingFriction`, `camera.flingMin`, `camera.flingMax`, `camera.flingStop`, `camera.flingWindow` | A pan in Send lifted while moving slides on (CTL-22): how fast it slows; the slowest lift that slides; the fastest start; when it ends; how long before lifting the finger's speed is read | 3 per s, 150 px/s, 5,000 px/s, 20 px/s, 0.08 s | 3, 150, 5000, 20, 0.08 | DEC-0117 |
 | `rock.pull` | Planet pull, as in UI-001 rev 4 (WLD-40); see [Planets and avoidance](#planets-and-avoidance-ph110) | 0.45 | 0.45 | UI-003 |

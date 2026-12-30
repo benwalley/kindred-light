@@ -3,7 +3,7 @@ title: Systems, contracts and safe change
 status: approved
 owner: Lead developer
 last_updated: 2026-12-29
-decisions: [DEC-0003, DEC-0011, DEC-0014, DEC-0016, DEC-0019, DEC-0020, DEC-0026, DEC-0033, DEC-0035, DEC-0039, DEC-0042, DEC-0043, DEC-0044, DEC-0046, DEC-0047, DEC-0054, DEC-0055, DEC-0056, DEC-0068, DEC-0071, DEC-0076, DEC-0077, DEC-0080, DEC-0082, DEC-0086, DEC-0089, DEC-0090, DEC-0093, DEC-0095, DEC-0098, DEC-0104, DEC-0108, DEC-0115, DEC-0118, DEC-0122, DEC-0123]
+decisions: [DEC-0003, DEC-0011, DEC-0014, DEC-0016, DEC-0019, DEC-0020, DEC-0026, DEC-0033, DEC-0035, DEC-0039, DEC-0042, DEC-0043, DEC-0044, DEC-0046, DEC-0047, DEC-0054, DEC-0055, DEC-0056, DEC-0068, DEC-0071, DEC-0076, DEC-0077, DEC-0080, DEC-0082, DEC-0086, DEC-0089, DEC-0090, DEC-0093, DEC-0095, DEC-0098, DEC-0104, DEC-0108, DEC-0115, DEC-0118, DEC-0122, DEC-0123, DEC-0126]
 ---
 
 # Systems, contracts and safe change
@@ -44,7 +44,7 @@ flowchart LR
 | MOD-09 | **Invariants are checked every step in debug builds:** no NaN or infinite values, light in 0–100, spark counts only change with a matching event, IDs unique, references valid. A broken invariant stops the debug build with the system name that broke it. |
 | MOD-10 | **Each system owns its save section.** A system serializes its own state into its own section with its own section version and migrations, so changing how outposts work migrates only the outposts section ([save-system.md](save-system.md#save-sections)). As built (PH4.5, DEC-0123): `src/save/schema.ts` lists the sections, each saved field in exactly one (tested). |
 | MOD-11 | **Tuning and content are namespaced per system.** `tuning.flock.*`, `tuning.impact.*`, `tuning.gloom.*`; content fields are read only by the systems that declare them. Removing a system removes its namespace cleanly. |
-| MOD-12 | **The same split applies outside the sim.** Render layers (nebula, world, Gloom, light map, trails, sparks, bloom) are independent modules that each read queries and events and can be turned off; Journal pages are independent views over queries; input gestures map to commands through one mapper. |
+| MOD-12 | **The same split applies outside the sim.** Render layers (nebula, world, Gloom, light map, trails, sparks, bloom) are independent modules that each read queries and events and can be turned off; Journal pages are independent views over queries; input gestures map to commands through one mapper. As built (PH4.6, DEC-0126): the map's marks and card read queries only (`map.on` 0 turns the map off), and the Journal is one module that play can leave out; its sim queries (`getExploredStamp`, `getExploredFarthest`, `getTally`, `getBeaconsStarted`) only read. |
 
 ## How the skeleton implements this
 

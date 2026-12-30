@@ -65,6 +65,13 @@ export interface Quality {
   /** Tier changes since the game started, forced or not. */
   readonly changes: number;
   /**
+   * The tier the player chose to hold in Settings (PH4.6), or -1 for Auto. `quality.force` (the
+   * debug panel) still wins over it.
+   */
+  readonly choice: Tier | -1;
+  /** Holds tier `tier` for the player, or -1 to let the governor pick again; kept on this device. */
+  choose(tier: Tier | -1): void;
+  /**
    * While true, frames are not judged (the tuning panel is open over the game). Frame time after
    * it clears is not judged for `quality.resume`.
    */
@@ -80,6 +87,9 @@ export interface Quality {
   onChange(listener: (tier: Tier) => void): () => void;
 }
 
+/** The device preference holding the player's Graphics choice (PH4.6). */
+export const CHOICE_PREF = 'qualityChoice';
+
 export function createQuality(options: QualityOptions): Quality {
   const { tuning, prefs, webgl } = options;
   const now = options.now ?? (() => Date.now());
@@ -90,8 +100,16 @@ export function createQuality(options: QualityOptions): Quality {
   let start = startTier(remembered, now(), tuning.quality);
   let model: QualityModel = qualityModelFor(tuning.quality);
   let governor: QualityGovernor = model.create(stepHz);
-  let forced = Math.round(tuning.quality.force) >= 0;
-  let tier: Tier = forced ? tierOf(tuning.quality.force) : start;
+  const stored0 = prefs.read(CHOICE_PREF);
+  let choice: Tier | -1 =
+    typeof stored0 === 'number' && stored0 >= 0 && stored0 <= TOP_TIER ? tierOf(stored0) : -1;
+  /** The tier held: the debug panel's, else the player's, else -1. */
+  const holding = (): number => {
+    const force = Math.round(tuning.quality.force);
+    return force >= 0 ? force : choice;
+  };
+  let forced = holding() >= 0;
+  let tier: Tier = forced ? tierOf(holding()) : start;
   let changes = 0;
   let held = false;
   let resumeOnRelease = false;
@@ -184,7 +202,7 @@ export function createQuality(options: QualityOptions): Quality {
     },
     frame(sample, atOnce) {
       const q = tuning.quality;
-      const force = Math.round(q.force);
+      const force = holding();
       if (force >= 0) {
         forced = true;
         setTier(tierOf(force));
@@ -220,6 +238,13 @@ export function createQuality(options: QualityOptions): Quality {
         remember(settled);
       }
       return tier;
+    },
+    get choice() {
+      return choice;
+    },
+    choose(next) {
+      choice = next;
+      prefs.write(CHOICE_PREF, next >= 0 ? next : undefined);
     },
     forget() {
       prefs.write(QUALITY_PREF, undefined);

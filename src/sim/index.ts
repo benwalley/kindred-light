@@ -149,11 +149,13 @@ export {
   createGroupList,
   createLeaderSummary,
   createOrderSummary,
+  createWorldTally,
   type BeaconList,
   type GroupList,
   type LeaderSummary,
   type OrderSummary,
   type SimQueries,
+  type WorldTally,
 } from './queries';
 export type { OrderKind } from './state';
 export {
@@ -171,4 +173,7 @@ export { createHeadingPath, type HeadingPath } from './heading';
 export { createRockList, START_PLANET_ID, START_PLANET_LOOK, type RockList } from './rocks';
 export { createMoteList, type MoteList } from './motes/field';
 export { SIGHT_RAMP, sightRadius } from './sight/system';
+export { CHUNK as EXPLORED_CHUNK, EDGE as EXPLORED_EDGE } from './sight/explored';
+export { LONE } from './state';
+export { PLANET_RINGS, RING_HUES, RING_LOOK0 } from './rings-field';
 export { homeLight, homeRoom, ringAngle } from './home/ring';
