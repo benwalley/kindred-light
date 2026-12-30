@@ -2,8 +2,8 @@
 title: The Gloom
 status: approved
 owner: Project owner
-last_updated: 2026-12-28
-decisions: [DEC-0019, DEC-0020, DEC-0034, DEC-0064, DEC-0091, DEC-0110]
+last_updated: 2026-12-29
+decisions: [DEC-0019, DEC-0020, DEC-0034, DEC-0064, DEC-0091, DEC-0110, DEC-0127]
 ---
 
 # The Gloom
@@ -31,7 +31,7 @@ DEC-0064. These rules sit over the earlier behavior above; PH5 is re-planned wit
 
 | ID | Rule |
 |---|---|
-| GLM-35 | **Small swarms roam** and attack your swarm. The longer you stay at your planet, the more they come for it; a planet you hold, home included, can be taken while you are away, while the game is open, always with a warning first (OUT-11, DEC-0110). |
+| GLM-35 | **Small swarms roam** and attack your swarm. The longer you stay at your planet, the more they come for it; a planet you hold, home included, can be taken while you are away, while the game is open, always with a warning first (OUT-11, DEC-0110). A planet taken loses every crystal set in it (OUT-16, DEC-0127). |
 | GLM-30 | **Gloom planets make dark motes** *(working name)*: each planet the Gloom holds makes them up to a limit, as your planets make sparks (OUT-02). |
 | GLM-31 | **It expands:** the Gloom sends dark motes to take empty planets and weak settlements, and to attack your planets and your flock. |
 | GLM-32 | **Swarms cancel out:** where sparks and dark motes meet they wipe each other out, but not one for one ([LGT-30](flock-and-light.md#fighting-the-glooms-swarm)). |

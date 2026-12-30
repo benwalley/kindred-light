@@ -2,8 +2,8 @@
 title: Glossary
 status: living
 owner: Project owner
-last_updated: 2026-12-28
-decisions: [DEC-0035, DEC-0036, DEC-0037, DEC-0038, DEC-0043, DEC-0064, DEC-0072, DEC-0107, DEC-0110]
+last_updated: 2026-12-29
+decisions: [DEC-0035, DEC-0036, DEC-0037, DEC-0038, DEC-0043, DEC-0064, DEC-0072, DEC-0107, DEC-0110, DEC-0127]
 ---
 
 # Glossary
@@ -17,7 +17,9 @@ Names marked *(working)* are not final ([OQ-01](open-questions.md)). When a name
 | **Light** | A spark's health, brightness and strength against the Gloom, all at once. Also the collected pool you spend. |
 | **Collected light** | The shared pool from loose light motes and gifts; spent to heal, give, or feed beacons. |
 | **Loose light / motes** | Drifting light the flock collects by passing through. |
-| **Glowing rock** | A rock your swarm mines by swarming it, for a lasting upgrade; used up once mined (DEC-0110). |
+| **Crystal** | What a glowing rock may hold: kept in your stores, then set for good into a planet you hold. Swarm crystals help the whole swarm, planet crystals only their planet; lost if that planet is taken (DEC-0127). |
+| **Glowing rock** | A rock in a group your swarm mines all at once; it holds a crystal or nothing and is used up once mined (DEC-0110, DEC-0127). |
+| **Stores** | The crystals you have mined and not yet set into a planet (DEC-0127). |
 | **Rock field** | A field of small rocks between the planets that makes rushing risky (DEC-0110). |
 | **Lead** | The mode where you fly your leader yourself: it stays mid-screen and each swipe pushes it (DEC-0035). |
 | **Send** | The mode where you move the camera freely, tap groups to select them and hold on a point to send them there at the safe speed (DEC-0035, DEC-0072). |

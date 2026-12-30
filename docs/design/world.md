@@ -3,7 +3,7 @@ title: The world
 status: approved
 owner: Project owner
 last_updated: 2026-12-29
-decisions: [DEC-0011, DEC-0017, DEC-0019, DEC-0020, DEC-0022, DEC-0035, DEC-0037, DEC-0044, DEC-0061, DEC-0064, DEC-0079, DEC-0094, DEC-0098, DEC-0107, DEC-0109, DEC-0110, DEC-0111, DEC-0114, DEC-0115, DEC-0116, DEC-0118, DEC-0119, DEC-0120, DEC-0121, DEC-0122]
+decisions: [DEC-0011, DEC-0017, DEC-0019, DEC-0020, DEC-0022, DEC-0035, DEC-0037, DEC-0044, DEC-0061, DEC-0064, DEC-0079, DEC-0094, DEC-0098, DEC-0107, DEC-0109, DEC-0110, DEC-0111, DEC-0114, DEC-0115, DEC-0116, DEC-0118, DEC-0119, DEC-0120, DEC-0121, DEC-0122, DEC-0127]
 ---
 
 # The world
@@ -41,7 +41,7 @@ Ring names other than Hearthfield wait for their encounters ([OQ-01](../open-que
 |---|---|
 | **Planets** | Few and very far apart, about 3.6 screens, now and then two or three in a group (about one planet in eight) (DEC-0110, DEC-0111); rings differ in their sizes, growing outward, and colours: ring 1 warm, ring 2 sea blue, ring 3 violet, blending over a band (UI-016). Every planet pulls sparks gently ([rock pull](#rock-pull)). Plain shapes (circles and rounded boxes) keep collisions cheap. |
 | **Rock fields** | Fields of small rocks between the planets, so rushing stays risky with so few planets (P1, DEC-0110). About one on every few trips between planets: a patch of 12 to 38 small dull grey rocks, a little bigger farther out (UI-016 rev 2, DEC-0111). |
-| **Glowing rocks** | Rocks your swarm mines by swarming them; each gives your whole swarm a lasting upgrade (more light, strength, speed and the like) and is used up; farther out they are richer (DEC-0110, [OQ-40](../open-questions.md#oq-40)). |
+| **Glowing rocks** | Groups of rocks your swarm mines all at once, about 10 sparks to a rock; each rock is used up and holds a crystal or nothing, a surprise until mined; farther out the crystals are richer (DEC-0110, DEC-0127, PRG-09). Placed from the seed, like beacons; how many to a group and how often a rock holds a crystal are set in the PH4.7 mockup. |
 | **Settlements** | Rocks with a hearth and a species living on them. Each has a hearth light level and a trust level toward you. You meet them from orbit; after beating any Gloom there you attack or talk, and talking may earn a landing (DEC-0110). See [species-and-trust.md](species-and-trust.md). |
 | **Gloom rocks** | Settlements the Gloom has latched onto. They show how much shadow covers them. See [gloom.md](gloom.md). |
 | **Beacons** | Dead lights out in the dark, about one every 3 screens. Stop beside one and pour your pool in, and it lights a round area for good: the Gloom can't grow there and your flock heals there (WLD-10 to WLD-13, DEC-0115). |
