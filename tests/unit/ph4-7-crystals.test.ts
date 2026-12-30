@@ -4,7 +4,13 @@ import { describe, expect, it } from 'vitest';
 import { createTuning, type Tuning } from '../../src/config/tuning';
 import { setTuningValue } from '../../src/config/tuning-paths';
 import { createMemoryStore, loadWorld, restoreSave, saveFromJson, wholeSave } from '../../src/save';
-import { createRockList, createSim, EventType, type Command } from '../../src/sim';
+import {
+  createLeaderSummary,
+  createRockList,
+  createSim,
+  EventType,
+  type Command,
+} from '../../src/sim';
 import { BoostedTuning, crystalGives, sumBoosts } from '../../src/sim/crystals/boosts';
 import {
   createRockSite,
@@ -189,14 +195,19 @@ describe('PH4.7 mining (DEC-0127)', () => {
     const s = nearestSite(3);
     goTo(s);
     step([{ t: 'mine', site: s.id, groups: [0] }]);
-    // Everyone but you goes: 30 sparks, so three rocks at once.
-    expect(of(EventType.MineOn)).toHaveLength(30);
+    // The whole group goes, its leader too (DEC-0133): 31 sparks, so three rocks at once.
+    expect(of(EventType.MineOn)).toHaveLength(31);
     const arrays = sim.queries.getSparkArrays();
     for (const e of of(EventType.MineOn)) expect(arrays.group[e.spark]).toBe(HELD);
     const job = sim.queries.getCrystals().jobs[0];
     expect(job?.site).toBe(s.id);
     const rocksOpen = new Set(job?.miners.map((m) => m.rock));
-    expect(rocksOpen.size).toBe(Math.min(s.count, Math.floor(30 / tuning.crystals.perRock)));
+    expect(rocksOpen.size).toBe(Math.min(s.count, Math.floor(31 / tuning.crystals.perRock)));
+    // With every spark away its group keeps its slot, with no leader, for them to come back to.
+    step();
+    expect(sim.queries.getCrystals().jobs.length).toBe(1);
+    expect(sim.queries.getGroupName(0)).toBe('Vega');
+    expect(sim.queries.getLeader(createLeaderSummary()).index).toBe(-1);
     until(() => sim.queries.getCrystals().jobs.length === 0, 200);
     const mined = of(EventType.RockMined);
     expect(mined).toHaveLength(s.count);
@@ -210,11 +221,13 @@ describe('PH4.7 mining (DEC-0127)', () => {
     );
     expect(sim.queries.getCrystals().stores).toHaveLength(found.length);
     for (const c of sim.queries.getCrystals().stores) expect(c.ring).toBe(s.ring);
-    expect(of(EventType.MineOff)).toHaveLength(30);
+    expect(of(EventType.MineOff)).toHaveLength(31);
     step();
     let inGroup = 0;
     for (let i = 0; i < sim.queries.getSparkCount(); i++) if (arrays.group[i] === 0) inGroup++;
     expect(inGroup).toBe(31);
+    // Back, the group has a leader again, one of them.
+    expect(sim.queries.getLeader(createLeaderSummary()).index).toBeGreaterThanOrEqual(0);
     expect(sim.queries.getRocksMined(s.id)).toBe(s.count);
     // Mined out: a tap finds nothing there, and mining it again does nothing.
     expect(sim.queries.getRockSiteAt(s.rx[0] ?? 0, s.ry[0] ?? 0, 5)).toBe(-1);
@@ -223,7 +236,7 @@ describe('PH4.7 mining (DEC-0127)', () => {
   });
 
   it('a rock takes perRock × mineTime spark-seconds', () => {
-    const { tuning, sim, step, of, until, nearestSite, goTo } = world(11);
+    const { tuning, sim, step, of, until, nearestSite, goTo } = world(10);
     const s = nearestSite(1);
     goTo(s);
     step([{ t: 'mine', site: s.id, groups: [0] }]);

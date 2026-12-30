@@ -18,7 +18,7 @@ import type { SystemContract } from '../system';
 export const groupsContract: SystemContract = {
   name: 'groups',
   summary: 'Splits, sends, stops, joins, merges, names and flies groups (CTL-16, FLK-86)',
-  reads: ['sparkCount', 'seed', 'posX', 'posY', 'lateral'],
+  reads: ['sparkCount', 'seed', 'posX', 'posY', 'lateral', 'crystals'],
   writes: ['group', 'groups', 'loose', 'led'],
   commands: [
     'send',

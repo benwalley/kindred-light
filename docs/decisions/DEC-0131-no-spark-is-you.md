@@ -37,7 +37,7 @@ When every spark is gone:
 
 ## Decision
 
-1. **No spark is you.** Each group, the first one included, is led by one of its own sparks, an ordinary spark drawn like the rest. If it goes out, the member nearest it leads at once (already the rule for sent groups, DEC-0089). The leader is still never knocked loose by a hit, and it never goes onto a planet or off to mine, so a group keeps a leader while it has sparks.
+1. **No spark is you.** Each group, the first one included, is led by one of its own sparks, an ordinary spark drawn like the rest. If it goes out, the member nearest it leads at once (already the rule for sent groups, DEC-0089). The leader is still never knocked loose by a hit, and it never goes onto a planet or off to mine, so a group keeps a leader while it has sparks. *(Amended by DEC-0133: the leader goes onto a planet and off to mine with the rest, and the nearest left leads.)*
 2. **Any spark can go out**, including the one leading the group you fly. `light.youMin` and LGT-08 are gone, and so is OQ-35's "weak".
 3. **You fly any group.** In Send, select a group and double tap: you fly it in Lead. With several selected you fly the biggest; with none selected, the one you flew last. Lead works on that group exactly as it did on yours: the camera keeps its leader mid-screen and swipes kick it. The group you flew last stays the one the gold edge arrow and Back to you go to.
 4. **Losing the group you fly.** If its last spark goes out while you fly it, play switches to Send and you choose another group.

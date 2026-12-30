@@ -424,8 +424,8 @@ export function startPlay(
       fromHome(leaderNow.x, leaderNow.y) < tuning.home.orbitReach
     );
   };
-  /** Sparks of group `id` that can go onto a planet: all but its leader. */
-  const free = (id: number): number => Math.max(0, sizeOf(id) - 1);
+  /** Sparks of group `id` that can go onto a planet or mine: all of them, its leader too (DEC-0133). */
+  const free = (id: number): number => Math.max(0, sizeOf(id));
   /** In Send, your groups with sparks that can go on, by slot. */
   const sources = (): PlanetCardChoice[] => {
     const out: PlanetCardChoice[] = [];

@@ -33,7 +33,7 @@ const RING_LIMIT = 9;
  *    - `setCrystal`: the crystal moves from your stores into the planet, if it is home and settled.
  *    - `debugCrystal`: a crystal goes into your stores.
  * 3. **Arrivals:** a waiting group whose leader is within `crystals.reach` of the rocks' middle
- *    starts mining: its sparks but its leader leave it (`MineOn`) and are
+ *    starts mining: all its sparks, its leader too (DEC-0133), leave it (`MineOn`) and are
  *    shared out (rule below). A group that is gone, sent elsewhere, or not there after
  *    `crystals.waitTime`, waits no more.
  * 4. **Mining:** each rock gains `landed / (perRock × mineTime)` a second, `landed` its miners that
@@ -153,9 +153,8 @@ export function createCrystalsSystem(): SimSystem {
       // The group you fly starts from as far as a tap in Lead reaches (DEC-0128, DEC-0131).
       if (d <= (kind === GroupKind.lead ? Math.max(ct.reach, ct.leadReach) : ct.reach)) {
         fresh.length = 0;
-        const groupLeader = groups.leader[g] ?? -1;
         for (let i = 0; i < state.sparkCount; i++) {
-          if (state.group[i] !== g || i === groupLeader) continue;
+          if (state.group[i] !== g) continue;
           fresh.push({
             spark: i,
             group: g,

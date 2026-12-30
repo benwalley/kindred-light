@@ -55,6 +55,10 @@ test('PH4.7: mine glowing rocks, set a crystal into home, see it in the Journal'
   await expect.poll(async () => (await crystals()).jobs.length).toBe(1);
   await expect.poll(async () => (await crystals()).mined, { timeout: 60_000 }).toBe(rocks.left);
   await expect.poll(async () => (await crystals()).jobs.length, { timeout: 20_000 }).toBe(0);
+  // Every spark went, its leader too (DEC-0133), so play went to Send; fly them again.
+  expect(await page.evaluate(() => window.klDebug?.mode())).toBe('send');
+  await doubleTap(page, 300, 700);
+  await expect.poll(() => page.evaluate(() => window.klDebug?.mode())).toBe('lead');
 
   // Give a Speed crystal, go home, and set it from home's card in Send.
   const before = (await crystals()).stores.length;

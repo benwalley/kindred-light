@@ -260,6 +260,8 @@ export function createGroupsSystem(): SimSystem {
               if (i < 0 || i >= n || group[i] !== HELD) continue;
               group[i] = slot;
               state.loose[i] = 0;
+              // A group whose sparks were all away gets a leader back (DEC-0133).
+              if ((groups.leader[slot] ?? -1) < 0) groups.leader[slot] = i;
               groups.size[slot] = (groups.size[slot] ?? 0) + 1;
             }
             break;
@@ -284,6 +286,8 @@ export function createGroupsSystem(): SimSystem {
         const kind = groups.kind[g];
         if (kind === GroupKind.free) continue;
         const lead = groups.leader[g] ?? -1;
+        // A group whose sparks are all away mining waits for them (DEC-0133).
+        if (lead < 0 || lead >= n) continue;
         const lx = posX[lead] ?? 0;
         const ly = posY[lead] ?? 0;
         if (kind === GroupKind.join) {
@@ -297,6 +301,8 @@ export function createGroupsSystem(): SimSystem {
             continue;
           }
           const other = groups.leader[into] ?? -1;
+          // The group it joins is away mining: it waits where it is told until they are back.
+          if (other < 0 || other >= n) continue;
           const tx = posX[other] ?? 0;
           const ty = posY[other] ?? 0;
           groups.x[g] = tx;
@@ -379,8 +385,11 @@ function hold(state: SimState, g: number): void {
   const { groups, posX, posY } = state;
   const lead = groups.leader[g] ?? -1;
   groups.kind[g] = GroupKind.hold;
-  groups.x[g] = posX[lead] ?? 0;
-  groups.y[g] = posY[lead] ?? 0;
+  // With its sparks all away (DEC-0133) it keeps the point it had.
+  if (lead >= 0) {
+    groups.x[g] = posX[lead] ?? 0;
+    groups.y[g] = posY[lead] ?? 0;
+  }
   groups.arrived[g] = 0;
   groups.into[g] = -1;
 }
@@ -399,10 +408,9 @@ function hits(state: SimState, ctx: StepContext, offs: number[]): void {
     if (i < 0 || i >= n) continue;
     const g = group[i] ?? 0;
     // Home's sparks (PH4.4): on a planet or budding, out of play; taken off, they join a group
-    // with the `takeOff` command. Home never takes a group's leader.
-    // Miners (PH4.7): mining a glowing rock, out of play; back, they rejoin their group, or the
-    // group you fly if theirs is gone, or else wait where they are (`LONE`). Crystals never
-    // takes a group's leader.
+    // with the `takeOff` command. Miners (PH4.7): mining a glowing rock, out of play; back, they
+    // rejoin their group (kept while they are away, DEC-0133), or the group you fly if theirs is
+    // gone, or else wait where they are (`LONE`). A leader goes with the rest (DEC-0133).
     if (events.type === EventType.MineOff) {
       if (g !== HELD) continue;
       const into = Math.round(events.value);
@@ -411,7 +419,11 @@ function hits(state: SimState, ctx: StepContext, offs: number[]): void {
       const slot = used(into) ? into : used(state.led) ? state.led : LONE;
       group[i] = slot;
       loose[i] = 0;
-      if (slot !== LONE) groups.size[slot] = (groups.size[slot] ?? 0) + 1;
+      if (slot !== LONE) {
+        groups.size[slot] = (groups.size[slot] ?? 0) + 1;
+        // The first back leads a group whose sparks were all away (DEC-0133).
+        if ((groups.leader[slot] ?? -1) < 0) groups.leader[slot] = i;
+      }
       continue;
     }
     if (
@@ -419,9 +431,15 @@ function hits(state: SimState, ctx: StepContext, offs: number[]): void {
       events.type === EventType.Budded ||
       events.type === EventType.MineOn
     ) {
-      if (inGroup(g) && groups.leader[g] === i) continue;
+      // A leader goes too, with the rest (DEC-0133): the member nearest it leads. When the last
+      // goes, its group holds where it was; a group with miners away keeps its slot (`count`).
       group[i] = HELD;
       loose[i] = 0;
+      if (inGroup(g) && groups.leader[g] === i) {
+        const next = nearestMember(state, g, i);
+        if (next < 0 && groups.kind[g] !== GroupKind.free) hold(state, g);
+        groups.leader[g] = next;
+      }
       continue;
     }
     if (events.type === EventType.TakeOff) {
@@ -491,7 +509,10 @@ function nearestMember(state: SimState, g: number, from: number): number {
   return best;
 }
 
-/** Counts each group's sparks; frees a group's slot once it has none (DEC-0131: any group). */
+/**
+ * Counts each group's sparks; frees a group's slot once it has none (DEC-0131: any group), unless
+ * its sparks are away mining (DEC-0133).
+ */
 function count(state: SimState): void {
   const { group, groups } = state;
   const n = state.sparkCount;
@@ -502,11 +523,24 @@ function count(state: SimState): void {
     if (!inGroup(g)) continue;
     groups.size[g] = (groups.size[g] ?? 0) + 1;
   }
+  // A group whose sparks are all away mining keeps its slot, its name and its colour, and they
+  // come back to it (DEC-0133). A handful of jobs, a few dozen miners at most.
+  away.fill(0);
+  for (const job of state.crystals.jobs) {
+    for (const m of job.miners) if (m.group >= 0 && m.group < MAX_GROUPS) away[m.group] = 1;
+  }
   for (let g = 0; g < MAX_GROUPS; g++) {
     if (groups.kind[g] === GroupKind.free || (groups.size[g] ?? 0) > 0) continue;
+    if (away[g] === 1) {
+      groups.leader[g] = -1;
+      continue;
+    }
     free(state, g);
   }
 }
+
+/** Which groups have sparks away mining, by slot (`count`). */
+const away = new Uint8Array(MAX_GROUPS);
 
 /**
  * Every spark of group `from` joins group `into`; `from`'s slot is freed, and groups that were

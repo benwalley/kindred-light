@@ -87,18 +87,35 @@ describe('PH4.4 OUT-02: home, your first planet', () => {
     expect(sim.queries.inPlay(spark)).toBe(false);
   });
 
-  it('putOn never takes you or a group’s leader, and no more than home has room for', () => {
+  it('putOn takes no more than home has room for, each spark once', () => {
     const { tuning, sim, of, putOn } = world();
-    const you = sim.queries.getLeader(createLeaderSummary()).index;
     putOn(1000);
     const put = of(EventType.PutOn).map((e) => e.spark);
     expect(put).toHaveLength(tuning.home.holds);
-    expect(put).not.toContain(you);
     expect(new Set(put).size).toBe(put.length);
     // Full: another putOn takes none.
     putOn(5);
     expect(of(EventType.PutOn)).toHaveLength(tuning.home.holds);
     expect(sim.queries.getHome().landing).toHaveLength(tuning.home.holds);
+  });
+
+  it('DEC-0133: a leader goes on with the rest; the nearest left leads, and a group all gone is gone', () => {
+    const { sim, of, putOn, step } = world((t) => setTuningValue(t, 'home.holds', 100));
+    const leader = () => sim.queries.getLeader(createLeaderSummary()).index;
+    const was = leader();
+    putOn(SPARKS - 1);
+    const put = of(EventType.PutOn).map((e) => e.spark);
+    expect(put).toHaveLength(SPARKS - 1);
+    step();
+    if (put.includes(was)) expect(leader()).not.toBe(was);
+    expect(leader()).toBeGreaterThanOrEqual(0);
+    expect(put).not.toContain(leader());
+    // The last one too: the group is empty, its slot freed, and there is none to fly.
+    putOn(1);
+    step();
+    expect(of(EventType.PutOn)).toHaveLength(SPARKS);
+    expect(sim.queries.getGroups(createGroupList()).count).toBe(0);
+    expect(leader()).toBe(-1);
   });
 
   it('a putOn naming a free group or another planet does nothing', () => {

@@ -3,7 +3,7 @@ title: Systems, contracts and safe change
 status: approved
 owner: Lead developer
 last_updated: 2026-12-30
-decisions: [DEC-0003, DEC-0011, DEC-0014, DEC-0016, DEC-0019, DEC-0020, DEC-0026, DEC-0033, DEC-0035, DEC-0039, DEC-0042, DEC-0043, DEC-0044, DEC-0046, DEC-0047, DEC-0054, DEC-0055, DEC-0056, DEC-0068, DEC-0071, DEC-0076, DEC-0077, DEC-0080, DEC-0082, DEC-0086, DEC-0089, DEC-0090, DEC-0093, DEC-0095, DEC-0098, DEC-0104, DEC-0108, DEC-0115, DEC-0118, DEC-0122, DEC-0123, DEC-0126, DEC-0129, DEC-0131, DEC-0132]
+decisions: [DEC-0003, DEC-0011, DEC-0014, DEC-0016, DEC-0019, DEC-0020, DEC-0026, DEC-0033, DEC-0035, DEC-0039, DEC-0042, DEC-0043, DEC-0044, DEC-0046, DEC-0047, DEC-0054, DEC-0055, DEC-0056, DEC-0068, DEC-0071, DEC-0076, DEC-0077, DEC-0080, DEC-0082, DEC-0086, DEC-0089, DEC-0090, DEC-0093, DEC-0095, DEC-0098, DEC-0104, DEC-0108, DEC-0115, DEC-0118, DEC-0122, DEC-0123, DEC-0126, DEC-0129, DEC-0131, DEC-0132, DEC-0133]
 ---
 
 # Systems, contracts and safe change
@@ -68,7 +68,7 @@ Update this table whenever a system is added or its contract changes. **Built so
 | System | Reads | Writes (owns) | Consumes | Emits | Swappable via |
 |---|---|---|---|---|---|
 | Input apply | commands, `led`, `groups`, `sparkCount` | `thrust` (the step's pushes), `braking` (DEC-0082) | `thrust`, `brake`, `mode` (DEC-0131: `send` and `stop` are Groups', and the old `order` became the flown group's kind) | `Thrust` | Gesture mapper (outside sim) |
-| Groups (PH1.12) | commands, `seed`, positions, `lateral` | `group` (`LONE` waiting, `GONE` out, DEC-0089, `HELD` on a planet, DEC-0122), `groups`, `loose` (seconds a knocked-loose spark drifts; Steering and Flocking leave it alone meanwhile, DEC-0090), `led` (the group flown in Lead, or flown last, DEC-0131) | `send`, `stop`, `join` (into any group), `split`, `merge`, `name`, `colour`, `mode` and `thrust` (which group is flown, DEC-0131), `takeOff` (PH4.4), `debugLeave` (debug only, DEC-0093); `Scattered`, `SparkOut` (PH2.2); `PutOn`, `Budded` (`HELD`), `TakeOff` (PH4.4, DEC-0122) | `Gathered` (a waiting spark taken back, PH2.3, DEC-0093); later `GroupSplit`, `GroupJoined` | — |
+| Groups (PH1.12) | commands, `seed`, positions, `lateral`, `crystals` (a group with miners away keeps its slot, DEC-0133) | `group` (`LONE` waiting, `GONE` out, DEC-0089, `HELD` on a planet, DEC-0122), `groups`, `loose` (seconds a knocked-loose spark drifts; Steering and Flocking leave it alone meanwhile, DEC-0090), `led` (the group flown in Lead, or flown last, DEC-0131) | `send`, `stop`, `join` (into any group), `split`, `merge`, `name`, `colour`, `mode` and `thrust` (which group is flown, DEC-0131), `takeOff` (PH4.4), `debugLeave` (debug only, DEC-0093); `Scattered`, `SparkOut` (PH2.2); `PutOn`, `Budded` (`HELD`), `TakeOff` (PH4.4, DEC-0122) | `Gathered` (a waiting spark taken back, PH2.3, DEC-0093); later `GroupSplit`, `GroupJoined` | — |
 | Field | `seed`, positions | `rocks` (the planets near each patch of sparks, one list per 512 px square with sparks in it) and `rockSlot` (which list each spark uses); both rebuilt every step (DEC-0077) | — | — | Chunks of a generated world (PH4) |
 | Spatial hash | positions, `group` (leaves out sparks that went out) | `grid` (rebuilt every step) | — | — | — |
 | Avoidance | positions, velocities, `rocks`, `led`, `groups` | `avoidX/Y` | — | — | Avoidance model (`flow`, the default, or `lookAhead`, by `avoid.model`, DEC-0071) |
