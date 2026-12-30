@@ -13,26 +13,7 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ## Unreleased
 
-### Changed
-
-- **The leader goes with the rest** (DEC-0133): putting sparks on a planet and mining glowing rocks now take a group's leader too, and the nearest spark left takes over. A group that all goes mining keeps its name and colour and is there again when they come back; while every spark of the group you fly is away, you are in Send.
-- **Light lives in the sparks** (DEC-0132): gathered loose light goes straight into your sparks, the emptiest first, so hurt sparks heal and then every spark grows brighter together, up to a limit (100 to start). Light crystals now raise that limit, so every spark really holds more (they no longer soften hits). Stop a group beside a beacon and its sparks pour their own light in, each keeping a fifth of its limit so feeding never puts one out. The shared pool and its Halo are gone, and so is the tuning panel's Fill the pool. A beacon now takes a few trips or a bigger flock to light: `beacons.cost` is unchanged for now.
-- **No spark is you** (DEC-0131, supersedes DEC-0084): every group, the first included, is led by one of its own sparks, and any spark can go out; when a leader goes out the nearest of its group takes over at once. In Send a double tap flies the selected group (the biggest if several, or the one flown last); the group you flew before holds where it is. A hold on any group calls the selected groups to join it. Merge goes to the biggest group. If the group you fly is lost, play switches to Send; if every spark goes out before home is settled, a new world begins. The gold glow on your spark is gone: the leader looks like any spark, and gold is now a colour any group can take. The first group is named Vega.
-
-### Save format
-
-- **Schema 4** (DEC-0132): the `flock` section goes to version 3: `pool` goes, and an older save's pool is spread over its sparks (up to 100). Golden save `tests/saves/v4.json`.
-- **Schema 3** (DEC-0131): the `flock` section goes to version 2: `leader` and `order` go, `led` (the group you fly) comes in, and the first group's kind, leader and point carry what they held. Older saves migrate; a first group named Your flock takes a star name. Golden save `tests/saves/v3.json`.
-
-### Tuning
-
-- **Light** (DEC-0132): new `light.limit` (100) and `light.keep` (0.2); `motes.spend`, `motes.autoRate` and `motes.fullLook` removed.
-
-### Docs
-
-- **The leader goes with the rest** (DEC-0133): simulation and modularity updated; DEC-0131 and DEC-0122 amended.
-- **Light lives in the sparks** (DEC-0132): flock-and-light (LGT-13 to LGT-15), world (WLD-10), progression (PRG-09), tuning-reference, ui-mockups, glossary, simulation, save-system, modularity and testing-strategy updated; DEC-0098, DEC-0115 and DEC-0127 amended.
-- **No spark is you** (DEC-0131): vision (P2), AGENTS, controls, flock-and-light, glossary, tuning-reference, open-questions (OQ-35 closed), phases (PH5.3), simulation, modularity, save-system, rendering and testing-strategy updated; DEC-0084 superseded, DEC-0036 amended.
+## 0.4.0 (2026-12-30): PH4 The world
 
 ### Added
 
@@ -47,12 +28,17 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Changed
 
+- **The leader goes with the rest** (DEC-0133): putting sparks on a planet and mining glowing rocks now take a group's leader too, and the nearest spark left takes over. A group that all goes mining keeps its name and colour and is there again when they come back; while every spark of the group you fly is away, you are in Send.
+- **Light lives in the sparks** (DEC-0132): gathered loose light goes straight into your sparks, the emptiest first, so hurt sparks heal and then every spark grows brighter together, up to a limit (100 to start). Light crystals now raise that limit, so every spark really holds more (they no longer soften hits). Stop a group beside a beacon and its sparks pour their own light in, each keeping a fifth of its limit so feeding never puts one out. The shared pool and its Halo are gone, and so is the tuning panel's Fill the pool. A beacon now takes a few trips or a bigger flock to light: `beacons.cost` is unchanged for now.
+- **No spark is you** (DEC-0131, supersedes DEC-0084): every group, the first included, is led by one of its own sparks, and any spark can go out; when a leader goes out the nearest of its group takes over at once. In Send a double tap flies the selected group (the biggest if several, or the one flown last); the group you flew before holds where it is. A hold on any group calls the selected groups to join it. Merge goes to the biggest group. If the group you fly is lost, play switches to Send; if every spark goes out before home is settled, a new world begins. The gold glow on your spark is gone: the leader looks like any spark, and gold is now a colour any group can take. The first group is named Vega.
 - **The Journal says when part of the save started fresh** (PH4.6, SAV-13, DEC-0123, DEC-0126): if part of the saved world can't be read, the World page says so in one calm line, in what it means ("the beacons are unlit again"); if none of it can, it says the old world is kept safe and this is a new one.
 - **The light's wave is smoke** (PH4.3, WLD-13, DEC-0120, DEC-0122): a lit beacon's light now spreads as a wave of smoke with a gold edge and a blue trail, ending exactly as the light does, and the camera zooms out with it rather than first. A filling beacon shows a spark of light inside that grows until it fills it (DEC-0121).
 - **The hearth and the lit zone are gone** (DEC-0122): your settled home heals in its light instead.
 
 ### Save format
 
+- **Schema 4** (DEC-0132): the `flock` section goes to version 3: `pool` goes, and an older save's pool is spread over its sparks (up to 100). Golden save `tests/saves/v4.json`.
+- **Schema 3** (DEC-0131): the `flock` section goes to version 2: `leader` and `order` go, `led` (the group you fly) comes in, and the first group's kind, leader and point carry what they held. Older saves migrate; a first group named Your flock takes a star name. Golden save `tests/saves/v3.json`.
 - **Schema 2: crystals** (PH4.7, DEC-0129): a new `crystals` section (version 1) holds the rocks mined, mining under way, your stores and the crystals set; a schema 1 save loads with none; golden save `tests/saves/v2.json`.
 - **The first save format** (PH4.5, DEC-0123): IndexedDB, schema 1, sections `world`, `flock`, `motes`, `beacons`, `explored` and `home`, each version 1; golden save `tests/saves/v1.json`.
 - **Home** (PH4.4, DEC-0122): the world now holds `home` (settled or not, its ring, sparks landing and buds), and the spark arrays keep 256 spare slots for buds. Nothing is saved yet (PH4.5).
@@ -60,6 +46,7 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Tuning
 
+- **Light** (DEC-0132): new `light.limit` (100) and `light.keep` (0.2); `motes.spend`, `motes.autoRate` and `motes.fullLook` removed.
 - **Motes are gathered from further away** (LGT-13, DEC-0130): `motes.reach` 16 → 48 px; a spark now draws in motes from three times as far.
 - `crystals.*` (PH4.7, DEC-0129): `spacing` 2.6 screens, `clear` 140 px, `rocksMin`–`rocksMax` 3–6, `spread` 110 px, `size` 15 px, `sizeGrow` 18%, `holdChance` 45%, `perRock` 10, `mineTime` 15 s, `reach` 170 px, `leadReach` 320 px, `waitTime` 90 s, `landSpeed` 240 px/s, `landMax` 2.5 s, `peckReach` 26 px, `peckTime` 1.3 s, `takeOffSpeed` 60 px/s, `first` 5%, `farther` 1.8, `holdsFirst` 4, `budsFirst` 10%.
 - `map.*` (PH4.6, DEC-0126): `on`, `zoomMin` 0.007×, `from` 0.16×, `full` 0.06×, `marks`, `markLight`, `lift`, `together`, `fly`, `backZoom`, `showZoom`. `camera.zoomMin` (0.22×) is now play's farthest zoom; the map goes past it.
@@ -68,6 +55,10 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Docs
 
+- **PH4 done** (the owner closed it, 2026-12-30): every step confirmed on the phone; exit checklist met (generation across seeds and the save round trip tested; storage eviction checked on the iPhone, Android not to hand, DEC-0124); phases.md status board. Version 0.4.0.
+- **The leader goes with the rest** (DEC-0133): simulation and modularity updated; DEC-0131 and DEC-0122 amended.
+- **Light lives in the sparks** (DEC-0132): flock-and-light (LGT-13 to LGT-15), world (WLD-10), progression (PRG-09), tuning-reference, ui-mockups, glossary, simulation, save-system, modularity and testing-strategy updated; DEC-0098, DEC-0115 and DEC-0127 amended.
+- **No spark is you** (DEC-0131): vision (P2), AGENTS, controls, flock-and-light, glossary, tuning-reference, open-questions (OQ-35 closed), phases (PH5.3), simulation, modularity, save-system, rendering and testing-strategy updated; DEC-0084 superseded, DEC-0036 amended.
 - **PH4.7 confirmed** (DEC-0129): the owner checked glowing rocks on the phone; phases updated, with the PH4 exit checklist's generation test across seeds (`tests/unit/ph4-exit-generation.test.ts`).
 - **Mote reach** (DEC-0130): flock-and-light and tuning-reference updated.
 - **PH4.7 built** (DEC-0129): simulation, modularity, save-system, architecture, tuning-reference, progression, information-and-journal, controls (the taps on glowing rocks, DEC-0128), ui-mockups and phases updated.
