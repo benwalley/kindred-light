@@ -40,6 +40,7 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Docs
 
+- **PH4.5 confirmed; PH4 stays open for PH4.6 and PH4.7** (DEC-0124): the owner confirmed the save on the phone and checked on the iPhone that the world stays; Android is unchecked.
 - **Save system as built** (DEC-0123): save-system's sections and stores, loading and writing; browser eviction findings; architecture, modularity and phases updated.
 - **PH4.3 and PH4.4 confirmed** (DEC-0122): the owner confirmed beacons and the dark with the smoke wave, and your first planet, on the phone (2026-12-29).
 - **Home built** (DEC-0122): simulation, modularity, architecture, rendering, tuning-reference, flock-and-light, world, controls, outposts, phases and ui-mockups updated for the Home system, `HELD` sparks, `putOn` and `takeOff`, healing in home's light and the wave; UI-019 rev 7 approved.

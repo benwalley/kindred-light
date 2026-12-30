@@ -44,5 +44,5 @@ PH4.5 saves and loads the whole world and flock with IndexedDB, with schema vers
 - [x] Docs updated: save-system, architecture, modularity, phases
 - [x] Changelog line added
 - [x] Code and tests: `src/save/`, `tests/unit/ph4-5-save.test.ts`, `tests/e2e/ph4-5-save.spec.ts`, `tests/saves/v1.json`
-- [ ] Check storage eviction on the test phone at the PH4 gate
+- [x] Check storage eviction on the test phone at the PH4 gate (iPhone, DEC-0124)
 - [ ] A calm note in the Journal when part of a save started fresh (PH4.6)

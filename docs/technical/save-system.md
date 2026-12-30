@@ -3,7 +3,7 @@ title: Save system
 status: approved
 owner: Lead developer
 last_updated: 2026-12-29
-decisions: [DEC-0004, DEC-0014, DEC-0016, DEC-0028, DEC-0098, DEC-0104, DEC-0114, DEC-0115, DEC-0118, DEC-0123]
+decisions: [DEC-0004, DEC-0014, DEC-0016, DEC-0028, DEC-0098, DEC-0104, DEC-0114, DEC-0115, DEC-0118, DEC-0123, DEC-0124]
 ---
 
 # Save system
@@ -76,7 +76,7 @@ Browsers may clear site storage under pressure, and Safari on iOS may clear scri
 3. Offer save export/import as a file ([EP-033](../roadmap/backlog.md)).
 4. Consider an optional cloud save only with a decision on accounts ([EP-034](../roadmap/backlog.md), [OQ-09](../open-questions.md)).
 
-Verify current browser behavior at PH4 and PH9 and record findings in [DECISIONS.md](../DECISIONS.md). **PH4.5 (DEC-0123), from WebKit's notes and bug tracker:** since iOS 17 a home-screen web app has the same quotas as the site in Safari, and Safari grants `navigator.storage.persist()` by its own heuristics (such as being on the home screen); the 7-day removal of script-written storage is reported not to apply to home-screen apps, though a WebKit bug about it is still open. The game asks to keep storage once home is settled (SAV-07, `platform/storage.ts`). Still to check on the test phone at the PH4 gate.
+Verify current browser behavior at PH4 and PH9 and record findings in [DECISIONS.md](../DECISIONS.md). **PH4.5 (DEC-0123), from WebKit's notes and bug tracker:** since iOS 17 a home-screen web app has the same quotas as the site in Safari, and Safari grants `navigator.storage.persist()` by its own heuristics (such as being on the home screen); the 7-day removal of script-written storage is reported not to apply to home-screen apps, though a WebKit bug about it is still open. The game asks to keep storage once home is settled (SAV-07, `platform/storage.ts`). Checked by the owner on the test iPhone (DEC-0124); Android not yet, no phone to hand.
 
 ## Writing a migration (checklist)
 
