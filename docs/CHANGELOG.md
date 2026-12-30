@@ -15,6 +15,7 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Docs
 
+- **Mockup UI-022 rev 1, the Gloom and the fight** (PH5.1): shades, Gloom planets' shadows and fights in three looks each, attacking from the planet card, the Held and their three choices, and a swarm coming for Home with a warning; awaiting the owner's approval.
 - **Held sparks** (DEC-0135): some Gloom planets keep a people dim as Held sparks, who never fight; once the Gloom is beaten you take the planet, leave them, or give them light, and they may trust you or attack you. gloom (GLM-39 to GLM-42; GLM-13 amended), species-and-trust (SOC-21, SOC-54), progression, glossary, open-questions (OQ-41), phases and world-generation updated.
 - **The Gloom re-planned; PH5 started** (DEC-0134): the Gloom is shades and the planets it holds, always the enemy; no clouds and no capture; a fight dims a spark; attack a Gloom planet from its planet card; it comes for your planets with a warning when a swarm enters their light. gloom, flock-and-light (LGT-33 new), progression (PRG-05 removed), world, onboarding, information-and-journal, glossary (Shade, Gloom planet), open-questions (OQ-24, OQ-32, OQ-33, OQ-34, OQ-37 closed), phases (PH5 in seven steps, in progress), roadmap, backlog, playtesting, simulation, modularity, architecture and world-generation updated.
 

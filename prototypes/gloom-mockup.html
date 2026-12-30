@@ -1,0 +1,967 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>The Gloom and the fight</title>
+<meta name="claude:search" content="An interactive mockup for Kindred Light: small flocks of coloured sparks attack dark planets held by the Gloom, whose units are inky shades with a violet edge. Each spark that meets a shade dims as it wipes the shade out. One planet keeps a dim people prisoner; once it is freed you take it, leave them or give them light. A swarm of shades comes for your home planet with a warning, and you send sparks to guard it. Three looks for shades, shadows and fights to compare.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600&display=swap">
+<style>
+/* VOICE  the game's: quiet, a few words, no numbers in play (cards may)
+   IDEA   UI-022 rev 1 (PH5.1, VIS-06, DEC-0134, DEC-0135): the Gloom's look and the fight; attacking from the planet card; the Held; the warning at your planet
+   PICTURE a made-up corner of ring 2 in the game's look: home, two groups, a small Gloom planet with only shades, a large one keeping the Held
+   COLOUR the game's: gold for you and home, the groups' own colours, ink and violet for the Gloom, lilac for the Held
+   TYPE   Figtree */
+:root{color-scheme:dark;--bg:#05060f;--ink:#e9e6f5;--dim:#8f8ca8;--glass:rgba(20,22,44,.84);--edge:rgba(255,255,255,.12);--gold:#ffd89a;--cool:#bfe6ff;--warn:#ffb3a8;--vio:#a98bff}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;background:var(--bg);overflow:hidden;overscroll-behavior:none}
+body{color-scheme:dark;color:var(--ink);font:15px/1.4 Figtree,system-ui,sans-serif;-webkit-user-select:none;user-select:none}
+#game{position:fixed;inset:0;touch-action:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#game canvas{display:block;width:100%;height:100%}
+button{font:inherit;color:var(--ink);background:transparent;border:0;min-height:44px;padding:0 10px;border-radius:10px;cursor:pointer;white-space:nowrap;touch-action:manipulation}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,input:focus-visible{outline:2px solid var(--cool);outline-offset:2px}
+.act{background:rgba(255,255,255,.07)}
+.act:active{transform:scale(.97)}
+.hint{position:fixed;left:50%;transform:translateX(-50%);top:max(18px,env(safe-area-inset-top));font-size:13px;color:var(--dim);background:rgba(5,6,15,.7);padding:6px 12px;border-radius:12px;max-width:calc(100% - 40px);text-align:center;transition:opacity .6s;pointer-events:none;z-index:3}
+.toast{position:fixed;left:50%;top:max(56px,calc(env(safe-area-inset-top) + 46px));transform:translateX(-50%);font-size:14px;background:var(--glass);border:1px solid var(--edge);padding:8px 14px;border-radius:14px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:9;max-width:calc(100% - 40px);text-align:center}
+.toast.on{opacity:1}
+.warnbar{position:fixed;left:50%;top:max(10px,env(safe-area-inset-top));transform:translate(-50%,-8px);display:flex;align-items:center;gap:10px;padding:4px 4px 4px 14px;border-radius:14px;background:rgba(28,16,52,.9);border:1px solid rgba(169,139,255,.45);font-size:14px;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:5}
+.warnbar.on{opacity:1;pointer-events:auto;transform:translate(-50%,0)}
+.warnbar button{min-height:38px;background:rgba(169,139,255,.2);color:#dccfff;font-weight:600}
+.card{position:fixed;left:50%;bottom:calc(var(--dock,190px) + 10px);transform:translate(-50%,10px);width:min(330px,calc(100% - 24px));max-height:calc(100% - var(--dock,190px) - 70px);overflow-y:auto;padding:10px 12px;border-radius:16px;background:var(--glass);border:1px solid var(--edge);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;z-index:6}
+.card.on{opacity:1;pointer-events:auto;transform:translate(-50%,0)}
+.hd{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:600;font-size:16px}
+.hd b{display:flex;align-items:center;gap:8px}
+.hd i{width:12px;height:12px;border-radius:50%;display:inline-block}
+.hd button{width:44px;padding:0;color:var(--dim)}
+.sub{margin:0 0 8px;color:var(--dim);font-size:13px}
+.pick{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0}
+.pick button{flex:1 1 40%;min-height:40px;font-size:14px;background:rgba(255,255,255,.06);display:flex;align-items:center;justify-content:center;gap:6px}
+.pick button i{width:9px;height:9px;border-radius:50%;flex:none}
+.pick button[aria-pressed=true],.seg button[aria-pressed=true],.tog[aria-pressed=true]{background:rgba(255,216,154,.16);color:var(--gold);font-weight:600}
+.cnt{display:grid;grid-template-columns:minmax(0,1fr) 5.4em;align-items:center;gap:8px;margin-top:6px}
+.cnt output{font-size:14px;text-align:right}
+.quick{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.quick button{min-height:38px;font-size:14px;background:rgba(255,255,255,.06)}
+.bal{display:flex;height:8px;border-radius:5px;overflow:hidden;margin:10px 0 4px;background:#1a1530}
+.bal i{display:block;height:100%}
+.verdict{font-size:13px;margin:0;display:flex;justify-content:space-between;gap:8px}
+.verdict span{color:var(--dim)}
+.go{width:100%;margin-top:8px;min-height:46px;background:rgba(255,216,154,.2);color:var(--gold);font-weight:600}
+.go.dark{background:rgba(169,139,255,.18);color:#dccfff}
+.small{font-size:13px;color:var(--dim);margin:8px 0 0;line-height:1.45}
+.opts{display:flex;flex-direction:column;gap:4px;margin:4px 0}
+.opts button{display:flex;flex-direction:column;align-items:flex-start;text-align:left;min-height:52px;padding:6px 12px;background:rgba(255,255,255,.05);white-space:normal}
+.opts small{color:var(--dim);font-size:13px;font-weight:400}
+.opts .bad{color:var(--warn)}
+.dock{position:fixed;left:50%;transform:translateX(-50%);bottom:max(10px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:5px;padding:6px;border-radius:16px;background:var(--glass);border:1px solid var(--edge);width:min(440px,calc(100% - 16px));z-index:4}
+.seg{display:grid;grid-template-columns:4.6em repeat(3,1fr);align-items:center;background:rgba(255,255,255,.06);border-radius:11px;padding:3px}
+.seg span{font-size:13px;color:var(--dim);padding-left:7px}
+.seg button{min-height:36px;font-size:14px}
+.dacts{display:flex;gap:6px}
+.dacts button{flex:1;padding:0 6px}
+.more{position:fixed;left:50%;bottom:calc(var(--dock,190px) + 10px);transform:translate(-50%,12px);width:min(440px,calc(100% - 16px));max-height:calc(100% - var(--dock,190px) - 60px);overflow-y:auto;background:var(--glass);border:1px solid var(--edge);border-radius:16px;padding:12px 16px 10px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:7}
+.more.on{opacity:1;pointer-events:auto;transform:translate(-50%,0)}
+.more .seg{margin:6px 0}
+.row{display:grid;grid-template-columns:7.6em minmax(0,1fr) 3.4em;align-items:center;gap:8px;min-height:40px;font-size:14px}
+.row output{font-size:13px;color:var(--dim);text-align:right;font-variant-numeric:tabular-nums}
+.note{font-size:13px;color:var(--dim);margin:4px 0 8px;line-height:1.45}
+.note b{color:var(--ink);font-weight:600}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:28px;background:transparent}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:4px;background:rgba(255,255,255,.16)}
+input[type=range]::-moz-range-track{height:4px;border-radius:4px;background:rgba(255,255,255,.16)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-9px;border-radius:50%;background:var(--gold)}
+input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radius:50%;background:var(--gold)}
+@media(max-width:380px){.seg{grid-template-columns:3.9em repeat(3,1fr)}.seg button{font-size:13px;padding:0 3px}}
+@media(prefers-reduced-motion:reduce){.card,.more,.hint,.toast,.warnbar{transition:none}}
+</style>
+</head>
+<body>
+<div id="game"><canvas id="c"></canvas></div>
+<div class="hint" id="hint">Tap a Gloom planet</div>
+<div class="toast" id="toast" role="status"></div>
+<div class="warnbar" id="warnbar" role="alert"><span>Shades in Home’s light</span><button id="warnGo">Go</button></div>
+<div class="card" id="pc" role="dialog" aria-label="Planet"></div>
+<div class="more" id="more" role="dialog" aria-label="Options">
+  <p class="note"><b>UI-022 rev 1, the Gloom and the fight (PH5.1, VIS-06, DEC-0134, DEC-0135).</b> The Gloom is <b>shades</b> and the planets it holds. <b>Tap a Gloom planet</b> to open its card: pick who goes and how many attack; the rest stay in orbit and fight what comes out at them. When a spark meets a shade, the shade is gone and the spark <b>dims</b>; it goes out only when its light runs out. The bar on the card shows which side is stronger before you go.</p>
+  <p class="note">The large planet keeps <b>the Held</b>, who never fight. Free them, then <b>take it</b>, <b>leave them</b> or <b>give them light</b>. <b>Raid Home</b> sends a swarm of shades at Home: you are warned when they reach its light; they attack slowly, then faster. Tap a group, then Home, to send it to guard. My picks: <b>Ink</b>, <b>Veil</b>, <b>Burn</b>, warning <b>Edge</b>.</p>
+  <div class="seg" role="group" aria-label="Warning"><span>Warning</span><button data-o="warn:edge">Edge</button><button data-o="warn:ring">Ring</button><button data-o="warn:line">Line</button></div>
+  <p class="note">Edge: a violet glow at the screen's edge toward Home, and Home's light edge stirs where they are. Ring: Home's light edge flickers violet, a small mark points to it. Line: a quiet line at the top with Go.</p>
+  <div class="seg" role="group" aria-label="How the Held react to light"><span>Reaction</span><button data-o="react:little">A little</button><button data-o="react:lot">A lot</button><button data-o="react:attack">Attack</button></div>
+  <p class="note">How the Held take your light is built with trust in PH6; pick one here to see each.</p>
+  <div class="row"><label for="s-hit">Shade strength</label><input id="s-hit" type="range" min="5" max="60" step="1"><output id="o-hit"></output></div>
+  <div class="row"><label for="s-light">Your sparks’ light</label><input id="s-light" type="range" min="20" max="100" step="5"><output id="o-light"></output></div>
+  <div class="row"><label for="s-nB">Shades, large planet</label><input id="s-nB" type="range" min="10" max="70" step="1"><output id="o-nB"></output></div>
+  <div class="row"><label for="s-raid">Swarm at Home</label><input id="s-raid" type="range" min="6" max="60" step="1"><output id="o-raid"></output></div>
+  <div class="row"><label for="s-guards">Guarding Home</label><input id="s-guards" type="range" min="0" max="16" step="1"><output id="o-guards"></output></div>
+  <div class="row"><label for="s-ramp">Speeds up</label><input id="s-ramp" type="range" min="0" max="1" step="0.05"><output id="o-ramp"></output></div>
+  <div class="row"><label for="s-size">Shade size</label><input id="s-size" type="range" min="0.6" max="1.8" step="0.05"><output id="o-size"></output></div>
+  <div class="row"><label for="s-edge">Violet edge</label><input id="s-edge" type="range" min="0" max="1" step="0.05"><output id="o-edge"></output></div>
+  <p class="note">Shade strength: the light a spark loses to one shade (a full spark holds 100). Shades and swarm sizes, sparks’ light and guards apply on <b>Reset</b>. Speeds up: how fast the attack on Home grows once it starts. A made-up corner of ring 2, sped up; the freeing burst here is a placeholder for the freeing moment (PH5.7).</p>
+</div>
+<div class="dock" id="dock">
+  <div class="seg" role="group" aria-label="Shade look"><span>Shades</span><button data-o="shade:ink">Ink</button><button data-o="shade:shards">Shards</button><button data-o="shade:smoke">Smoke</button></div>
+  <div class="seg" role="group" aria-label="Shadow look"><span>Shadow</span><button data-o="shadow:veil">Veil</button><button data-o="shadow:swarm">Swarm</button><button data-o="shadow:tendrils">Tendrils</button></div>
+  <div class="seg" role="group" aria-label="Fight look"><span>Fight</span><button data-o="fight:burn">Burn</button><button data-o="fight:pop">Pop</button><button data-o="fight:drain">Drain</button></div>
+  <div class="dacts">
+    <button class="act tog" id="pilot" aria-pressed="false">Show me</button>
+    <button class="act" id="raidBtn">Raid Home</button>
+    <button class="act" id="resetBtn">Reset</button>
+    <button class="act" id="moreBtn" aria-expanded="false">More</button>
+  </div>
+</div>
+<script>
+{
+const $ = (id) => document.getElementById(id);
+const cv = $('c'), ctx = cv.getContext('2d');
+const TAU = Math.PI * 2;
+const DEF = { shade: 'ink', shadow: 'veil', fight: 'burn', warn: 'edge', react: 'little', hit: 25, light: 80, nB: 30, raid: 30, guards: 4, ramp: 0.3, size: 1, edge: 0.8 };
+const GOLD = '#ffd89a', VIO = '#a98bff', HELD = '#a79fc4', SAFE = 150;
+const WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
+const word = (n) => WORDS[n] ?? String(n);
+const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const ease = (k) => 1 - (1 - clamp(k, 0, 1)) ** 3;
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function start(data) {
+const opt = { ...DEF, ...(data && data.opt ? data.opt : {}) };
+window.claude?.hot?.snapshot?.(() => ({ opt }));
+
+// ---------- The world ----------
+let planets = [], groups = [], sparks = [], shades = [], parts = [], fx = [], labels = [], swarm = null;
+let now = 0, sel = -1;
+const stars = Array.from({ length: 170 }, () => ({ x: Math.random(), y: Math.random(), s: Math.random() < 0.15 ? 1.3 : 0.7, a: 0.25 + Math.random() * 0.45 }));
+
+function mkSpark(g, x, y, i, role = '') {
+  return { g, x, y, vx: 0, vy: 0, light: opt.light, shown: opt.light, ph: Math.random() * TAU, sp: 0.8 + Math.random() * 0.5, ang: Math.random() * TAU, i, role, tp: -1, out: 0 };
+}
+function mkShade(pi, mode = 'hold') {
+  const p = planets[pi];
+  const a = Math.random() * TAU, r = Math.random();
+  return { x: p.x + Math.cos(a) * p.r * r, y: p.y + Math.sin(a) * p.r * r, vx: 0, vy: 0, p: pi, mode, ph: Math.random() * TAU, ang: a, rad: r, dir: Math.random() < 0.5 ? -1 : 1, dying: 0 };
+}
+function build() {
+  planets = [
+    { name: 'Home', x: -230, y: 210, r: 46, owner: 'you', lr: 250, on: 4, onLight: 4 * opt.light, gems: ['#7fe3ff', '#ff9b7a'] },
+    { name: 'Gloom planet', x: 170, y: -230, r: 32, owner: 'gloom', kind: 'shades', n0: 12, held: 0 },
+    { name: 'Gloom planet', x: 240, y: 140, r: 56, owner: 'gloom', kind: 'held', n0: opt.nB, held: 22, held0: 22, hb: 0.15, mood: '', given: 0 },
+  ];
+  groups = [
+    { name: 'You', col: GOLD, cx: -60, cy: -10 },
+    { name: 'Vega', col: '#8fd3ff', cx: -150, cy: -190 },
+  ];
+  for (const g of groups) { g.at = -1; g.tx = g.cx; g.ty = g.cy; g.state = 'idle'; }
+  sparks = [];
+  [34, 26].forEach((n, gi) => { for (let i = 0; i < n; i++) sparks.push(mkSpark(gi, groups[gi].cx + (Math.random() - 0.5) * 40, groups[gi].cy + (Math.random() - 0.5) * 40, i)); });
+  for (let i = 0; i < opt.guards; i++) sparks.push(mkSpark(-1, planets[0].x, planets[0].y - 60, i, 'guard'));
+  shades = [];
+  planets.forEach((p, i) => { if (p.owner === 'gloom') for (let k = 0; k < p.n0; k++) shades.push(mkShade(i)); });
+  parts = []; fx = []; labels = []; swarm = null; sel = -1;
+  $('warnbar').classList.remove('on');
+}
+build();
+const alive = (s) => !s.out;
+const liveShades = (pi) => shades.filter((h) => h.p === pi && !h.dying && !h.held);
+const groupSparks = (gi) => sparks.filter((s) => s.g === gi && alive(s) && s.role === '');
+
+// ---------- Camera ----------
+let W = 0, H = 0, DPR = 1, dockH = 190, flight = null;
+const cam = { x: 0, y: 0, z: 0.6 };
+function resize() {
+  DPR = Math.min(2, devicePixelRatio || 1);
+  W = innerWidth; H = innerHeight;
+  cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+  dockH = $('dock').getBoundingClientRect().height + 10;
+  document.documentElement.style.setProperty('--dock', dockH + 'px');
+}
+function fitAll() { cam.z = clamp(Math.min((W - 24) / 740, (H - dockH - 80) / 660), 0.3, 1.2); cam.x = -20; cam.y = 0; }
+const sx = (x) => W / 2 + (x - cam.x) * cam.z;
+const sy = (y) => (H - dockH) / 2 + 20 + (y - cam.y) * cam.z;
+const toWorld = (px, py) => ({ x: cam.x + (px - W / 2) / cam.z, y: cam.y + (py - (H - dockH) / 2 - 20) / cam.z });
+function flyTo(x, y, z, dur = 1.3) { flight = { x0: cam.x, y0: cam.y, z0: cam.z, x, y, z, t: 0, dur: reduced ? 0.01 : dur }; }
+function zoomAt(f, px, py) { const b = toWorld(px, py); cam.z = clamp(cam.z * f, 0.2, 3); const a = toWorld(px, py); cam.x += b.x - a.x; cam.y += b.y - a.y; }
+const fitZ = (span) => clamp(Math.min((W - 30) / span, (H - dockH - 120) / span), 0.35, 1.6);
+
+// ---------- Fights ----------
+function burst(x, y, n, col, speed, life, size = 1.6) {
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * TAU, v = speed * (0.4 + Math.random() * 0.8);
+    parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life, max: life, col, size: size * (0.6 + Math.random() * 0.8) });
+  }
+}
+function hitSpark(s, amount, x, y) {
+  s.light -= amount;
+  if (s.light <= 0) {
+    s.light = 0; s.out = now;
+    burst(s.x, s.y, 5, '#8d8aa0', 18, 0.8, 1.3);
+    fx.push({ type: 'out', x: s.x, y: s.y, t0: now });
+  }
+  fx.push({ type: opt.fight, x, y, s, t0: now });
+}
+function meet(s, h) {
+  if (h.held) { // A Held spark that turned on you: you lose light, it goes back home.
+    hitSpark(s, opt.hit * 0.6, h.x, h.y);
+    h.mode = 'back';
+    return;
+  }
+  h.dying = now;
+  hitSpark(s, opt.hit, h.x, h.y);
+  fx[fx.length - 1].h = h;
+  if (opt.fight === 'pop') burst(h.x, h.y, 7, '#6b4fb8', 55, 0.5, 1.5);
+}
+function free(pi) {
+  const p = planets[pi];
+  p.owner = p.kind === 'held' ? 'free' : 'empty';
+  p.attacking = false;
+  for (const s of sparks) if (s.tp === pi) { s.role = ''; s.tp = -1; }
+  fx.push({ type: 'freed', x: p.x, y: p.y, r: p.r, t0: now });
+  burst(p.x, p.y, 34, '#fff1c8', 120, 1.4, 1.9);
+  labels.push({ x: p.x, y: p.y - p.r - 22, text: 'Freed', col: GOLD, t0: now + 0.2 });
+  if (p.kind === 'held') {
+    hint('The Held wait · tap the planet');
+    setTimeout(() => { if (!pilotOn && planets[pi] === p) openCard(pi); }, 1600);
+  } else hint('Empty now · tap it to settle');
+}
+function takeHome() {
+  const p = planets[0];
+  p.owner = 'gloom'; p.kind = 'shades'; p.on = 0; p.onLight = 0;
+  for (const g of p.gems) burst(p.x, p.y, 10, g, 90, 1, 1.8);
+  p.gems = [];
+  const left = shades.filter((h) => !h.dying && !h.held && (h.mode === 'raid' || h.mode === 'swarm'));
+  for (const h of left) { h.mode = 'hold'; h.p = 0; h.rad = Math.random(); h.ang = Math.atan2(h.y - p.y, h.x - p.x); }
+  p.n0 = Math.max(1, left.length);
+  swarm = null;
+  $('warnbar').classList.remove('on');
+  toast('Home is taken. The crystals set in it are lost.');
+  hint('Take it back: tap Home');
+}
+
+// ---------- Simulation ----------
+let failToast = 0;
+function holdPoint(h, p) {
+  let rr;
+  if (opt.shadow === 'swarm') rr = p.r * (1.15 + 0.6 * h.rad);
+  else if (opt.shadow === 'veil') rr = p.r * (0.2 + 0.85 * h.rad);
+  else rr = p.r * (0.45 + 0.5 * h.rad);
+  const a = h.ang + now * (0.3 + 0.35 * h.rad) * h.dir;
+  return { x: p.x + Math.cos(a) * rr, y: p.y + Math.sin(a) * rr };
+}
+function nearestSpark(x, y, cx, cy, reach, pred = () => true) {
+  let best = null, bd = Infinity;
+  for (const s of sparks) {
+    if (s.out || !pred(s)) continue;
+    if (Math.hypot(s.x - cx, s.y - cy) > reach) continue;
+    const d = Math.hypot(s.x - x, s.y - y);
+    if (d < bd) { bd = d; best = s; }
+  }
+  return best;
+}
+function update(dt) {
+  now += dt;
+  const home = planets[0];
+  // Groups.
+  for (const g of groups) {
+    if (g.state !== 'going') continue;
+    const tx = g.at >= 0 ? planets[g.at].x : g.tx, ty = g.at >= 0 ? planets[g.at].y : g.ty;
+    const dx = tx - g.cx, dy = ty - g.cy, d = Math.hypot(dx, dy);
+    if (d < (g.at >= 0 ? planets[g.at].r + 60 : 6)) { g.state = g.at >= 0 ? 'orbit' : 'idle'; continue; }
+    const v = Math.min(d, SAFE * dt);
+    g.cx += (dx / d) * v; g.cy += (dy / d) * v;
+  }
+  for (const g of groups) if (g.state === 'orbit') { g.cx = planets[g.at].x; g.cy = planets[g.at].y; }
+  // Sparks.
+  for (const s of sparks) {
+    if (s.out) continue;
+    let tx, ty, K = 6, D = 4.6, max = 230, seek = false;
+    if (s.role === 'attack') {
+      let best = null, bd = Infinity;
+      for (const h of shades) if (h.p === s.tp && !h.dying && !h.held) { const d = dist(h, s); if (d < bd) { bd = d; best = h; } }
+      if (best) { tx = best.x; ty = best.y; max = 150; seek = true; }
+      else { s.role = ''; s.tp = -1; }
+    }
+    if (tx === undefined) {
+      const guarding = s.role === 'guard' || (s.g >= 0 && groups[s.g].state === 'orbit' && groups[s.g].at === 0 && home.owner === 'you');
+      const raider = guarding ? nearestEnemy(s, home, home.lr * 0.7) : null;
+      if (raider) { tx = raider.x; ty = raider.y; max = 190; seek = true; }
+      else if (s.role === 'guard') {
+        const a = s.ang + now * 0.5; tx = home.x + Math.cos(a) * (home.r + 16); ty = home.y + Math.sin(a) * (home.r + 16);
+      } else if (s.g >= 0) {
+        const g = groups[s.g];
+        if (g.state === 'orbit') {
+          const p = planets[g.at];
+          const near = nearestEnemy(s, p, p.r + 110);
+          if (near && dist(near, s) < 60) { tx = near.x; ty = near.y; max = 170; seek = true; }
+          else { const a = s.ang + now * 0.35 * s.sp, rr = p.r + 34 + (s.i % 7) * 4; tx = p.x + Math.cos(a) * rr; ty = p.y + Math.sin(a) * rr; }
+        } else {
+          const a = s.ang + now * 0.45 * s.sp, rr = 6 + Math.sqrt(s.i) * 6.5 + 3 * Math.sin(now * 1.3 + s.ph);
+          tx = g.cx + Math.cos(a) * rr; ty = g.cy + Math.sin(a) * rr;
+          if (g.state === 'going') { K = 9; D = 5; }
+        }
+      } else { tx = s.x; ty = s.y; }
+    }
+    steer(s, tx, ty, K, D, max, seek, dt);
+  }
+  for (const s of sparks) s.shown += (s.light - s.shown) * Math.min(1, dt * 5);
+  // The swarm coming for Home.
+  if (swarm) {
+    const dx = home.x - swarm.x, dy = home.y - swarm.y, d = Math.hypot(dx, dy);
+    const stop = home.r + 120;
+    if (d > stop) { const v = Math.min(d - stop, 70 * dt); swarm.x += (dx / d) * v; swarm.y += (dy / d) * v; }
+    if (!swarm.warned && d < home.lr + 30) warn();
+    if (swarm.warned) {
+      swarm.t += dt;
+      swarm.acc += 0.45 * (1 + opt.ramp * swarm.t) * dt;
+      while (swarm.acc >= 1) {
+        swarm.acc -= 1;
+        const h = shades.find((q) => q.mode === 'swarm' && !q.dying);
+        if (h) h.mode = 'raid';
+      }
+    }
+    if (!shades.some((h) => !h.dying && (h.mode === 'swarm' || h.mode === 'raid'))) {
+      swarm = null; $('warnbar').classList.remove('on');
+      if (home.owner === 'you') { toast('Home held'); hint(''); }
+    }
+  }
+  // Shades.
+  for (const h of shades) {
+    if (h.dying) continue;
+    let tx, ty, K = 8, D = 5, max = 130, seek = false;
+    if (h.held) {
+      const p = planets[h.p];
+      if (h.mode === 'turned' && now - h.t0 < 7) {
+        const s = nearestSpark(h.x, h.y, p.x, p.y, p.r + 200, (q) => q.g >= 0 || q.role === 'guard');
+        if (s) { tx = s.x; ty = s.y; max = 150; seek = true; } else h.mode = 'back';
+      } else h.mode = 'back';
+      if (h.mode === 'back') {
+        tx = p.x; ty = p.y; K = 6;
+        if (dist(h, p) < p.r * 0.7) { h.dying = now; h.gone = true; }
+      }
+    } else if (h.mode === 'swarm' && swarm) {
+      const a = h.ang + now * 0.6 * h.dir, rr = 14 + h.rad * 60;
+      tx = swarm.x + Math.cos(a) * rr; ty = swarm.y + Math.sin(a) * rr; K = 5; max = 160;
+    } else if (h.mode === 'raid') {
+      const s = nearestSpark(h.x, h.y, home.x, home.y, home.lr * 0.8);
+      if (s && dist(s, h) < 160) { tx = s.x; ty = s.y; } else { tx = home.x; ty = home.y; }
+      max = 120; seek = true;
+      if (dist(h, home) < home.r + 2 && home.owner === 'you') {
+        if (home.onLight > 0) {
+          home.onLight -= opt.hit; h.dying = now;
+          fx.push({ type: opt.fight, x: h.x, y: h.y, h, t0: now });
+          if (opt.fight === 'pop') burst(h.x, h.y, 7, '#6b4fb8', 55, 0.5, 1.5);
+          home.on = Math.max(0, Math.ceil(home.onLight / opt.light));
+        } else { takeHome(); break; }
+      }
+    } else if (h.p >= 0) {
+      const p = planets[h.p];
+      if (p.owner !== 'gloom') { h.dying = now; continue; }
+      const foe = nearestSpark(h.x, h.y, p.x, p.y, p.r + 150, (s) => s.role === 'attack' || dist(s, p) < p.r + 90);
+      if (h.mode === 'hold' && foe && (Math.random() < dt * 0.9 || dist(foe, h) < 40)) h.mode = 'meet';
+      if (h.mode === 'meet') {
+        if (foe) { tx = foe.x; ty = foe.y; max = 100; seek = true; } else h.mode = 'hold';
+      }
+      if (h.mode === 'hold') { const q = holdPoint(h, p); tx = q.x; ty = q.y; K = 10; D = 6; max = 200; }
+    }
+    if (tx === undefined) continue;
+    steer(h, tx, ty, K, D, max, seek, dt);
+  }
+  // Meetings.
+  for (const h of shades) {
+    if (h.dying || (h.held && h.mode !== 'turned')) continue;
+    for (const s of sparks) {
+      if (s.out) continue;
+      if (Math.abs(s.x - h.x) < 7 && Math.abs(s.y - h.y) < 7 && Math.hypot(s.x - h.x, s.y - h.y) < 7) {
+        if (h.held && s.g < 0 && s.role !== 'guard') continue;
+        meet(s, h); break;
+      }
+    }
+  }
+  for (let i = shades.length - 1; i >= 0; i--) if (shades[i].dying && now - shades[i].dying > 0.5) shades.splice(i, 1);
+  // Planets freed, attacks spent, the Held's choices playing out.
+  planets.forEach((p, i) => {
+    if (p.owner === 'gloom' && !liveShades(i).length && !(i === 0 && swarm)) free(i);
+    if (p.attacking && !sparks.some((s) => !s.out && s.tp === i) && liveShades(i).length && now > failToast) {
+      p.attacking = false; failToast = now + 3;
+      toast('Your attackers are spent. The shadow holds.');
+    }
+    if (p.taking && p.held > 0 && now - p.taking > 0.12) {
+      p.taking = now; p.held--;
+      const a = (p.held / p.held0) * TAU + now * 0.08;
+      burst(p.x + Math.cos(a) * p.r * 0.72, p.y + Math.sin(a) * p.r * 0.72, 5, '#ff8f6a', 30, 0.6, 1.5);
+      if (!p.held) joinBound(i);
+    }
+    if (p.left && p.hb < 0.42) p.hb += dt * 0.01;
+  });
+  for (let i = parts.length - 1; i >= 0; i--) {
+    const q = parts[i];
+    q.life -= dt;
+    if (q.life <= 0) { parts.splice(i, 1); continue; }
+    if (q.to) { const k = 1 - q.life / q.max; q.px = q.x + (q.to.x - q.x) * ease(k); q.py = q.y + (q.to.y - q.y) * ease(k); }
+    else { q.x += q.vx * dt; q.y += q.vy * dt; q.vx *= 1 - 1.6 * dt; q.vy *= 1 - 1.6 * dt; }
+  }
+  for (let i = fx.length - 1; i >= 0; i--) if (now - fx[i].t0 > (fx[i].type === 'freed' ? 2.4 : 0.9)) fx.splice(i, 1);
+  for (let i = labels.length - 1; i >= 0; i--) if (now - labels[i].t0 > 2.4) labels.splice(i, 1);
+  for (let i = sparks.length - 1; i >= 0; i--) if (sparks[i].out && now - sparks[i].out > 1) sparks.splice(i, 1);
+}
+/** Springs ease into place; a chaser steers straight at its target at full speed, so it never trails a moving one. */
+function steer(o, tx, ty, K, D, max, seek, dt) {
+  if (seek) {
+    const dx = tx - o.x, dy = ty - o.y, d = Math.hypot(dx, dy) || 1, want = Math.min(max, 30 + d * 5);
+    const k = Math.min(1, 7 * dt);
+    o.vx += ((dx / d) * want - o.vx) * k; o.vy += ((dy / d) * want - o.vy) * k;
+  } else {
+    o.vx += ((tx - o.x) * K - o.vx * D) * dt; o.vy += ((ty - o.y) * K - o.vy * D) * dt;
+    const v = Math.hypot(o.vx, o.vy); if (v > max) { o.vx *= max / v; o.vy *= max / v; }
+  }
+  o.x += o.vx * dt; o.y += o.vy * dt;
+}
+function nearestEnemy(s, p, reach) {
+  let best = null, bd = Infinity;
+  for (const h of shades) {
+    if (h.dying) continue;
+    if (h.held ? h.mode !== 'turned' : !(h.mode === 'raid' || h.mode === 'meet')) continue;
+    if (Math.hypot(h.x - p.x, h.y - p.y) > reach) continue;
+    const d = dist(h, s);
+    if (d < bd) { bd = d; best = h; }
+  }
+  return best;
+}
+function joinBound(pi) {
+  const p = planets[pi];
+  p.taking = 0; p.owner = 'you'; p.mood = '';
+  const gi = groups.findIndex((g) => g.state === 'orbit' && g.at === pi);
+  const to = gi >= 0 ? gi : 0;
+  const n = Math.max(1, Math.round(p.held0 * 0.3));
+  const base = sparks.filter((s) => s.g === to).length;
+  for (let k = 0; k < n; k++) { const s = mkSpark(to, p.x, p.y, base + k); s.light = s.shown = 50; s.bound = true; sparks.push(s); }
+  toast(`The planet is yours. ${cap(word(n))} join you, Bound.`);
+  hint('');
+  if (cardAt === pi) renderCard();
+}
+
+// ---------- Drawing ----------
+function halo(x, y, r, col, a) {
+  const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+  g.addColorStop(0, col); g.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.globalAlpha = a; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); ctx.globalAlpha = 1;
+}
+const T = () => (reduced ? 0 : now);
+function shadeR(z) { return 4.2 * opt.size * clamp(z ** 0.5, 0.8, 1.5); }
+function drawShade(h, z, alpha = 1, scale = 1) {
+  const X = sx(h.x), Y = sy(h.y), r = shadeR(z) * scale, t = T();
+  ctx.globalAlpha = alpha;
+  if (opt.shade === 'ink') {
+    ctx.beginPath();
+    for (let i = 0; i <= 6; i++) {
+      const a = (i / 6) * TAU, w = 1 + 0.2 * Math.sin(t * 2.4 + i * 1.9 + h.ph);
+      const px = X + Math.cos(a) * r * w, py = Y + Math.sin(a) * r * w;
+      i ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
+    }
+    ctx.closePath(); ctx.fillStyle = '#07040d'; ctx.fill();
+    ctx.globalAlpha = alpha * opt.edge; ctx.lineWidth = 1.2; ctx.strokeStyle = VIO; ctx.stroke();
+  } else if (opt.shade === 'shards') {
+    const a = Math.hypot(h.vx, h.vy) > 4 ? Math.atan2(h.vy, h.vx) : h.ph + t * 0.6, c = Math.cos(a), s = Math.sin(a);
+    const L = r * 1.9, Wd = r * 0.75;
+    ctx.beginPath(); ctx.moveTo(X + c * L, Y + s * L); ctx.lineTo(X - c * L * 0.7 - s * Wd, Y - s * L * 0.7 + c * Wd); ctx.lineTo(X - c * L * 0.3, Y - s * L * 0.3); ctx.lineTo(X - c * L * 0.7 + s * Wd, Y - s * L * 0.7 - c * Wd); ctx.closePath();
+    ctx.fillStyle = '#07040d'; ctx.fill();
+    ctx.globalAlpha = alpha * opt.edge; ctx.lineWidth = 1.1; ctx.strokeStyle = VIO; ctx.stroke();
+  } else {
+    for (let k = 3; k >= 1; k--) {
+      const bx = X - h.vx * 0.03 * k * z, by = Y - h.vy * 0.03 * k * z;
+      ctx.globalAlpha = alpha * 0.18 * (4 - k); ctx.fillStyle = '#1a0f33'; ctx.beginPath(); ctx.arc(bx, by, r * (1.2 - k * 0.12), 0, TAU); ctx.fill();
+    }
+    const g = ctx.createRadialGradient(X, Y, 0, X, Y, r * 2.2);
+    g.addColorStop(0, 'rgba(6,3,12,1)'); g.addColorStop(0.55, 'rgba(20,10,40,.85)'); g.addColorStop(0.8, `rgba(150,110,255,${0.35 * opt.edge})`); g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.globalAlpha = alpha; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(X, Y, r * 2.2 * (1 + 0.08 * Math.sin(t * 3 + h.ph)), 0, TAU); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+function planetBase(p, X, Y, R) {
+  const cols = { you: ['#6b5233', '#2c2118'], gloom: ['#2a2238', '#0f0b16'], empty: ['#3e3748', '#1a1720'], free: ['#463d5a', '#1c1826'] };
+  const [a, b] = cols[p.owner] ?? cols.free;
+  const g = ctx.createRadialGradient(X - R * 0.35, Y - R * 0.35, R * 0.1, X, Y, R);
+  g.addColorStop(0, a); g.addColorStop(1, b);
+  ctx.beginPath(); ctx.arc(X, Y, R, 0, TAU); ctx.fillStyle = g; ctx.fill();
+  const rim = { you: [GOLD, 2.2, 1], gloom: [VIO, 1.3, 0.35 + 0.4 * opt.edge], empty: ['#8f8ca8', 1.2, 0.8] }[p.owner] ?? [p.mood === 'friend' ? '#ffe3b0' : HELD, 1.4, 0.9];
+  ctx.globalAlpha = rim[2]; ctx.lineWidth = rim[1]; ctx.strokeStyle = rim[0]; ctx.stroke(); ctx.globalAlpha = 1;
+}
+function drawShadow(p, i, X, Y, R, z) {
+  const c = liveShades(i).filter((h) => h.mode === 'hold').length, frac = clamp(c / Math.max(1, p.n0), 0, 1), t = T();
+  if (!c) return;
+  if (opt.shadow === 'veil') {
+    ctx.beginPath();
+    for (let k = 0; k <= 48; k++) {
+      const a = (k / 48) * TAU;
+      const rr = R * (0.95 + 0.6 * frac) * (1 + 0.07 * Math.sin(5 * a + t * 1.3 + i) + 0.05 * Math.sin(9 * a - t * 1.9));
+      const px = X + Math.cos(a) * rr, py = Y + Math.sin(a) * rr;
+      k ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
+    }
+    ctx.closePath();
+    ctx.globalAlpha = 0.5 + 0.42 * frac; ctx.fillStyle = '#07040d'; ctx.fill();
+    ctx.globalAlpha = opt.edge * (0.4 + 0.45 * frac); ctx.lineWidth = 1.4; ctx.strokeStyle = VIO; ctx.stroke();
+    ctx.globalAlpha = 1;
+  } else if (opt.shadow === 'swarm') {
+    ctx.globalAlpha = 0.3 * frac; ctx.fillStyle = '#07040d'; ctx.beginPath(); ctx.arc(X, Y, R, 0, TAU); ctx.fill(); ctx.globalAlpha = 1;
+  } else {
+    ctx.globalAlpha = 0.45 * frac; ctx.fillStyle = '#07040d'; ctx.beginPath(); ctx.arc(X, Y, R, 0, TAU); ctx.fill(); ctx.globalAlpha = 1;
+    const n = Math.ceil(c / 1.4);
+    ctx.lineCap = 'round';
+    for (let j = 0; j < n; j++) {
+      const a = (j / n) * TAU + i, L = R * (0.35 + 0.95 * frac) * (0.75 + 0.25 * Math.sin(t * 0.9 + j * 1.7));
+      const bx = X + Math.cos(a) * R * 0.9, by = Y + Math.sin(a) * R * 0.9;
+      const sw = 0.5 * Math.sin(t * 1.2 + j);
+      const ex = X + Math.cos(a + sw * 0.25) * (R + L), ey = Y + Math.sin(a + sw * 0.25) * (R + L);
+      const mx = X + Math.cos(a + sw * 0.5) * (R + L * 0.5), my = Y + Math.sin(a + sw * 0.5) * (R + L * 0.5);
+      ctx.beginPath(); ctx.moveTo(bx, by); ctx.quadraticCurveTo(mx, my, ex, ey);
+      ctx.lineWidth = Math.max(2, 4 * z); ctx.strokeStyle = '#07040d'; ctx.stroke();
+      ctx.globalAlpha = opt.edge * 0.55; ctx.lineWidth = 1; ctx.strokeStyle = VIO; ctx.stroke(); ctx.globalAlpha = 1;
+    }
+  }
+}
+function drawHeld(p, X, Y, R, z) {
+  const n = p.held, t = T();
+  for (let k = 0; k < n; k++) {
+    const a = (k / Math.max(1, p.held0)) * TAU + t * 0.08;
+    const tremble = p.owner === 'gloom' ? Math.sin(t * 9 + k) * 0.8 : 0;
+    const x = X + Math.cos(a) * R * 0.72 + tremble, y = Y + Math.sin(a) * R * 0.72;
+    const warm = p.mood === 'friend' ? 1 : p.mood === 'wary' ? 0.35 : 0;
+    const col = warm > 0.5 ? '#ffe3b0' : warm > 0 ? '#d8c6c8' : HELD;
+    const b = p.hb;
+    ctx.globalAlpha = 0.18 + 0.82 * b; ctx.fillStyle = col;
+    ctx.beginPath(); ctx.arc(x, y, Math.max(1.1, 2.1 * Math.sqrt(z)) * (0.55 + 0.45 * b), 0, TAU); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+function drawWarning(home, z) {
+  if (!swarm || !swarm.warned || home.owner !== 'you' || opt.warn === 'line') return;
+  const X = sx(home.x), Y = sy(home.y), LR = home.lr * z, t = T();
+  const pulse = 0.55 + 0.45 * Math.sin(t * 5);
+  const sa = Math.atan2(swarm.y - home.y, swarm.x - home.x);
+  if (opt.warn === 'edge') {
+    ctx.beginPath(); ctx.arc(X, Y, LR, sa - 0.6, sa + 0.6);
+    ctx.globalAlpha = 0.65 * pulse; ctx.lineWidth = 3; ctx.strokeStyle = VIO; ctx.stroke(); ctx.globalAlpha = 1;
+  } else {
+    ctx.beginPath(); ctx.arc(X, Y, LR, 0, TAU);
+    ctx.globalAlpha = 0.25 + 0.5 * (Math.random() < 0.15 && !reduced ? 0.3 : pulse); ctx.lineWidth = 2.2; ctx.strokeStyle = VIO; ctx.stroke(); ctx.globalAlpha = 1;
+  }
+  const on = X > 20 && X < W - 20 && Y > 20 && Y < H - dockH - 10;
+  if (on) return;
+  const cx = W / 2, cy = (H - dockH) / 2, a = Math.atan2(Y - cy, X - cx);
+  const k = Math.min(Math.abs((W / 2 - 14) / Math.cos(a)), Math.abs(((H - dockH) / 2 - 14) / Math.sin(a)));
+  const ex = cx + Math.cos(a) * k, ey = cy + Math.sin(a) * k;
+  if (opt.warn === 'edge') halo(ex, ey, 90, 'rgba(169,139,255,1)', 0.45 * pulse);
+  else {
+    ctx.save(); ctx.translate(ex, ey); ctx.rotate(a);
+    ctx.beginPath(); ctx.moveTo(8, 0); ctx.lineTo(-6, -7); ctx.lineTo(-3, 0); ctx.lineTo(-6, 7); ctx.closePath();
+    ctx.globalAlpha = 0.6 + 0.4 * pulse; ctx.fillStyle = VIO; ctx.fill(); ctx.restore(); ctx.globalAlpha = 1;
+  }
+}
+function drawFx(e, z) {
+  const a = now - e.t0, X = sx(e.x), Y = sy(e.y);
+  if (e.type === 'freed') {
+    const k = a / 2.2;
+    ctx.beginPath(); ctx.arc(X, Y, (e.r + ease(k) * 220) * z, 0, TAU);
+    ctx.globalAlpha = 0.8 * (1 - k); ctx.lineWidth = 2.5; ctx.strokeStyle = '#fff1c8'; ctx.stroke();
+    if (a < 0.35) { ctx.globalAlpha = 0.6 * (1 - a / 0.35); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(X, Y, e.r * z * 1.1, 0, TAU); ctx.fill(); }
+    ctx.globalAlpha = 1; return;
+  }
+  if (e.type === 'out') {
+    const k = a / 0.7; if (k >= 1) return;
+    ctx.beginPath(); ctx.arc(X, Y, 3 + k * 9, 0, TAU); ctx.globalAlpha = 0.5 * (1 - k); ctx.lineWidth = 1; ctx.strokeStyle = '#8d8aa0'; ctx.stroke(); ctx.globalAlpha = 1; return;
+  }
+  const r = shadeR(z);
+  if (e.type === 'burn') {
+    const k = a / 0.35; if (k >= 1) return;
+    if (e.h) drawShade(e.h, z, 1 - k * 0.5, 1 - k);
+    ctx.beginPath(); ctx.arc(X, Y, r * (1.3 - k * 0.6), 0, TAU); ctx.globalAlpha = 1 - k; ctx.lineWidth = 1.6; ctx.strokeStyle = '#fff1c8'; ctx.stroke(); ctx.globalAlpha = 1;
+  } else if (e.type === 'pop') {
+    const k = a / 0.25; if (k >= 1 || !e.s) return;
+    ctx.beginPath(); ctx.arc(sx(e.s.x), sy(e.s.y), 3 + k * 7, 0, TAU); ctx.globalAlpha = 0.8 * (1 - k); ctx.lineWidth = 1.2; ctx.strokeStyle = '#ffffff'; ctx.stroke(); ctx.globalAlpha = 1;
+  } else {
+    const k = a / 0.4; if (k >= 1) return;
+    if (e.h) drawShade(e.h, z, 1 - k);
+    if (e.s) { ctx.beginPath(); ctx.moveTo(sx(e.s.x), sy(e.s.y)); ctx.lineTo(X, Y); ctx.globalAlpha = 0.85 * (1 - k); ctx.lineWidth = 1.4; ctx.strokeStyle = '#fff1c8'; ctx.stroke(); ctx.globalAlpha = 1; }
+  }
+}
+function frame() {
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  ctx.fillStyle = '#05060f'; ctx.fillRect(0, 0, W, H);
+  const z = cam.z;
+  const neb = ctx.createRadialGradient(W * 0.7, H * 0.25, 0, W * 0.7, H * 0.25, Math.max(W, H) * 0.8);
+  neb.addColorStop(0, 'rgba(95,184,201,.07)'); neb.addColorStop(1, 'rgba(95,184,201,0)');
+  ctx.fillStyle = neb; ctx.fillRect(0, 0, W, H);
+  for (const s of stars) {
+    const x = (((s.x * 1600 - cam.x * 0.15) % 1600) + 1600) % 1600, y = (((s.y * 1600 - cam.y * 0.15) % 1600) + 1600) % 1600;
+    if (x > W || y > H) continue;
+    ctx.globalAlpha = s.a; ctx.fillStyle = '#cfd6ff'; ctx.fillRect(x, y, s.s, s.s);
+  }
+  ctx.globalAlpha = 1;
+  const home = planets[0];
+  if (home.owner === 'you') {
+    const X = sx(home.x), Y = sy(home.y);
+    halo(X, Y, home.lr * z, 'rgba(255,216,154,1)', 0.07);
+    ctx.beginPath(); ctx.arc(X, Y, home.lr * z, 0, TAU); ctx.globalAlpha = 0.1; ctx.lineWidth = 1; ctx.strokeStyle = GOLD; ctx.stroke(); ctx.globalAlpha = 1;
+  }
+  planets.forEach((p, i) => {
+    const X = sx(p.x), Y = sy(p.y), R = p.r * z;
+    if (p.owner === 'you') halo(X, Y, R * 2.8, '#ffd89a', 0.2);
+    planetBase(p, X, Y, R);
+    if (p.held) drawHeld(p, X, Y, R, z);
+    if (p.owner === 'gloom') drawShadow(p, i, X, Y, R, z);
+    if (i === 0) {
+      p.gems.forEach((g, k) => { const a = (k / p.gems.length) * TAU - now * 0.12; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(X + Math.cos(a) * R * 0.5, Y + Math.sin(a) * R * 0.5, Math.max(2.5, 4 * z), 0, TAU); ctx.fill(); });
+      if (p.owner === 'you') for (let k = 0; k < p.on; k++) { const a = (k / Math.max(1, p.on)) * TAU + now * 0.2; ctx.fillStyle = GOLD; ctx.beginPath(); ctx.arc(X + Math.cos(a) * R * 0.78, Y + Math.sin(a) * R * 0.78, Math.max(1.4, 2 * Math.sqrt(z)), 0, TAU); ctx.fill(); }
+    }
+  });
+  drawWarning(home, z);
+  // Shades (held in the shadow show only in Swarm; faint in Veil).
+  for (const h of shades) {
+    if (h.dying) continue;
+    if (h.held) { const X = sx(h.x), Y = sy(h.y); ctx.fillStyle = '#d9cfee'; ctx.beginPath(); ctx.arc(X, Y, Math.max(1.6, 2.4 * Math.sqrt(z)), 0, TAU); ctx.fill(); ctx.globalAlpha = 0.9; ctx.lineWidth = 1.2; ctx.strokeStyle = '#ff8a7a'; ctx.stroke(); ctx.globalAlpha = 1; continue; }
+    if (h.mode === 'hold' && opt.shadow !== 'swarm') continue;
+    drawShade(h, z);
+  }
+  for (const e of fx) drawFx(e, z);
+  // Sparks: crisp dots that shrink as their light goes (UI-011 Shrink).
+  const rs = clamp(2.5 * z ** 0.55, 1.6, 3.4);
+  for (const s of sparks) {
+    if (s.out) continue;
+    const k = clamp(s.shown / 100, 0, 1), X = sx(s.x), Y = sy(s.y);
+    const col = s.g >= 0 ? groups[s.g].col : GOLD, r = rs * (0.4 + 0.6 * k);
+    ctx.globalAlpha = 0.14 * k; ctx.fillStyle = col; ctx.beginPath(); ctx.arc(X, Y, r * 2.3, 0, TAU); ctx.fill();
+    ctx.globalAlpha = 0.7 + 0.25 * k; ctx.beginPath(); ctx.arc(X, Y, r, 0, TAU); ctx.fill();
+    if (s.bound) { ctx.globalAlpha = 0.7; ctx.lineWidth = 0.8; ctx.strokeStyle = '#ff8f6a'; ctx.stroke(); }
+  }
+  ctx.globalAlpha = 1;
+  for (const q of parts) {
+    const X = sx(q.to ? q.px ?? q.x : q.x), Y = sy(q.to ? q.py ?? q.y : q.y);
+    ctx.globalAlpha = clamp(q.life / q.max, 0, 1); ctx.fillStyle = q.col; ctx.beginPath(); ctx.arc(X, Y, q.size, 0, TAU); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  // Selection and names.
+  ctx.font = '600 13px Figtree, system-ui, sans-serif'; ctx.textAlign = 'center';
+  groups.forEach((g, gi) => {
+    const n = groupSparks(gi).length;
+    if (!n || g.state === 'orbit') return;
+    const X = sx(g.cx), Y = sy(g.cy);
+    if (gi === sel) { ctx.setLineDash([4, 5]); ctx.beginPath(); ctx.arc(X, Y, 44 * Math.max(0.6, z), 0, TAU); ctx.globalAlpha = 0.8; ctx.lineWidth = 1.4; ctx.strokeStyle = g.col; ctx.stroke(); ctx.setLineDash([]); }
+    ctx.globalAlpha = 0.7; ctx.fillStyle = g.col; ctx.fillText(g.name, X, Y + 46 * Math.max(0.6, z) + 8);
+  });
+  ctx.globalAlpha = 0.75; ctx.fillStyle = home.owner === 'you' ? GOLD : VIO; ctx.fillText('Home', sx(home.x), sy(home.y) + home.r * z + 22);
+  for (const l of labels) {
+    const a = now - l.t0;
+    if (a < 0) continue;
+    ctx.globalAlpha = a < 0.3 ? a / 0.3 : 1 - clamp((a - 1.4) / 0.8, 0, 1);
+    ctx.fillStyle = l.col; ctx.fillText(l.text, sx(l.x), sy(l.y) - a * 10);
+  }
+  ctx.globalAlpha = 1;
+}
+let lastT = performance.now();
+function loop(t) {
+  const dt = Math.min(0.05, (t - lastT) / 1000);
+  lastT = t;
+  if (flight) {
+    flight.t += dt / flight.dur;
+    const k = ease(flight.t);
+    cam.x = flight.x0 + (flight.x - flight.x0) * k; cam.y = flight.y0 + (flight.y - flight.y0) * k;
+    cam.z = Math.exp(Math.log(flight.z0) + (Math.log(flight.z) - Math.log(flight.z0)) * k);
+    if (flight.t >= 1) flight = null;
+  }
+  update(dt);
+  frame();
+  requestAnimationFrame(loop);
+}
+
+// ---------- Touch ----------
+const pts = new Map();
+let drag = null, pinch = null, moved = false;
+cv.addEventListener('pointerdown', (e) => {
+  cv.setPointerCapture(e.pointerId);
+  pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  flight = null;
+  if (pts.size === 1) { drag = { x: e.clientX, y: e.clientY, cx: cam.x, cy: cam.y }; moved = false; }
+  else if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, z: cam.z }; moved = true; }
+});
+cv.addEventListener('pointermove', (e) => {
+  if (!pts.has(e.pointerId)) return;
+  pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pinch && pts.size >= 2) {
+    const [a, b] = [...pts.values()];
+    zoomAt((pinch.z * Math.hypot(a.x - b.x, a.y - b.y)) / pinch.d / cam.z, (a.x + b.x) / 2, (a.y + b.y) / 2);
+  } else if (drag) {
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (Math.hypot(dx, dy) > 8) moved = true;
+    if (moved) { cam.x = drag.cx - dx / cam.z; cam.y = drag.cy - dy / cam.z; }
+  }
+});
+const up = (e) => {
+  if (!pts.has(e.pointerId)) return;
+  if (!moved && pts.size === 1 && e.type === 'pointerup') tap(e.clientX, e.clientY);
+  pts.delete(e.pointerId);
+  if (pts.size < 2) pinch = null;
+  if (pts.size === 1) { const [p] = [...pts.values()]; drag = { x: p.x, y: p.y, cx: cam.x, cy: cam.y }; }
+  if (!pts.size) drag = null;
+};
+cv.addEventListener('pointerup', up);
+cv.addEventListener('pointercancel', up);
+cv.addEventListener('wheel', (e) => { e.preventDefault(); flight = null; zoomAt(Math.exp(-e.deltaY * 0.0015), e.clientX, e.clientY); }, { passive: false });
+const goes = (gi) => (groups[gi].name === 'You' ? 'You go' : groups[gi].name + ' goes');
+function sendTo(gi, x, y, at) { const g = groups[gi]; g.tx = x; g.ty = y; g.at = at; g.state = 'going'; }
+function tap(px, py) {
+  const w = toWorld(px, py), pad = 22 / cam.z;
+  const pi = planets.findIndex((p) => Math.hypot(w.x - p.x, w.y - p.y) < p.r + pad);
+  if (pi >= 0) {
+    if (sel >= 0 && planets[pi].owner !== 'gloom') { sendTo(sel, 0, 0, pi); toast(`${goes(sel)} to ${pi === 0 ? 'guard Home' : 'orbit it'}`); sel = -1; return; }
+    const pre = sel; sel = -1;
+    openCard(pi, pre);
+    return;
+  }
+  const gi = groups.findIndex((g, i) => groupSparks(i).length && g.state !== 'orbit' && Math.hypot(w.x - g.cx, w.y - g.cy) < 50 / Math.min(1, cam.z));
+  const orb = groups.findIndex((g, i) => groupSparks(i).length && g.state === 'orbit' && Math.abs(Math.hypot(w.x - g.cx, w.y - g.cy) - planets[g.at].r - 45) < 35);
+  const hit = gi >= 0 ? gi : orb;
+  if (hit >= 0) { sel = sel === hit ? -1 : hit; closeCard(); return; }
+  if (sel >= 0) { sendTo(sel, w.x, w.y, -1); sel = -1; return; }
+  closeCard();
+}
+
+// ---------- Cards ----------
+let cardAt = -1, giving = false;
+const card = { pick: new Set([0]), n: 0, give: 0 };
+const close = '<button data-close aria-label="Close">✕</button>';
+function closeCard() { $('pc').classList.remove('on'); cardAt = -1; giving = false; }
+function openCard(pi, pre = -1) {
+  cardAt = pi; giving = false;
+  card.pick = new Set(pre >= 0 ? [pre] : groups.map((g, i) => i).filter((i) => groupSparks(i).length && (groups[i].at === pi || i === 0)));
+  card.n = 0;
+  renderCard();
+  $('pc').classList.add('on');
+  const p = planets[pi], want = H * 0.2;
+  if (sy(p.y) > H * 0.32) flyTo(p.x, p.y - (want - (H - dockH) / 2 - 20) / cam.z, cam.z, 0.6);
+}
+function shadowWord(c) { return c > 40 ? 'A deep shadow' : c > 20 ? 'A thick shadow' : c > 8 ? 'A shadow' : 'A thin shadow'; }
+function chosen() { return [...card.pick].flatMap((i) => groupSparks(i)).sort((a, b) => b.light - a.light); }
+function nearLight(p) { return sparks.filter((s) => !s.out && s.g >= 0 && s.role === '' && dist(s, p) < p.r + 160); }
+function renderCard() {
+  const pi = cardAt, p = planets[pi];
+  if (!p) return;
+  let html = '';
+  if (p.owner === 'gloom') {
+    const a = attackNumbers(), { c, S, n } = a;
+    html = `<div class="hd"><b><i style="background:${VIO}"></i>${pi === 0 ? 'Home, taken' : 'Gloom planet'}</b>${close}</div><p class="sub" id="csub">${a.sub}</p>` +
+      `<div class="pick" role="group" aria-label="Who goes">${groups.map((g, i) => { const k = groupSparks(i).length; return `<button data-pick="${i}" aria-pressed="${card.pick.has(i) && k > 0}" ${k ? '' : 'disabled'}><i style="background:${g.col}"></i>${g.name} · ${k}</button>`; }).join('')}</div>` +
+      (S ? `<div class="cnt"><input id="cn" type="range" min="1" max="${S}" value="${n}" aria-label="How many attack"><output id="cout"></output></div><div class="quick"><button data-q=".25">¼</button><button data-q=".5">½</button><button data-q=".75">¾</button><button data-q="1">All</button></div>` +
+        `<div class="bal" aria-hidden="true"><i id="cbar" style="background:${GOLD}"></i><i style="flex:1;background:#4a3590"></i></div><p class="verdict"><b id="cverd"></b><span>your light · their dark</span></p>` +
+        `<button class="go" id="cgo" data-attack></button><p class="small" id="csmall"></p>` : '<p class="small">Pick who goes.</p>');
+  } else if (p.owner === 'empty') {
+    html = `<div class="hd"><b><i style="background:#8f8ca8"></i>Empty planet</b>${close}</div><p class="sub">Freed. Settle it from here, as you did Home.</p><button class="go" data-settle>Settle</button>`;
+  } else if (p.owner === 'free') {
+    const mood = p.mood === 'friend' ? 'They trust you' : p.mood === 'wary' ? 'They trust you a little' : p.left ? 'Free, and slowly brightening' : 'The Gloom is gone. What now?';
+    html = `<div class="hd"><b><i style="background:${p.mood === 'friend' ? '#ffe3b0' : HELD}"></i>The Held</b>${close}</div><p class="sub">${p.held} sparks${p.hb < 0.5 ? ', dim' : ''} · ${mood}</p>`;
+    if (!giving) {
+      html += `<div class="opts"><button data-take><b>Take it</b><small class="bad">Destroy them. The planet is yours and some join you, Bound. Their kin will remember.</small></button>` +
+        `<button data-leave><b>Leave them</b><small>They stay free and dim. The Gloom may come back for them.</small></button>` +
+        `<button data-giving><b>Give them light</b><small>They brighten with what you give. They may trust you, a little or a lot, or turn on you.</small></button></div>`;
+    } else {
+      const near = nearLight(p), avail = Math.floor(near.reduce((a, s) => a + Math.max(0, s.light - 15), 0) / 10) * 10;
+      if (!avail) html += '<p class="small">Bring a group to orbit them first: light is given from sparks nearby.</p><button class="go" data-back>Back</button>';
+      else {
+        if (!card.give || card.give > avail) card.give = Math.round(avail / 20) * 10 || 10;
+        html += `<div class="cnt"><input id="gv" type="range" min="10" max="${avail}" step="10" value="${card.give}" aria-label="How much light"><output>${card.give} light</output></div><div class="quick"><button data-g=".25">¼</button><button data-g=".5">½</button><button data-g=".75">¾</button><button data-g="1">All</button></div>` +
+          `<button class="go" data-give>Give ${card.give} light</button><p class="small">From the sparks orbiting them, the fullest first. How they take it is built with trust (PH6); here the Reaction switch in More decides.</p>`;
+      }
+    }
+  } else {
+    const guards = sparks.filter((s) => !s.out && (s.role === 'guard' || (s.g >= 0 && groups[s.g].at === 0 && groups[s.g].state === 'orbit'))).length;
+    html = `<div class="hd"><b><i style="background:${GOLD}"></i>${pi === 0 ? 'Home' : 'Your planet'}</b>${close}</div><p class="sub">${p.on ?? 0} on it · ${guards ? word(guards) + ' guard it' : 'no one guards it'}</p><p class="small">Tap a group, then this planet, to send it to guard. Shades that reach a planet with no sparks on it or near it take it.</p>`;
+  }
+  $('pc').innerHTML = html;
+  if (p.owner === 'gloom') updAttack();
+}
+function attackNumbers() {
+  const pi = cardAt, p = planets[pi], c = liveShades(pi).length, all = chosen(), S = all.length;
+  if (!card.n || card.n > S) card.n = S;
+  const n = card.n, power = all.slice(0, n).reduce((a, s) => a + s.light, 0) / opt.hit;
+  const verdict = power >= c * 1.4 ? 'Enough, with light to spare' : power >= c ? 'Just enough' : power >= c * 0.75 ? 'Close: it may not be enough' : 'Not enough';
+  return { c, S, n, share: clamp(power / (power + c), 0.04, 0.96), verdict, sub: shadowWord(c) + (p.held ? ' · the Held live under it' : '') };
+}
+function updAttack() {
+  const a = attackNumbers(), set = (id, t) => { const e = $(id); if (e) e.textContent = t; };
+  set('csub', a.sub); set('cout', `${a.n} of ${a.S}`); set('cverd', a.verdict); set('cgo', `Attack with ${a.n}`);
+  set('csmall', a.n < a.S ? 'The rest stay in orbit and fight what comes out at them.' : 'They all dive in.');
+  const bar = $('cbar'); if (bar) bar.style.width = a.share * 100 + '%';
+}
+function updGive() {
+  const o = $('pc').querySelector('.cnt output'), b = $('pc').querySelector('[data-give]');
+  if (o) o.textContent = card.give + ' light';
+  if (b) b.textContent = `Give ${card.give} light`;
+}
+function attack() {
+  const pi = cardAt, p = planets[pi], all = chosen();
+  if (!all.length) return;
+  for (const gi of card.pick) if (groupSparks(gi).length) sendTo(gi, 0, 0, pi);
+  for (const s of all.slice(0, card.n)) { s.role = 'attack'; s.tp = pi; }
+  p.attacking = true;
+  closeCard(); hint('');
+  flyTo(p.x - 40, p.y, fitZ(p.r * 2 + 360));
+}
+function give() {
+  const p = planets[cardAt];
+  let left = card.give;
+  const near = nearLight(p).sort((a, b) => b.light - a.light);
+  while (left > 0 && near.some((s) => s.light > 15)) {
+    for (const s of near) { if (left <= 0) break; if (s.light <= 15) continue; const d = Math.min(5, s.light - 15, left); s.light -= d; left -= d; }
+  }
+  const given = card.give - left;
+  for (const s of near.slice(0, 24)) parts.push({ x: s.x, y: s.y, to: p, life: 1.1, max: 1.1, col: '#fff1c8', size: 1.6 });
+  p.given += given;
+  p.hb = Math.min(1, 0.15 + p.given / (p.held * 45));
+  giving = false; renderCard();
+  const pi = cardAt;
+  setTimeout(() => react(pi), 1500);
+}
+function react(pi) {
+  const p = planets[pi];
+  if (p.owner !== 'free') return;
+  if (opt.react === 'little') { p.mood = 'wary'; toast('They trust you a little'); }
+  else if (opt.react === 'lot') { p.mood = 'friend'; toast('They trust you'); burst(p.x, p.y, 16, '#ffe3b0', 60, 1, 1.6); }
+  else {
+    const n = Math.ceil(p.held * 0.45);
+    for (let k = 0; k < n; k++) {
+      const a = (k / p.held0) * TAU;
+      shades.push({ x: p.x + Math.cos(a) * p.r * 0.72, y: p.y + Math.sin(a) * p.r * 0.72, vx: 0, vy: 0, p: pi, mode: 'turned', held: true, t0: now, ph: 0, ang: a, rad: 0, dir: 1, dying: 0 });
+    }
+    toast('They turned on you!');
+    setTimeout(() => { if (planets[pi] === p && p.owner === 'free') { p.mood = 'wary'; toast('They went back. In time, they may still side with you.'); if (cardAt === pi) renderCard(); } }, 7000);
+  }
+  if (cardAt === pi) renderCard();
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if (!b || !b.closest('.card')) return;
+  const p = planets[cardAt];
+  if (b.hasAttribute('data-close')) closeCard();
+  else if (b.dataset.pick) { const i = Number(b.dataset.pick); card.pick.has(i) ? card.pick.delete(i) : card.pick.add(i); card.n = 0; renderCard(); }
+  else if (b.dataset.q) { card.n = Math.max(1, Math.round(chosen().length * Number(b.dataset.q))); renderCard(); }
+  else if (b.hasAttribute('data-attack')) attack();
+  else if (b.hasAttribute('data-settle')) { toast('Settling works as built (UI-019)'); }
+  else if (b.hasAttribute('data-take')) { p.taking = now; p.left = false; closeCard(); hint(''); }
+  else if (b.hasAttribute('data-leave')) { p.left = true; toast('Left free. The Gloom may come back for them.'); closeCard(); hint(''); }
+  else if (b.hasAttribute('data-giving')) { giving = true; card.give = 0; renderCard(); }
+  else if (b.hasAttribute('data-back')) { giving = false; renderCard(); }
+  else if (b.dataset.g) { const near = nearLight(p), avail = Math.floor(near.reduce((a, s) => a + Math.max(0, s.light - 15), 0) / 10) * 10; card.give = Math.max(10, Math.round((avail * Number(b.dataset.g)) / 10) * 10); renderCard(); }
+  else if (b.hasAttribute('data-give')) give();
+});
+$('pc').addEventListener('input', (e) => {
+  if (e.target.id === 'cn') { card.n = Number(e.target.value); updAttack(); }
+  if (e.target.id === 'gv') { card.give = Number(e.target.value); updGive(); }
+});
+for (const c of [$('pc'), $('more'), $('dock'), $('warnbar')]) for (const t of ['pointerdown', 'wheel']) c.addEventListener(t, (e) => e.stopPropagation());
+setInterval(() => { if (cardAt >= 0 && planets[cardAt]?.owner === 'gloom') updAttack(); }, 700);
+
+// ---------- The swarm at Home ----------
+function raid() {
+  const home = planets[0];
+  if (home.owner !== 'you') { toast('Home is taken: Reset first'); return; }
+  if (swarm) return;
+  swarm = { x: home.x - 620, y: home.y - 330, t: 0, acc: 0, warned: false };
+  for (let k = 0; k < opt.raid; k++) {
+    const a = Math.random() * TAU;
+    shades.push({ x: swarm.x + Math.cos(a) * 40, y: swarm.y + Math.sin(a) * 40, vx: 0, vy: 0, p: -1, mode: 'swarm', ph: Math.random() * TAU, ang: a, rad: Math.random(), dir: Math.random() < 0.5 ? -1 : 1, dying: 0 });
+  }
+  hint('A swarm of shades is out there…');
+}
+function warn() {
+  swarm.warned = true;
+  hint('');
+  if (opt.warn === 'line') $('warnbar').classList.add('on');
+}
+$('warnGo').addEventListener('click', () => { const h = planets[0]; flyTo(h.x, h.y - 40, fitZ(h.lr * 2 + 80)); $('warnbar').classList.remove('on'); });
+
+// ---------- Mockup controls ----------
+let toastTimer = 0;
+function toast(text) { const t = $('toast'); t.textContent = text; t.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('on'), 2600); }
+function hint(text) { const h = $('hint'); if (text) h.textContent = text; h.style.opacity = text ? 1 : 0; }
+function syncSegs() { for (const b of document.querySelectorAll('[data-o]')) { const [k, v] = b.dataset.o.split(':'); b.setAttribute('aria-pressed', String(opt[k] === v)); } }
+document.querySelectorAll('[data-o]').forEach((b) => b.addEventListener('click', () => {
+  const [k, v] = b.dataset.o.split(':'); opt[k] = v; syncSegs();
+  if (k === 'warn') $('warnbar').classList.toggle('on', v === 'line' && !!swarm && swarm.warned);
+}));
+const SL = { hit: (v) => v, light: (v) => v, nB: (v) => v, raid: (v) => v, guards: (v) => v, ramp: (v) => Math.round(v * 100) + '%', size: (v) => '×' + v, edge: (v) => Math.round(v * 100) + '%' };
+for (const [k, f] of Object.entries(SL)) {
+  const s = $('s-' + k), o = $('o-' + k);
+  s.value = opt[k]; o.textContent = f(opt[k]);
+  s.addEventListener('input', () => { opt[k] = Number(s.value); o.textContent = f(opt[k]); if (cardAt >= 0) renderCard(); });
+}
+function reset() { stopPilot(); build(); closeCard(); fitAll(); hint('Tap a Gloom planet'); }
+$('resetBtn').addEventListener('click', reset);
+$('raidBtn').addEventListener('click', () => { stopPilot(); raid(); });
+$('moreBtn').addEventListener('click', () => { const on = $('more').classList.toggle('on'); $('moreBtn').setAttribute('aria-expanded', String(on)); });
+
+// ---------- Show me ----------
+let pilotOn = false, run = 0;
+const sleep = (ms, id) => new Promise((res, rej) => setTimeout(() => (id === run && pilotOn ? res() : rej(new Error('stopped'))), ms));
+async function until(cond, maxMs, id) { for (let t = 0; t < maxMs && !cond(); t += 250) await sleep(250, id); }
+function stopPilot() { pilotOn = false; run++; $('pilot').setAttribute('aria-pressed', 'false'); }
+async function autopilot() {
+  const id = ++run;
+  pilotOn = true; $('pilot').setAttribute('aria-pressed', 'true');
+  try {
+    build(); closeCard(); $('more').classList.remove('on'); fitAll(); hint('');
+    await sleep(1400, id);
+    // 1. A small Gloom planet with only shades.
+    openCard(1, 0); card.n = 18; renderCard();
+    await sleep(2200, id);
+    attack();
+    await until(() => planets[1].owner !== 'gloom', 30000, id);
+    await sleep(1800, id);
+    // 2. The large one, where the Held live.
+    flyTo(120, 60, fitZ(560), 1.3);
+    await sleep(1400, id);
+    openCard(2); card.pick = new Set([0, 1]); card.n = 0; renderCard();
+    await sleep(1600, id);
+    card.n = Math.round(chosen().length * 0.75); renderCard();
+    await sleep(1800, id);
+    attack();
+    await until(() => planets[2].owner !== 'gloom', 45000, id);
+    await sleep(1800, id);
+    if (planets[2].owner === 'free') {
+      if (!groups.some((g) => g.at === 2 && g.state === 'orbit' && groupSparks(groups.indexOf(g)).length)) { const gi = groups.findIndex((g, i) => groupSparks(i).length); if (gi >= 0) sendTo(gi, 0, 0, 2); await sleep(2500, id); }
+      openCard(2);
+      await sleep(2400, id);
+      giving = true; card.give = 0; renderCard();
+      await sleep(2000, id);
+      if ($('pc').querySelector('[data-give]')) give();
+      await sleep(6500, id);
+      closeCard();
+    }
+    // 3. A swarm comes for Home.
+    const h = planets[0];
+    flyTo(h.x - 120, h.y - 140, fitZ(h.lr * 2 + 420), 1.4);
+    await sleep(1500, id);
+    raid();
+    await until(() => swarm && swarm.warned, 20000, id);
+    await sleep(2600, id);
+    const gi = groups.findIndex((g, i) => groupSparks(i).length);
+    if (gi >= 0) { sendTo(gi, 0, 0, 0); toast(`${goes(gi)} to guard Home`); }
+    await until(() => !swarm, 40000, id);
+    await sleep(2500, id);
+    stopPilot();
+  } catch { /* stopped by a touch */ }
+}
+$('pilot').addEventListener('click', () => (pilotOn ? stopPilot() : autopilot()));
+document.addEventListener('pointerdown', (e) => { if (pilotOn && e.isTrusted && !e.target.closest('#pilot')) stopPilot(); }, true);
+
+addEventListener('resize', resize);
+resize(); fitAll(); syncSegs();
+requestAnimationFrame(loop);
+window.__ui022 = { opt, planets: () => planets, shades: () => shades, sparks: () => sparks, autopilot, raid, openCard, reset };
+}
+
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>
