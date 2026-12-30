@@ -44,9 +44,9 @@ import { createGloomSmoke, createPuffs, type Puff } from '../gloom/look';
 
 const DEF = {
   zap: 'ribbon',
-  pop: 'puff',
+  pop: 'burst',
   smoke: 'faint',
-  drain: 3,
+  drain: 1.5,
   dark: 60,
   light: 80,
   post: 24,
@@ -56,7 +56,7 @@ const DEF = {
   nVega: 14,
   nHome: 16,
   nSwarm: 24,
-  zapK: 1,
+  zapK: 0.4,
 };
 type Opt = typeof DEF;
 /** The owner chose Tug for who is winning (UI-024 rev 1); Front and Arc stay off. */
@@ -79,7 +79,9 @@ const DUEL = 32;
 /** How long a pop lasts, s. */
 const POP_LIFE = 0.65;
 /** Defenders along their line stand about this far apart, world px. */
-const POST_GAP = 15;
+/** The defenders' line (the owner: bunched on the attackers' side, a bit of a line): gap along it and between rows. */
+const LINE_GAP = 12;
+const ROW_GAP = 10;
 const GROUP_SPEED = 120;
 const ATTACK_SPEED = 80;
 const PUFF_LIFE = 0.6;
@@ -489,14 +491,22 @@ async function main(): Promise<void> {
       const p = planets[pi] as Planet;
       const R = Math.max(p.r + 8, p.r + opt.post + p.shift);
       const n = list.length;
-      let gap = POST_GAP / R;
-      if (n * gap > TAU) gap = TAU / n;
-      // Keep their order round the planet, so no one crosses another to reach its place.
-      list.sort((a, b) => angDiff(Math.atan2(a.y - p.y, a.x - p.x), p.adir) - angDiff(Math.atan2(b.y - p.y, b.x - p.x), p.adir));
+      // A short line of two or three rows facing the attackers, not spread round the planet.
+      const rows = n > 18 ? 3 : n > 7 ? 2 : 1;
+      const cols = Math.ceil(n / rows);
+      const ox = Math.cos(p.adir);
+      const oy = Math.sin(p.adir);
+      const vx = -oy;
+      const vy = ox;
+      // Keep their order along the line, so no one crosses another to reach its place.
+      list.sort((a, b) => (a.x - p.x) * vx + (a.y - p.y) * vy - ((b.x - p.x) * vx + (b.y - p.y) * vy));
       list.forEach((u, k) => {
-        const a = p.adir + (k - (n - 1) / 2) * gap;
-        let tx = p.x + Math.cos(a) * R;
-        let ty = p.y + Math.sin(a) * R;
+        const col = Math.floor(k / rows);
+        const row = k % rows;
+        const along = (col - (cols - 1) / 2) * LINE_GAP + (row % 2 ? LINE_GAP / 2 : 0);
+        const out = Math.max(p.r + 6, R - row * ROW_GAP);
+        let tx = p.x + ox * out + vx * along;
+        let ty = p.y + oy * out + vy * along;
         if (u.foe) {
           // Near its place, it leans in and pulls back from the one it drains, and shifts along the line.
           const d = dist(u, u.foe) || 1;
@@ -504,8 +514,8 @@ async function main(): Promise<void> {
           const ph = hash(u.id, 8) * TAU;
           const lean = reduced ? 4 : 2 + 7 * Math.sin(now * fq + ph);
           const slide = reduced ? 0 : 4 * Math.sin(now * fq * 0.8 + ph * 2);
-          tx += ((u.foe.x - u.x) / d) * Math.min(lean, d) - Math.sin(a) * slide;
-          ty += ((u.foe.y - u.y) / d) * Math.min(lean, d) + Math.cos(a) * slide;
+          tx += ((u.foe.x - u.x) / d) * Math.min(lean, d) + vx * slide;
+          ty += ((u.foe.y - u.y) / d) * Math.min(lean, d) + vy * slide;
         }
         steer(u, tx, ty, 5, 4.2, 55, dt);
       });
@@ -557,7 +567,8 @@ async function main(): Promise<void> {
           const ph = hash(u.id, 8) * TAU;
           const move = u.foe && !reduced ? 1 : 0;
           const dd = DUEL * (1 + move * (0.4 * Math.sin(now * fq + ph) + 0.12 * Math.sin(now * fq * 2.6 + ph * 2)));
-          const a = Math.atan2(foe.y - p.y, foe.x - p.x) + (hash(u.id, 5) - 0.5) * 0.5 + move * 0.4 * Math.sin(now * fq * 0.7 + ph * 3);
+          const face = foe.mode === 'post' ? p.adir : Math.atan2(foe.y - p.y, foe.x - p.x);
+          const a = face + (hash(u.id, 5) - 0.5) * 0.6 + move * 0.4 * Math.sin(now * fq * 0.7 + ph * 3);
           steer(u, foe.x + Math.cos(a) * dd, foe.y + Math.sin(a) * dd, 5, 4.2, ATTACK_SPEED, dt);
           if (!u.foe && dist(u, foe) < ENGAGE) {
             u.foe = foe;
@@ -733,7 +744,7 @@ async function main(): Promise<void> {
     c.alpha = (0.5 + 0.5 * SHADE.bright) * dimBy;
   }
   function sprinkle(x: number, y: number, n: number, speed: number, cols: readonly number[], dirX = 0, dirY = 0, linger = 0): void {
-    if (glitter.length > 600) return;
+    if (glitter.length > 1500) return;
     const z = Math.max(0.3, cam.z);
     for (let i = 0; i < n; i++) {
       let a = Math.random() * TAU;
@@ -853,11 +864,11 @@ async function main(): Promise<void> {
     k3.tint = cold;
     k3.alpha = 0.35;
     if (!reduced) {
-      const n = Math.floor(12 * dt + Math.random());
+      const n = Math.floor(40 * dt + Math.random());
       if (n > 0) {
         const wx = a.x + (b.x - a.x) * knotK;
         const wy = a.y + (b.y - a.y) * knotK;
-        sprinkle(wx, wy, n, 40 * w, [0xffffff, warm, cold], ux, uy);
+        sprinkle(wx, wy, n, 45 * clamp(cam.z, 0.55, 1.6), [0xffffff, 0xffffff, warm, cold], ux, uy, 0.15);
       }
     }
     // Where each beam leaves its caster: a small glow.

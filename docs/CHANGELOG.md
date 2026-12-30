@@ -15,6 +15,8 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Docs
 
+- **Mockup UI-024 rev 3, the fight** (PH5.1, DEC-0140): defenders bunch in a short line on the side the attackers come from; more glitter where beams meet; the owner's fight speed, beam strength and Burst pop as defaults; awaiting the owner's approval.
+- **Defenders bunch on the attackers' side; duellists keep moving** (DEC-0140): GLM-44 now says how defenders gather, and the fight's chosen look (Tug, ribbons, Burst) is recorded.
 - **Mockup UI-024 rev 2, the fight** (PH5.1): Tug shows who is winning; duellists stand closer and keep moving in and out; ribbon beams with a different twist for every duel (Ribbon, Braid, Wild); quick poofs as one goes out (Puff, Poof, Burst); awaiting the owner's approval.
 - **Mockup UI-024 rev 1, the fight** (PH5.1, DEC-0139): defenders come out and hold a line close to their planet; each spark duels its own shade with a beam of light from each meeting white-hot in a glittering knot, pushed toward whoever is losing; the loser goes out in a tiny pop; three beams, three pops and three ways to show who is winning to compare; awaiting the owner's approval.
 - **How a fight looks** (DEC-0139): two beams of light meeting in a bright knot, like a laser crossed with a wizards' duel, and a tiny pop for the loser, in place of DEC-0136's electricity and puff of light (GLM-23, LGT-33).
