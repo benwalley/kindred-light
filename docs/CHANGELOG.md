@@ -43,6 +43,7 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Docs
 
+- **Mockup UI-021 rev 1, glowing rocks and crystals** (PH4.7, DEC-0127): rock looks, mining, the moment a rock opens, the planet card's crystals and the Journal's Stores page; ui-mockups and phases updated.
 - **Glowing rocks, crystals and stores decided** (DEC-0127, closes OQ-40 but for the look and numbers): progression, outposts, gloom, controls, information-and-journal, world, glossary, open-questions and phases updated.
 - **PH4.6 confirmed** (DEC-0126): the owner confirmed the map and the Journal on the phone (2026-12-29).
 - **PH4.6 built** (DEC-0126): controls (CTL-17's range and the drag on the map), information-and-journal, tuning-reference, rendering, architecture, modularity, phases and ui-mockups.

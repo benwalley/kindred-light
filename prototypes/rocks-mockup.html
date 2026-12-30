@@ -1,0 +1,845 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Glowing rocks and crystals</title>
+<meta name="claude:search" content="An interactive mockup for Kindred Light: a group of glowing rocks in a field of dull rocks, mined by small flocks of coloured sparks that split up about ten to a rock. Each rock cracks open on a crystal or crumbles to nothing; crystals fly into your stores, and from the home planet's card you set one into the planet for good. Three rock looks, three ways of mining and three find moments to compare, and a glass Journal with a Stores page.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600&display=swap">
+<style>
+/* VOICE  the game's: quiet, a few words, no numbers in play (cards and the Journal may)
+   IDEA   UI-021 rev 1 (PH4.7, DEC-0127): glowing rocks in groups, mined all at once; a crystal or nothing; crystals into your stores, set into a planet from its card
+   PICTURE a made-up corner of ring 2 in the game's look: home, three groups, a rock field with a group of glowing rocks
+   COLOUR the game's: gold for you and home, the groups' own colours, one colour per crystal kind
+   TYPE   Figtree */
+:root{color-scheme:dark;--bg:#05060f;--ink:#e9e6f5;--dim:#8f8ca8;--glass:rgba(20,22,44,.84);--edge:rgba(255,255,255,.12);--gold:#ffd89a;--cool:#bfe6ff;--warn:#ffb3a8}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;background:var(--bg);overflow:hidden;overscroll-behavior:none}
+body{color-scheme:dark;color:var(--ink);font:15px/1.4 Figtree,system-ui,sans-serif;-webkit-user-select:none;user-select:none}
+#game{position:fixed;inset:0;touch-action:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#game canvas{display:block;width:100%;height:100%}
+button{font:inherit;color:var(--ink);background:transparent;border:0;min-height:44px;padding:0 10px;border-radius:10px;cursor:pointer;white-space:nowrap;touch-action:manipulation}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,input:focus-visible{outline:2px solid var(--cool);outline-offset:2px}
+.act{background:rgba(255,255,255,.07)}
+.act:active{transform:scale(.97)}
+.corner{position:fixed;left:max(10px,env(safe-area-inset-left));top:max(10px,env(safe-area-inset-top));z-index:5}
+.glyph{width:44px;height:44px;padding:0;display:grid;place-items:center;border-radius:50%;opacity:.4;transition:opacity .3s}
+.glyph svg{width:24px;height:24px;stroke:var(--ink);fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.glyph.new{opacity:.9;animation:glow 2.4s ease-in-out infinite}
+.glyph.new svg{stroke:var(--gold)}
+@keyframes glow{0%,100%{filter:drop-shadow(0 0 2px rgba(255,216,154,.4))}50%{filter:drop-shadow(0 0 9px rgba(255,216,154,.95))}}
+.hint{position:fixed;left:50%;transform:translateX(-50%);top:max(18px,env(safe-area-inset-top));font-size:13px;color:var(--dim);background:rgba(5,6,15,.7);padding:6px 12px;border-radius:12px;max-width:calc(100% - 120px);text-align:center;transition:opacity .6s;pointer-events:none;z-index:3}
+.toast{position:fixed;left:50%;top:max(56px,calc(env(safe-area-inset-top) + 46px));transform:translateX(-50%);font-size:14px;background:var(--glass);border:1px solid var(--edge);padding:8px 14px;border-radius:14px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:9;max-width:calc(100% - 40px);text-align:center}
+.toast.on{opacity:1}
+/* Cards: one place above the dock, as the planet card (DEC-0121). */
+.card{position:fixed;left:50%;bottom:calc(var(--dock,190px) + 10px);transform:translate(-50%,10px);width:min(320px,calc(100% - 24px));max-height:calc(100% - var(--dock,190px) - 70px);overflow-y:auto;padding:10px 12px;border-radius:16px;background:var(--glass);border:1px solid var(--edge);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;z-index:6}
+.card.on{opacity:1;pointer-events:auto;transform:translate(-50%,0)}
+.hd{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:600;font-size:16px}
+.hd b{display:flex;align-items:center;gap:8px}
+.hd i{width:12px;height:12px;border-radius:50%;display:inline-block}
+.hd button{width:44px;padding:0;color:var(--dim)}
+.sub{margin:0 0 8px;color:var(--dim);font-size:13px}
+.pick{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0}
+.pick button{flex:1 1 30%;min-height:40px;font-size:14px;background:rgba(255,255,255,.06);display:flex;align-items:center;justify-content:center;gap:6px}
+.pick button i{width:9px;height:9px;border-radius:50%;flex:none}
+.pick button[aria-pressed=true],.tabs3 button[aria-pressed=true],.seg button[aria-pressed=true],.tog[aria-pressed=true],.stores button[aria-pressed=true]{background:rgba(255,216,154,.16);color:var(--gold);font-weight:600}
+.plan{font-size:13px;color:var(--dim);margin:6px 0 0}
+.go{width:100%;margin-top:8px;min-height:46px;background:rgba(255,216,154,.2);color:var(--gold);font-weight:600}
+.tabs3{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:rgba(255,255,255,.06);border-radius:10px;padding:3px;gap:3px}
+.tabs3 button{min-height:38px;font-size:14px}
+.cnt{display:grid;grid-template-columns:minmax(0,1fr) 5em;align-items:center;gap:8px;margin-top:6px}
+.cnt output{font-size:14px;text-align:right}
+.quick{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.quick button{min-height:38px;font-size:14px;background:rgba(255,255,255,.06)}
+.crow{display:flex;align-items:center;gap:8px;margin:0 0 8px;padding:4px 4px 4px 10px;border-radius:12px;background:rgba(255,255,255,.05)}
+.crow .cl{font-size:13px;color:var(--dim)}
+.crow .gems{flex:1;display:flex;gap:2px;align-items:center;font-size:13px;color:var(--dim)}
+.crow button{min-height:38px;font-size:14px;background:rgba(255,216,154,.14);color:var(--gold);font-weight:600}
+.gem{flex:none;display:block}
+.stores{display:flex;flex-direction:column;gap:3px;margin:4px 0}
+.stores button{display:flex;align-items:center;gap:10px;text-align:left;min-height:48px;background:rgba(255,255,255,.05);white-space:normal}
+.stores button span{display:flex;flex-direction:column}
+.stores small{color:var(--dim);font-size:13px;font-weight:400}
+.what{margin:8px 0 0;font-size:14px}
+.warn{margin:4px 0 0;font-size:13px;color:var(--warn)}
+.empty{font-size:13px;color:var(--dim);margin:6px 0}
+/* The Journal (as built, PH4.6), now with Stores. */
+.journal{position:fixed;inset:0;z-index:8;opacity:0;pointer-events:none;transition:opacity .22s}
+.journal.on{opacity:1;pointer-events:auto}
+.dimmer{position:absolute;inset:0;background:rgba(5,6,15,.55)}
+.jp{position:absolute;left:50%;transform:translateX(-50%);bottom:0;width:min(460px,100%);height:min(86%,720px);border-radius:22px 22px 0 0;padding-bottom:env(safe-area-inset-bottom);background:rgba(16,18,38,.92);border:1px solid var(--edge);display:flex;flex-direction:column;overflow:hidden}
+.jhd{display:flex;align-items:center;padding:10px 10px 4px 18px}
+.jhd h2{flex:1;margin:0;font-size:19px;font-weight:600}
+.jhd button{width:44px;padding:0;color:var(--dim)}
+.paused{font-size:12px;color:var(--dim);padding:0 18px 6px}
+.tabs{display:flex;gap:4px;padding:4px 12px 8px}
+.tabs button{min-height:36px;font-size:13.5px;border-radius:18px;padding:0 12px;background:rgba(255,255,255,.06)}
+.tabs button[aria-selected=true]{background:rgba(255,216,154,.16);color:var(--gold);font-weight:600}
+.jbody{flex:1;overflow-y:auto;padding:4px 18px 18px}
+.sect{font-size:12px;color:var(--dim);margin:14px 0 6px}
+.stat{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:42px;border-bottom:1px solid rgba(255,255,255,.06);font-size:15px}
+.stat>span{display:flex;align-items:center;gap:9px}
+.stat small{color:var(--dim);font-size:13px}
+.stat b{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.stat b em{font-style:normal;color:var(--gold)}
+.small{font-size:13px;color:var(--dim);margin:8px 0 0;line-height:1.45}
+/* The mockup's own panel (not the game's). */
+.dock{position:fixed;left:50%;transform:translateX(-50%);bottom:max(10px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:5px;padding:6px;border-radius:16px;background:var(--glass);border:1px solid var(--edge);width:min(440px,calc(100% - 16px));z-index:4}
+.seg{display:grid;grid-template-columns:4.6em repeat(3,1fr);align-items:center;background:rgba(255,255,255,.06);border-radius:11px;padding:3px}
+.seg.two{grid-template-columns:4.6em repeat(2,1fr)}
+.seg span{font-size:13px;color:var(--dim);padding-left:7px}
+.seg button{min-height:36px;font-size:14px}
+.dacts{display:flex;gap:6px}
+.dacts button{flex:1}
+.more{position:fixed;left:50%;bottom:calc(var(--dock,190px) + 10px);transform:translate(-50%,12px);width:min(440px,calc(100% - 16px));max-height:calc(100% - var(--dock,190px) - 60px);overflow-y:auto;background:var(--glass);border:1px solid var(--edge);border-radius:16px;padding:12px 16px 10px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:7}
+.more.on{opacity:1;pointer-events:auto;transform:translate(-50%,0)}
+.more .seg{margin:6px 0}
+.row{display:grid;grid-template-columns:7.2em minmax(0,1fr) 3.6em;align-items:center;gap:8px;min-height:40px;font-size:14px}
+.row output{font-size:13px;color:var(--dim);text-align:right;font-variant-numeric:tabular-nums}
+.note{font-size:13px;color:var(--dim);margin:4px 0 8px;line-height:1.45}
+.note b{color:var(--ink);font-weight:600}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:28px;background:transparent}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:4px;background:rgba(255,255,255,.16)}
+input[type=range]::-moz-range-track{height:4px;border-radius:4px;background:rgba(255,255,255,.16)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-9px;border-radius:50%;background:var(--gold)}
+input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radius:50%;background:var(--gold)}
+@media(max-width:380px){.seg{grid-template-columns:3.9em repeat(3,1fr)}.seg.two{grid-template-columns:3.9em repeat(2,1fr)}.seg button{font-size:13px;padding:0 3px}}
+@media(prefers-reduced-motion:reduce){.card,.more,.journal,.hint,.toast{transition:none}.glyph.new{animation:none}}
+</style>
+</head>
+<body>
+<div id="game"><canvas id="c"></canvas></div>
+<div class="corner">
+  <button class="glyph" id="jg" aria-label="Journal">
+    <svg viewBox="0 0 24 24"><path d="M5 4.5h9.5a3 3 0 0 1 3 3V20H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h9.5"/><path d="M11 7.2l.9 1.9 2 .3-1.5 1.4.4 2-1.8-1-1.8 1 .4-2L8.1 9.4l2-.3z"/></svg>
+  </button>
+</div>
+<div class="hint" id="hint">Tap the glowing rocks</div>
+<div class="toast" id="toast" role="status"></div>
+<div class="card" id="rc" role="dialog" aria-label="Glowing rocks"></div>
+<div class="card" id="pc" role="dialog" aria-label="Planet"></div>
+<div class="journal" id="journal" role="dialog" aria-label="Journal" aria-modal="true">
+  <div class="dimmer" id="jdim"></div>
+  <div class="jp" id="jp"></div>
+</div>
+<div class="more" id="more" role="dialog" aria-label="Options">
+  <p class="note"><b>UI-021 rev 1, glowing rocks and crystals (PH4.7, DEC-0127).</b> A group of glowing rocks is one target: <b>tap it</b>, pick who goes, and they split up about ten to a rock and mine them all at once. Each rock holds a <b>crystal or nothing</b>, a surprise until it is mined. Crystals go into your <b>stores</b> (the Journal glyph); <b>tap Home</b> to set one into it, for good. You start with one crystal found earlier.</p>
+  <div class="seg two" role="group" aria-label="Crystals on the planet card"><span>Card</span><button data-o="card:row">Crystal row</button><button data-o="card:tab">Crystals tab</button></div>
+  <p class="note">Crystal row: a row under the planet's name, always there. Crystals tab: a third tab beside Put on and Take off.</p>
+  <div class="row"><label for="s-n">Rocks in a group</label><input id="s-n" type="range" min="2" max="9" step="1"><output id="o-n"></output></div>
+  <div class="row"><label for="s-chance">Holds a crystal</label><input id="s-chance" type="range" min="0" max="1" step="0.05"><output id="o-chance"></output></div>
+  <div class="row"><label for="s-per">Sparks to a rock</label><input id="s-per" type="range" min="4" max="16" step="1"><output id="o-per"></output></div>
+  <div class="row"><label for="s-time">Mining time</label><input id="s-time" type="range" min="4" max="40" step="1"><output id="o-time"></output></div>
+  <div class="row"><label for="s-ring">Ring</label><input id="s-ring" type="range" min="1" max="3" step="1"><output id="o-ring"></output></div>
+  <div class="row"><label for="s-glow">Rock glow</label><input id="s-glow" type="range" min="0.3" max="1" step="0.05"><output id="o-glow"></output></div>
+  <div class="row"><label for="s-first">Ring 1 crystal</label><input id="s-first" type="range" min="2" max="15" step="1"><output id="o-first"></output></div>
+  <div class="row"><label for="s-farther">Each ring out</label><input id="s-farther" type="range" min="1.2" max="3" step="0.1"><output id="o-farther"></output></div>
+  <p class="note">Holds a crystal: how often a rock isn't empty (a whole group can be empty). Mining time: how long a rock takes with the sparks to a rock; fewer take longer. Ring 1 crystal: how much a ring 1 crystal gives (Speed, Toughness, Sight and Light, in %); each ring out multiplies it. See them add up on the Journal's Stores page. Rocks and crystals get a little bigger farther out.</p>
+  <p class="note">A made-up corner of ring 2, sped up: sparks fly to the rocks faster than the game's safe speed. In the game what each rock holds comes from the world's seed; <b>New rocks</b> here is another seed. Whether a tap on rocks also works in <b>Lead</b> (on rocks your leader is near) is still to choose; here the camera is free, as in Send.</p>
+</div>
+<div class="dock" id="dock">
+  <div class="seg" role="group" aria-label="Rock look"><span>Rocks</span><button data-o="rocks:embers">Embers</button><button data-o="rocks:geodes">Geodes</button><button data-o="rocks:halo">Halo</button></div>
+  <div class="seg" role="group" aria-label="How sparks mine"><span>Mining</span><button data-o="mine:swarm">Swarm</button><button data-o="mine:peck">Peck</button><button data-o="mine:draw">Draw</button></div>
+  <div class="seg" role="group" aria-label="The moment a rock opens"><span>Found</span><button data-o="found:crack">Crack</button><button data-o="found:burst">Burst</button><button data-o="found:rise">Rise</button></div>
+  <div class="dacts">
+    <button class="act tog" id="pilot" aria-pressed="false">Show me</button>
+    <button class="act" id="newRocks">New rocks</button>
+    <button class="act" id="moreBtn" aria-expanded="false">More</button>
+  </div>
+</div>
+<script>
+{
+const $ = (id) => document.getElementById(id);
+const cv = $('c'), ctx = cv.getContext('2d');
+const TAU = Math.PI * 2;
+const DEF = { rocks: 'embers', mine: 'swarm', found: 'crack', card: 'row', n: 5, chance: 0.45, per: 10, time: 12, ring: 2, glow: 0.85, first: 5, farther: 1.8 };
+const KINDS = [
+  { name: 'Speed', col: '#7fe3ff', swarm: true, says: 'Your whole swarm flies faster.' },
+  { name: 'Toughness', col: '#ff9b7a', swarm: true, says: 'Your whole swarm flies safely faster in Send and takes harder hits.' },
+  { name: 'Sight', col: '#b79bff', swarm: true, says: 'Your whole swarm sees farther in the dark.' },
+  { name: 'Light', col: '#fff0b0', swarm: true, says: 'Every spark in your swarm holds more light.' },
+  { name: 'Holds more', col: '#9be89a', swarm: false, says: 'This planet holds more sparks.' },
+  { name: 'Makes faster', col: '#ff9fd6', swarm: false, says: 'This planet makes sparks faster.' },
+];
+const WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+const word = (n) => WORDS[n] ?? String(n);
+const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const ease = (k) => 1 - (1 - clamp(k, 0, 1)) ** 3;
+const rng = (seed) => () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function start(data) {
+const opt = { ...DEF, ...(data && data.opt ? data.opt : {}) };
+window.claude?.hot?.snapshot?.(() => ({ opt }));
+
+// ---------- The world ----------
+const F = { x: 250, y: -70 };
+const HOME = { x: -270, y: 210, r: 52, set: [], held: 14 };
+const SAFE = 190;
+let seed = 11, rocks = [], dull = [];
+const stores = [{ kind: 3, ring: 1 }];
+const groups = [
+  { name: 'You', col: '#ffd89a', n: 22, cx: -90, cy: 60 },
+  { name: 'Vega', col: '#8fd3ff', n: 18, cx: -20, cy: -150 },
+  { name: 'Lyra', col: '#c3a6ff', n: 14, cx: 60, cy: 150 },
+];
+groups.forEach((g) => { g.state = 'idle'; });
+const sparks = [];
+groups.forEach((g, gi) => {
+  for (let i = 0; i < g.n; i++) {
+    const a = i * 2.4, rr = 8 + Math.sqrt(i) * 7;
+    sparks.push({ g: gi, i, x: g.cx + Math.cos(a) * rr, y: g.cy + Math.sin(a) * rr, vx: 0, vy: 0, ph: Math.random() * TAU, sp: 0.8 + Math.random() * 0.5, ang: Math.random() * TAU, rock: -1, last: 0 });
+  }
+});
+const stars = Array.from({ length: 160 }, () => ({ x: Math.random(), y: Math.random(), s: Math.random() < 0.15 ? 1.3 : 0.7, a: 0.25 + Math.random() * 0.45 }));
+const parts = [], fx = [], labels = [], crystals = [];
+let regroupAt = 0;
+
+function poly(r, k) { return Array.from({ length: k }, (_, i) => { const a = (i / k) * TAU + r() * 0.5; const d = 0.78 + r() * 0.32; return [Math.cos(a) * d, Math.sin(a) * d]; }); }
+function makeRocks() {
+  const r = rng(seed * 7919 + 3);
+  rocks = [];
+  let tries = 0;
+  while (rocks.length < opt.n && tries < 800) {
+    tries++;
+    const a = r() * TAU, d = rocks.length ? 44 + r() * (64 + opt.n * 10) : r() * 20;
+    const x = F.x + Math.cos(a) * d, y = F.y + Math.sin(a) * d * 0.85;
+    if (rocks.some((q) => Math.hypot(q.x - x, q.y - y) < 50)) continue;
+    rocks.push({
+      x, y, base: 15 + r() * 5, shape: poly(r, 7), ph: r() * TAU, p: 0, done: false, near: 0, miners: 0,
+      cracks: Array.from({ length: 3 }, () => { const a0 = r() * TAU; return [[Math.cos(a0) * 0.15, Math.sin(a0) * 0.15], [Math.cos(a0 + 0.4) * 0.5, Math.sin(a0 + 0.4) * 0.5], [Math.cos(a0 - 0.1) * 0.82, Math.sin(a0 - 0.1) * 0.82]]; }),
+      facets: Array.from({ length: 4 }, () => ({ x: (r() - 0.5) * 1.0, y: (r() - 0.5) * 1.0, a: r() * TAU, s: 0.22 + r() * 0.16, ph: r() * TAU })),
+      axis: r() * TAU,
+      kind: r() < opt.chance ? Math.floor(r() * KINDS.length) : -1,
+    });
+  }
+  dull = [];
+  for (let i = 0; i < 30; i++) {
+    const a = r() * TAU, d = 130 + r() * 230;
+    const x = F.x + Math.cos(a) * d * 1.15, y = F.y + Math.sin(a) * d * 0.8;
+    if (Math.hypot(x - HOME.x, y - HOME.y) < 120) continue;
+    dull.push({ x, y, s: 3 + r() * 7, shape: poly(r, 6) });
+  }
+  parts.length = 0; fx.length = 0; labels.length = 0;
+}
+makeRocks();
+const rockScale = () => 1 + 0.18 * (opt.ring - 1);
+const rockR = (k) => k.base * rockScale() * (1 - 0.28 * k.p);
+const clusterR = () => rocks.reduce((m, k) => Math.max(m, Math.hypot(k.x - F.x, k.y - F.y) + k.base), 40);
+const left = () => rocks.filter((k) => !k.done).length;
+const step = (ring) => opt.first * opt.farther ** (ring - 1);
+const fmt = (v) => (v >= 10 ? Math.round(v) : Math.round(v * 10) / 10).toString();
+const holdsOf = (ring) => Math.round(4 * opt.farther ** (ring - 1));
+function valueText(c) {
+  const s = fmt(step(c.ring));
+  return ['+' + s + '% top speed', '+' + s + '% safe speed', '+' + s + '% sight', '+' + s + '% light', '+' + holdsOf(c.ring) + ' sparks it holds', '+' + fmt(step(c.ring) * 2) + '% faster'][c.kind];
+}
+
+// ---------- Camera ----------
+let W = 0, H = 0, DPR = 1, dockH = 190;
+const cam = { x: 0, y: 40, z: 0.6 };
+let flight = null;
+function resize() {
+  DPR = Math.min(2, devicePixelRatio || 1);
+  W = innerWidth; H = innerHeight;
+  cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+  dockH = $('dock').getBoundingClientRect().height + 10;
+  document.documentElement.style.setProperty('--dock', dockH + 'px');
+}
+function fitAll() {
+  const vw = W - 24, vh = H - dockH - 90;
+  cam.z = clamp(Math.min(vw / 700, vh / 520), 0.35, 1.2);
+  cam.x = -20; cam.y = 50;
+}
+const sx = (x) => W / 2 + (x - cam.x) * cam.z;
+const sy = (y) => (H - dockH) / 2 + 20 + (y - cam.y) * cam.z;
+const toWorld = (px, py) => ({ x: cam.x + (px - W / 2) / cam.z, y: cam.y + (py - (H - dockH) / 2 - 20) / cam.z });
+function flyTo(x, y, z, dur = 1.3) { flight = { x0: cam.x, y0: cam.y, z0: cam.z, x, y, z, t: 0, dur: reduced ? 0.01 : dur }; }
+function zoomAt(f, px, py) {
+  const before = toWorld(px, py);
+  cam.z = clamp(cam.z * f, 0.25, 3);
+  const after = toWorld(px, py);
+  cam.x += before.x - after.x; cam.y += before.y - after.y;
+}
+
+// ---------- Mining ----------
+function assign() {
+  for (const k of rocks) k.miners = 0;
+  const mining = (s) => groups[s.g].state === 'mining';
+  for (const s of sparks) if (mining(s) && s.rock >= 0 && !rocks[s.rock].done) rocks[s.rock].miners++;
+  let free = sparks.filter((s) => mining(s) && (s.rock < 0 || rocks[s.rock].done));
+  const idle = rocks.map((k, i) => i).filter((i) => !rocks[i].done && rocks[i].miners === 0);
+  const active = rocks.map((k, i) => i).filter((i) => !rocks[i].done && rocks[i].miners > 0);
+  idle.sort((a, b) => Math.hypot(rocks[a].x - F.x, rocks[a].y - F.y) - Math.hypot(rocks[b].x - F.x, rocks[b].y - F.y));
+  while (idle.length && free.length && (free.length >= opt.per || active.length === 0)) {
+    const i = idle.shift(), k = rocks[i];
+    active.push(i);
+    free.sort((a, b) => Math.hypot(a.x - k.x, a.y - k.y) - Math.hypot(b.x - k.x, b.y - k.y));
+    for (const s of free.splice(0, Math.min(opt.per, free.length))) { s.rock = i; s.ang = Math.atan2(s.y - k.y, s.x - k.x); k.miners++; }
+  }
+  for (const s of free) {
+    if (!active.length) { s.rock = -1; continue; }
+    let best = active[0];
+    for (const i of active) if (rocks[i].miners < rocks[best].miners) best = i;
+    const k = rocks[best];
+    s.rock = best; s.ang = Math.atan2(s.y - k.y, s.x - k.x); k.miners++;
+  }
+  // Spread each rock's miners evenly round it, keeping their order.
+  rocks.forEach((k, i) => {
+    const own = sparks.filter((s) => s.rock === i && mining(s));
+    own.sort((a, b) => Math.atan2(a.y - k.y, a.x - k.x) - Math.atan2(b.y - k.y, b.x - k.x));
+    const base = own.length ? Math.atan2(own[0].y - k.y, own[0].x - k.x) : 0;
+    own.forEach((s, j) => { s.ang = base + (j / own.length) * TAU; });
+  });
+  if (!left() && groups.some((g) => g.state === 'mining') && !regroupAt) regroupAt = now + 1.8;
+}
+function regroup() {
+  regroupAt = 0;
+  for (const [gi, g] of groups.entries()) {
+    if (g.state !== 'mining') continue;
+    const own = sparks.filter((s) => s.g === gi);
+    const a = Math.PI * 0.75 + gi * 0.9;
+    g.cx = F.x + Math.cos(a) * (clusterR() + 70);
+    g.cy = F.y + Math.sin(a) * (clusterR() + 70);
+    g.state = 'idle';
+    for (const s of own) s.rock = -1;
+  }
+  const found = rocks.filter((k) => k.kind >= 0).length, empty = rocks.length - found;
+  toast(found ? cap(word(found)) + (found === 1 ? ' crystal' : ' crystals') + (empty ? ', ' + word(empty) + ' empty' : '') : 'Nothing in these rocks');
+  if (found) hint('Tap Home to set a crystal');
+  if ($('rc').classList.contains('on')) renderRock();
+}
+function burst(x, y, n, col, speed, life, size = 1.6) {
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * TAU, v = speed * (0.4 + Math.random() * 0.8);
+    parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life, max: life, col, size: size * (0.6 + Math.random() * 0.8) });
+  }
+}
+function finish(k) {
+  k.done = true;
+  const r = rockR(k), col = k.kind >= 0 ? KINDS[k.kind].col : '#8a8798';
+  fx.push({ type: opt.found, k, r, t0: now, kind: k.kind });
+  if (k.kind >= 0) {
+    if (opt.found === 'rise') burst(k.x, k.y, 18, '#ffe2a8', 26, 1.5, 1.8);
+    else burst(k.x, k.y, opt.found === 'burst' ? 16 : 9, col, opt.found === 'burst' ? 110 : 60, 0.9, 1.8);
+    crystals.push({ x: k.x, y: k.y, kind: k.kind, ring: opt.ring, t0: now, fly: null });
+    labels.push({ x: k.x, y: k.y - r - 16, text: KINDS[k.kind].name, col, t0: now + 0.35 });
+  } else {
+    burst(k.x, k.y, 16, '#77748a', 22, 1.7, 1.7);
+    labels.push({ x: k.x, y: k.y - r - 14, text: 'Nothing', col: '#8f8ca8', t0: now + 0.2 });
+  }
+  assign();
+}
+
+// ---------- Simulation ----------
+let now = 0, paused = false;
+function update(dt) {
+  now += dt;
+  if (regroupAt && now > regroupAt) regroup();
+  for (const g of groups) {
+    if (g.state !== 'going') continue;
+    const dx = F.x - g.cx, dy = F.y - g.cy, d = Math.hypot(dx, dy);
+    if (d < 70) { g.state = 'mining'; assign(); continue; }
+    const v = Math.min(d, SAFE * dt);
+    g.cx += (dx / d) * v; g.cy += (dy / d) * v;
+  }
+  for (const k of rocks) k.near = 0;
+  for (const s of sparks) {
+    const g = groups[s.g];
+    let tx, ty, K = 6, D = 4.6;
+    if (g.state === 'mining' && s.rock >= 0) {
+      const k = rocks[s.rock], R = rockR(k);
+      let a, rr;
+      if (opt.mine === 'swarm') { a = s.ang + now * 2.1 * s.sp; rr = R + 6 + 4 * Math.sin(now * 3 + s.ph); K = 16; D = 7; }
+      else if (opt.mine === 'peck') {
+        const P = 1.3 / s.sp, ph = ((now / P + s.ph / TAU) % 1 + 1) % 1;
+        const pulse = ph < 0.36 ? Math.sin((ph / 0.36) * Math.PI) : 0;
+        if (s.last < 0.18 && ph >= 0.18 && Math.hypot(s.x - k.x, s.y - k.y) < R + 50) {
+          const ca = s.ang + now * 0.3;
+          for (let i = 0; i < 2; i++) parts.push({ x: k.x + Math.cos(ca) * R, y: k.y + Math.sin(ca) * R, vx: Math.cos(ca + (Math.random() - 0.5)) * 40, vy: Math.sin(ca + (Math.random() - 0.5)) * 40, life: 0.5, max: 0.5, col: chipCol(), size: 1.3 });
+        }
+        s.last = ph;
+        a = s.ang + now * 0.3; rr = R + 32 - 30 * pulse; K = 30; D = 9;
+      } else { a = s.ang + now * 0.22 * s.sp; rr = R + 26 + 3 * Math.sin(now * 2 + s.ph); K = 12; D = 6; }
+      tx = k.x + Math.cos(a) * rr; ty = k.y + Math.sin(a) * rr;
+      if (Math.hypot(s.x - k.x, s.y - k.y) < R + 50) k.near++;
+    } else if (g.state === 'mining') {
+      const a = s.ang + now * 0.5; tx = F.x + Math.cos(a) * (clusterR() + 30); ty = F.y + Math.sin(a) * (clusterR() + 30);
+    } else {
+      const a = s.ang + now * 0.45 * s.sp, rr = 6 + Math.sqrt(s.i) * 6.5 + 3 * Math.sin(now * 1.3 + s.ph);
+      tx = g.cx + Math.cos(a) * rr; ty = g.cy + Math.sin(a) * rr;
+      if (g.state === 'going') { K = 9; D = 5; }
+    }
+    s.vx += ((tx - s.x) * K - s.vx * D) * dt; s.vy += ((ty - s.y) * K - s.vy * D) * dt;
+    s.x += s.vx * dt; s.y += s.vy * dt;
+  }
+  for (const k of rocks) {
+    if (k.done || !k.near) continue;
+    k.p += (dt * k.near) / (opt.per * opt.time);
+    if (opt.mine === 'draw' && Math.random() < dt * k.near * 0.9) {
+      const own = sparks.filter((s) => s.rock === rocks.indexOf(k));
+      const s = own[Math.floor(Math.random() * own.length)];
+      if (s) parts.push({ x: k.x, y: k.y, tx: s, life: 0.7, max: 0.7, col: chipCol(), size: 1.5, thread: true });
+    }
+    if (k.p >= 1) finish(k);
+  }
+  for (let i = parts.length - 1; i >= 0; i--) {
+    const p = parts[i];
+    p.life -= dt;
+    if (p.life <= 0) { parts.splice(i, 1); continue; }
+    if (p.thread) { const k = 1 - p.life / p.max; p.px = p.x + (p.tx.x - p.x) * k; p.py = p.y + (p.tx.y - p.y) * k; }
+    else { p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 1 - 1.6 * dt; p.vy *= 1 - 1.6 * dt; }
+  }
+  for (let i = fx.length - 1; i >= 0; i--) if (now - fx[i].t0 > 2) fx.splice(i, 1);
+  for (let i = labels.length - 1; i >= 0; i--) if (now - labels[i].t0 > 2.2) labels.splice(i, 1);
+  for (let i = crystals.length - 1; i >= 0; i--) {
+    const c = crystals[i];
+    if (!c.fly && now - c.t0 > 1.9) {
+      const g = $('jg').getBoundingClientRect();
+      c.fly = { x0: sx(c.x), y0: sy(c.y - 14), x1: g.left + g.width / 2, y1: g.top + g.height / 2, t: 0 };
+    }
+    if (c.fly) {
+      c.fly.t += dt / (reduced ? 0.01 : 0.9);
+      if (c.fly.t >= 1) {
+        crystals.splice(i, 1);
+        stores.push({ kind: c.kind, ring: c.ring });
+        $('jg').classList.add('new');
+        toast(KINDS[c.kind].name + ' crystal · into your stores');
+        if ($('pc').classList.contains('on')) renderPlanet();
+        if (journalOpen) renderJournal();
+      }
+    }
+  }
+}
+const chipCol = () => (opt.rocks === 'embers' ? '#ffb366' : opt.rocks === 'geodes' ? '#d9f3ff' : '#ffe7b0');
+
+// ---------- Drawing ----------
+function path(shape, x, y, r, rot = 0) {
+  ctx.beginPath();
+  shape.forEach(([px, py], i) => { const c = Math.cos(rot), s = Math.sin(rot); const X = x + (px * c - py * s) * r, Y = y + (px * s + py * c) * r; i ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); });
+  ctx.closePath();
+}
+function halo(x, y, r, col, a) {
+  const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+  g.addColorStop(0, col); g.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.globalAlpha = a; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); ctx.globalAlpha = 1;
+}
+function drawCrystal(x, y, size, kind, rot, alpha) {
+  const K = KINDS[kind];
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.globalAlpha = alpha;
+  halo(0, 0, size * 2.6, K.col, 0.35 * alpha);
+  ctx.globalAlpha = alpha;
+  ctx.beginPath();
+  if (K.swarm) { ctx.moveTo(0, -size); ctx.lineTo(size * 0.62, -size * 0.3); ctx.lineTo(0, size); ctx.lineTo(-size * 0.62, -size * 0.3); }
+  else for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU - Math.PI / 2; ctx[i ? 'lineTo' : 'moveTo'](Math.cos(a) * size * 0.8, Math.sin(a) * size * 0.8); }
+  ctx.closePath();
+  ctx.fillStyle = K.col; ctx.fill();
+  ctx.lineWidth = 1.2; ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.stroke();
+  ctx.beginPath();
+  if (K.swarm) { ctx.moveTo(-size * 0.62, -size * 0.3); ctx.lineTo(size * 0.62, -size * 0.3); ctx.moveTo(0, -size); ctx.lineTo(0, size); }
+  else for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU - Math.PI / 2; ctx[i ? 'lineTo' : 'moveTo'](Math.cos(a) * size * 0.4, Math.sin(a) * size * 0.4); }
+  if (!K.swarm) ctx.closePath();
+  ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(255,255,255,.4)'; ctx.stroke();
+  ctx.restore();
+}
+function drawRock(k, X, Y, r, z) {
+  const g = opt.glow * (1 - 0.65 * k.p) * (0.86 + 0.14 * Math.sin(now * 1.6 + k.ph));
+  if (opt.rocks === 'embers') {
+    halo(X, Y, r * 2.5, '#ffb366', 0.2 * g);
+    path(k.shape, X, Y, r, k.ph); ctx.fillStyle = '#2b2321'; ctx.fill(); ctx.lineWidth = 1; ctx.strokeStyle = '#54413a'; ctx.stroke();
+    ctx.save(); path(k.shape, X, Y, r, k.ph); ctx.clip();
+    ctx.strokeStyle = '#ffb366'; ctx.globalAlpha = g; ctx.lineWidth = Math.max(1.2, 2.2 * z); ctx.lineCap = 'round';
+    for (const c of k.cracks) { ctx.beginPath(); c.forEach(([px, py], i) => (i ? ctx.lineTo(X + px * r, Y + py * r) : ctx.moveTo(X + px * r, Y + py * r))); ctx.stroke(); }
+    ctx.restore(); ctx.globalAlpha = 1;
+  } else if (opt.rocks === 'geodes') {
+    halo(X, Y, r * 2.2, '#bfe6ff', 0.13 * g);
+    path(k.shape, X, Y, r, k.ph); ctx.fillStyle = '#25242f'; ctx.fill(); ctx.lineWidth = 1; ctx.strokeStyle = '#4a4960'; ctx.stroke();
+    for (const f of k.facets) {
+      const tw = g * (0.45 + 0.55 * Math.max(0, Math.sin(now * 2.2 + f.ph)));
+      const fx0 = X + f.x * r * 0.9, fy0 = Y + f.y * r * 0.9, s = f.s * r;
+      ctx.beginPath();
+      for (let i = 0; i < 3; i++) { const a = f.a + (i / 3) * TAU; ctx[i ? 'lineTo' : 'moveTo'](fx0 + Math.cos(a) * s, fy0 + Math.sin(a) * s); }
+      ctx.closePath(); ctx.globalAlpha = tw; ctx.fillStyle = '#e4f6ff'; ctx.fill(); ctx.globalAlpha = 1;
+    }
+  } else {
+    path(k.shape, X, Y, r, k.ph); ctx.fillStyle = '#272534'; ctx.fill(); ctx.lineWidth = 1; ctx.strokeStyle = '#4b4862'; ctx.stroke();
+    ctx.beginPath(); ctx.arc(X, Y, r + 5 * Math.max(0.6, z) + 1.5 * Math.sin(now * 1.8 + k.ph), 0, TAU);
+    ctx.globalAlpha = g * (0.65 + 0.35 * Math.sin(now * 1.8 + k.ph)); ctx.strokeStyle = '#ffe7b0'; ctx.lineWidth = 1.6; ctx.stroke(); ctx.globalAlpha = 1;
+    ctx.beginPath(); ctx.arc(X, Y, r * 0.22, 0, TAU); ctx.globalAlpha = g * 0.7; ctx.fillStyle = '#ffe7b0'; ctx.fill(); ctx.globalAlpha = 1;
+  }
+}
+function drawFx(e, z) {
+  const a = now - e.t0, X = sx(e.k.x), Y = sy(e.k.y), r = e.r * z;
+  const found = e.kind >= 0;
+  if (e.type === 'crack' || !found) {
+    const off = ease(a / 0.9) * 16 * z, al = 1 - clamp(a / 1.1, 0, 1);
+    if (al <= 0) return;
+    for (const side of [-1, 1]) {
+      ctx.save();
+      const ax = Math.cos(e.k.axis), ay = Math.sin(e.k.axis);
+      ctx.translate(-ay * off * side, ax * off * side + (found ? 0 : a * 10 * z));
+      ctx.beginPath(); ctx.rect(X - r * 2, Y - r * 2, r * 4, r * 4);
+      ctx.save(); ctx.translate(X, Y); ctx.rotate(e.k.axis); ctx.beginPath(); ctx.rect(-r * 2, side < 0 ? -r * 2 : 0, r * 4, r * 2); ctx.restore();
+      ctx.clip();
+      ctx.globalAlpha = al; path(e.k.shape, X, Y, r, e.k.ph); ctx.fillStyle = found ? '#3a302c' : '#2a2a33'; ctx.fill(); ctx.strokeStyle = found ? '#6d5a50' : '#4a4a58'; ctx.lineWidth = 1; ctx.stroke();
+      ctx.restore();
+    }
+    ctx.globalAlpha = 1;
+  } else if (e.type === 'burst') {
+    if (a < 0.7) { ctx.beginPath(); ctx.arc(X, Y, r + ease(a / 0.7) * 80 * z, 0, TAU); ctx.globalAlpha = 1 - a / 0.7; ctx.strokeStyle = KINDS[e.kind].col; ctx.lineWidth = 2; ctx.stroke(); }
+    if (a < 0.18) { ctx.globalAlpha = 0.8 * (1 - a / 0.18); ctx.beginPath(); ctx.arc(X, Y, r * (1 + a * 3), 0, TAU); ctx.fillStyle = '#fff'; ctx.fill(); }
+    ctx.globalAlpha = 1;
+  } else if (a < 0.6) {
+    ctx.globalAlpha = 1 - a / 0.6; path(e.k.shape, X, Y, r * (1 - a * 0.5), e.k.ph); ctx.fillStyle = '#3a302c'; ctx.fill(); ctx.globalAlpha = 1;
+  }
+}
+function crystalLook(c) {
+  const a = now - c.t0, size = (9 + 2 * (c.ring - 1));
+  if (opt.found === 'crack') return { s: size * ease((a - 0.15) / 0.45), dy: -14 * ease(a / 0.8), al: 1 };
+  if (opt.found === 'burst') { const k = a < 0.3 ? (a / 0.3) * 1.3 : 1.3 - 0.3 * clamp((a - 0.3) / 0.3, 0, 1); return { s: size * k, dy: -10 * ease(a / 0.6), al: 1 }; }
+  return { s: size, dy: -12 * ease((a - 0.2) / 1.2), al: clamp((a - 0.25) / 0.9, 0, 1) };
+}
+function frame() {
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  ctx.fillStyle = '#05060f'; ctx.fillRect(0, 0, W, H);
+  const z = cam.z;
+  const neb = ctx.createRadialGradient(W * 0.7, H * 0.25, 0, W * 0.7, H * 0.25, Math.max(W, H) * 0.8);
+  neb.addColorStop(0, 'rgba(95,184,201,.07)'); neb.addColorStop(1, 'rgba(95,184,201,0)');
+  ctx.fillStyle = neb; ctx.fillRect(0, 0, W, H);
+  for (const s of stars) {
+    const x = (((s.x * 1600 - cam.x * 0.15) % 1600) + 1600) % 1600, y = (((s.y * 1600 - cam.y * 0.15) % 1600) + 1600) % 1600;
+    if (x > W || y > H) continue;
+    ctx.globalAlpha = s.a; ctx.fillStyle = '#cfd6ff'; ctx.fillRect(x, y, s.s, s.s);
+  }
+  ctx.globalAlpha = 1;
+  // Home.
+  const hx = sx(HOME.x), hy = sy(HOME.y), hr = HOME.r * z;
+  halo(hx, hy, hr * 3, '#ffd89a', 0.22);
+  const hg = ctx.createRadialGradient(hx - hr * 0.35, hy - hr * 0.35, hr * 0.1, hx, hy, hr);
+  hg.addColorStop(0, '#6b5233'); hg.addColorStop(1, '#2c2118');
+  ctx.beginPath(); ctx.arc(hx, hy, hr, 0, TAU); ctx.fillStyle = hg; ctx.fill();
+  ctx.lineWidth = 2.2; ctx.strokeStyle = '#ffd89a'; ctx.stroke();
+  for (let i = 0; i < HOME.held; i++) {
+    const a = (i / HOME.held) * TAU + now * 0.25, r = hr + 9 * z;
+    ctx.beginPath(); ctx.arc(hx + Math.cos(a) * r, hy + Math.sin(a) * r, Math.max(1.5, 2.2 * Math.sqrt(z)), 0, TAU); ctx.fillStyle = '#ffd89a'; ctx.fill();
+  }
+  HOME.set.forEach((c, i) => {
+    const a = (i / Math.max(1, HOME.set.length)) * TAU - now * 0.12 - Math.PI / 2, r = hr * 0.62;
+    drawCrystal(hx + Math.cos(a) * r, hy + Math.sin(a) * r, Math.max(4, 6 * z), c.kind, 0, 1);
+  });
+  // Dull rocks of the field.
+  for (const d of dull) { path(d.shape, sx(d.x), sy(d.y), d.s * z * rockScale()); ctx.fillStyle = '#34343f'; ctx.fill(); ctx.lineWidth = 1; ctx.strokeStyle = '#4c4c5a'; ctx.stroke(); }
+  // Glowing rocks.
+  for (const k of rocks) if (!k.done) drawRock(k, sx(k.x), sy(k.y), rockR(k) * z, z);
+  for (const e of fx) drawFx(e, z);
+  // Draw: threads from a rock to its miners.
+  if (opt.mine === 'draw') {
+    ctx.lineWidth = 1; ctx.strokeStyle = chipCol();
+    for (const s of sparks) {
+      if (s.rock < 0 || groups[s.g].state !== 'mining') continue;
+      const k = rocks[s.rock];
+      if (k.done) continue;
+      ctx.globalAlpha = 0.22 + 0.12 * Math.sin(now * 3 + s.ph);
+      ctx.beginPath(); ctx.moveTo(sx(k.x), sy(k.y)); ctx.lineTo(sx(s.x), sy(s.y)); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
+  // Sparks: crisp dots with a faint halo (UI-009 rev 4).
+  const rs = clamp(2.5 * z ** 0.55, 1.6, 3.4);
+  for (const s of sparks) {
+    const X = sx(s.x), Y = sy(s.y), col = groups[s.g].col;
+    ctx.globalAlpha = 0.14; ctx.fillStyle = col; ctx.beginPath(); ctx.arc(X, Y, rs * 2.3, 0, TAU); ctx.fill();
+    ctx.globalAlpha = 0.95; ctx.beginPath(); ctx.arc(X, Y, rs, 0, TAU); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  // Group names under idle groups (Send's markers).
+  ctx.font = '600 13px Figtree, system-ui, sans-serif'; ctx.textAlign = 'center';
+  for (const g of groups) {
+    if (g.state !== 'idle') continue;
+    ctx.globalAlpha = 0.7; ctx.fillStyle = g.col; ctx.fillText(g.name, sx(g.cx), sy(g.cy) + 40 * Math.max(0.6, z) + 8);
+  }
+  ctx.fillStyle = '#ffd89a'; ctx.globalAlpha = 0.75; ctx.fillText('Home', hx, hy + hr + 30 * Math.max(0.6, z));
+  ctx.globalAlpha = 1;
+  for (const p of parts) {
+    const X = sx(p.thread ? p.px ?? p.x : p.x), Y = sy(p.thread ? p.py ?? p.y : p.y);
+    ctx.globalAlpha = clamp(p.life / p.max, 0, 1); ctx.fillStyle = p.col; ctx.beginPath(); ctx.arc(X, Y, p.size, 0, TAU); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  for (const c of crystals) {
+    if (c.fly) continue;
+    const L = crystalLook(c);
+    if (L.s > 0.2) drawCrystal(sx(c.x), sy(c.y) + L.dy * z, L.s * Math.max(0.7, z), c.kind, Math.sin(now * 1.5) * 0.25, L.al);
+  }
+  for (const l of labels) {
+    const a = now - l.t0;
+    if (a < 0) continue;
+    ctx.globalAlpha = a < 0.3 ? a / 0.3 : 1 - clamp((a - 1.4) / 0.8, 0, 1);
+    ctx.fillStyle = l.col; ctx.fillText(l.text, sx(l.x), sy(l.y) - a * 10);
+  }
+  ctx.globalAlpha = 1;
+  for (const c of crystals) {
+    if (!c.fly) continue;
+    const k = ease(c.fly.t), X = c.fly.x0 + (c.fly.x1 - c.fly.x0) * k, Y = c.fly.y0 + (c.fly.y1 - c.fly.y0) * k - Math.sin(k * Math.PI) * 60;
+    drawCrystal(X, Y, (9 + 2 * (c.ring - 1)) * (1 - 0.5 * k), c.kind, k * 3, 1);
+  }
+}
+let lastT = performance.now();
+function loop(t) {
+  const dt = Math.min(0.05, (t - lastT) / 1000);
+  lastT = t;
+  if (flight) {
+    flight.t += dt / flight.dur;
+    const k = ease(flight.t);
+    cam.x = flight.x0 + (flight.x - flight.x0) * k; cam.y = flight.y0 + (flight.y - flight.y0) * k;
+    cam.z = Math.exp(Math.log(flight.z0) + (Math.log(flight.z) - Math.log(flight.z0)) * k);
+    if (flight.t >= 1) flight = null;
+  }
+  if (!paused) update(dt);
+  frame();
+  requestAnimationFrame(loop);
+}
+
+// ---------- Touch ----------
+const pts = new Map();
+let drag = null, pinch = null, moved = false;
+cv.addEventListener('pointerdown', (e) => {
+  cv.setPointerCapture(e.pointerId);
+  pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  flight = null;
+  if (pilotOn && e.isTrusted) stopPilot();
+  if (pts.size === 1) { drag = { x: e.clientX, y: e.clientY, cx: cam.x, cy: cam.y }; moved = false; }
+  else if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, z: cam.z }; moved = true; }
+});
+cv.addEventListener('pointermove', (e) => {
+  if (!pts.has(e.pointerId)) return;
+  pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pinch && pts.size >= 2) {
+    const [a, b] = [...pts.values()];
+    const f = (pinch.z * Math.hypot(a.x - b.x, a.y - b.y)) / pinch.d / cam.z;
+    zoomAt(f, (a.x + b.x) / 2, (a.y + b.y) / 2);
+  } else if (drag) {
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (Math.hypot(dx, dy) > 8) moved = true;
+    if (moved) { cam.x = drag.cx - dx / cam.z; cam.y = drag.cy - dy / cam.z; }
+  }
+});
+const up = (e) => {
+  if (!pts.has(e.pointerId)) return;
+  if (!moved && pts.size === 1 && e.type === 'pointerup') tap(e.clientX, e.clientY);
+  pts.delete(e.pointerId);
+  if (pts.size < 2) pinch = null;
+  if (pts.size === 1) { const [p] = [...pts.values()]; drag = { x: p.x, y: p.y, cx: cam.x, cy: cam.y }; }
+  if (!pts.size) drag = null;
+};
+cv.addEventListener('pointerup', up);
+cv.addEventListener('pointercancel', up);
+cv.addEventListener('wheel', (e) => { e.preventDefault(); flight = null; zoomAt(Math.exp(-e.deltaY * 0.0015), e.clientX, e.clientY); }, { passive: false });
+function tap(px, py) {
+  const w = toWorld(px, py);
+  if (Math.hypot(w.x - HOME.x, w.y - HOME.y) < HOME.r + 24 / cam.z) { openPlanet(); return; }
+  if (left() && Math.hypot(w.x - F.x, w.y - F.y) < clusterR() + 26 / cam.z) { openRock(); return; }
+  closeCards();
+}
+
+// ---------- Cards ----------
+const pick = new Set([1, 2]);
+let pcTab = 'on', choosing = false, chosen = -1;
+const gem = (k, s = 18) => {
+  const K = KINDS[k];
+  return K.swarm
+    ? `<svg class="gem" viewBox="0 0 20 20" width="${s}" height="${s}" aria-hidden="true"><path d="M10 1.5 16 7.5 10 18.5 4 7.5Z" fill="${K.col}" stroke="#fff" stroke-opacity=".8"/><path d="M4 7.5h12M10 1.5v17" stroke="#fff" stroke-opacity=".4" fill="none"/></svg>`
+    : `<svg class="gem" viewBox="0 0 20 20" width="${s}" height="${s}" aria-hidden="true"><path d="M10 2 17 6v8l-7 4-7-4V6Z" fill="${K.col}" stroke="#fff" stroke-opacity=".8"/><path d="M10 6.5l3.5 2v3l-3.5 2-3.5-2v-3Z" fill="none" stroke="#fff" stroke-opacity=".45"/></svg>`;
+};
+const close = '<button data-close aria-label="Close">✕</button>';
+function closeCards() { $('rc').classList.remove('on'); $('pc').classList.remove('on'); choosing = false; chosen = -1; }
+function openRock() { closeCards(); renderRock(); $('rc').classList.add('on'); }
+function renderRock() {
+  const n = left(), busy = groups.some((g) => g.state !== 'idle');
+  const sel = groups.filter((g, i) => pick.has(i) && g.state === 'idle');
+  const S = sel.reduce((a, g) => a + g.n, 0);
+  let plan = '';
+  if (S && n) {
+    const k = Math.min(n, Math.max(1, Math.floor(S / opt.per))), each = Math.floor(S / k);
+    plan = k === n ? `${n === 1 ? 'The rock' : 'All ' + word(n) + ' at once'}, about ${each} to a rock` : `${cap(word(k))} at a time, about ${each} to a rock`;
+  }
+  const sub = !n ? 'Mined out' : busy ? 'Your sparks are mining these' : `${n} rocks · what’s inside shows once they’re mined`;
+  $('rc').innerHTML = `<div class="hd"><b>Glowing rocks</b>${close}</div><p class="sub">${sub}</p>` +
+    (n ? `<div class="pick" role="group" aria-label="Who goes">${groups.map((g, i) => `<button data-pick="${i}" aria-pressed="${pick.has(i) && g.state === 'idle'}" ${g.state !== 'idle' ? 'disabled' : ''}><i style="background:${g.col}"></i>${g.name} · ${g.n}</button>`).join('')}</div>` +
+      `<p class="plan">${plan || 'Pick who goes'}</p><button class="go" data-mine ${S ? '' : 'disabled'}>${busy ? 'Send them too' : 'Mine with ' + S + ' sparks'}</button>` : '');
+}
+function mine() {
+  const sel = groups.filter((g, i) => pick.has(i) && g.state === 'idle');
+  if (!sel.length) return;
+  for (const g of sel) g.state = 'going';
+  pick.clear();
+  closeCards();
+  hint('');
+  const r = clusterR();
+  flyTo(F.x, F.y, clamp(Math.min((W - 30) / (r * 2 + 110), (H - dockH - 140) / (r * 2 + 110)), 0.5, 1.8));
+}
+function openPlanet() { closeCards(); pcTab = 'on'; renderPlanet(); $('pc').classList.add('on'); }
+function homeHolds() { return 20 + HOME.set.filter((c) => c.kind === 4).reduce((a, c) => a + holdsOf(c.ring), 0); }
+function homeEvery() { const pct = HOME.set.filter((c) => c.kind === 5).reduce((a, c) => a + step(c.ring) * 2, 0); return 10 / (1 + pct / 100); }
+function storesList() {
+  if (!stores.length) return '<p class="empty">Your stores are empty. Mine glowing rocks to find crystals.</p>';
+  let html = `<div class="stores" role="group" aria-label="Your stores">${stores.map((c, i) => `<button data-cr="${i}" aria-pressed="${i === chosen}">${gem(c.kind, 22)}<span>${KINDS[c.kind].name}<small>${KINDS[c.kind].swarm ? 'Whole swarm' : 'This planet'} · ring ${c.ring}</small></span></button>`).join('')}</div>`;
+  if (chosen >= 0 && stores[chosen]) {
+    const c = stores[chosen];
+    html += `<p class="what">${KINDS[c.kind].says}</p><p class="warn">For good: it can’t be moved again, and it’s lost if Home is taken.</p><button class="go" data-set>Set ${KINDS[c.kind].name} into Home</button>`;
+  }
+  return html;
+}
+function renderPlanet() {
+  const gems = HOME.set.length ? HOME.set.map((c) => gem(c.kind, 16)).join('') : 'none set yet';
+  let html = `<div class="hd"><b><i style="background:#ffd89a"></i>Home</b>${close}</div><p class="sub">${HOME.held} on it · holds ${homeHolds()} · buds one every ${fmt(homeEvery())} s</p>`;
+  const sparksPart = `<div class="cnt"><input type="range" min="1" max="22" value="6" aria-label="How many"><output>6 of 22</output></div><div class="quick"><button>¼</button><button>½</button><button>¾</button><button>All</button></div><button class="go" data-inert>${pcTab === 'off' ? 'Take 6 off' : 'Put 6 on'}</button>`;
+  if (opt.card === 'row') {
+    html += `<div class="crow"><span class="cl">Crystals</span><span class="gems">${gems}</span><button data-choose ${stores.length ? '' : 'disabled'}>${choosing ? 'Back' : 'Set one · ' + stores.length}</button></div>`;
+    if (choosing) html += storesList();
+    else html += `<div class="tabs3" role="group" aria-label="Which way"><button data-tab="on" aria-pressed="${pcTab === 'on'}">Put on</button><button data-tab="off" aria-pressed="${pcTab === 'off'}">Take off</button></div>` + sparksPart;
+  } else {
+    html += `<div class="tabs3" role="group" aria-label="Which way"><button data-tab="on" aria-pressed="${pcTab === 'on'}">Put on</button><button data-tab="off" aria-pressed="${pcTab === 'off'}">Take off</button><button data-tab="cr" aria-pressed="${pcTab === 'cr'}">Crystals${stores.length ? ' · ' + stores.length : ''}</button></div>`;
+    if (pcTab === 'cr') html += `<p class="sub" style="margin:8px 0 2px">Set in Home: ${HOME.set.length ? '' : 'none yet'}</p>${HOME.set.length ? '<div class="crow" style="background:none;padding-left:0"><span class="gems">' + gems + '</span></div>' : ''}<p class="sub" style="margin:6px 0 0">In your stores</p>` + storesList();
+    else html += sparksPart;
+  }
+  $('pc').innerHTML = html;
+}
+function setCrystal() {
+  const c = stores[chosen];
+  if (!c) return;
+  stores.splice(chosen, 1);
+  HOME.set.push(c);
+  chosen = -1; choosing = false;
+  burst(HOME.x, HOME.y, 14, KINDS[c.kind].col, 70, 0.9, 1.8);
+  toast(KINDS[c.kind].swarm ? KINDS[c.kind].says : 'Home ' + KINDS[c.kind].says.slice(12, -1));
+  renderPlanet();
+  if (journalOpen) renderJournal();
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  if (b.closest('.card')) {
+    if (b.hasAttribute('data-close')) closeCards();
+    else if (b.dataset.pick) { const i = Number(b.dataset.pick); pick.has(i) ? pick.delete(i) : pick.add(i); renderRock(); }
+    else if (b.hasAttribute('data-mine')) mine();
+    else if (b.dataset.tab) { pcTab = b.dataset.tab; chosen = -1; renderPlanet(); }
+    else if (b.hasAttribute('data-choose')) { choosing = !choosing; chosen = -1; renderPlanet(); }
+    else if (b.dataset.cr) { chosen = Number(b.dataset.cr) === chosen ? -1 : Number(b.dataset.cr); renderPlanet(); }
+    else if (b.hasAttribute('data-set')) setCrystal();
+    else if (b.hasAttribute('data-inert')) toast('Putting sparks on works as built (UI-019)');
+  }
+});
+for (const c of [$('rc'), $('pc'), $('more'), $('dock')]) for (const t of ['pointerdown', 'wheel']) c.addEventListener(t, (e) => e.stopPropagation());
+
+// ---------- Journal ----------
+let journalOpen = false, jpage = 'stores';
+function openJournal(page) { if (page) jpage = page; journalOpen = true; paused = true; $('jg').classList.remove('new'); renderJournal(); $('journal').classList.add('on'); }
+function closeJournal() { journalOpen = false; paused = false; $('journal').classList.remove('on'); }
+function totals() {
+  const sum = (k) => HOME.set.filter((c) => c.kind === k).reduce((a, c) => a + step(c.ring), 0);
+  const row = (label, base, k, unit) => { const v = base * (1 + sum(k) / 100); return [label, v === base ? `${base} ${unit}` : `${base} → <em>${Math.round(v)}</em> ${unit}`]; };
+  return [row('Top speed', 420, 0, 'px/s'), row('Safe speed', 75, 1, 'px/s'), row('Hits cost nothing under', 140, 1, 'px/s'), row('Sight', 625, 2, 'px'), row('Light a spark holds', 100, 3, '')];
+}
+function renderJournal() {
+  const tabs = [['world', 'World'], ['stores', 'Stores'], ['settings', 'Settings']];
+  let body = '';
+  if (jpage === 'stores') {
+    body += '<div class="sect">In your stores</div>' + (stores.length ? stores.map((c) => `<div class="stat"><span>${gem(c.kind, 20)}<span>${KINDS[c.kind].name}<br><small>${KINDS[c.kind].swarm ? 'Whole swarm' : 'One planet'} · ring ${c.ring}</small></span></span><b>${valueText(c)}</b></div>`).join('') : '<p class="small">Empty. Mine glowing rocks to find crystals.</p>');
+    body += '<div class="sect">Set in Home</div>' + (HOME.set.length ? HOME.set.map((c) => `<div class="stat"><span>${gem(c.kind, 20)}<span>${KINDS[c.kind].name}<br><small>ring ${c.ring}</small></span></span><b>${valueText(c)}</b></div>`).join('') : '<p class="small">None yet. Tap Home in play to set one.</p>');
+    body += '<div class="sect">What your swarm has</div>' + totals().map(([l, v]) => `<div class="stat"><span>${l}</span><b>${v}</b></div>`).join('');
+    const h = homeHolds(), ev = homeEvery();
+    body += '<div class="sect">Home</div>' + `<div class="stat"><span>Holds</span><b>${h === 20 ? '20' : '20 → <em>' + h + '</em>'} sparks</b></div><div class="stat"><span>Buds one every</span><b>${ev === 10 ? '10' : '10 → <em>' + fmt(ev) + '</em>'} s</b></div>`;
+    body += '<p class="small">Crystals set in a planet stay there for good, and are lost if it is taken; then your swarm loses what they gave.</p>';
+  } else if (jpage === 'world') {
+    body = '<div class="sect">So far</div><div class="stat"><span>Played</span><b>2 h 14 min</b></div><div class="stat"><span>Sparks</span><b>68</b></div><div class="stat"><span>Groups</span><b>3</b></div><p class="small">As built in PH4.6.</p>';
+  } else body = '<p class="small">Graphics, Motion and Your world, as built in PH4.6.</p>';
+  $('jp').innerHTML = `<div class="jhd"><h2>Journal</h2><button data-jclose aria-label="Close">✕</button></div><div class="paused">Paused · the world waits</div><div class="tabs" role="tablist">${tabs.map(([id, n]) => `<button role="tab" data-jt="${id}" aria-selected="${id === jpage}">${n}</button>`).join('')}</div><div class="jbody">${body}</div>`;
+}
+$('jg').addEventListener('click', () => (journalOpen ? closeJournal() : openJournal()));
+$('jdim').addEventListener('click', closeJournal);
+$('jp').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (b.hasAttribute('data-jclose')) closeJournal(); else if (b.dataset.jt) { jpage = b.dataset.jt; renderJournal(); } });
+
+// ---------- Mockup controls ----------
+let toastTimer = 0;
+function toast(text) { const t = $('toast'); t.textContent = text; t.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('on'), 2400); }
+function hint(text) { const h = $('hint'); if (text) h.textContent = text; h.style.opacity = text ? 1 : 0; }
+function syncSegs() { for (const b of document.querySelectorAll('[data-o]')) { const [k, v] = b.dataset.o.split(':'); b.setAttribute('aria-pressed', String(opt[k] === v)); } }
+document.querySelectorAll('[data-o]').forEach((b) => b.addEventListener('click', () => {
+  const [k, v] = b.dataset.o.split(':'); opt[k] = v; syncSegs();
+  if (k === 'card' && $('pc').classList.contains('on')) { pcTab = 'on'; choosing = false; renderPlanet(); }
+}));
+const SL = { n: (v) => v, chance: (v) => Math.round(v * 100) + '%', per: (v) => v, time: (v) => v + ' s', ring: (v) => v, glow: (v) => Math.round(v * 100) + '%', first: (v) => v + '%', farther: (v) => '×' + v };
+for (const [k, f] of Object.entries(SL)) {
+  const s = $('s-' + k), o = $('o-' + k);
+  s.value = opt[k]; o.textContent = f(opt[k]);
+  s.addEventListener('input', () => {
+    opt[k] = Number(s.value); o.textContent = f(opt[k]);
+    if ((k === 'n' || k === 'chance') && !groups.some((g) => g.state !== 'idle')) makeRocks();
+    if ($('rc').classList.contains('on')) renderRock();
+    if ($('pc').classList.contains('on')) renderPlanet();
+  });
+}
+function newRocks() {
+  for (const g of groups) if (g.state !== 'idle') g.state = 'mining';
+  regroupAt = 0;
+  if (groups.some((g) => g.state === 'mining')) { for (const k of rocks) k.done = true; regroup(); }
+  seed++; makeRocks(); closeCards();
+  hint('Tap the glowing rocks');
+}
+$('newRocks').addEventListener('click', () => { stopPilot(); newRocks(); });
+$('moreBtn').addEventListener('click', () => { const on = $('more').classList.toggle('on'); $('moreBtn').setAttribute('aria-expanded', String(on)); });
+
+// ---------- Show me ----------
+let pilotOn = false, run = 0;
+const sleep = (ms, id) => new Promise((res, rej) => setTimeout(() => (id === run && pilotOn ? res() : rej(new Error('stopped'))), ms));
+function stopPilot() { pilotOn = false; run++; $('pilot').setAttribute('aria-pressed', 'false'); }
+async function autopilot() {
+  const id = ++run;
+  pilotOn = true; $('pilot').setAttribute('aria-pressed', 'true');
+  try {
+    closeJournal(); closeCards(); $('more').classList.remove('on');
+    if (!left() || groups.some((g) => g.state !== 'idle')) newRocks();
+    flyTo(F.x - 60, F.y + 30, clamp(Math.min(W / 620, (H - dockH) / 560), 0.45, 1.2), 1.4);
+    await sleep(1700, id);
+    pick.clear(); pick.add(1); pick.add(2); openRock();
+    await sleep(1800, id);
+    mine();
+    for (let i = 0; i < 240 && (left() || regroupAt || groups.some((g) => g.state !== 'idle') || crystals.length); i++) await sleep(250, id);
+    await sleep(1200, id);
+    if (stores.length) {
+      flyTo(HOME.x + 40, HOME.y - 60, clamp(W / 420, 0.6, 1.4), 1.4);
+      await sleep(1600, id);
+      openPlanet();
+      await sleep(1300, id);
+      if (opt.card === 'row') { choosing = true; } else { pcTab = 'cr'; }
+      renderPlanet();
+      await sleep(1300, id);
+      chosen = stores.length - 1; renderPlanet();
+      await sleep(2200, id);
+      setCrystal();
+      await sleep(2200, id);
+      closeCards();
+    }
+    openJournal('stores');
+    await sleep(4200, id);
+    closeJournal();
+    stopPilot();
+  } catch { /* stopped by a touch */ }
+}
+$('pilot').addEventListener('click', () => (pilotOn ? stopPilot() : autopilot()));
+document.addEventListener('pointerdown', (e) => { if (pilotOn && e.isTrusted && !e.target.closest('#pilot')) stopPilot(); }, true);
+
+addEventListener('resize', resize);
+resize(); fitAll(); syncSegs();
+requestAnimationFrame(loop);
+window.__ui021 = { opt, stores, rocks: () => rocks, groups, autopilot, openJournal, openPlanet };
+}
+
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>
