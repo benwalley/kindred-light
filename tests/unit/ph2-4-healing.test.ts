@@ -9,7 +9,7 @@ import {
   HELD,
   HomePhase,
   ledLeader,
-  LIGHT_MAX,
+  LIGHT_START,
   SPARK_ROOM,
 } from '../../src/sim/state';
 import { emptySpace } from '../support/space';
@@ -101,7 +101,7 @@ describe('PH2.4, PH4.4 LGT-10: healing in home’s light', () => {
     const events = sim.createEventReader([EventType.LightDelta]);
     run(30 / tuning.heal.homeRate + 2);
     lights().forEach((light, i) =>
-      expect(light).toBe(i === out ? 0 : i === held ? heldLight : LIGHT_MAX),
+      expect(light).toBe(i === out ? 0 : i === held ? heldLight : LIGHT_START),
     );
     // Once full, no more requests.
     events.open();

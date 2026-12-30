@@ -936,6 +936,22 @@ export const tuningSpec = {
     }),
   },
   light: {
+    limit: num(100, {
+      min: 10,
+      max: 1000,
+      step: 5,
+      unit: 'light',
+      ref: 'LGT-13, DEC-0085, DEC-0132',
+      note: 'The most light a spark holds; Light crystals raise it',
+    }),
+    keep: num(0.2, {
+      min: 0,
+      max: 0.9,
+      step: 0.05,
+      unit: '×',
+      ref: 'LGT-15, DEC-0132',
+      note: 'Feeding a beacon, a spark keeps this share of its limit and never gives below it',
+    }),
     shrinkTo: num(0.4, {
       min: 0.1,
       max: 1,
@@ -1048,31 +1064,7 @@ export const tuningSpec = {
       step: 5,
       unit: 'light',
       ref: 'LGT-13, DEC-0097, UI-014',
-      note: 'Light one mote adds to the pool (100: one spark’s full light)',
-    }),
-    spend: num(0, {
-      min: 0,
-      max: 1,
-      step: 1,
-      unit: 'model',
-      ref: 'LGT-15, MOD-03, DEC-0097, DEC-0098',
-      note: 'How the pool is spent: 0 auto (flows into hurt sparks), 1 none (only gathers)',
-    }),
-    autoRate: num(20, {
-      min: 1,
-      max: 100,
-      step: 1,
-      unit: 'light/s',
-      ref: 'LGT-15, DEC-0097, UI-014',
-      note: 'Auto: each hurt spark gets this much from the pool a second, past the heal cap',
-    }),
-    fullLook: num(3000, {
-      min: 100,
-      max: 20000,
-      step: 100,
-      unit: 'light',
-      ref: 'LGT-14, DEC-0097, UI-014',
-      note: 'The Halo round the leader of the group you fly looks fullest at this much light in the pool',
+      note: 'Light one mote spreads over your sparks, the emptiest first (100: one spark’s full light)',
     }),
   },
   beacons: {
@@ -1116,7 +1108,7 @@ export const tuningSpec = {
       step: 10,
       unit: 'light/s',
       ref: 'WLD-10, DEC-0115, UI-017',
-      note: 'While you feed a beacon, this much of the pool flows into it a second',
+      note: 'While a group feeds a beacon, this much of its sparks’ light flows into it a second',
     }),
     reach: num(260, {
       min: 40,
@@ -1124,7 +1116,7 @@ export const tuningSpec = {
       step: 10,
       unit: 'px',
       ref: 'WLD-10, DEC-0115, UI-017',
-      note: 'Your spark feeds a beacon from this close',
+      note: 'A group feeds a beacon while its leader is this close',
     }),
     stopSpeed: num(30, {
       min: 1,

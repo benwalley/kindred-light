@@ -54,8 +54,8 @@ import type { SimSystem, StepContext, SystemContract } from './system';
  * where impacts' light requests will reach it (DEC-0086). PH2.2: Impact, between them, judging
  * each hit (DEC-0089). PH2.4: Healing, just before Light, asking it for the light home's light (PH4.4,
  * DEC-0122) and lit beacons give (DEC-0095). PH2.5: Motes, after it, where sparks have moved, gathering the
- * loose light motes they pass; Light adds their light to the pool (DEC-0098). PH4.3: Beacons,
- * after Motes and before Light, asking for the pool while you feed a beacon; Sight, last,
+ * loose light motes they pass; Light spreads their light over the sparks (DEC-0098, DEC-0132).
+ * PH4.3: Beacons, after Motes and before Light, asking for a stopped group's light for a beacon; Sight, last,
  * remembering where your groups have seen (DEC-0118). PH4.4: Home, right after the commands and
  * before Groups, so the sparks it puts on, takes off or makes reach Groups in the same step
  * (DEC-0122). PH4.7: Crystals, right after Home and before Groups for the same reason: the sparks

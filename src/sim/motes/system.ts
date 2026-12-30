@@ -9,8 +9,8 @@ import { MoteField, PER_TILE } from './field';
  * reach: every tile within `motes.reach` + `motes.wander` of a spark, each once. For each mote
  * there not yet gathered it works out where the mote is now and looks in the spatial hash for a
  * spark within `motes.reach`; the first it finds gathers it: the mote joins `motesTaken` and a
- * `MoteTaken` event asks Light to add `motes.worth` to the pool. Any spark in play gathers, yours
- * or one waiting on its own; a spark that went out is not in the hash.
+ * `MoteTaken` event asks Light to spread `motes.worth` over the sparks (DEC-0132). Any spark in
+ * play gathers, in a group or waiting on its own; a spark that went out is not in the hash.
  *
  * How it scales (DEC-0079): one pass over the sparks to find their tiles, then only the motes in
  * those few tiles, each checked against the hash cells round it. Nothing grows with the area

@@ -3,7 +3,7 @@ title: Glossary
 status: living
 owner: Project owner
 last_updated: 2026-12-30
-decisions: [DEC-0035, DEC-0036, DEC-0037, DEC-0038, DEC-0043, DEC-0064, DEC-0072, DEC-0107, DEC-0110, DEC-0127, DEC-0131]
+decisions: [DEC-0035, DEC-0036, DEC-0037, DEC-0038, DEC-0043, DEC-0064, DEC-0072, DEC-0107, DEC-0110, DEC-0127, DEC-0131, DEC-0132]
 ---
 
 # Glossary
@@ -12,10 +12,10 @@ Names marked *(working)* are not final ([OQ-01](open-questions.md)). When a name
 
 | Term | Meaning |
 |---|---|
-| **Spark** | One small light in your flock. Its own physics body with light from 0 to 100. |
+| **Spark** | One small light in your flock. Its own physics body with light from 0 up to its limit (100 to start; Light crystals raise it, DEC-0132). |
 | **Flock** | All the sparks travelling with you. The game's character (P2). |
-| **Light** | A spark's health, brightness and strength against the Gloom, all at once. Also the collected pool you spend. |
-| **Collected light** | The shared pool from loose light motes and gifts; spent to heal, give, or feed beacons. |
+| **Light** | A spark's health, brightness and strength against the Gloom, all at once. Sparks give it to beacons (and later to settlements) out of their own light. |
+| **Collected light** | Light gathered from loose motes: it goes straight into your sparks, the emptiest first, up to their limit. There is no shared pool (DEC-0132). |
 | **Loose light / motes** | Drifting light the flock collects by passing through. |
 | **Crystal** | What a glowing rock may hold: kept in your stores, then set for good into a planet you hold. Swarm crystals help the whole swarm, planet crystals only their planet; lost if that planet is taken (DEC-0127). |
 | **Glowing rock** | A rock in a group your swarm mines all at once; it holds a crystal or nothing and is used up once mined (DEC-0110, DEC-0127). |

@@ -5,7 +5,7 @@ import {
   GroupKind,
   HomePhase,
   inGroup,
-  LIGHT_MAX,
+  lightLimit,
   MAX_GROUPS,
   type Home,
   type SimState,
@@ -119,7 +119,8 @@ export function createHome(): SimSystem {
             const i = home.ring.pop();
             if (i === undefined) break;
             ctx.emit(EventType.TakeOff, i, START_PLANET_ID, ringAngle(tuning, n - 1, n, seconds));
-            const missing = LIGHT_MAX - (state.light[i] ?? 0);
+            // Off home full, up to the limit (DEC-0132).
+            const missing = lightLimit(ctx.tuning) - (state.light[i] ?? 0);
             if (missing > 0) ctx.emit(EventType.LightDelta, i, NO_ID, missing);
           }
         }

@@ -12,10 +12,10 @@ const FULL_EPS = 1e-6;
  *
  * 1. Light Light gave last step (`BeaconFed`) goes into its beacon; one that reaches
  *    `beacons.cost` is lit for good (`BeaconLit`) and its light forgotten (lit says it all).
- * 2. If the pool holds light, the first group's leader slower than `beacons.stopSpeed` and
+ * 2. The first group's leader slower than `beacons.stopSpeed` and
  *    within `beacons.reach` of an unlit beacon (the nearest in its cell or the eight round it)
  *    asks Light for `beacons.rate` × the step, never more than the beacon still needs
- *    (`BeaconFeed`). The group you fly or flew last is looked at first, then the others by slot
+ *    (`BeaconFeed`); Light gives what that group's sparks can spare above their keep (DEC-0132). The group you fly or flew last is looked at first, then the others by slot
  *    (DEC-0131: no spark is you); one beacon is fed at a time. Passing by takes nothing (UI-017
  *    Stop).
  *
@@ -46,7 +46,6 @@ export function createBeacons(): SimSystem {
         }
       }
 
-      if (!(state.pool > 0)) return;
       const stop = Math.max(0, beacons.stopSpeed);
       const size = cellPx(beacons, field);
       const reach = Math.max(0, beacons.reach);

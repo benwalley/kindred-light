@@ -42,7 +42,7 @@ export interface DebugTools {
  * DEC-0072), `.toScreen(x, y)`, `.light()` (the light of the leader of the group you fly, the flock's mean and lowest,
  * PH2.1), `.skyDraws()` (the nebula cache's draws, PH3.2), `.quality()` (the tier and what the
  * governor is doing, PH3.3), `.beacon()` (the beacon Jump to a beacon goes to), `.explored()`
- * (the map of where you have been, and the pool, PH4.3) and `.save()` (how the world began and
+ * (the map of where you have been, PH4.3) and `.save()` (how the world began and
  * what the saver has done, PH4.5), `.rocks()` (the glowing rocks Jump to glowing rocks goes to)
  * and `.crystals()` (your stores, the crystals set and the jobs, PH4.7).
  */
@@ -78,8 +78,8 @@ export interface DebugHook {
   quality(): QualityReport;
   /** The beacon `Jump to a beacon` goes to (PH4.3), or null. */
   beacon(): { x: number; y: number; fill: number; lit: boolean } | null;
-  /** The chunks of the map of where you have been, and the pool (PH4.3). */
-  explored(): { chunks: number; pool: number };
+  /** The chunks of the map of where you have been (PH4.3). */
+  explored(): { chunks: number };
   /** The glowing rocks `Jump to glowing rocks` goes to (PH4.7), or null. */
   rocks(): NearRocks | null;
   /** Crystals (PH4.7): your stores and the crystals set (kinds), the jobs, the rocks mined. */
@@ -285,12 +285,6 @@ export function startDebugTools(
         },
       },
       {
-        label: 'Fill the pool',
-        name: 'pool',
-        // Enough to light a beacon from empty (PH4.3).
-        run: () => play.queue({ t: 'debugPool', amount: tuning.beacons.cost }),
-      },
-      {
         label: 'Jump to a beacon',
         name: 'beacon',
         run() {
@@ -412,7 +406,7 @@ export function startDebugTools(
         boosts: { ...c.boosts },
       };
     },
-    explored: () => ({ chunks: sim.queries.getExploredChunks(), pool: sim.queries.getLightPool() }),
+    explored: () => ({ chunks: sim.queries.getExploredChunks() }),
     save: () => ({
       status: world?.status ?? 'off',
       note: world?.note ?? '',

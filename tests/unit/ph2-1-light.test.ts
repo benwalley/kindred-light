@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createTuning } from '../../src/config/tuning';
 import { createLeaderSummary, createSim, type Command } from '../../src/sim';
 import { CORE_INVARIANTS } from '../../src/sim/invariants';
-import { createState, LIGHT_MAX, STATE_FIELDS } from '../../src/sim/state';
+import { createState, LIGHT_START, STATE_FIELDS } from '../../src/sim/state';
 import { emptySpace } from '../support/space';
 
 /** PH2.1 (DEC-0086): every spark has light from 0 to 100, owned by the Light system. */
@@ -22,8 +22,8 @@ const hit = (x: number, y: number, radius: number, amount: number, falloff = 0) 
 describe('PH2.1: each spark has light from 0 to 100', () => {
   it('every spark starts full, and light is saved (DEC-0085: 100 for all)', () => {
     const state = createState({ sparks: 50, capacity: 80 });
-    expect(LIGHT_MAX).toBe(100);
-    expect(Array.from(state.light).every((v) => v === LIGHT_MAX)).toBe(true);
+    expect(LIGHT_START).toBe(100);
+    expect(Array.from(state.light).every((v) => v === LIGHT_START)).toBe(true);
     expect(STATE_FIELDS.light.saved).toBe(true);
   });
 
@@ -31,7 +31,7 @@ describe('PH2.1: each spark has light from 0 to 100', () => {
     const { step, light, sim } = newSim();
     for (let i = 0; i < 60 * 120; i++) step();
     const n = sim.queries.getSparkCount();
-    expect(Array.from(light().subarray(0, n)).every((v) => v === LIGHT_MAX)).toBe(true);
+    expect(Array.from(light().subarray(0, n)).every((v) => v === LIGHT_START)).toBe(true);
   });
 });
 
@@ -50,7 +50,7 @@ describe('PH2.1 DEC-0086: the debug light command', () => {
         expect(light()[i]).toBeCloseTo(60, 4);
         inside++;
       }
-      if (d > 27) expect(light()[i]).toBe(LIGHT_MAX);
+      if (d > 27) expect(light()[i]).toBe(LIGHT_START);
     }
     expect(inside).toBeGreaterThan(5);
   });
@@ -67,7 +67,7 @@ describe('PH2.1 DEC-0086: the debug light command', () => {
     step([hit(0, 0, 1e5, -60)]);
     step([hit(0, 0, 1e5, 500)]);
     const n = sim.queries.getSparkCount();
-    for (let i = 0; i < n; i++) expect(light()[i]).toBe(LIGHT_MAX);
+    for (let i = 0; i < n; i++) expect(light()[i]).toBe(LIGHT_START);
     step([hit(0, 0, 1e5, -500)]);
     // At 0 they go out (PH2.2, LGT-04), every one (DEC-0131), and a spark that went out is never
     // lit again.
@@ -88,18 +88,21 @@ describe('PH2.1 DEC-0086: the debug light command', () => {
     step([hit(0, 0, 1e5, -70)]);
     step([hit(0, 0, 1e5, 100)]);
     const n = sim.queries.getSparkCount();
-    for (let i = 0; i < n; i++) expect(light()[i]).toBe(LIGHT_MAX);
+    for (let i = 0; i < n; i++) expect(light()[i]).toBe(LIGHT_START);
   });
 });
 
 describe('MOD-09: the light range invariant', () => {
   const invariant = CORE_INVARIANTS.find((v) => v.id === 'MOD-09 light range');
 
-  it('passes for a new world and catches light out of range or not a number', () => {
+  it('passes for a new world and catches light below 0 or not a number (no ceiling: DEC-0132)', () => {
     expect(invariant).toBeDefined();
     const state = createState({ sparks: 10 });
     expect(invariant?.check(state)).toBeUndefined();
+    // Light crystals raise the limit, so more than 100 is fine.
     state.light[3] = 101;
+    expect(invariant?.check(state)).toBeUndefined();
+    state.light[3] = Number.POSITIVE_INFINITY;
     expect(invariant?.check(state)).toMatch(/light\[3\]/);
     state.light[3] = Number.NaN;
     expect(invariant?.check(state)).toMatch(/light\[3\]/);

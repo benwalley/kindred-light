@@ -12,17 +12,17 @@ import type { createState } from '../../src/sim/state';
 
 /**
  * PH4.3 (WLD-10 to WLD-17, DEC-0114 to DEC-0116, DEC-0118): beacons placed from the seed, fed
- * from the pool while you stop beside one, lit for good at their cost, healing in their light;
+ * from a group's sparks while its leader stops beside one (DEC-0132), lit for good at their cost, healing in their light;
  * and the map of where you have been, which only grows.
  */
 
 type State = ReturnType<typeof createState>;
 const SEED = 20261228;
 
-function world(setup: (t: Tuning) => void = () => {}) {
+function world(setup: (t: Tuning) => void = () => {}, sparks = 1) {
   const tuning = createTuning();
   setup(tuning);
-  const sim = createSim({ tuning, sparks: 1, seed: SEED, checks: true });
+  const sim = createSim({ tuning, sparks, seed: SEED, checks: true });
   const state = sim.queries.getSparkArrays() as unknown as State;
   const reader = sim.createEventReader([EventType.BeaconFed, EventType.BeaconLit]);
   /** Every `BeaconFed` and `BeaconLit` so far: type, beacon and value. */
@@ -39,7 +39,7 @@ function world(setup: (t: Tuning) => void = () => {}) {
   const site = (cx: number, cy: number) => ({
     ...sites.site(SEED, tuning.beacons, tuning.field, cx, cy),
   });
-  /** Puts your spark, at rest, at (`x`, `y`): only tests write the state. */
+  /** Puts spark 0 (the first group's leader), at rest, at (`x`, `y`): only tests write the state. */
   const park = (x: number, y: number, speed = 0) => {
     state.posX[0] = x;
     state.posY[0] = y;
@@ -118,10 +118,20 @@ describe('PH4.3 WLD-10: where beacons are', () => {
   });
 });
 
-describe('PH4.3 WLD-10, LGT-15: feeding a beacon', () => {
-  /** The first beacon, and a world with plenty of light in the pool parked beside it. */
-  function besideFirst(pool = 10000) {
-    const w = world();
+describe('PH4.3 WLD-10, LGT-15, DEC-0132: a group feeds a beacon from its sparks', () => {
+  const LIMIT = 1000;
+  /**
+   * The first beacon, and a group of `sparks` sparks whose leader is parked beside it, each spark
+   * holding `LIMIT` light (`light.limit` raised so a few sparks hold plenty).
+   */
+  function besideFirst(sparks = 13) {
+    const w = world((t) => {
+      setTuningValue(t, 'light.limit', LIMIT);
+      // No loose motes, so the sparks' light changes only by feeding.
+      setTuningValue(t, 'motes.driftChance', 0);
+      setTuningValue(t, 'motes.loneChance', 0);
+    }, sparks);
+    expect(w.state.groups.leader[0]).toBe(0);
     const size = cellPx(w.tuning.beacons, w.tuning.field);
     const list = w.sim.queries.getBeacons(
       -size * 1.5,
@@ -135,35 +145,47 @@ describe('PH4.3 WLD-10, LGT-15: feeding a beacon', () => {
     const id = list.id[k] ?? 0;
     const bx = list.x[k] ?? 0;
     const by = list.y[k] ?? 0;
-    w.state.pool = pool;
     w.park(bx + 100, by);
-    return { ...w, id, bx, by };
+    // The rest of the group round its leader, so none is left behind (FLK-14).
+    for (let i = 1; i < w.state.sparkCount; i++) {
+      w.state.posX[i] = bx + 100 + (i % 4) * 6 - 9;
+      w.state.posY[i] = by + Math.floor(i / 4) * 6 - 9;
+    }
+    const keep = w.tuning.light.keep * LIMIT;
+    /** What the group could still give: its light above the keep. */
+    const spare = () => {
+      let sum = 0;
+      for (let i = 0; i < w.state.sparkCount; i++)
+        sum += Math.max(0, (w.state.light[i] ?? 0) - keep);
+      return sum;
+    };
+    return { ...w, id, bx, by, keep, spare };
   }
 
-  it('stopped within reach, the pool flows in at beacons.rate; what leaves the pool goes in', () => {
+  it('stopped within reach, the sparks pour in at beacons.rate; what leaves them goes in', () => {
     const w = besideFirst();
+    const before = w.spare();
     w.run(1);
     let gone = 0;
     for (const [type, , value] of w.events) if (type === EventType.BeaconFed) gone += value;
     expect(gone).toBeGreaterThan(w.tuning.beacons.rate * 0.95);
     expect(gone).toBeLessThan(w.tuning.beacons.rate * 1.05);
-    expect(10000 - w.state.pool).toBeCloseTo(gone, 6);
+    expect(before - w.spare()).toBeCloseTo(gone, 1);
     const start = w.tuning.beacons.firstFill * w.tuning.beacons.cost;
     // The last step's light reaches the beacon at the next step's turn.
     const last = w.tuning.beacons.rate / w.tuning.sim.hz;
-    expect(w.state.beaconFill.get(w.id)).toBeCloseTo(start + gone - last, 6);
+    expect(w.state.beaconFill.get(w.id)).toBeCloseTo(start + gone - last, 3);
   });
 
   it('passing by takes nothing (UI-017 Stop), nor does being out of reach', () => {
     const w = besideFirst();
     w.park(w.bx + 100, w.by, w.tuning.beacons.stopSpeed * 2);
-    w.state.velY[0] = 0;
-    const pool = w.state.pool;
+    const before = w.spare();
     w.sim.step();
-    expect(w.state.pool).toBe(pool);
+    expect(w.spare()).toBe(before);
     w.park(w.bx + w.tuning.beacons.reach + 50, w.by);
     w.run(0.5);
-    expect(w.state.pool).toBe(pool);
+    expect(w.spare()).toBe(before);
   });
 
   it('lights for good at beacons.cost, once, and its light stops flowing', () => {
@@ -173,28 +195,41 @@ describe('PH4.3 WLD-10, LGT-15: feeding a beacon', () => {
     expect(lit).toEqual([[EventType.BeaconLit, w.id, w.tuning.beacons.cost]]);
     expect(w.state.beaconsLit.has(w.id)).toBe(true);
     expect(w.state.beaconFill.has(w.id)).toBe(false);
-    // Half full to start: half the cost left the pool, and no more.
-    expect(10000 - w.state.pool).toBeCloseTo(
-      w.tuning.beacons.cost * (1 - w.tuning.beacons.firstFill),
-      3,
-    );
+    // Half full to start: half the cost left the sparks, and no more. (Once lit, its light
+    // heals them, WLD-11, so count what was fed.)
+    let gone = 0;
+    for (const [type, , value] of w.events) if (type === EventType.BeaconFed) gone += value;
+    expect(gone).toBeCloseTo(w.tuning.beacons.cost * (1 - w.tuning.beacons.firstFill), 1);
   });
 
-  it('a half-fed beacon keeps its light (WLD-12); an empty pool gives nothing', () => {
-    const w = besideFirst(200);
+  it('a half-fed beacon keeps its light (WLD-12); a spark never gives below light.keep of its limit', () => {
+    const w = besideFirst(1);
+    w.state.light[0] = w.keep + 200;
     w.run(2);
-    expect(w.state.pool).toBe(0);
+    expect(w.state.light[0]).toBeCloseTo(w.keep, 3);
+    expect(w.state.light[0]).toBeGreaterThanOrEqual(w.keep - 1e-3);
     const start = w.tuning.beacons.firstFill * w.tuning.beacons.cost;
-    expect(w.state.beaconFill.get(w.id)).toBeCloseTo(start + 200, 6);
+    expect(w.state.beaconFill.get(w.id)).toBeCloseTo(start + 200, 2);
     expect(w.state.beaconsLit.size).toBe(0);
+    // Nothing more to give: nothing flows, and nothing goes out.
+    const fed = w.events.length;
+    w.run(1);
+    expect(w.events.length).toBe(fed);
+    expect(w.state.light[0]).toBeGreaterThan(0);
   });
 
-  it('LGT-15: while feeding, none of the pool goes to hurt sparks', () => {
-    const w = besideFirst(200);
-    w.state.light[0] = 50;
-    const before = w.state.light[0];
+  it('LGT-15: the fullest give most; a spark at or under the keep gives nothing', () => {
+    const w = besideFirst(3);
+    w.state.light[1] = w.keep / 2;
+    w.state.light[2] = w.keep + (LIMIT - w.keep) / 2;
+    const a = (w.state.light[0] ?? 0) - w.keep;
+    const c = (w.state.light[2] ?? 0) - w.keep;
     w.run(0.2);
-    expect(w.state.light[0]).toBe(before);
+    expect(w.state.light[1]).toBe(w.keep / 2);
+    const gaveA = a - ((w.state.light[0] ?? 0) - w.keep);
+    const gaveC = c - ((w.state.light[2] ?? 0) - w.keep);
+    expect(gaveA).toBeGreaterThan(0);
+    expect(gaveA / gaveC).toBeCloseTo(a / c, 3);
   });
 });
 

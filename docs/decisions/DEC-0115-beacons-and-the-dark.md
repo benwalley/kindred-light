@@ -10,6 +10,8 @@ affects: [docs/design/world.md, docs/design/visual-direction.md, docs/design/flo
 
 # DEC-0115: Beacons and the dark, as mockup UI-017 rev 2
 
+> **Amended by [DEC-0132](DEC-0132-light-lives-in-sparks.md) (2026-12-30):** there is no pool. A beacon is fed from the light of the stopped group's sparks, each keeping 20% of its limit.
+
 > **Amended (DEC-0116, 2026-12-29):** sight is about 625 px (half), where you have been is as bright as where you are (not Dim), and nothing shows in the dark, beacons included (mockup UI-017 rev 3).
 
 ## Context

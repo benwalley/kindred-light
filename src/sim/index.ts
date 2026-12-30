@@ -21,6 +21,7 @@ import { createQueries, type SimQueries } from './queries';
 import {
   createState,
   DEFAULT_SEED,
+  lightLimit,
   PIPELINE_WRITES,
   SPARK_ROOM,
   STATE_FIELDS,
@@ -79,7 +80,7 @@ export function createWorldState(
   options: { readonly sparks?: number; readonly seed?: number } = {},
 ): SimState {
   const sparks = Math.max(1, Math.round(options.sparks ?? tuning.flock.count));
-  return createState({
+  const state = createState({
     sparks,
     // Room for the sparks home makes (PH4.4, DEC-0122).
     capacity: sparks + SPARK_ROOM,
@@ -87,6 +88,9 @@ export function createWorldState(
     startRadius: tuning.flock.startRadius,
     startX: tuning.flock.startX,
   });
+  // Every spark starts full, at the limit (DEC-0132).
+  state.light.fill(lightLimit(tuning));
+  return state;
 }
 
 export function createSim(options: SimOptions): Sim {
@@ -169,7 +173,8 @@ export {
   GroupKind,
   HELD,
   HomePhase,
-  LIGHT_MAX,
+  LIGHT_START,
+  lightLimit,
   MAX_GROUPS,
   outOfPlay,
   FIRST_GROUP_NAME,

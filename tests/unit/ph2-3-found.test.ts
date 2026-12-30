@@ -81,7 +81,7 @@ describe('PH2.3 FLK-10: a waiting spark keeps its light (DEC-0091)', () => {
   }
 
   it('FLK-10: nothing takes its light over time: five minutes on, it has just what it had', () => {
-    // Healing and the light pool only ever give light; with them off, nothing may change it.
+    // Healing and gathered light only ever give light; with them off, nothing may change it.
     const { tuning, sim, state, spark } = waiting((n) => n !== 'healing' && n !== 'motes');
     for (let k = 0; k < 5 * 60 * tuning.sim.hz; k++) sim.step();
     expect(at(state.group, spark)).toBe(LONE);

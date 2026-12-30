@@ -53,3 +53,4 @@ Full records for decisions big enough to need context, options and consequences.
 | [DEC-0127 Glowing rocks hold crystals for your stores](DEC-0127-glowing-rocks-crystals-stores.md) | Accepted |
 | [DEC-0129 PH4.7 builds glowing rocks and crystals](DEC-0129-glowing-rocks-built.md) | Accepted |
 | [DEC-0131 No spark is you; you lead any group, and any spark can go out](DEC-0131-no-spark-is-you.md) | Accepted |
+| [DEC-0132 Light lives in the sparks; no pool, a limit Light crystals raise, and beacons fed from the sparks](DEC-0132-light-lives-in-sparks.md) | Accepted |

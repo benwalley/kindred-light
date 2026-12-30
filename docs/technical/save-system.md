@@ -3,7 +3,7 @@ title: Save system
 status: approved
 owner: Lead developer
 last_updated: 2026-12-30
-decisions: [DEC-0004, DEC-0014, DEC-0016, DEC-0028, DEC-0098, DEC-0104, DEC-0114, DEC-0115, DEC-0118, DEC-0123, DEC-0124, DEC-0129, DEC-0131]
+decisions: [DEC-0004, DEC-0014, DEC-0016, DEC-0028, DEC-0098, DEC-0104, DEC-0114, DEC-0115, DEC-0118, DEC-0123, DEC-0124, DEC-0129, DEC-0131, DEC-0132]
 ---
 
 # Save system
@@ -33,7 +33,7 @@ Each simulation system owns its part of the save (MOD-10). The save is a set of 
 | Section | Owner | Holds | Written |
 |---|---|---|---|
 | `world` | the pipeline | `tick`, `seed` | whole, every write |
-| `flock` | Light, Groups and the flocking systems | `sparkCount`, `led` (the group you fly, DEC-0131), every saved spark array (the spare room too), the flock's shape, trail, path and plume, `orbitFree`, `braking`, `group`, `groups`, `loose`, `light`, `pool` | whole, every write (its size is the spark count, never play time) |
+| `flock` | Light, Groups and the flocking systems | `sparkCount`, `led` (the group you fly, DEC-0131), every saved spark array (the spare room too), the flock's shape, trail, path and plume, `orbitFree`, `braking`, `group`, `groups`, `loose`, `light` (`pool` until DEC-0132) | whole, every write (its size is the spark count, never play time) |
 | `motes` | Motes (optional) | the motes gathered, as their IDs in the order gathered (`IdSet` keeps that order) | pages of `MOTE_PAGE` (4,096) IDs: only the page(s) that grew |
 | `beacons` | Beacons (optional) | `beaconFill` (beacon ID and light, unlit beacons you have fed) and `beaconsLit` | whole (a few numbers) |
 | `explored` | Sight (optional) | where you have been: 128 px cells, a byte each, in 64 × 64 chunks (4 KiB a chunk) | only the chunks changed since the last write (`ExploredMap.takeChanged`); rewritten whole after a debug clear |
@@ -43,6 +43,8 @@ Each simulation system owns its part of the save (MOD-10). The save is a set of 
 **Schema 2** (PH4.7): adds the `crystals` section. A schema 1 save has no `crystals` section and loads as a world with no crystals yet; golden saves `tests/saves/v1.json` and `v2.json` both load.
 
 **Schema 3** (DEC-0131): the `flock` section goes to version 2. No spark is you, so `leader` (your spark) and `order` (your group's order) go and `led` (the group you fly) comes in. The migration (`flockTo2` in `save/schema.ts`) keeps everything: slot 0's kind becomes `lead`, `hold` or `goto` from the old order, its leader the old `leader`, its point the old order's, the old `order`'s other fields dropped; a first group still named Your flock takes the first star name no other group has; `plume.of` is 0 and `led` is 0. Golden save `tests/saves/v3.json`; v1 and v2 migrate to it.
+
+**Schema 4** (DEC-0132): the `flock` section goes to version 3. Light lives in the sparks, so `pool` goes. The migration (`flockTo3`) spreads the pool over the sparks in play, the emptiest first, up to 100 (the starting limit), as a gathered mote's light is spread; what no spark can hold is lost. Golden save `tests/saves/v4.json`; v1 to v3 migrate to it.
 
 Planned with the systems that bring them: `gloom`, `social`, `outposts`, `veterans`, `journal`.
 

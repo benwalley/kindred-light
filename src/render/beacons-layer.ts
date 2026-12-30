@@ -23,7 +23,7 @@ export interface BeaconsLayer {
   readonly over: Container;
   /** Beacon `id` was just lit (a `BeaconLit` event): it flares and its light grows out. */
   lit(id: number): void;
-  /** Light just left the pool for beacon `id` (a `BeaconFed` event). */
+  /** Light just left a group's sparks for beacon `id` (a `BeaconFed` event, DEC-0132). */
   fed(id: number): void;
   /**
    * Draws the beacons near the camera, calling `light` with each lit beacon's light, world px.

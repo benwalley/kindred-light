@@ -19,7 +19,7 @@
  * (DEC-0066 to DEC-0068): which group each spark is in, and the groups you sent elsewhere;
  * from DEC-0072 each group has a name and a colour. PH2.1 (DEC-0086): each spark's light.
  * PH2.2 (DEC-0089): sparks that went out (`GONE`) and how long a scattered spark stays loose.
- * PH2.5 (DEC-0098): the motes already gathered, and the pool of gathered light. PH4.3
+ * PH2.5 (DEC-0098): the motes already gathered (the pool went with DEC-0132). PH4.3
  * (DEC-0118): each beacon's light, the beacons lit, and where you have been. PH4.4 (DEC-0122):
  * home, your first planet: whether it is settled and the sparks on it (`HELD`), with room in the
  * spark arrays for the sparks it makes.
@@ -124,8 +124,8 @@ export interface SimState {
   /** The groups, each with its own leader spark and order (Groups, PH1.12, DEC-0131). */
   groups: Groups;
   /**
-   * Each spark's light, 0 to `LIGHT_MAX` (Light, PH2.1): its health, drawn as its size and
-   * brightness (UI-011). Every spark starts full.
+   * Each spark's light, 0 up to the limit, `lightLimit` (Light, PH2.1, DEC-0132): its health,
+   * drawn as its size and brightness against the limit (UI-011). Every spark starts full.
    */
   light: Float32Array;
   /**
@@ -133,11 +133,6 @@ export interface SimState {
    * seed, so only which are gone is kept, as the world's deltas will be (GEN-04).
    */
   motesTaken: IdSet;
-  /**
-   * The pool of gathered light, shared by the whole flock, not any spark's (Light, PH2.5,
-   * LGT-13, DEC-0098): spent on hurt sparks (LGT-15) and poured into beacons (WLD-10).
-   */
-  pool: number;
   /**
    * Light poured into beacons not yet lit, by beacon ID (Beacons, PH4.3, WLD-12): a half-fed
    * beacon keeps its light for good. Beacons come from the seed; only their light is kept.
@@ -314,10 +309,19 @@ export function createHome(): Home {
 }
 
 /**
- * The most light a spark can hold: 100 for every spark for now (OQ-25, DEC-0085). Species,
- * age or upgrades may give each spark its own maximum later; the scale stays 0 to 100.
+ * The light every spark of a new world starts with, and the limit before any Light crystal
+ * (OQ-25, DEC-0085, DEC-0132). The live limit is `lightLimit` of the boosted tuning.
  */
-export const LIGHT_MAX = 100;
+export const LIGHT_START = 100;
+
+/**
+ * The most light a spark can hold now (DEC-0132): `light.limit`, raised by Light crystals in the
+ * boosted tuning (`BoostedTuning`), the same for every spark. Never below 1.
+ */
+export function lightLimit(tuning: { readonly light: { readonly limit: number } }): number {
+  const limit = tuning.light.limit;
+  return limit >= 1 ? limit : 1;
+}
 
 /** Room for groups (PH1.12, DEC-0068): a capacity, not a feel number. */
 export const MAX_GROUPS = 32;
@@ -593,7 +597,6 @@ export const STATE_FIELDS = {
   },
   light: { saved: true, note: "Each spark's light, 0 to 100 (PH2.1, DEC-0086)" },
   motesTaken: { saved: true, note: 'The loose light motes already gathered (PH2.5, DEC-0098)' },
-  pool: { saved: true, note: 'The pool of gathered light (PH2.5, LGT-13, DEC-0098)' },
   beaconFill: { saved: true, note: 'Light poured into each unlit beacon (PH4.3, WLD-12)' },
   beaconsLit: { saved: true, note: 'The beacons lit for good (PH4.3, WLD-10)' },
   explored: { saved: true, note: 'Where you have been, a coarse grid in chunks (PH4.3, WLD-17)' },
@@ -692,9 +695,8 @@ export function createState(options: StateOptions = {}): SimState {
     group: new Uint8Array(capacity),
     groups: createGroups(),
     loose: new Float32Array(capacity),
-    light: new Float32Array(capacity).fill(LIGHT_MAX),
+    light: new Float32Array(capacity).fill(LIGHT_START),
     motesTaken: new IdSet(),
-    pool: 0,
     beaconFill: new Map(),
     beaconsLit: new IdSet(),
     explored: new ExploredMap(),

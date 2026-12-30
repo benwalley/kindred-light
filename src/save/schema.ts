@@ -1,9 +1,11 @@
 import { STAR_NAMES } from '../sim/groups/names';
+import { spreadLight } from '../sim/light/spread';
 import {
   createCrystals,
   CRYSTAL_KINDS,
   FIRST_GROUP_NAME,
   GroupKind,
+  LIGHT_START,
   type CrystalKindId,
   type SimState,
   type StateField,
@@ -25,9 +27,10 @@ import {
  * have a golden save (save-system.md); each section has its own version and migrations
  * (SAV-11), so changing one system migrates only its section. Schema 2 (PH4.7) adds the `crystals`
  * section; a schema 1 save loads without it, as a world with no crystals yet. Schema 3 (DEC-0131)
- * brings `flock` 2, where no spark is you (`flockTo2`).
+ * brings `flock` 2, where no spark is you (`flockTo2`). Schema 4 (DEC-0132) brings `flock` 3, with
+ * no pool: light lives in the sparks (`flockTo3`).
  */
-export const SCHEMA_VERSION = 3;
+export const SCHEMA_VERSION = 4;
 
 /** How the world is made from the seed (GEN-04): saved so a later generator can tell. */
 export const GENERATOR_VERSION = 1;
@@ -193,11 +196,31 @@ function flockTo2(save: StoredSave): void {
   delete f['order'];
 }
 
+/**
+ * Flock 2 to 3 (DEC-0132): the pool goes. Its light spreads over the sparks in play, the
+ * emptiest first, up to `LIGHT_START` (the limit before any Light crystal), as a gathered mote's
+ * does; what no spark can hold is lost.
+ */
+function flockTo3(save: StoredSave): void {
+  const flock = save.sections['flock'];
+  if (!isPlainObject(flock)) return;
+  const f = flock as Record<string, SaveValue>;
+  const pool = typeof f['pool'] === 'number' ? f['pool'] : 0;
+  const light = f['light'];
+  const group = f['group'];
+  const count = typeof f['sparkCount'] === 'number' ? f['sparkCount'] : 0;
+  if (pool > 0 && light instanceof Float32Array && group instanceof Uint8Array) {
+    const n = Math.max(0, Math.min(Math.floor(count), light.length, group.length));
+    spreadLight(light, group, n, pool, LIGHT_START, new Float32Array(light.length));
+  }
+  delete f['pool'];
+}
+
 export const SECTIONS: readonly SectionDef[] = [
   plain('world', 1, ['tick', 'seed']),
   plain(
     'flock',
-    2,
+    3,
     [
       'sparkCount',
       'led',
@@ -224,9 +247,8 @@ export const SECTIONS: readonly SectionDef[] = [
       'groups',
       'loose',
       'light',
-      'pool',
     ],
-    { migrations: { 1: flockTo2 } },
+    { migrations: { 1: flockTo2, 2: flockTo3 } },
   ),
   {
     // The motes gathered (PH2.5): their IDs, oldest first, in pages of `MOTE_PAGE`.

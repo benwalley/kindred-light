@@ -81,18 +81,19 @@ export const EventType = {
   Gathered: 31,
   /**
    * Motes: spark `sparkId` passed close to a loose light mote and gathered it (LGT-13,
-   * DEC-0098). `rockId` is the mote's ID, `value` the light it adds to the pool; Light adds it,
+   * DEC-0098). `rockId` is the mote's ID, `value` the light it brings; Light spreads it over the sparks, the emptiest first (DEC-0132),
    * and the renderer draws the mote drawn into the spark (Absorb, UI-014).
    */
   MoteTaken: 32,
   /**
-   * Beacons: request to Light to pour up to `value` light from the pool into beacon `rockId`
-   * (WLD-10, LGT-15, PH4.3); `sparkId` is the group leader stopped beside it
-   * (MOD-02, DEC-0131).
+   * Beacons: request to Light to pour up to `value` light from the sparks of the group whose
+   * leader, `sparkId`, is stopped beside beacon `rockId` (WLD-10, LGT-15, PH4.3, MOD-02,
+   * DEC-0131, DEC-0132).
    */
   BeaconFeed: 33,
   /**
-   * Light: `value` light left the pool for beacon `rockId` (the answer to `BeaconFeed`); Beacons
+   * Light: `value` light left the sparks of `sparkId`'s group for beacon `rockId` (the answer to
+   * `BeaconFeed`, DEC-0132); Beacons
    * adds it to the beacon's light, and the renderer draws light flowing in (UI-017).
    */
   BeaconFed: 34,

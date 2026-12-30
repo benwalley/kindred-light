@@ -9,7 +9,7 @@ import {
   createMoteList,
   createOrderSummary,
   createRockList,
-  LIGHT_MAX,
+  lightLimit,
   MAX_GROUPS,
   outOfPlay,
   sightRadius,
@@ -33,7 +33,7 @@ import {
 import type { Display } from './display';
 import type { FlockView } from './flock-view';
 import { groupColour } from './group-colours';
-import { easeShownLight, lightDim, lightSize, poolFill, rushOf } from './light-look';
+import { easeShownLight, lightDim, lightSize, rushOf } from './light-look';
 import { createHud } from './hud';
 import { createBeaconMoment, createBeaconsLayer } from './beacons-layer';
 import { createDarkness } from './effects/darkness';
@@ -220,7 +220,7 @@ export interface PlayScene {
   gathered(spark: number, mote: number): void;
   /** Beacon `id` was just lit (a `BeaconLit` event): it flares, and the moment begins (WLD-13). */
   beaconLit(id: number): void;
-  /** Light just left the pool for beacon `id` (a `BeaconFed` event): it flies from you to it. */
+  /** Light just left a group's sparks for beacon `id` (a `BeaconFed` event, DEC-0132): it flies to it. */
   beaconFed(id: number): void;
   /**
    * Home was just settled (a `HomeSettled` event, PH4.4): it flares, its light spreads as the
@@ -419,12 +419,6 @@ const GROUP_HIT_PAD = 14;
 /** A group's ring and hit circle reach its usual radius, or this many rms spreads while it is
  * still gathering after a split (PH1.12). */
 const SPREAD_REACH = 1.4;
-/**
- * The Halo's base half-size at zoom 1 (it was your spark's glow's, UI-003), shrinking no further
- * than 0.8 × (DEC-0131: no spark is drawn as you any more).
- */
-const LEADER_HALF = 22;
-const LEADER_MIN_SCALE = 0.8;
 /** The star tile (shown with the sky off) moves at half the camera's speed (UI-001). */
 const STAR_PARALLAX = 0.5;
 /** A follower's rush glow: this many times its size, this bright at full rush (UI-003). */
@@ -499,19 +493,6 @@ const GLEAM_SIZE = 0.5;
 const GLEAM_DOT = 0.6;
 const GLEAM_GLOW = 0.5;
 const GLEAM_FADE = 3.5;
-/**
- * Halo (PH2.5, UI-014, DEC-0097, LGT-14): the pool shows as a faint warm halo round the leader of
- * the group you fly (DEC-0131), from `POOL_HALO_MIN` to `POOL_HALO_MIN + POOL_HALO_GROW` of
- * `LEADER_HALF` across and from
- * `POOL_HALO_ALPHA` to that plus `POOL_HALO_MORE`, by the square root of how full it is
- * (`motes.fullLook`). The drawn pool eases to the sim's at `POOL_EASE` a second.
- */
-const POOL_HALO_MIN = 1.4;
-const POOL_HALO_GROW = 2.2;
-const POOL_HALO_ALPHA = 0.1;
-const POOL_HALO_MORE = 0.35;
-const POOL_HALO_TINT = [251, 228, 184] as const;
-const POOL_EASE = 3;
 /**
  * Light on the light map (PH3.1, VIS-03; off unless `fx.lightMap`): home's reach in its radii
  * and strength.
@@ -678,11 +659,6 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
   let seenCount = 0;
   /** Motes being drawn into the spark that gathered them (Absorb, UI-014). */
   const absorbs: { x: number; y: number; spark: number; age: number; phase: number }[] = [];
-  // The pool's Halo round the leader of the group you fly (LGT-14, DEC-0131).
-  const poolHalo = glow(coreTexture, 0);
-  poolHalo.tint = rgbHex(POOL_HALO_TINT);
-  /** The pool as drawn, eased to the sim's. */
-  let poolShown = 0;
   // The render passes: the space behind the flock (PH3.2, UI-015 rev 7, on), and the PH3.1
   // light map, trails and bloom (off unless switched on).
   const fx = createEffects({
@@ -775,7 +751,7 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
   /** Sparks going out (PH2.2, UI-003): amber glows, reused; as many as are fading at once. */
   const puffs: Sprite[] = [];
   const puffLayer = new Container({ label: 'going out', blendMode: 'add' });
-  sparks.addChild(poolHalo, puffLayer);
+  sparks.addChild(puffLayer);
   const ensureFollowers = (count: number): void => {
     if (flash.length < count) {
       const longer = new Float32Array(count);
@@ -814,7 +790,7 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
       selection.addChild(halo);
     }
     // Sparks going out are drawn over the rest.
-    sparks.addChild(poolHalo, puffLayer);
+    sparks.addChild(puffLayer);
   };
 
   // Planets in view (PH1.10): sprites reused frame to frame, outlines redrawn.
@@ -1583,7 +1559,7 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
         count,
         seconds,
         tuning.light.showEase,
-        LIGHT_MAX,
+        lightLimit(queries.getTuning()), // Against the limit Light crystals raise (DEC-0132).
       );
       const { shrinkTo, dimTo } = tuning.light;
       for (let i = 0; i < count; i++)
@@ -1805,17 +1781,6 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
           halo.alpha = Math.min(1, selectAlpha * (isChosen ? CHOSEN_GLOW : 1));
           halo.width = halo.height = half * 2 * SELECT_SCALE;
         }
-      }
-      // The pool as a faint warm Halo round the leader of the group you fly (PH2.5, LGT-14,
-      // UI-014, DEC-0131). The leader itself is drawn as any spark is, above.
-      poolShown += (queries.getLightPool() - poolShown) * Math.min(1, seconds * POOL_EASE);
-      const fill = poolFill(poolShown, tuning.motes.fullLook);
-      poolHalo.visible = li >= 0 && poolShown > 1;
-      if (poolHalo.visible) {
-        const base = LEADER_HALF * Math.max(zoom, LEADER_MIN_SCALE);
-        poolHalo.position.set(lsx, lsy);
-        poolHalo.width = poolHalo.height = base * 2 * (POOL_HALO_MIN + POOL_HALO_GROW * fill);
-        poolHalo.alpha = Math.min(1, POOL_HALO_ALPHA + POOL_HALO_MORE * fill);
       }
       under.clear();
       if (lead && li >= 0 && leader.speed > HEADING_MIN_SPEED) {

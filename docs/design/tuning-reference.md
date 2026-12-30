@@ -3,7 +3,7 @@ title: Starting numbers (tuning reference)
 status: living
 owner: Lead developer
 last_updated: 2026-12-30
-decisions: [DEC-0016, DEC-0017, DEC-0022, DEC-0025, DEC-0032, DEC-0033, DEC-0035, DEC-0038, DEC-0039, DEC-0040, DEC-0042, DEC-0043, DEC-0044, DEC-0046, DEC-0047, DEC-0054, DEC-0055, DEC-0056, DEC-0057, DEC-0058, DEC-0061, DEC-0065, DEC-0068, DEC-0071, DEC-0072, DEC-0073, DEC-0076, DEC-0078, DEC-0080, DEC-0082, DEC-0083, DEC-0084, DEC-0085, DEC-0086, DEC-0089, DEC-0090, DEC-0094, DEC-0095, DEC-0098, DEC-0104, DEC-0105, DEC-0107, DEC-0111, DEC-0113, DEC-0115, DEC-0116, DEC-0117, DEC-0118, DEC-0122, DEC-0126, DEC-0129, DEC-0130, DEC-0131]
+decisions: [DEC-0016, DEC-0017, DEC-0022, DEC-0025, DEC-0032, DEC-0033, DEC-0035, DEC-0038, DEC-0039, DEC-0040, DEC-0042, DEC-0043, DEC-0044, DEC-0046, DEC-0047, DEC-0054, DEC-0055, DEC-0056, DEC-0057, DEC-0058, DEC-0061, DEC-0065, DEC-0068, DEC-0071, DEC-0072, DEC-0073, DEC-0076, DEC-0078, DEC-0080, DEC-0082, DEC-0083, DEC-0084, DEC-0085, DEC-0086, DEC-0089, DEC-0090, DEC-0094, DEC-0095, DEC-0098, DEC-0104, DEC-0105, DEC-0107, DEC-0111, DEC-0113, DEC-0115, DEC-0116, DEC-0117, DEC-0118, DEC-0122, DEC-0126, DEC-0129, DEC-0130, DEC-0131, DEC-0132]
 ---
 
 # Starting numbers
@@ -223,7 +223,8 @@ All are on the debug tuning panel.
 
 | Key | Meaning | Start | Current |
 |---|---|---|---|
-| `light.max` | Light per spark (`LIGHT_MAX` in `sim/state.ts`, the same for every spark: DEC-0085) | 100 | 100 (PH2.1) |
+| `light.limit` | The most light a spark holds, the same for every spark (DEC-0085; `LIGHT_MAX` until DEC-0132); Light crystals raise it by their share (PRG-09) | 100 | 100 (DEC-0132) |
+| `light.keep` | Feeding a beacon, a spark keeps this share of its limit and never gives below it (LGT-15) | 0.2 | 0.2 (DEC-0132) |
 | `light.shrinkTo` | A spark with no light is drawn this share of its size (LGT-09, UI-011 Shrink, DEC-0083) | 0.4 | 0.4 (PH2.1) |
 | `light.dimTo` | A spark with no light is drawn this share of its brightness (UI-011: 0.6 + 0.4 × its Lowest, 20%) | 0.68 | 0.68 (PH2.1) |
 | `light.showEase` | How fast a spark is redrawn at its new light, per second (LGT-06) | 5 | 5 (PH2.1) |
@@ -240,10 +241,7 @@ All are on the debug tuning panel.
 | `motes.clearStart`, `motes.rockGap` | No motes this close to the start planet, or to a planet's surface | 900 px, 40 px | 900, 40 (PH2.5) |
 | `motes.wander`, `motes.wanderPace` | How wide a circle each mote drifts round its place, and how fast at most | 28 px, 0.4 | 28, 0.4 (PH2.5) |
 | `motes.reach` | A spark this close to a mote gathers it (LGT-13) | 16 px | 48 (DEC-0130) |
-| `motes.worth` | Light one mote adds to the pool (one spark's full light) | 100 | 100 (PH2.5, DEC-0097) |
-| `motes.spend` | How the pool is spent (MOD-03): 0 `auto` (flows into hurt sparks, LGT-15), 1 `none` (only gathers) | 0 | 0 (PH2.5, DEC-0098) |
-| `motes.autoRate` | Auto: light each hurt spark gets from the pool a second, past `heal.cap` (LGT-15) | 20 | 20 (PH2.5, DEC-0097) |
-| `motes.fullLook` | The Halo round the leader of the group you fly looks fullest at this much light in the pool (LGT-14) | 3,000 | 3,000 (PH2.5, DEC-0097) |
+| `motes.worth` | Light one mote spreads over your sparks, the emptiest first (one spark's full light at the starting limit, LGT-13) | 100 | 100 (PH2.5, DEC-0097, DEC-0132) |
 | `species.<id>.toughness` | Multiplier on limits | Medium 1.0, High, Very high, Low, Very low TBD | — |
 
 ## World
@@ -255,7 +253,7 @@ All are on the debug tuning panel.
 | `world.activeRadius` | Chunks simulated around the flock | TBD in PH4 | — |
 | `beacons.spacing`, `beacons.clear` | One beacon in each square this many screens wide, none in home's; at least this far from any planet or rock (WLD-10; not live) | 3 screens, 240 px | 3, 240 (PH4.3, DEC-0115, DEC-0118) |
 | `beacons.cost`, `beacons.firstFill` | Light that lights a beacon for good; the first beacon, nearest home, starts this full (WLD-10) | 3,000, 0.5 | 3,000, 0.5 (PH4.3, UI-017) |
-| `beacons.rate`, `beacons.reach`, `beacons.stopSpeed` | Feeding: light a second from the pool; how close a group's leader must be (DEC-0131); slower than this counts as stopped (WLD-10, UI-017 Stop) | 500 light/s, 260 px, 30 px/s | 500, 260, 30 (PH4.3, UI-017) |
+| `beacons.rate`, `beacons.reach`, `beacons.stopSpeed` | Feeding: light a second from the stopped group's sparks, in all (LGT-15, DEC-0132); how close a group's leader must be (DEC-0131); slower than this counts as stopped (WLD-10, UI-017 Stop) | 500 light/s, 260 px, 30 px/s | 500, 260, 30 (PH4.3, UI-017) |
 | `beacons.radius` | A lit beacon lights everything this far round it, for good (WLD-11) | 2,600 px | 2,600 (PH4.3, UI-017 rev 2) |
 | `wave.zoomOut`, `wave.hold`, `wave.back` | The moment, for a lit beacon and for home settled (WLD-13, DEC-0120): the camera zooms out with the light as it spreads, holds, then eases back. Replaces `beacons.zoomOut`, `outTime`, `holdTime`, `backTime` | on, 0.5 s, 1.8 s | The owner's (UI-019 rev 7, DEC-0122) |
 | `wave.time`, `wave.burst`, `wave.fade`, `wave.trail` | The smoke wave (Wisps): how long the light takes to spread, how fast it bursts out (gentler at first with more), how long the smoke fades over before it ends with the light, how long the blue trail is. Replaces `beacons.waveTime`, `waveDelay` | 2 s, 1.9, 1.5 s, 100% | The owner's (UI-019 rev 7, DEC-0122) |

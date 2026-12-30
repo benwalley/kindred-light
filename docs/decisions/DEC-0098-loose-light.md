@@ -10,6 +10,8 @@ affects: [docs/technical/simulation.md, docs/technical/modularity.md, docs/techn
 
 # DEC-0098: Loose light motes and the light pool (PH2.5 build)
 
+> **Amended by [DEC-0132](DEC-0132-light-lives-in-sparks.md) (2026-12-30):** the pool and the spend model are gone. A gathered mote's light spreads over every spark, the emptiest first, up to each spark's limit.
+
 ## Context
 
 PH2.5 adds loose light motes that the flock gathers by flying through them, and the shared pool their light goes into (LGT-13). The owner chose how they look and how the pool is spent in mockup UI-014 (DEC-0097): Ember, Absorb, Halo and Auto. Light alone writes `light` (MOD-02, DEC-0086); a new system must be optional (MOD-07), with its rules swappable (MOD-03); and a save can last months over a huge area, so nothing per step may grow with the area explored or play time (DEC-0079). There is no world generation or chunk store yet (PH4.2, PH4.5), so motes are placed in the test field, as planets are.

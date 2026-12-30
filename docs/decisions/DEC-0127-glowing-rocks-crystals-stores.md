@@ -10,6 +10,8 @@ affects: [docs/design/progression.md, docs/design/outposts.md, docs/design/gloom
 
 # DEC-0127: Glowing rocks come in groups, hold crystals or nothing, and crystals go into your stores to be set into planets
 
+> **Amended by [DEC-0132](DEC-0132-light-lives-in-sparks.md) (2026-12-30):** a Light crystal raises every spark's light limit, and no longer softens hits.
+
 ## Context
 
 PH4.7 builds glowing rocks: your swarm mines one for a lasting upgrade to the whole swarm, it is used up, and rocks are richer farther out (DEC-0110, PRG-09). Which upgrades, how big, how mining looks and how rare rocks are was left open as [OQ-40](../open-questions.md#oq-40), to be settled before the mockup. On 2026-12-29, after confirming PH4.6, the owner chose to talk it through first and answered two rounds of questions. The lead developer proposed upgrades straight to the swarm, a colour showing each rock's kind, mining by stopping beside a rock as at a beacon, and each upgrade smaller than the last up to a ceiling. The owner changed most of that.

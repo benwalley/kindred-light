@@ -44,8 +44,6 @@
  *   nearest world point `x`, `y` (never its leader) are left behind where they are, as if they had fallen
  *   `group.leaveDistance` behind (FLK-14). The tuning panel's Leave some behind sends it, so the
  *   glint when found (UI-012) can be tried on the phone without flying 1,500 px away.
- * - `debugPool` (debug builds only, PH4.3, DEC-0118): `amount` light is added to the pool. The
- *   tuning panel's Fill the pool sends it, so beacons can be fed on the phone without gathering.
  * - `debugJump` (debug builds only, PH4.3, DEC-0118): the group you fly moves, as it is, so its
  *   leader is at world point `x`, `y`, at rest. The tuning panel's Jump to a beacon sends it.
  *
@@ -115,7 +113,6 @@ export type Command =
       readonly y: number;
       readonly count: number;
     }
-  | { readonly t: 'debugPool'; readonly tick: number; readonly amount: number }
   | { readonly t: 'debugJump'; readonly tick: number; readonly x: number; readonly y: number }
   | { readonly t: 'give'; readonly tick: number; readonly rockId: number; readonly amount: number }
   | { readonly t: 'attack'; readonly tick: number; readonly rockId: number }

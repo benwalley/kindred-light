@@ -307,8 +307,8 @@ try {
     }
 
     // Loose light (PH2.5, UI-014 Ember, Absorb, Halo): a fresh page with drifts tuned in round the
-    // start, zoomed out to 1; then a few swipes fly the flock through them, and the pool's Halo
-    // shows round your spark.
+    // start, zoomed out to 1; then a few swipes fly the flock through them, and the sparks
+    // take in their light (DEC-0132).
     if ((await page.locator('.kl-tune-button').count()) > 0) {
       const key = `kindred-light:debug:tuning${base === '/' ? '' : `@${base}`}`;
       const near = {
@@ -347,9 +347,14 @@ try {
     }
 
     // Beacons and the dark (PH4.3, UI-017 rev 3): zoomed out at home, the dark round what you
-    // have seen; then Jump to a beacon and Fill the pool, feeding it, the moment as it lights,
-    // and after.
+    // have seen; then Jump to a beacon, the sparks feeding it from their own light (DEC-0132;
+    // its cost tuned down so one full flock lights it), the moment as it lights, and after.
     if ((await page.locator('.kl-tune-button').count()) > 0) {
+      const key = `kindred-light:debug:tuning${base === '/' ? '' : `@${base}`}`;
+      await page.evaluate(
+        ([k, v]) => localStorage.setItem(k, v),
+        [key, JSON.stringify({ 'beacons.cost': 400 })],
+      );
       await page.reload();
       await page.waitForSelector('html[data-boot]');
       await page.setViewportSize(PHONE);
@@ -373,7 +378,6 @@ try {
         await page.getByRole('button', { name: 'Close' }).click();
       };
       await panel('beacon');
-      await panel('pool');
       await zoomTo(1);
       await page.waitForTimeout(1200);
       const feeding = resolve(outDir, 'portrait-beacon-feeding.png');
@@ -392,6 +396,7 @@ try {
       const map = resolve(outDir, 'portrait-beacon-map.png');
       await page.screenshot({ path: map });
       console.log(map);
+      await page.evaluate((k) => localStorage.removeItem(k), key);
     }
   }
 

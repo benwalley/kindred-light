@@ -9,7 +9,6 @@
  * - **Glimmer** (LGT-12, UI-013, DEC-0094): while a spark's drawn light is still rising to the
  *   sim's by more than `GLIMMER_RISE`, it is healing and its glimmer eases in at `GLIMMER_IN` a
  *   second; once it stops rising the glimmer eases out at `GLIMMER_OUT`.
- * - **Halo** (LGT-14, UI-014, DEC-0097): how full the pool's halo is drawn, 0 to 1.
  * - **Rush** (FLK-84, LGT-07, UI-003): how far past the safe speed a spark is, 0 to 1 at top speed.
  */
 
@@ -55,11 +54,6 @@ export function easeShownLight(
     const g = glim[i] ?? 0;
     glim[i] = target - was > GLIMMER_RISE ? g + (1 - g) * glimIn : g - g * glimOut;
   }
-}
-
-/** How full the pool's halo is drawn (LGT-14): 0 empty, 1 at `fullLook` light and above. */
-export function poolFill(pool: number, fullLook: number): number {
-  return Math.sqrt(clamp01(pool / Math.max(1, fullLook)));
 }
 
 /** How much a spark at `speed` is rushing (FLK-84, LGT-07): 0 to the safe speed, 1 at top speed. */

@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { createTuning } from '../../src/config/tuning';
-import { easeShownLight, lightDim, lightSize, poolFill, rushOf } from '../../src/render/light-look';
+import { easeShownLight, lightDim, lightSize, rushOf } from '../../src/render/light-look';
 import { at } from '../support/arrays';
 
 /**
  * The PH2 gate: how light shows on screen (src/render/light-look.ts), for the look rules that
  * had no unit test: LGT-09 (Shrink), LGT-06 (seen as it happens), LGT-12 (Glimmer while
- * healing), LGT-14 (the pool's Halo) and FLK-84 / LGT-07 (the rush past the safe speed).
+ * healing) and FLK-84 / LGT-07 (the rush past the safe speed). LGT-14, the pool's Halo, went with
+ * DEC-0132.
  */
 
 const tuning = createTuning();
@@ -86,25 +87,6 @@ describe('PH2.4 LGT-12: a healing spark glimmers (UI-013 Glimmer, DEC-0094)', ()
     const { glim } = frames([100, 50], [0.3, 0.5], 30);
     expect(at(glim, 0)).toBeGreaterThan(0.5);
     expect(at(glim, 1)).toBe(0);
-  });
-});
-
-describe('PH2.5 LGT-14: the pool shows as Halo, fuller as it fills (UI-014, DEC-0097)', () => {
-  const full = tuning.motes.fullLook;
-
-  it('is empty with nothing in the pool and full from motes.fullLook on', () => {
-    expect(poolFill(0, full)).toBe(0);
-    expect(poolFill(full, full)).toBe(1);
-    expect(poolFill(full * 5, full)).toBe(1);
-  });
-
-  it('grows with the pool, quickest at first, so a little light already shows', () => {
-    let was = 0;
-    for (let pool = full / 10; pool <= full; pool += full / 10) {
-      expect(poolFill(pool, full)).toBeGreaterThan(was);
-      was = poolFill(pool, full);
-    }
-    expect(poolFill(full / 10, full)).toBeGreaterThan(0.25);
   });
 });
 

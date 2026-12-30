@@ -1,5 +1,5 @@
 import { EventType, NO_ID } from '../events';
-import { LIGHT_MAX, outOfPlay } from '../state';
+import { lightLimit, outOfPlay } from '../state';
 import type { SimSystem } from '../system';
 import { BeaconSites, litAt } from '../beacons/sites';
 import { healingContract } from './contract';
@@ -40,17 +40,19 @@ export function createHealing(chosen?: HealModel): SimSystem {
       const stretch = slices * ctx.dt;
       const { posX, posY, group, light } = state;
       const n = state.sparkCount;
+      // Healing fills up to the limit (DEC-0132).
+      const limit = lightLimit(ctx.tuning);
       for (let i = state.tick % slices; i < n; i += slices) {
         if (outOfPlay(group[i] ?? 0)) continue;
-        const now = light[i] ?? LIGHT_MAX;
-        if (now >= LIGHT_MAX) continue;
+        const now = light[i] ?? limit;
+        if (now >= limit) continue;
         const x = posX[i] ?? 0;
         const y = posY[i] ?? 0;
         at.beacon = litAt(sites, state, beacons, field, x, y);
         at.home = reach > 0 && (x - hx) * (x - hx) + (y - hy) * (y - hy) < reach2;
         const rate = model.rate(heal, at);
         if (!(rate > 0)) continue;
-        ctx.emit(EventType.LightDelta, i, NO_ID, Math.min(rate * stretch, LIGHT_MAX - now));
+        ctx.emit(EventType.LightDelta, i, NO_ID, Math.min(rate * stretch, limit - now));
       }
     },
   };

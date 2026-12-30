@@ -144,8 +144,6 @@ export interface SimQueries {
     seconds: number,
     out: MoteList,
   ): MoteList;
-  /** The pool of gathered light (PH2.5, LGT-13): shown as the Halo (LGT-14), never as a number. */
-  getLightPool(): number;
   /**
    * The beacons whose middle is inside the box from (`minX`, `minY`) to (`maxX`, `maxY`), lit or
    * not, with how full each is (PH4.3, WLD-10 to WLD-12), written into `out`. Beacons come from
@@ -578,7 +576,6 @@ export function createQueries(
         maxY,
         out,
       ),
-    getLightPool: () => state.pool,
     getBeacons(minX, minY, maxX, maxY, out) {
       out.count = 0;
       const { beacons, field: f } = tuning;

@@ -15,7 +15,7 @@ export const healingContract: SystemContract = {
   commands: [],
   consumes: [],
   emits: [EventType.LightDelta],
-  tuning: ['heal', 'field', 'beacons', 'sight'],
+  tuning: ['heal', 'field', 'beacons', 'sight', 'light'],
   content: [],
   optional: true,
 };

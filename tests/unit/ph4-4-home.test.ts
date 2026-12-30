@@ -4,7 +4,7 @@ import { setTuningValue } from '../../src/config/tuning-paths';
 import { createSim, EventType, type Command } from '../../src/sim';
 import { createGroupList, createLeaderSummary } from '../../src/sim/queries';
 import { START_PLANET_ID } from '../../src/sim/rocks';
-import { GONE, GroupKind, HELD, HomePhase, LIGHT_MAX } from '../../src/sim/state';
+import { GONE, GroupKind, HELD, HomePhase, LIGHT_START } from '../../src/sim/state';
 import { emptySpace } from '../support/space';
 
 /**
@@ -165,7 +165,7 @@ describe('PH4.4 OUT-02: home, your first planet', () => {
     const { startPlanetX: cx, startPlanetY: cy, startPlanetRadius: r } = tuning.field;
     for (const i of off) {
       expect(sim.queries.inPlay(i)).toBe(true);
-      expect(a.light[i]).toBe(LIGHT_MAX);
+      expect(a.light[i]).toBe(LIGHT_START);
       expect(Math.hypot((a.posX[i] ?? 0) - cx, (a.posY[i] ?? 0) - cy)).toBeLessThan(
         r + tuning.home.ringGap + 2,
       );

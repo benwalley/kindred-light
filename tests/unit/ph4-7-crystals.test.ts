@@ -351,7 +351,9 @@ describe('PH4.7 crystals: stores, set into home, what they give (DEC-0127)', () 
     expect(t.impact.soft).toBeCloseTo(tuning.impact.soft * 1.1, 9);
     expect(t.impact.hard).toBeCloseTo(tuning.impact.hard * 1.1, 9);
     expect(t.sight.reach).toBeCloseTo(tuning.sight.reach * 1.2, 9);
-    expect(t.impact.lossPerOverspeed).toBeCloseTo(tuning.impact.lossPerOverspeed / 1.25, 9);
+    // DEC-0132: Light raises the limit, and hits take what they always did.
+    expect(t.light.limit).toBeCloseTo(tuning.light.limit * 1.25, 9);
+    expect(t.impact.lossPerOverspeed).toBe(tuning.impact.lossPerOverspeed);
     expect(t.flock).toBe(tuning.flock);
     setTuningValue(tuning, 'send.safeSpeed', 100);
     expect(view.get(tuning, b).send.safeSpeed).toBeCloseTo(110, 9);

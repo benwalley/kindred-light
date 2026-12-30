@@ -32,7 +32,7 @@ export const homeContract: SystemContract = {
     EventType.HomeSettled,
     EventType.LightDelta,
   ],
-  tuning: ['home', 'field'],
+  tuning: ['home', 'field', 'light'],
   content: [],
   optional: true,
 };

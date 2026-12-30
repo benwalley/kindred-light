@@ -81,7 +81,7 @@ export function mapCardView(mark: MapMark, ctx: MapCardContext): MapCardView {
       show();
       return {
         title: 'A dark beacon',
-        line: `It has ${fullnessWords(mark.n)}. Stop beside it with light in your pool to fill it, and its light is yours for good.`,
+        line: `It has ${fullnessWords(mark.n)}. Stop a group beside it and its sparks pour their light in, and its light is yours for good.`,
         colour: GOLD_CSS,
         actions,
       };

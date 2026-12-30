@@ -4,7 +4,7 @@ import { createLeaderSummary, createSim, EventType, type Command } from '../../s
 import { integrate } from '../../src/sim/integrate/system';
 import { gameSystems } from '../../src/sim/pipeline';
 import type { createState } from '../../src/sim/state';
-import { GONE, ledLeader, LIGHT_MAX, LONE } from '../../src/sim/state';
+import { GONE, ledLeader, LIGHT_START, LONE } from '../../src/sim/state';
 import type { SimSystem } from '../../src/sim/system';
 import { at } from '../support/arrays';
 import { emptySpace, kick, testField } from '../support/space';
@@ -78,7 +78,7 @@ describe('PH2.2 LGT-01 to LGT-03: three impact bands', () => {
     const { tuning, state, hit, seen, spark } = world();
     hit(spark, tuning.impact.soft - 5);
     expect(at(state.group, spark)).toBe(0);
-    expect(at(state.light, spark)).toBe(LIGHT_MAX);
+    expect(at(state.light, spark)).toBe(LIGHT_START);
     expect(seen()).toEqual({ impact: 0, scattered: 0, loss: 0, out: 0 });
   });
 
@@ -89,7 +89,7 @@ describe('PH2.2 LGT-01 to LGT-03: three impact bands', () => {
     // Still in its group (DEC-0090), drifting for a while.
     expect(at(state.group, spark)).toBe(0);
     expect(at(state.loose, spark)).toBeGreaterThan(0);
-    expect(at(state.light, spark)).toBe(LIGHT_MAX);
+    expect(at(state.light, spark)).toBe(LIGHT_START);
     expect(at(state.groups.size, 0)).toBe(size);
     expect(seen()).toEqual({ impact: 1, scattered: 1, loss: 0, out: 0 });
   });
@@ -100,7 +100,7 @@ describe('PH2.2 LGT-01 to LGT-03: three impact bands', () => {
     hit(spark, tuning.impact.hard + over);
     const loss = over * tuning.impact.lossPerOverspeed;
     expect(at(state.loose, spark)).toBeGreaterThan(0);
-    expect(at(state.light, spark)).toBeCloseTo(LIGHT_MAX - loss, 3);
+    expect(at(state.light, spark)).toBeCloseTo(LIGHT_START - loss, 3);
     const s = seen();
     expect(s.impact).toBe(1);
     expect(s.scattered).toBe(1);
@@ -171,7 +171,7 @@ describe('PH2.2 LGT-04: a spark with no light left goes out', () => {
     const { tuning, sim, state, hit, seen, run, step, spark } = world();
     const size = at(state.groups.size, 0);
     const lit = sim.queries.countLit();
-    hit(spark, tuning.impact.hard + LIGHT_MAX / tuning.impact.lossPerOverspeed + 10);
+    hit(spark, tuning.impact.hard + LIGHT_START / tuning.impact.lossPerOverspeed + 10);
     expect(at(state.light, spark)).toBe(0);
     expect(at(state.group, spark)).toBe(GONE);
     expect(sim.queries.isOut(spark)).toBe(true);

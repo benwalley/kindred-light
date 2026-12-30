@@ -63,8 +63,8 @@ type Mutable<T> = { -readonly [K in keyof T]: T[K] };
  * The tuning every system sees, with the crystals' boosts in it (DEC-0127): Speed raises
  * `lead.topSpeed` and `lead.kick` (so the swipes to top speed stay the same); Toughness raises
  * `send.safeSpeed` and the hits that cost light, `impact.soft` and `impact.hard`; Sight raises
- * `sight.reach`; Light makes each hit take less light (`impact.lossPerOverspeed`), as if every spark
- * held more; Holds more adds to `home.holds`; Makes faster shortens `home.every`.
+ * `sight.reach`; Light raises `light.limit`, so every spark holds more (DEC-0132; until then it
+ * made each hit take less light, as if every spark held more); Holds more adds to `home.holds`; Makes faster shortens `home.every`.
  *
  * With nothing set it is the live tuning itself. Otherwise it is one view, made once and refreshed
  * from the live tuning each call, so tuning changed on the panel still shows at once and a step
@@ -78,6 +78,7 @@ export class BoostedTuning {
   private send: Mutable<Tuning['send']> | undefined;
   private impact: Mutable<Tuning['impact']> | undefined;
   private sight: Mutable<Tuning['sight']> | undefined;
+  private light: Mutable<Tuning['light']> | undefined;
   private home: Mutable<Tuning['home']> | undefined;
 
   get(tuning: Tuning, b: Boosts): Tuning {
@@ -89,6 +90,7 @@ export class BoostedTuning {
       this.send = { ...tuning.send };
       this.impact = { ...tuning.impact };
       this.sight = { ...tuning.sight };
+      this.light = { ...tuning.light };
       this.home = { ...tuning.home };
       this.view = { ...tuning } as Mutable<Tuning>;
     }
@@ -100,13 +102,14 @@ export class BoostedTuning {
     const send = Object.assign(this.send as Mutable<Tuning['send']>, tuning.send);
     const impact = Object.assign(this.impact as Mutable<Tuning['impact']>, tuning.impact);
     const sight = Object.assign(this.sight as Mutable<Tuning['sight']>, tuning.sight);
+    const light = Object.assign(this.light as Mutable<Tuning['light']>, tuning.light);
     const home = Object.assign(this.home as Mutable<Tuning['home']>, tuning.home);
     lead.topSpeed *= 1 + b.speed;
     lead.kick *= 1 + b.speed;
     send.safeSpeed *= 1 + b.tough;
     impact.soft *= 1 + b.tough;
     impact.hard *= 1 + b.tough;
-    impact.lossPerOverspeed /= 1 + b.light;
+    light.limit *= 1 + b.light;
     sight.reach *= 1 + b.sight;
     home.holds += b.holds;
     home.every /= 1 + b.buds;
@@ -114,6 +117,7 @@ export class BoostedTuning {
     view['send'] = send;
     view['impact'] = impact;
     view['sight'] = sight;
+    view['light'] = light;
     view['home'] = home;
     return this.view as Tuning;
   }

@@ -171,6 +171,7 @@ describe('DEC-0131: older saves migrate (flock 1 to 2, schema 3)', () => {
     expect(groups.leader[0]).toBe(wasLeader);
     expect(groups.name[0]).toBe('Vega');
     expect((after['plume'] as { of: number }).of).toBe(0);
-    expect(golden.meta.sections['flock']).toBe(2);
+    // On to this build's version (DEC-0132 took it to 3).
+    expect(golden.meta.sections['flock']).toBeGreaterThanOrEqual(2);
   });
 });

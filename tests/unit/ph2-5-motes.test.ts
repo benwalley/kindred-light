@@ -4,15 +4,14 @@ import { setTuningValue } from '../../src/config/tuning-paths';
 import { createMoteList, createRockList, createSim, EventType, type Command } from '../../src/sim';
 import { MoteField } from '../../src/sim/motes/field';
 import { IdSet } from '../../src/sim/motes/taken';
-import { SPEND_EVERY } from '../../src/sim/light/system';
 import type { createState } from '../../src/sim/state';
-import { GONE, LIGHT_MAX } from '../../src/sim/state';
+import { GONE, LIGHT_START } from '../../src/sim/state';
 import { emptySpace } from '../support/space';
 
 /**
  * PH2.5 (DEC-0097, DEC-0098): loose light motes lie in the dark, placed from the seed; a spark
- * passing within `motes.reach` gathers one, and its light goes into one shared pool (LGT-13),
- * which flows into hurt sparks on its own (Auto, LGT-15).
+ * passing within `motes.reach` gathers one, and since DEC-0132 its light spreads over every spark,
+ * the emptiest first, up to the limit (LGT-13); there is no pool.
  */
 
 type State = ReturnType<typeof createState>;
@@ -60,7 +59,7 @@ function world(setup: (t: Tuning) => void = oneMoteATile, isEnabled?: (name: str
   return { tuning, sim, state, step, run, moveTo, motesNear, lights };
 }
 
-describe('PH2.5 LGT-13: loose light motes and the pool', () => {
+describe('PH2.5 LGT-13: loose light motes, gathered into the sparks (DEC-0132)', () => {
   it('SIM-03, SIM-06: the same seed and tuning place the same motes; another seed moves them', () => {
     const t = createTuning();
     const a = new MoteField().gather(
@@ -137,15 +136,17 @@ describe('PH2.5 LGT-13: loose light motes and the pool', () => {
     }
   });
 
-  it('LGT-13: a spark passing close gathers a mote; its light goes into the pool, once', () => {
-    const { tuning, sim, state, step, moveTo, motesNear } = world();
+  it('LGT-13, DEC-0132: a spark passing close gathers a mote, once; its light spreads over every spark', () => {
+    const { tuning, sim, state, step, moveTo, motesNear, lights } = world();
     const near = motesNear(2500, 2500, 2000);
     expect(near.count).toBeGreaterThan(0);
     const x = near.x[0] ?? 0;
     const y = near.y[0] ?? 0;
     const id = near.id[0] ?? 0;
+    // Every spark half full, so all the mote's light has room.
+    step([{ t: 'debugLight', x: 0, y: 0, radius: 1e7, amount: -50, falloff: 0 }]);
+    const sumBefore = lights().reduce((a, l) => a + l, 0);
     const events = sim.createEventReader([EventType.MoteTaken]);
-    const before = state.light.slice(0, SPARKS);
     moveTo(x, y);
     step();
     events.open();
@@ -156,16 +157,17 @@ describe('PH2.5 LGT-13: loose light motes and the pool', () => {
       expect(state.group[events.sparkId]).not.toBe(GONE);
     }
     expect(taken).toEqual([id]);
-    expect(state.pool).toBe(tuning.motes.worth);
-    // The light goes into the pool, not into any spark (they were full anyway).
-    expect(Array.from(state.light.subarray(0, SPARKS))).toEqual(Array.from(before));
+    // Into the sparks, not a pool: every spark gains the same, as all were equal.
+    const after = lights();
+    expect(after.reduce((a, l) => a + l, 0) - sumBefore).toBeCloseTo(tuning.motes.worth, 2);
+    for (const l of after) expect(l).toBeCloseTo(50 + tuning.motes.worth / SPARKS, 3);
     // Gone for good (OQ-36): not listed, not gathered again.
     expect(Array.from(motesNear(x, y, 50).id.subarray(0, motesNear(x, y, 50).count))).not.toContain(
       id,
     );
     step();
     step();
-    expect(state.pool).toBe(tuning.motes.worth);
+    expect(lights()).toEqual(after);
     expect(state.motesTaken.has(id)).toBe(true);
   });
 
@@ -177,56 +179,25 @@ describe('PH2.5 LGT-13: loose light motes and the pool', () => {
     // The flock's nearest spark sits reach + 3 px away.
     moveTo(x + tuning.motes.reach + 3 + 2, y + 4 + 0);
     step();
-    expect(state.pool).toBe(0);
+    expect(state.motesTaken.size).toBe(0);
   });
 
   it('works as well far out in the world as near the start (DEC-0079)', () => {
-    const { tuning, state, step, moveTo, motesNear } = world();
+    const { state, step, moveTo, motesNear } = world();
     const near = motesNear(3e6, -2e6, 1500);
     expect(near.count).toBeGreaterThan(0);
     moveTo(near.x[0] ?? 0, near.y[0] ?? 0);
     step();
-    expect(state.pool).toBe(tuning.motes.worth);
+    expect(state.motesTaken.has(near.id[0] ?? -1)).toBe(true);
   });
 
-  it('LGT-15: Auto pours the pool into hurt sparks, never past full; nothing is lost or made', () => {
-    const { tuning, state, run, step, lights } = world();
-    step([{ t: 'debugLight', x: 0, y: 0, radius: 1e5, amount: -50, falloff: 0 }]);
-    const hurtBefore = lights().reduce((s, l) => s + (LIGHT_MAX - l), 0);
-    state.pool = 300;
-    const sumBefore = lights().reduce((s, l) => s + l, 0) + state.pool;
-    run(SPEND_EVERY * 2);
-    const sumAfter = lights().reduce((s, l) => s + l, 0) + state.pool;
-    expect(sumAfter).toBeCloseTo(sumBefore, 3);
-    expect(state.pool).toBeCloseTo(0, 6);
-    expect(hurtBefore).toBeGreaterThan(300);
-    for (const l of lights()) expect(l).toBeLessThanOrEqual(LIGHT_MAX);
-    // At most motes.autoRate a second each.
-    for (const l of lights())
-      expect(l - 50).toBeLessThanOrEqual(tuning.motes.autoRate * SPEND_EVERY * 2 + 1e-3);
-  });
-
-  it('LGT-15: Auto heals every hurt spark to full when the pool holds enough, and leaves the rest', () => {
-    const { state, run, step, lights } = world();
-    step([{ t: 'debugLight', x: 0, y: 0, radius: 1e5, amount: -10, falloff: 0 }]);
-    const missing = lights().reduce((s, l) => s + (LIGHT_MAX - l), 0);
-    state.pool = missing + 123;
-    run(2);
-    for (const l of lights()) expect(l).toBeCloseTo(LIGHT_MAX, 4);
-    expect(state.pool).toBeCloseTo(123, 3);
-  });
-
-  it('LGT-15: with motes.spend none the pool only gathers', () => {
-    const { state, run, step, lights } = world((t) => {
-      oneMoteATile(t);
-      setTuningValue(t, 'motes.spend', 1);
-    });
-    step([{ t: 'debugLight', x: 0, y: 0, radius: 1e5, amount: -30, falloff: 0 }]);
-    const before = lights();
-    state.pool = 500;
-    run(2);
-    expect(lights()).toEqual(before);
-    expect(state.pool).toBe(500);
+  it('DEC-0132: with every spark full a gathered mote changes no light (what none can hold is lost)', () => {
+    const { state, step, moveTo, motesNear, lights } = world();
+    const near = motesNear(2500, 2500, 2000);
+    moveTo(near.x[0] ?? 0, near.y[0] ?? 0);
+    step();
+    expect(state.motesTaken.size).toBe(1);
+    for (const l of lights()) expect(l).toBe(LIGHT_START);
   });
 
   it('with Motes switched off nothing is gathered (MOD-07)', () => {
@@ -235,7 +206,6 @@ describe('PH2.5 LGT-13: loose light motes and the pool', () => {
     moveTo(near.x[0] ?? 0, near.y[0] ?? 0);
     step();
     step();
-    expect(state.pool).toBe(0);
     expect(state.motesTaken.size).toBe(0);
   });
 });

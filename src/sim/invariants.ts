@@ -1,4 +1,4 @@
-import { GONE, GroupKind, LIGHT_MAX, MAX_GROUPS, type SimState } from './state';
+import { GONE, GroupKind, MAX_GROUPS, type SimState } from './state';
 
 /**
  * Debug invariants (MOD-09): facts that must hold after every system runs. With debug checks
@@ -83,8 +83,10 @@ export const CORE_INVARIANTS: readonly Invariant[] = [
       for (let i = 0; i < state.sparkCount; i++) {
         const value = light[i] ?? 0;
         // Written so NaN fails too.
-        if (!(value >= 0 && value <= LIGHT_MAX))
-          return `light[${i}] is ${value}, expected 0 to ${LIGHT_MAX}`;
+        // No ceiling here: the limit is tuning that Light crystals raise (DEC-0132); Light keeps
+        // each spark within it.
+        if (!(value >= 0 && Number.isFinite(value)))
+          return `light[${i}] is ${value}, expected 0 or more`;
       }
       return undefined;
     },
