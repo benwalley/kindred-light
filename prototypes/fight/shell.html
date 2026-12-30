@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>The fight</title>
+<meta name="claude:search" content="An interactive mockup for Kindred Light, drawn with the game's own sky and sparks: a group of gold sparks attacks a planet ringed by the Gloom's shades, dark sparks with dim violet cores. As the attackers come near, the shades leave their ring and hold a line close to their planet; sparks and shades lock in pairs, a gold beam against a violet one meeting in a white-hot knot that throws off glitter, and slowly drain each other until one goes out in a tiny pop. Send a second group to help, pull back, or watch a swarm of shades raid your home planet while its ring of sparks comes out to defend it. Three ways to show which side is winning.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600&display=swap">
+<style>
+/* VOICE  the game's: quiet, a few words; the panel speaks plainly
+   IDEA   UI-024 rev 1 (PH5.1, VIS-06, LGT-33, GLM-44, DEC-0136, DEC-0137): the fight alone. Defenders come out and hold close to their planet; pairs drain each other slowly, beam against beam like a laser and a wizards' duel; tiny pops; who is winning is plain
+   PICTURE the game's renderer and UI-023's approved shades: home with its ring of sparks, a Gloom planet ringed with shades, two groups of yours, a swarm
+   COLOUR the game's: gold and sky for your groups, violet and black for the Gloom
+   TYPE   Figtree */
+:root{color-scheme:dark;--bg:#05060f;--ink:#e9e6f5;--dim:#8f8ca8;--glass:rgba(20,22,44,.84);--edge:rgba(255,255,255,.12);--gold:#ffd89a;--cool:#bfe6ff;--warn:#ffb3a8;--vio:#a98bff}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;background:var(--bg);overflow:hidden;overscroll-behavior:none}
+body{color-scheme:dark;color:var(--ink);font:15px/1.4 Figtree,system-ui,sans-serif;-webkit-user-select:none;user-select:none}
+#game{position:fixed;inset:0;touch-action:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#game{overflow:hidden}
+#game canvas{display:block}
+button{font:inherit;color:var(--ink);background:transparent;border:0;min-height:44px;padding:0 10px;border-radius:10px;cursor:pointer;white-space:nowrap;touch-action:manipulation}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,input:focus-visible{outline:2px solid var(--cool);outline-offset:2px}
+.act{background:rgba(255,255,255,.07)}
+.act:active{transform:scale(.97)}
+.hint{position:fixed;left:50%;transform:translateX(-50%);top:max(18px,env(safe-area-inset-top));font-size:13px;color:var(--dim);background:rgba(5,6,15,.7);padding:6px 12px;border-radius:12px;max-width:calc(100% - 40px);text-align:center;transition:opacity .6s;pointer-events:none;z-index:3}
+.toast{position:fixed;left:50%;top:max(56px,calc(env(safe-area-inset-top) + 46px));transform:translateX(-50%);font-size:14px;background:var(--glass);border:1px solid var(--edge);padding:8px 14px;border-radius:14px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:9;max-width:calc(100% - 40px);text-align:center}
+.toast.on{opacity:1}
+.warnbar{position:fixed;left:50%;top:max(10px,env(safe-area-inset-top));transform:translate(-50%,-8px);display:flex;align-items:center;gap:10px;padding:4px 4px 4px 14px;border-radius:14px;background:rgba(28,16,52,.9);border:1px solid rgba(169,139,255,.45);font-size:14px;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:5}
+.warnbar.on{opacity:1;pointer-events:auto;transform:translate(-50%,0)}
+.warnbar button{min-height:38px;background:rgba(169,139,255,.2);color:#dccfff;font-weight:600}
+.card{position:fixed;left:50%;bottom:calc(var(--dock,190px) + 10px);transform:translate(-50%,10px);width:min(330px,calc(100% - 24px));max-height:calc(100% - var(--dock,190px) - 70px);overflow-y:auto;padding:10px 12px;border-radius:16px;background:var(--glass);border:1px solid var(--edge);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;z-index:6}
+.card.on{opacity:1;pointer-events:auto;transform:translate(-50%,0)}
+.hd{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:600;font-size:16px}
+.hd b{display:flex;align-items:center;gap:8px}
+.hd i{width:12px;height:12px;border-radius:50%;display:inline-block}
+.hd button{width:44px;padding:0;color:var(--dim)}
+.sub{margin:0 0 8px;color:var(--dim);font-size:13px}
+.pick{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0}
+.pick button{flex:1 1 40%;min-height:40px;font-size:14px;background:rgba(255,255,255,.06);display:flex;align-items:center;justify-content:center;gap:6px}
+.pick button i{width:9px;height:9px;border-radius:50%;flex:none}
+.pick button[aria-pressed=true],.seg button[aria-pressed=true],.tog[aria-pressed=true]{background:rgba(255,216,154,.16);color:var(--gold);font-weight:600}
+.cnt{display:grid;grid-template-columns:minmax(0,1fr) 5.4em;align-items:center;gap:8px;margin-top:6px}
+.cnt output{font-size:14px;text-align:right}
+.quick{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.quick button{min-height:38px;font-size:14px;background:rgba(255,255,255,.06)}
+.bal{display:flex;height:8px;border-radius:5px;overflow:hidden;margin:10px 0 4px;background:#1a1530}
+.bal i{display:block;height:100%}
+.verdict{font-size:13px;margin:0;display:flex;justify-content:space-between;gap:8px}
+.verdict span{color:var(--dim)}
+.go{width:100%;margin-top:8px;min-height:46px;background:rgba(255,216,154,.2);color:var(--gold);font-weight:600}
+.go.dark{background:rgba(169,139,255,.18);color:#dccfff}
+.small{font-size:13px;color:var(--dim);margin:8px 0 0;line-height:1.45}
+.opts{display:flex;flex-direction:column;gap:4px;margin:4px 0}
+.opts button{display:flex;flex-direction:column;align-items:flex-start;text-align:left;min-height:52px;padding:6px 12px;background:rgba(255,255,255,.05);white-space:normal}
+.opts small{color:var(--dim);font-size:13px;font-weight:400}
+.opts .bad{color:var(--warn)}
+.dock{position:fixed;left:50%;transform:translateX(-50%);bottom:max(10px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:5px;padding:6px;border-radius:16px;background:var(--glass);border:1px solid var(--edge);width:min(440px,calc(100% - 16px));z-index:4}
+.seg{display:grid;grid-template-columns:4.6em repeat(var(--n,3),1fr);align-items:center;background:rgba(255,255,255,.06);border-radius:11px;padding:3px}
+.seg span{font-size:13px;color:var(--dim);padding-left:7px}
+.seg button{min-height:36px;font-size:14px}
+.dacts{display:flex;gap:6px}
+.dacts button{flex:1;padding:0 6px}
+.more{position:fixed;left:50%;bottom:calc(var(--dock,190px) + 10px);transform:translate(-50%,12px);width:min(440px,calc(100% - 16px));max-height:calc(100% - var(--dock,190px) - 60px);overflow-y:auto;background:var(--glass);border:1px solid var(--edge);border-radius:16px;padding:12px 16px 10px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:7}
+.more.on{opacity:1;pointer-events:auto;transform:translate(-50%,0)}
+.more .seg{margin:6px 0}
+.row{display:grid;grid-template-columns:7.6em minmax(0,1fr) 3.4em;align-items:center;gap:8px;min-height:40px;font-size:14px}
+.row output{font-size:13px;color:var(--dim);text-align:right;font-variant-numeric:tabular-nums}
+.note{font-size:13px;color:var(--dim);margin:4px 0 8px;line-height:1.45}
+.note b{color:var(--ink);font-weight:600}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:28px;background:transparent}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:4px;background:rgba(255,255,255,.16)}
+input[type=range]::-moz-range-track{height:4px;border-radius:4px;background:rgba(255,255,255,.16)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-9px;border-radius:50%;background:var(--gold)}
+input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radius:50%;background:var(--gold)}
+@media(max-width:380px){.seg{grid-template-columns:3.9em repeat(3,1fr)}.seg button{font-size:13px;padding:0 3px}}
+@media(prefers-reduced-motion:reduce){.card,.more,.hint,.toast,.warnbar{transition:none}}
+.seg button{padding:0 4px}
+.dacts+.dacts{margin-top:0}
+</style>
+</head>
+<body>
+<div id="game"></div>
+<div class="hint" id="hint"></div>
+<div class="toast" id="toast" role="status"></div>
+<div class="more" id="more" role="dialog" aria-label="Options">
+  <p class="note"><b>UI-024 rev 1, the fight (PH5.1, LGT-33, GLM-44, DEC-0136, DEC-0137).</b> The second piece, after the shades (approved, DEC-0138); the smoke comes next. <b>Attack</b> sends You at the Gloom planet. As you come near, its shades <b>leave their ring and hold a line close to the planet</b>, facing you. Each spark picks its own shade and stands off from it, and the two <b>lock together</b> and slowly drain each other's light: a beam from each, in its own colour (gold, or Vega's blue, against violet), meeting white-hot in a knot that throws off glitter (your mix of a laser and a wizards' duel). The one that runs out goes out in a <b>tiny pop</b>. Spare attackers double up, and two on one drain it faster. <b>Send help</b> sends Vega into the nearest fight; <b>Pull back</b> calls your groups out (the defenders don't chase). <b>Raid Home</b> sends a swarm at Home: its ring of sparks comes out the same way.</p>
+  <p class="note"><b>Beam</b>: Laser (straight glowing beams), Crackle (jagged and fizzing, wildest at the caster), Ribbon (twisting strands). <b>Pop</b>: Ring (a flash, a little glitter and two crisp rings), Spark (a flash and a tiny firework of streaks), Wisp (a tiny wisp of the wave's smoke). <b>Who is winning</b>, any mix: <b>Tug</b>: the knot sits where their light puts it, pushed toward the side that is losing. <b>Front</b>: the defenders' line is pushed back toward their planet when they are losing and forward when they are winning. <b>Arc</b>: a thin arc round the planet, gold for your light and violet for theirs, while the fight lasts. Sparks and shades also shrink and dim as their light drains.</p>
+  <div class="seg" role="group" aria-label="Smoke behind"><span>Smoke</span><button data-o="smoke:off">Off</button><button data-o="smoke:faint">Faint</button><button data-o="smoke:full">Full</button></div>
+  <div class="row"><label for="s-drain">Fight speed</label><input id="s-drain" type="range" min="0.5" max="12" step="0.5"><output id="o-drain"></output></div>
+  <div class="row"><label for="s-dark">Shade strength</label><input id="s-dark" type="range" min="20" max="120" step="5"><output id="o-dark"></output></div>
+  <div class="row"><label for="s-light">Your sparks’ light</label><input id="s-light" type="range" min="20" max="120" step="5"><output id="o-light"></output></div>
+  <div class="row"><label for="s-post">Defenders hold</label><input id="s-post" type="range" min="8" max="80" step="2"><output id="o-post"></output></div>
+  <div class="row"><label for="s-alert">Come out at</label><input id="s-alert" type="range" min="60" max="400" step="10"><output id="o-alert"></output></div>
+  <div class="row"><label for="s-nG">Shades on it</label><input id="s-nG" type="range" min="4" max="40" step="1"><output id="o-nG"></output></div>
+  <div class="row"><label for="s-nYou">You</label><input id="s-nYou" type="range" min="4" max="40" step="1"><output id="o-nYou"></output></div>
+  <div class="row"><label for="s-nVega">Vega</label><input id="s-nVega" type="range" min="4" max="40" step="1"><output id="o-nVega"></output></div>
+  <div class="row"><label for="s-nHome">Sparks on Home</label><input id="s-nHome" type="range" min="2" max="30" step="1"><output id="o-nHome"></output></div>
+  <div class="row"><label for="s-nSwarm">Swarm</label><input id="s-nSwarm" type="range" min="4" max="40" step="1"><output id="o-nSwarm"></output></div>
+  <div class="row"><label for="s-zap">Beam strength</label><input id="s-zap" type="range" min="0.2" max="1.5" step="0.05"><output id="o-zap"></output></div>
+  <p class="note">Fight speed: light a second each one drains from the one it is locked on. One on one with these numbers: <b id="o-duel"></b>. Defenders hold: how far above their planet's surface the defenders' line stands. Come out at: how near attackers come, from the surface, before defenders come out. Strength, light and counts apply on <b>Reset</b>.</p>
+</div>
+<div class="dock" id="dock">
+  <div class="seg" role="group" aria-label="Beam look"><span>Beam</span><button data-o="zap:laser">Laser</button><button data-o="zap:crackle">Crackle</button><button data-o="zap:ribbon">Ribbon</button></div>
+  <div class="seg" role="group" aria-label="How one goes out"><span>Pop</span><button data-o="pop:ring">Ring</button><button data-o="pop:spark">Spark</button><button data-o="pop:wisp">Wisp</button></div>
+  <div class="seg" role="group" aria-label="Who is winning"><span>Winning</span><button data-t="tug">Tug</button><button data-t="front">Front</button><button data-t="arc">Arc</button></div>
+  <div class="dacts">
+    <button class="act" id="attackBtn">Attack</button>
+    <button class="act" id="helpBtn">Send help</button>
+    <button class="act" id="backBtn">Pull back</button>
+    <button class="act" id="raidBtn">Raid Home</button>
+  </div>
+  <div class="dacts">
+    <button class="act tog" id="pilot" aria-pressed="false">Show me</button>
+    <button class="act" id="resetBtn">Reset</button>
+    <button class="act" id="moreBtn" aria-expanded="false">More</button>
+  </div>
+</div>
+<script>/*BUNDLE*/</script>
+</body>
+</html>

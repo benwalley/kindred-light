@@ -3,7 +3,7 @@ title: Flock, impacts, light and healing
 status: approved
 owner: Project owner
 last_updated: 2026-12-30
-decisions: [DEC-0013, DEC-0016, DEC-0017, DEC-0019, DEC-0020, DEC-0021, DEC-0032, DEC-0035, DEC-0036, DEC-0038, DEC-0043, DEC-0044, DEC-0047, DEC-0048, DEC-0054, DEC-0055, DEC-0056, DEC-0057, DEC-0064, DEC-0068, DEC-0071, DEC-0072, DEC-0075, DEC-0078, DEC-0083, DEC-0084, DEC-0085, DEC-0086, DEC-0088, DEC-0089, DEC-0090, DEC-0091, DEC-0092, DEC-0093, DEC-0094, DEC-0095, DEC-0096, DEC-0097, DEC-0098, DEC-0107, DEC-0109, DEC-0115, DEC-0122, DEC-0130, DEC-0131, DEC-0132, DEC-0134, DEC-0136, DEC-0137]
+decisions: [DEC-0013, DEC-0016, DEC-0017, DEC-0019, DEC-0020, DEC-0021, DEC-0032, DEC-0035, DEC-0036, DEC-0038, DEC-0043, DEC-0044, DEC-0047, DEC-0048, DEC-0054, DEC-0055, DEC-0056, DEC-0057, DEC-0064, DEC-0068, DEC-0071, DEC-0072, DEC-0075, DEC-0078, DEC-0083, DEC-0084, DEC-0085, DEC-0086, DEC-0088, DEC-0089, DEC-0090, DEC-0091, DEC-0092, DEC-0093, DEC-0094, DEC-0095, DEC-0096, DEC-0097, DEC-0098, DEC-0107, DEC-0109, DEC-0115, DEC-0122, DEC-0130, DEC-0131, DEC-0132, DEC-0134, DEC-0136, DEC-0137, DEC-0139]
 ---
 
 # Flock, impacts, light and healing
@@ -135,7 +135,7 @@ DEC-0064, as in Auralux but not one for one; a fight drains both sides over a fe
 | LGT-30 | Where your sparks meet the Gloom's shades ([GLM-32](gloom.md#the-glooms-swarm)) they wipe each other out. |
 | LGT-31 | **Not one for one:** how many shades a spark outlasts comes from its **light** and its **worth**: its **species** (for example Beacons-folk count double), its **age and veteran status** (PRG-01) and its **upgrades** ([OQ-26](../open-questions.md)); see LGT-33. |
 | LGT-32 | Every loss in a fight is visible as it happens (LGT-06), and which side is stronger is readable before you commit (PRG-06). |
-| LGT-33 | **A fight takes time and drains both ways** (DEC-0136): a spark and a shade that come within reach lock together, with electricity between them, and each drains the other's light while they stay close; a shade holds light as a spark does (its strength, more farther out). Several can drain one at once when they outnumber it. The one whose light runs out goes out with a small puff of light (LGT-04). A one-on-one fight lasts long enough to send more sparks or pull back, longer than DEC-0136's several seconds, and it is plain who is winning (DEC-0137); moving out of reach ends it. A spark's worth (LGT-31) scales how fast it drains a shade, 1 until species, veterans and upgrades are built. (Was: the shade was gone at once and the spark lost its strength, DEC-0134.) |
+| LGT-33 | **A fight takes time and drains both ways** (DEC-0136): a spark and a shade that come within reach lock together, a beam of light from each meeting in a bright knot (DEC-0139), and each drains the other's light while they stay close; a shade holds light as a spark does (its strength, more farther out). Several can drain one at once when they outnumber it. The one whose light runs out goes out in a tiny pop (LGT-04, DEC-0139). A one-on-one fight lasts long enough to send more sparks or pull back, longer than DEC-0136's several seconds, and it is plain who is winning (DEC-0137); moving out of reach ends it. A spark's worth (LGT-31) scales how fast it drains a shade, 1 until species, veterans and upgrades are built. (Was: the shade was gone at once and the spark lost its strength, DEC-0134.) |
 
 ## Scattering and gathering
 

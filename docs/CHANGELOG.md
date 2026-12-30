@@ -15,6 +15,8 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Docs
 
+- **Mockup UI-024 rev 1, the fight** (PH5.1, DEC-0139): defenders come out and hold a line close to their planet; each spark duels its own shade with a beam of light from each meeting white-hot in a glittering knot, pushed toward whoever is losing; the loser goes out in a tiny pop; three beams, three pops and three ways to show who is winning to compare; awaiting the owner's approval.
+- **How a fight looks** (DEC-0139): two beams of light meeting in a bright knot, like a laser crossed with a wizards' duel, and a tiny pop for the loser, in place of DEC-0136's electricity and puff of light (GLM-23, LGT-33).
 - **How shades look** (DEC-0138): mockup UI-023 rev 2 approved; its values recorded as the starting look (gloom Look).
 - **Mockup UI-023 rev 2, the shades** (PH5.1): the owner's rev 1 settings as defaults; a flying shade's violet core fades softly to its edge; shades on a planet have a slightly bigger core of their own; awaiting the owner's approval.
 - **Mockup UI-023 rev 1, the shades** (PH5.1, DEC-0137): the first of UI-022's pieces; shades ring a Gloom planet exactly as your sparks ring Home, the Held closer in and slower, a band of shades flying beside your sparks; four looks for a shade; awaiting the owner's approval.

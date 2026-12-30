@@ -25,7 +25,7 @@ On 2026-12-30 the owner tried mockup UI-022 rev 1 (the Gloom and the fight, PH5.
 1. **A fight takes time and drains both ways** (replaces DEC-0134 point 5 and LGT-33). A spark and a shade that come within reach lock together, and each drains the other's light while they stay close. A shade holds light as a spark does (its strength; more farther out). The one whose light runs out goes out, with a small puff of light like a little wave of energy (WLD-13).
 2. **Outnumbering:** several sparks can drain one shade at once, and several shades one spark, so the bigger side wins sooner and loses less.
 3. **Slow enough to choose** (lengthened by DEC-0137, which also has defenders come out to meet attackers): a fight of one against one lasts several seconds, so you can send more sparks or pull back. Moving out of reach ends a fight.
-4. **It shows as electricity** between the two while they drain each other. This amends GLM-23: the fight is still light and dark draining each other, never weapons.
+4. *(Amended by [DEC-0139](../DECISIONS.md): two beams of light meeting in a bright knot, and the loser goes out in a tiny pop.)* **It shows as electricity** between the two while they drain each other. This amends GLM-23: the fight is still light and dark draining each other, never weapons.
 5. **The look, for UI-022 rev 2:** a shade looks like a spark, but dark: a purple core with blackness round it. A Gloom planet's shadow is dark smoke covering it, in the same spirit as the space behind (UI-015) and the wave of energy (UI-019).
 6. Worth (species, age and veteran status, upgrades; LGT-31) scales how fast a spark drains a shade; it is 1 until those are built. The numbers are tuning values, set by feel in the mockup and in PH5.3.
 
