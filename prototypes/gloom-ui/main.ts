@@ -1,22 +1,23 @@
 /**
- * Mockup UI-026 rev 2: attacking, the Held and the warning (PH5.1, VIS-06, GLM-10, GLM-16, GLM-37,
+ * Mockup UI-026 rev 3: attacking, the Held and the warning (PH5.1, VIS-06, GLM-10, GLM-16, GLM-37,
  * GLM-41, GLM-42, LGT-32, DEC-0134, DEC-0135). The rest of PH5.1 after the three approved looks:
  * the shades (DEC-0138), the fight (DEC-0141) and the smoke (DEC-0144). Only seen so far inside
  * UI-022, never approved on their own.
  *
  * - **The planet card on a Gloom planet** (GLM-10): the game's planet card (planet-card.ts) with
- *   an attack section: how strong the Gloom is (rev 2, the owner: "I don't want to say who has
- *   more. Just show a number of how strong the gloom is because different sparks will have
- *   different amounts of light"; Strength: Number, Both or Pips, the last with no number, NO-09),
- *   whose sparks go, how many (slider and ¼ ½ ¾ All), "Attack with n". The rest stay in orbit.
- *   While yours fight it, the card offers Pull back.
+ *   an attack section: whose sparks go, how many (slider and ¼ ½ ¾ All), "Attack with n". The
+ *   rest stay in orbit. While yours fight it, the card offers Pull back. Nothing about how strong
+ *   the Gloom is (rev 3, the owner: "I don't want to show any indication of how strong the enemy
+ *   is"); the world still shows it: its ring of shades and its smoke (DEC-0146).
  * - **The Held** (GLM-41, GLM-42): a Gloom planet keeping dim Held sparks, ringing it closer in and
  *   slower. Once its last shade is gone the card offers Take it, Leave them or Give them light; how
  *   they take light is built with trust (PH6), so a Reaction switch in More decides here.
  * - **The warning** (GLM-37): a swarm comes for Home, slowly at first, then faster; you are warned
- *   when it enters Home's light, wherever you are looking. Rev 2 (the owner: "Maybe a pulse or a
- *   red fog on the side?"): on the screen itself, on Home's side (warn.frag): Pulse, Red fog, Dark
- *   fog or Red pulse; tap it to go to Home.
+ *   when it enters Home's light, wherever you are looking. Rev 3 (the owner: "let's just have the
+ *   journal blink red or something, and when I open it it says what's happening"): the Journal's
+ *   glyph turns red (Blink, Glow or Beat) until you open it, then stays red until the attack is
+ *   over; the Journal's World page says what is happening, with Go there. Rev 2's warnings over the
+ *   screen (warn.frag, warn.ts) were turned down and are no longer used.
  *
  * Drawn with the game's own pieces, the approved shades, fight and smoke. The fight is UI-024's
  * small sim, unchanged.
@@ -43,15 +44,12 @@ import {
 } from '../../src/render/textures';
 import { createPuffs, type Puff } from '../gloom/look';
 import { createShroud, type ShroudLook } from '../smoke/look';
-import { createWarnFog, type WarnStyle } from './warn';
 
 const DEF = {
   zap: 'ribbon',
   pop: 'burst',
-  /** The Gloom's strength on the card, never who has more: its dark as a number, that and your light, or pips. */
-  strength: 'number',
-  /** The warning over the screen: pulse, fog (red), dark (the Gloom's smoke) or beat (a red pulse on one side). */
-  warn: 'fog',
+  /** The warning: the Journal's glyph turns red and blinks, glows or beats. */
+  warn: 'blink',
   /** How the Held take light (built with trust in PH6): little, lot or turn. */
   react: 'little',
   drain: 1.5,
@@ -1022,33 +1020,6 @@ async function main(): Promise<void> {
     if (p.side === 0) return 'Your planet';
     return p.held ? 'The Held' : 'Empty planet';
   }
-  const warnFog = createWarnFog();
-  stage.addChild(warnFog.mesh);
-  /** How strong the warning shows, easing in and out. */
-  let warnAmt = 0;
-  /** The side it shows on, in screen space: toward Home if Home is off screen, else toward the swarm. */
-  const warnDir = { x: -1, y: 0 };
-  function drawWarning(dt: number): void {
-    const home = planets[HOME] as Planet;
-    const sw = groups[2] as Group;
-    const X = sx(home.x);
-    const Y = sy(home.y);
-    const bottom = H - dockH;
-    const onScreen = X > 0 && X < W && Y > 0 && Y < bottom;
-    const tx = onScreen ? sx(sw.cx) : X;
-    const ty = onScreen ? sy(sw.cy) : Y;
-    const dx = tx - W / 2;
-    const dy = ty - bottom / 2;
-    const d = Math.hypot(dx, dy) || 1;
-    // Turn smoothly toward the new side.
-    warnDir.x += (dx / d - warnDir.x) * Math.min(1, dt * 3);
-    warnDir.y += (dy / d - warnDir.y) * Math.min(1, dt * 3);
-    // Stronger as the swarm nears Home.
-    const near = clamp(1 - (Math.hypot(sw.cx - home.x, sw.cy - home.y) - home.r - 200) / HOME_LIGHT, 0, 1);
-    const want = warned ? 0.6 + 0.4 * near : 0;
-    warnAmt += (want - warnAmt) * Math.min(1, dt * (warned ? 1.5 : 0.8));
-    warnFog.draw(W, H, opt.warn as WarnStyle, reduced ? 0.4 : now, warnAmt, warnDir.x, warnDir.y);
-  }
   function draw(dt: number): void {
     const z = cam.z;
     const t = reduced ? 0 : now;
@@ -1098,7 +1069,6 @@ async function main(): Promise<void> {
       }
     });
     smoke.end();
-    drawWarning(dt);
     for (const m of motes) {
       const p = planets[m.pi] as Planet;
       const k = ease((now - m.t0) / MOTE_TIME);
@@ -1179,7 +1149,8 @@ async function main(): Promise<void> {
       cam.z = Math.exp(Math.log(flight.z0) + (Math.log(flight.z) - Math.log(flight.z0)) * k);
       if (flight.t >= 1) flight = null;
     }
-    update(dt);
+    // The Journal pauses the world (INF-01).
+    if (!journalOpen) update(dt);
     draw(dt);
     display.render();
     requestAnimationFrame(loop);
@@ -1264,7 +1235,7 @@ async function main(): Promise<void> {
       const [k, v] = (b.dataset['o'] ?? '').split(':') as [string, string];
       o[k] = v;
       syncSegs();
-      if (k === 'strength' && cardAt >= 0) renderCard();
+      if (k === 'warn') syncGlyph();
     }),
   );
   document.querySelectorAll<HTMLElement>('[data-t]').forEach((b) =>
@@ -1313,7 +1284,9 @@ async function main(): Promise<void> {
     stopPilot();
     closeCard();
     warnOff();
+    news = '';
     build();
+    syncGlyph();
     viewGloom();
     hint('Tap the Gloom planet');
   }
@@ -1329,13 +1302,85 @@ async function main(): Promise<void> {
   });
 
   // ---------- The warning (GLM-37) ----------
+  // The Journal's glyph turns red while the Gloom comes for Home (the owner: "let's just have the
+  // journal blink red or something, and when I open it it says what's happening"). It blinks until
+  // you open the Journal, then stays a steady red until the attack is over; the Journal's World page
+  // says what is happening, with Go there.
+  /** What the Journal says now: '' nothing; else the attack on Home, and how it ended. */
+  let news: '' | 'coming' | 'held' | 'taken' = '';
+  let seen = false;
+  let journalOpen = false;
   function warnOn(): void {
     warned = true;
     warnT = now;
+    news = 'coming';
+    seen = false;
+    syncGlyph();
   }
   function warnOff(): void {
+    if (!warned) return;
     warned = false;
+    const home = planets[HOME] as Planet;
+    news = home.side === 0 ? 'held' : 'taken';
+    seen = false;
+    syncGlyph();
   }
+  function syncGlyph(): void {
+    const g = $('jg');
+    g.className = 'jg ' + (warned ? (seen ? 'red' : 'red ' + opt.warn) : news && !seen ? 'new' : '');
+    if (journalOpen) renderJournal();
+  }
+  function renderJournal(): void {
+    const home = planets[HOME] as Planet;
+    const on = units.filter((u) => u.side === 0 && u.p === HOME && (u.mode === 'ring' || u.mode === 'post')).length;
+    const guards = units.filter((u) => u.side === 0 && u.p === HOME && u.mode === 'guard').length;
+    let now_ = '';
+    if (news === 'coming') {
+      const fighting = units.some((u) => u.side === 1 && u.p === HOME && u.foe);
+      now_ =
+        `<div class="jsect">Now</div>` +
+        `<div class="jrow alert"><span>${fighting ? 'The Gloom is attacking Home' : 'Shades are in Home’s light'}</span><button data-go>Go there</button></div>` +
+        `<p class="jsmall">${fighting ? 'Its sparks are fighting them off.' : 'A swarm is coming for Home, slowly at first, then faster.'} Sparks on Home and orbiting it meet it on their own; send more to help.</p>` +
+        `<div class="jrow"><span>On Home</span><b>${on}</b></div><div class="jrow"><span>Guarding it</span><b>${guards}</b></div>`;
+    } else if (news === 'held') now_ = `<div class="jsect">Lately</div><div class="jrow"><span>Home held against the Gloom</span><button data-go>Show</button></div>`;
+    else if (news === 'taken') now_ = `<div class="jsect">Lately</div><div class="jrow alert"><span>The Gloom took Home</span><button data-go>Show</button></div><p class="jsmall">Its crystals are lost. Free it to have it back.</p>`;
+    $('jbody').innerHTML =
+      now_ +
+      `<div class="jsect">So far</div><div class="jrow"><span>Planets found</span><b>3</b></div><div class="jrow"><span>Freed from the Gloom</span><b>${planets.filter((p, i) => i !== HOME && p.side !== 1).length}</b></div>` +
+      `<div class="jsect">Places</div><div class="jrow"><span>Home${home.side === 0 ? '' : ', taken'}</span><button data-go>Show on map</button></div>`;
+  }
+  function openJournal(): void {
+    journalOpen = true;
+    seen = true;
+    closeCard();
+    $('more').classList.remove('on');
+    renderJournal();
+    $('jn').hidden = false;
+    syncGlyph();
+  }
+  function closeJournal(): void {
+    journalOpen = false;
+    $('jn').hidden = true;
+    if (news === 'held' || news === 'taken') news = '';
+    syncGlyph();
+  }
+  $('jg').addEventListener('click', () => {
+    stopPilot();
+    openJournal();
+  });
+  $('jn').addEventListener('click', (e) => {
+    const t = e.target as HTMLElement;
+    if (t.closest('[data-jclose]') || t.classList.contains('jdim')) closeJournal();
+    else if (t.closest('[data-go]')) {
+      closeJournal();
+      viewHomeFight();
+    }
+  });
+  for (const c of [$('jg'), $('jn')]) for (const t of ['pointerdown', 'pointerup', 'wheel']) c.addEventListener(t, (e) => e.stopPropagation());
+  // The Journal keeps up while open (the world is paused, but you may switch looks).
+  setInterval(() => {
+    if (journalOpen) renderJournal();
+  }, 1000);
   /** Fly to Home, framing it and the swarm. */
   function viewHomeFight(): void {
     const h = planets[HOME] as Planet;
@@ -1351,7 +1396,6 @@ async function main(): Promise<void> {
   const css = (c: number): string => '#' + c.toString(16).padStart(6, '0');
   const closeBtn = '<button data-close aria-label="Close">✕</button>';
   const word = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
-  const liveShades = (pi: number): Unit[] => units.filter((u) => !u.out && u.side === 1 && u.p === pi);
   function closeCard(): void {
     cardAt = -1;
     card.giving = false;
@@ -1378,27 +1422,11 @@ async function main(): Promise<void> {
       if (sy(p.y) + p.r * cam.z > top - 10 || sy(p.y) < 40) flyTo(p.x, p.y + (midY() - want) / cam.z, cam.z, 0.6);
     });
   }
-  /** Your chosen sparks against the Gloom: how many go, and the light and dark on each side. */
-  function sides(pi: number): { n: number; S: number; light: number; dark: number } {
-    const all = groupSparks(card.gi).filter((u) => u.mode !== 'attack' || u.p !== pi);
-    const S = all.length;
+  /** How many of the chosen group can go, and how many are picked. The card says nothing of the Gloom's strength (the owner, DEC-0146). */
+  function sides(pi: number): { n: number; S: number } {
+    const S = groupSparks(card.gi).filter((u) => u.mode !== 'attack' || u.p !== pi).length;
     if (!card.n || card.n > S) card.n = S;
-    const n = card.n;
-    const light = all.slice(0, n).reduce((a, u) => a + u.hp, 0);
-    const dark = liveShades(pi).reduce((a, u) => a + u.hp, 0);
-    return { n, S, light, dark };
-  }
-  const fmt = (v: number): string => Math.round(v).toLocaleString('en-GB');
-  /** The Gloom's strength (the owner: never who has more), as a number, beside your light, or as pips. */
-  function strengthHtml(pi: number): string {
-    const s = sides(pi);
-    if (opt.strength === 'pips') {
-      const pips = Math.max(1, Math.round(s.dark / 100));
-      return `<div class="str"><span class="lab">Its dark</span><span class="pips" aria-label="${pips} pips">${'<i></i>'.repeat(pips)}</span></div>`;
-    }
-    const dark = `<div class="str"><span class="lab">Its dark</span><b class="dk">${fmt(s.dark)}</b></div>`;
-    if (opt.strength === 'number') return dark;
-    return `<div class="two"><div class="str"><span class="lab">Your light</span><b class="lt" id="lt">${fmt(s.light)}</b></div>${dark}</div>`;
+    return { n: card.n, S };
   }
   function renderCard(): void {
     const pi = cardAt;
@@ -1417,7 +1445,7 @@ async function main(): Promise<void> {
         })
         .join('');
       const o = sides(pi);
-      html += `<div id="odds">${strengthHtml(pi)}</div><div class="pick" role="group" aria-label="Whose sparks attack">${groupsHtml}</div>`;
+      html += `<div class="pick" role="group" aria-label="Whose sparks attack">${groupsHtml}</div>`;
       if (o.S) {
         html +=
           `<div class="cnt"><input id="cn" type="range" min="1" max="${o.S}" value="${o.n}" aria-label="How many attack"><output id="cout">${word(o.n, 'spark', 'sparks')}</output></div>` +
@@ -1479,8 +1507,6 @@ async function main(): Promise<void> {
     };
     set('#cout', word(o.n, 'spark', 'sparks'));
     set('[data-attack]', `Attack with ${o.n}`);
-    const od = document.getElementById('odds');
-    if (od) od.innerHTML = strengthHtml(cardAt);
   }
   function give(pi: number): void {
     const p = planets[pi] as Planet;
@@ -1594,18 +1620,6 @@ async function main(): Promise<void> {
   }, 1000);
   /** A tap on a planet opens its card; a tap on open space closes it. */
   function tapAt(px: number, py: number): void {
-    // A tap in the warning, near the screen's edge on its side, goes to Home.
-    if (warned) {
-      const dx = px - W / 2;
-      const dy = py - (H - dockH) / 2;
-      const edge = Math.max(Math.abs(dx) / (W / 2), Math.abs(dy) / ((H - dockH) / 2));
-      if (edge > 0.7 && (dx * warnDir.x + dy * warnDir.y) / (Math.hypot(dx, dy) || 1) > 0.3) {
-        stopPilot();
-        closeCard();
-        viewHomeFight();
-        return;
-      }
-    }
     let best = -1;
     let bd = Infinity;
     planets.forEach((p, i) => {
@@ -1643,7 +1657,9 @@ async function main(): Promise<void> {
     try {
       closeCard();
       warnOff();
+      news = '';
       build();
+      syncGlyph();
       viewGloom();
       hint('');
       await sleep(1500, id);
@@ -1696,8 +1712,10 @@ async function main(): Promise<void> {
       sendTo(1, HOME);
       raid();
       await until(() => warned, 60000, id);
-      await sleep(2500, id);
-      viewHomeFight();
+      await sleep(3500, id);
+      openJournal();
+      await sleep(3500, id);
+      ($('jbody').querySelector('[data-go]') as HTMLElement | null)?.click();
       await sleep(14000, id);
       await until(() => !units.some((u) => u.g === 2) || (planets[HOME] as Planet).side !== 0, 90000, id);
       await sleep(3000, id);

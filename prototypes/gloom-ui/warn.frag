@@ -1,3 +1,4 @@
+// Turned down in UI-026 rev 3 (the owner chose the Journal turning red); kept for the record, not used.
 // Mockup UI-026 rev 2 (GLM-37): the warning when a swarm enters the light round your planet, drawn
 // over the whole screen. The owner, of rev 1's banner, edge and ring: "I want to explore other
 // ideas. Maybe a pulse or a red fog on the side?"

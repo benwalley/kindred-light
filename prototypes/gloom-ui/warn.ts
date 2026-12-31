@@ -1,5 +1,6 @@
 /**
- * Mockup UI-026 rev 2's warning (GLM-37): one quad over the whole screen (warn.frag). Cheap: one
+ * Turned down in UI-026 rev 3 (the owner chose the Journal turning red); kept for the record, not
+ * used. Mockup UI-026 rev 2's warning (GLM-37): one quad over the whole screen (warn.frag). Cheap: one
  * quad, drawn only while a warning is on.
  */
 import { Geometry, Mesh, Shader, UniformGroup } from 'pixi.js';
