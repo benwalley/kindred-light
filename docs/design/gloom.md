@@ -3,7 +3,7 @@ title: The Gloom
 status: approved
 owner: Project owner
 last_updated: 2026-12-30
-decisions: [DEC-0019, DEC-0020, DEC-0034, DEC-0064, DEC-0091, DEC-0110, DEC-0127, DEC-0134, DEC-0135, DEC-0136, DEC-0137, DEC-0138, DEC-0139, DEC-0140, DEC-0141, DEC-0142, DEC-0143, DEC-0144, DEC-0145, DEC-0146, DEC-0147, DEC-0148]
+decisions: [DEC-0019, DEC-0020, DEC-0034, DEC-0064, DEC-0091, DEC-0110, DEC-0127, DEC-0134, DEC-0135, DEC-0136, DEC-0137, DEC-0138, DEC-0139, DEC-0140, DEC-0141, DEC-0142, DEC-0143, DEC-0144, DEC-0145, DEC-0146, DEC-0147, DEC-0148, DEC-0149]
 ---
 
 # The Gloom
@@ -79,7 +79,7 @@ DEC-0134. The Gloom is only its shades and the planets it holds.
 
 ## Look
 
-A shade looks like a spark, but dark: a purple core with blackness round it. Approved in UI-023 rev 2 (DEC-0138): a dim violet core in a blackness 2.5 times a spark's glow, no violet edge; in flight the core is small and fades softly to its edge, on a planet's ring it is a ring spark's size. Shades ring their planet as your sparks ring yours, the Held closer in and slower (GLM-43, GLM-45). A Gloom planet is wrapped in dark smoke, a shell blackest at its edge (DEC-0142): nearly black over the planet, its texture drawing slowly inward as if it sucks in the dark, and past its edge, the smoke of UI-024 streaming off it in strands, with a little violet where it folds (DEC-0143), in the spirit of the space behind (UI-015) and the wave of energy (UI-019) (DEC-0136). Mocked up first (VIS-06, PH5.1, UI-022), then piece by piece (DEC-0137): the shades (UI-023, approved, DEC-0138), the fight (UI-024: two beams meeting in a knot, tiny pops, DEC-0139; bunched defenders, moving duels, ribbons and a burst, DEC-0140; approved, DEC-0141), the smoke (UI-025: nearly black inside, draining inward, with little light, smoking off its edge; approved, DEC-0144), see [visual-direction.md](visual-direction.md).
+A shade looks like a spark, but dark: a purple core with blackness round it. Approved in UI-023 rev 2 (DEC-0138): a dim violet core in a blackness 2.5 times a spark's glow, no violet edge; in flight the core is small and fades softly to its edge, on a planet's ring it is a ring spark's size. Shades ring their planet as your sparks ring yours, the Held closer in and slower (GLM-43, GLM-45). A Gloom planet is wrapped in dark smoke, a shell blackest at its edge (DEC-0142): nearly black over the planet, its texture drawing slowly inward as if it sucks in the dark, and past its edge, the smoke of UI-024 streaming off it in strands, with a little violet where it folds (DEC-0143), in the spirit of the space behind (UI-015) and the wave of energy (UI-019) (DEC-0136). Mocked up first (VIS-06, PH5.1, UI-022), then piece by piece (DEC-0137): the shades (UI-023, approved, DEC-0138), the fight (UI-024: two beams meeting in a knot, tiny pops, DEC-0139; bunched defenders, moving duels, ribbons and a burst, DEC-0140; approved, DEC-0141), the smoke (UI-025: nearly black inside, draining inward, with little light, smoking off its edge; approved, DEC-0144); then attacking, the Held's choice and the warning (UI-026, approved, DEC-0149), see [visual-direction.md](visual-direction.md).
 
 ## How it scales
 
