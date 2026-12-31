@@ -27,6 +27,7 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Docs
 
+- **PH5.2 done** (DEC-0150): the owner confirmed Gloom planets, their shades, smoke and Held.
 - **Gloom planets built** (PH5.2, DEC-0150): gloom.md (as built), simulation.md, modularity.md, save-system.md, tuning-reference.md and phases.md.
 
 - **PH5.1 done** (DEC-0149): the owner approved mockup UI-026 rev 3, attacking from the planet card and the Held's choice; with the shades, the fight and the smoke, every PH5.1 mockup is approved.
