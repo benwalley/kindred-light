@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Attacking, the Held and the warning</title>
-<meta name="claude:search" content="An interactive mockup for Kindred Light, drawn with the game's own sky and sparks: tap a planet the Gloom holds to open its planet card, pick whose sparks attack and how many, and see which side is stronger before you commit; watch the fight; free a planet keeping dim Held sparks and choose to take it, leave them, or give them light; and see the warning when a swarm of shades enters your home's light. Three ways to show the odds and three warnings to compare.">
+<meta name="claude:search" content="An interactive mockup for Kindred Light, drawn with the game's own sky and sparks: tap a planet the Gloom holds to open its planet card, pick whose sparks attack and how many, and see how strong the Gloom is before you commit; watch the fight; free a planet keeping dim Held sparks and choose to take it, leave them, or give them light; and see the warning when a swarm of shades enters your home's light. Three ways to show the Gloom's strength and four warnings over the screen (a pulse, red fog, the Gloom's dark fog, a red pulse) to compare.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600&display=swap">
 <style>
 /* VOICE  the game's: quiet, a few words; the card speaks plainly
-   IDEA   UI-026 rev 1 (PH5.1, VIS-06, GLM-10, GLM-37, GLM-41, GLM-42, LGT-32): the card that starts a fight and says who is stronger, the choice at the Held, the warning when the Gloom comes for Home
+   IDEA   UI-026 rev 2 (PH5.1, VIS-06, GLM-10, GLM-37, GLM-41, GLM-42, LGT-32): the card that starts a fight and shows how strong the Gloom is, never who has more; the choice at the Held; the warning on the screen itself when the Gloom comes for Home
    PICTURE the game's renderer with the approved shades, fight and smoke: home, a Gloom planet, a planet keeping the Held, two groups of yours, a swarm far off
    COLOUR the game's: gold and sky for your groups, violet and black for the Gloom
    TYPE   Figtree */
@@ -28,9 +28,6 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--cool);outline-o
 .hint{position:fixed;left:50%;transform:translateX(-50%);top:max(18px,env(safe-area-inset-top));font-size:13px;color:var(--dim);background:rgba(5,6,15,.7);padding:6px 12px;border-radius:12px;max-width:calc(100% - 40px);text-align:center;transition:opacity .6s;pointer-events:none;z-index:3}
 .toast{position:fixed;left:50%;top:max(56px,calc(env(safe-area-inset-top) + 46px));transform:translateX(-50%);font-size:14px;background:var(--glass);border:1px solid var(--edge);padding:8px 14px;border-radius:14px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:9;max-width:calc(100% - 40px);text-align:center}
 .toast.on{opacity:1}
-.warnbar{white-space:nowrap;position:fixed;left:50%;top:max(10px,env(safe-area-inset-top));transform:translate(-50%,-8px);display:flex;align-items:center;gap:10px;padding:4px 4px 4px 14px;border-radius:14px;background:rgba(28,16,52,.9);border:1px solid rgba(169,139,255,.45);font-size:14px;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:5}
-.warnbar.on{opacity:1;pointer-events:auto;transform:translate(-50%,0)}
-.warnbar button{min-height:38px;background:rgba(169,139,255,.2);color:#dccfff;font-weight:600}
 .card{position:fixed;left:50%;bottom:calc(var(--dock,190px) + 10px);transform:translate(-50%,10px);width:min(330px,calc(100% - 24px));max-height:calc(100% - var(--dock,190px) - 70px);overflow-y:auto;padding:10px 12px;border-radius:16px;background:var(--glass);border:1px solid var(--edge);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;z-index:6}
 .card.on{opacity:1;pointer-events:auto;transform:translate(-50%,0)}
 .hd{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:600;font-size:16px}
@@ -50,12 +47,16 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--cool);outline-o
 .bal i{display:block;height:100%}
 .verdict{font-size:13px;margin:0;display:flex;justify-content:space-between;gap:8px}
 .verdict span{color:var(--dim)}
-.big{font-size:18px;font-weight:600;margin:10px 0 2px;text-align:center}
-.dots{display:flex;align-items:center;gap:8px;margin:10px 0 4px}
-.dots span{flex:1;display:flex;flex-wrap:wrap;gap:4px;align-items:center}
-.dots span:last-child{justify-content:flex-end}
-.dots i{display:block;border-radius:50%}
-.dots em{font-style:normal;font-size:12px;color:var(--dim)}
+.str{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 8px;padding:7px 12px;border-radius:12px;background:rgba(169,139,255,.1);min-height:42px}
+.str .lab{font-size:13px;color:var(--dim)}
+.str b{font-size:20px;font-variant-numeric:tabular-nums;font-weight:600}
+.str .dk{color:#c9b2ff}
+.str .lt{color:var(--gold)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.two .str:first-child{background:rgba(255,216,154,.1)}
+.two .str{flex-direction:column;align-items:flex-start;gap:0;padding:6px 12px}
+.pips{display:flex;flex-wrap:wrap;gap:5px;justify-content:flex-end}
+.pips i{display:block;width:11px;height:11px;border-radius:50%;background:radial-gradient(circle,#7a55d8 0 30%,#000 55%);box-shadow:0 0 5px 2px #000}
 .need{display:flex;justify-content:space-between;align-items:baseline;margin:0 0 8px;padding:6px 10px;border-radius:10px;background:rgba(255,216,154,.1);font-size:13px;color:var(--dim)}
 .need b{color:var(--gold);font-size:15px}
 .go+.go{margin-top:6px}
@@ -85,7 +86,7 @@ input[type=range]::-moz-range-track{height:4px;border-radius:4px;background:rgba
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-9px;border-radius:50%;background:var(--gold)}
 input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radius:50%;background:var(--gold)}
 @media(max-width:380px){.seg{grid-template-columns:3.9em repeat(3,1fr)}.seg button{font-size:13px;padding:0 3px}}
-@media(prefers-reduced-motion:reduce){.card,.more,.hint,.toast,.warnbar{transition:none}}
+@media(prefers-reduced-motion:reduce){.card,.more,.hint,.toast{transition:none}}
 .seg button{padding:0 4px}
 .dacts+.dacts{margin-top:0}
 </style>
@@ -94,12 +95,11 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radiu
 <div id="game"></div>
 <div class="hint" id="hint"></div>
 <div class="toast" id="toast" role="status"></div>
-<div class="warnbar" id="warnbar" role="alert"><span>Shades in Home’s light</span><button id="warnGo">Go</button></div>
 <div class="card" id="pc" role="dialog" aria-label="Planet"></div>
 <div class="more" id="more" role="dialog" aria-label="Options">
-  <p class="note"><b>UI-026 rev 1: attacking, the Held and the warning (PH5.1, GLM-10, GLM-37, GLM-41, GLM-42, LGT-32).</b> The rest of PH5.1, drawn with the approved shades (DEC-0138), fight (DEC-0141) and smoke (DEC-0144). <b>Tap the Gloom planet</b> for its card: pick whose sparks attack and how many, and see <b>which side is stronger</b> before you commit; "Attack with n" sends the brightest, and the rest stay in orbit. Open the card again to send more, or another group as help; while yours fight, it offers <b>Pull back</b>. The card's word for the shadow is a word, never a number.</p>
-  <p class="note"><b>The Held</b> (the planet on the right) ring their planet closer in and slower, dim. Free it and the card asks: <b>Take it</b> (they go out; the planet is yours and a few join you, Bound), <b>Leave them</b> (free and dim, brightening slowly), or <b>Give them light</b> from your sparks orbiting them, which dims your sparks by what they give. How they take it is built with trust in PH6; here <b>Reaction</b> decides.</p>
-  <p class="note"><b>Raid Home</b> sends a swarm from far off screen. It drifts in slowly, then, once in Home’s light, comes faster and faster; and you are warned when it enters <b>Home’s light</b> (drawn smaller here; the game’s reaches 1,500 px past its surface). <b>Banner</b>: a line at the top with Go. <b>Edge</b>: the edge of Home’s light glows toward the swarm, and a glow at the screen’s edge shows where Home is. <b>Ring</b>: Home’s light pulses, with an arrow at the screen’s edge.</p>
+  <p class="note"><b>UI-026 rev 2: attacking, the Held and the warning (PH5.1, GLM-10, GLM-37, GLM-41, GLM-42, LGT-32).</b> Drawn with the approved shades (DEC-0138), fight (DEC-0141) and smoke (DEC-0144). <b>Tap the Gloom planet</b> for its card: how strong the Gloom is, whose sparks attack and how many; "Attack with n" sends the brightest, and the rest stay in orbit. Open it again to send more, or another group as help; while yours fight, it offers <b>Pull back</b>. The card no longer says who has more: sparks carry different amounts of light, so it shows the Gloom's strength. <b>Strength</b>: <b>Number</b> (its dark), <b>Both</b> (its dark beside the light of the sparks you pick, nothing saying which is more), <b>Pips</b> (no number: one dark pip for each 100 of its dark). A number on the card goes against NO-09 (no health as numbers in play), so Pips is the numberless way, to compare.</p>
+  <p class="note"><b>The Held</b> (the planet on the right) ring their planet closer in, slower and dim. Free it and the card asks: <b>Take it</b> (they go out; the planet is yours and a few join you, Bound), <b>Leave them</b> (free and dim, brightening slowly), or <b>Give them light</b> from your sparks orbiting them, which dims your sparks by what they give. How they take it is built with trust in PH6; here <b>Reaction</b> decides.</p>
+  <p class="note"><b>Raid Home</b> sends a swarm from far off screen. It drifts in slowly, then, once in Home’s light, comes faster and faster; you are warned as it enters <b>Home’s light</b> (drawn smaller here; the game’s reaches 1,500 px past its surface). The warning is on the screen itself, on the side Home is on (or, with Home in view, the side the swarm comes from), stronger as the swarm nears; <b>tap it to go to Home</b>. <b>Pulse</b>: a slow heartbeat round the whole screen, stronger on that side. <b>Red fog</b>: red fog drifting in on that side. <b>Dark fog</b>: the Gloom's own black smoke creeping in on that side. <b>Red pulse</b>: a red glow on that side, beating.</p>
   <div class="seg" role="group" aria-label="How the Held take light"><span>Reaction</span><button data-o="react:little">A little</button><button data-o="react:lot">A lot</button><button data-o="react:turn">Turn</button></div>
   <div class="row"><label for="s-drain">Fight speed</label><input id="s-drain" type="range" min="0.5" max="12" step="0.5"><output id="o-drain"></output></div>
   <div class="row"><label for="s-dark">Shade strength</label><input id="s-dark" type="range" min="20" max="120" step="5"><output id="o-dark"></output></div>
@@ -114,8 +114,8 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radiu
   <p class="note">Fight speed: light a second each one drains from the one it is locked on. One on one with these numbers: <b id="o-duel"></b>. Strength, light and counts apply on <b>Reset</b>.</p>
 </div>
 <div class="dock" id="dock">
-  <div class="seg" role="group" aria-label="Which side is stronger, on the card"><span>Odds</span><button data-o="odds:bar">Bar</button><button data-o="odds:word">Word</button><button data-o="odds:dots">Dots</button></div>
-  <div class="seg" role="group" aria-label="The warning"><span>Warning</span><button data-o="warn:banner">Banner</button><button data-o="warn:edge">Edge</button><button data-o="warn:ring">Ring</button></div>
+  <div class="seg" role="group" aria-label="How the Gloom's strength shows on the card"><span>Strength</span><button data-o="strength:number">Number</button><button data-o="strength:both">Both</button><button data-o="strength:pips">Pips</button></div>
+  <div class="seg" role="group" aria-label="The warning" style="--n:4"><span>Warning</span><button data-o="warn:pulse">Pulse</button><button data-o="warn:fog">Red fog</button><button data-o="warn:dark">Dark fog</button><button data-o="warn:beat">Red pulse</button></div>
   <div class="dacts">
     <button class="act" id="raidBtn">Raid Home</button>
     <button class="act tog" id="pilot" aria-pressed="false">Show me</button>

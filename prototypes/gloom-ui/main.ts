@@ -1,18 +1,22 @@
 /**
- * Mockup UI-026: attacking, the Held and the warning (PH5.1, VIS-06, GLM-10, GLM-16, GLM-37,
+ * Mockup UI-026 rev 2: attacking, the Held and the warning (PH5.1, VIS-06, GLM-10, GLM-16, GLM-37,
  * GLM-41, GLM-42, LGT-32, DEC-0134, DEC-0135). The rest of PH5.1 after the three approved looks:
  * the shades (DEC-0138), the fight (DEC-0141) and the smoke (DEC-0144). Only seen so far inside
  * UI-022, never approved on their own.
  *
  * - **The planet card on a Gloom planet** (GLM-10): the game's planet card (planet-card.ts) with
- *   an attack section: whose sparks go, how many (slider and ¼ ½ ¾ All), which side is stronger
- *   before you commit (LGT-32; Odds: Bar, Word or Dots), "Attack with n". The rest stay in orbit.
+ *   an attack section: how strong the Gloom is (rev 2, the owner: "I don't want to say who has
+ *   more. Just show a number of how strong the gloom is because different sparks will have
+ *   different amounts of light"; Strength: Number, Both or Pips, the last with no number, NO-09),
+ *   whose sparks go, how many (slider and ¼ ½ ¾ All), "Attack with n". The rest stay in orbit.
  *   While yours fight it, the card offers Pull back.
  * - **The Held** (GLM-41, GLM-42): a Gloom planet keeping dim Held sparks, ringing it closer in and
  *   slower. Once its last shade is gone the card offers Take it, Leave them or Give them light; how
  *   they take light is built with trust (PH6), so a Reaction switch in More decides here.
  * - **The warning** (GLM-37): a swarm comes for Home, slowly at first, then faster; you are warned
- *   when it enters Home's light (Warning: Banner, Edge or Ring), wherever you are looking.
+ *   when it enters Home's light, wherever you are looking. Rev 2 (the owner: "Maybe a pulse or a
+ *   red fog on the side?"): on the screen itself, on Home's side (warn.frag): Pulse, Red fog, Dark
+ *   fog or Red pulse; tap it to go to Home.
  *
  * Drawn with the game's own pieces, the approved shades, fight and smoke. The fight is UI-024's
  * small sim, unchanged.
@@ -39,14 +43,15 @@ import {
 } from '../../src/render/textures';
 import { createPuffs, type Puff } from '../gloom/look';
 import { createShroud, type ShroudLook } from '../smoke/look';
+import { createWarnFog, type WarnStyle } from './warn';
 
 const DEF = {
   zap: 'ribbon',
   pop: 'burst',
-  /** Which side is stronger, on the card: bar, word or dots. */
-  odds: 'bar',
-  /** The warning: banner, edge or ring. */
-  warn: 'banner',
+  /** The Gloom's strength on the card, never who has more: its dark as a number, that and your light, or pips. */
+  strength: 'number',
+  /** The warning over the screen: pulse, fog (red), dark (the Gloom's smoke) or beat (a red pulse on one side). */
+  warn: 'fog',
   /** How the Held take light (built with trust in PH6): little, lot or turn. */
   react: 'little',
   drain: 1.5,
@@ -1017,45 +1022,32 @@ async function main(): Promise<void> {
     if (p.side === 0) return 'Your planet';
     return p.held ? 'The Held' : 'Empty planet';
   }
-  const edgeGlow = new Sprite({ texture: sharpGlow, anchor: 0.5 });
-  edgeGlow.tint = VIO;
-  edgeGlow.blendMode = 'add';
-  edgeGlow.visible = false;
-  stage.addChild(edgeGlow);
-  /** The warning on the canvas: Edge (an arc of Home's light toward the swarm, and a glow at the screen's edge toward Home) or Ring (Home's light pulsing, and an arrow at the edge). */
-  function drawWarning(): void {
-    edgeGlow.visible = false;
+  const warnFog = createWarnFog();
+  stage.addChild(warnFog.mesh);
+  /** How strong the warning shows, easing in and out. */
+  let warnAmt = 0;
+  /** The side it shows on, in screen space: toward Home if Home is off screen, else toward the swarm. */
+  const warnDir = { x: -1, y: 0 };
+  function drawWarning(dt: number): void {
     const home = planets[HOME] as Planet;
-    if (!warned || opt.warn === 'banner') return;
     const sw = groups[2] as Group;
     const X = sx(home.x);
     const Y = sy(home.y);
-    const LR = (home.r + HOME_LIGHT) * cam.z;
-    const pulse = reduced ? 1 : 0.55 + 0.45 * Math.sin(now * 5);
-    const sa = Math.atan2(sw.cy - home.y, sw.cx - home.x);
-    if (opt.warn === 'edge') marks.arc(X, Y, LR, sa - 0.5, sa + 0.5).stroke({ width: 3, color: VIO, alpha: 0.7 * pulse });
-    else marks.circle(X, Y, LR).stroke({ width: 2.2, color: VIO, alpha: 0.2 + 0.5 * pulse });
-    // Home off screen: show which way it is.
-    const top = 10;
-    const bottom = H - dockH - 10;
-    if (X > 20 && X < W - 20 && Y > top + 20 && Y < bottom - 20) return;
-    const cx = W / 2;
-    const cy = (top + bottom) / 2;
-    const a = Math.atan2(Y - cy, X - cx);
-    const k = Math.min(Math.abs((W / 2 - 16) / Math.cos(a)), Math.abs(((bottom - top) / 2 - 16) / Math.sin(a)));
-    const ex = cx + Math.cos(a) * k;
-    const ey = cy + Math.sin(a) * k;
-    if (opt.warn === 'edge') {
-      edgeGlow.visible = true;
-      edgeGlow.position.set(ex, ey);
-      edgeGlow.width = edgeGlow.height = 220;
-      edgeGlow.alpha = 0.55 * pulse;
-    } else {
-      const c = Math.cos(a);
-      const s = Math.sin(a);
-      const pt = (px: number, py: number): [number, number] => [ex + px * c - py * s, ey + px * s + py * c];
-      marks.poly([...pt(9, 0), ...pt(-7, -8), ...pt(-3, 0), ...pt(-7, 8)]).fill({ color: VIO, alpha: 0.6 + 0.4 * pulse });
-    }
+    const bottom = H - dockH;
+    const onScreen = X > 0 && X < W && Y > 0 && Y < bottom;
+    const tx = onScreen ? sx(sw.cx) : X;
+    const ty = onScreen ? sy(sw.cy) : Y;
+    const dx = tx - W / 2;
+    const dy = ty - bottom / 2;
+    const d = Math.hypot(dx, dy) || 1;
+    // Turn smoothly toward the new side.
+    warnDir.x += (dx / d - warnDir.x) * Math.min(1, dt * 3);
+    warnDir.y += (dy / d - warnDir.y) * Math.min(1, dt * 3);
+    // Stronger as the swarm nears Home.
+    const near = clamp(1 - (Math.hypot(sw.cx - home.x, sw.cy - home.y) - home.r - 200) / HOME_LIGHT, 0, 1);
+    const want = warned ? 0.6 + 0.4 * near : 0;
+    warnAmt += (want - warnAmt) * Math.min(1, dt * (warned ? 1.5 : 0.8));
+    warnFog.draw(W, H, opt.warn as WarnStyle, reduced ? 0.4 : now, warnAmt, warnDir.x, warnDir.y);
   }
   function draw(dt: number): void {
     const z = cam.z;
@@ -1106,7 +1098,7 @@ async function main(): Promise<void> {
       }
     });
     smoke.end();
-    drawWarning();
+    drawWarning(dt);
     for (const m of motes) {
       const p = planets[m.pi] as Planet;
       const k = ease((now - m.t0) / MOTE_TIME);
@@ -1272,8 +1264,7 @@ async function main(): Promise<void> {
       const [k, v] = (b.dataset['o'] ?? '').split(':') as [string, string];
       o[k] = v;
       syncSegs();
-      if (k === 'warn') $('warnbar').classList.toggle('on', v === 'banner' && warned);
-      if (k === 'odds' && cardAt >= 0) renderCard();
+      if (k === 'strength' && cardAt >= 0) renderCard();
     }),
   );
   document.querySelectorAll<HTMLElement>('[data-t]').forEach((b) =>
@@ -1341,16 +1332,10 @@ async function main(): Promise<void> {
   function warnOn(): void {
     warned = true;
     warnT = now;
-    if (opt.warn === 'banner') $('warnbar').classList.add('on');
   }
   function warnOff(): void {
     warned = false;
-    $('warnbar').classList.remove('on');
   }
-  $('warnGo').addEventListener('click', () => {
-    stopPilot();
-    viewHomeFight();
-  });
   /** Fly to Home, framing it and the swarm. */
   function viewHomeFight(): void {
     const h = planets[HOME] as Planet;
@@ -1366,7 +1351,6 @@ async function main(): Promise<void> {
   const css = (c: number): string => '#' + c.toString(16).padStart(6, '0');
   const closeBtn = '<button data-close aria-label="Close">✕</button>';
   const word = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
-  const shadowWord = (c: number): string => (c > 14 ? 'A deep shadow' : c > 9 ? 'A thick shadow' : c > 4 ? 'A shadow' : 'A thin shadow');
   const liveShades = (pi: number): Unit[] => units.filter((u) => !u.out && u.side === 1 && u.p === pi);
   function closeCard(): void {
     cardAt = -1;
@@ -1394,36 +1378,27 @@ async function main(): Promise<void> {
       if (sy(p.y) + p.r * cam.z > top - 10 || sy(p.y) < 40) flyTo(p.x, p.y + (midY() - want) / cam.z, cam.z, 0.6);
     });
   }
-  /** Which side is stronger, before you commit (LGT-32): your n brightest against its shades. */
-  function odds(pi: number): { n: number; S: number; c: number; r: number; verdict: string; tone: number } {
+  /** Your chosen sparks against the Gloom: how many go, and the light and dark on each side. */
+  function sides(pi: number): { n: number; S: number; light: number; dark: number } {
     const all = groupSparks(card.gi).filter((u) => u.mode !== 'attack' || u.p !== pi);
     const S = all.length;
     if (!card.n || card.n > S) card.n = S;
     const n = card.n;
-    const shades = liveShades(pi);
-    const c = shades.length;
-    const light = all.slice(0, n).reduce((a, u) => a + u.hp, 0) + units.filter((u) => u.side === 0 && u.p === pi && u.mode === 'attack').reduce((a, u) => a + u.hp, 0);
-    const already = units.filter((u) => u.side === 0 && u.p === pi && u.mode === 'attack').length;
-    const dark = shades.reduce((a, u) => a + u.hp, 0);
-    // Outnumbering counts: spare attackers double up (Lanchester's square law, roughly).
-    const r = Math.sqrt((light * (n + already)) / Math.max(1, dark * Math.max(1, c)));
-    const verdict = r >= 1.5 ? 'You’re much stronger' : r >= 1.15 ? 'You’re stronger' : r >= 0.87 ? 'About even' : r >= 0.6 ? 'They’re stronger' : 'They’re much stronger';
-    return { n, S, c, r, verdict, tone: r >= 1.15 ? 1 : r >= 0.87 ? 0 : -1 };
+    const light = all.slice(0, n).reduce((a, u) => a + u.hp, 0);
+    const dark = liveShades(pi).reduce((a, u) => a + u.hp, 0);
+    return { n, S, light, dark };
   }
-  function oddsHtml(pi: number): string {
-    const o = odds(pi);
-    const col = o.tone > 0 ? 'var(--gold)' : o.tone < 0 ? '#c9b2ff' : 'var(--ink)';
-    if (opt.odds === 'word') return `<p class="big" style="color:${col}">${o.verdict}</p>`;
-    if (opt.odds === 'dots') {
-      const mine = groupSparks(card.gi).slice(0, o.n);
-      const dot = (u: Unit, c: string, ring: boolean): string => {
-        const s = (5 + 5 * clamp(u.hp / u.hp0, 0.2, 1.3)).toFixed(1);
-        return `<i style="width:${s}px;height:${s}px;background:${c}${ring ? ';box-shadow:0 0 0 2px #000,0 0 6px 2px #000' : ''}"></i>`;
-      };
-      return `<div class="dots"><span>${mine.map((u) => dot(u, css((groups[card.gi] as Group).col), false)).join('')}</span><em>against</em><span>${liveShades(pi).map((u) => dot(u, css(SHADE_COL), true)).join('')}</span></div><p class="verdict"><b style="color:${col}">${o.verdict}</b></p>`;
+  const fmt = (v: number): string => Math.round(v).toLocaleString('en-GB');
+  /** The Gloom's strength (the owner: never who has more), as a number, beside your light, or as pips. */
+  function strengthHtml(pi: number): string {
+    const s = sides(pi);
+    if (opt.strength === 'pips') {
+      const pips = Math.max(1, Math.round(s.dark / 100));
+      return `<div class="str"><span class="lab">Its dark</span><span class="pips" aria-label="${pips} pips">${'<i></i>'.repeat(pips)}</span></div>`;
     }
-    const share = clamp(o.r / (1 + o.r), 0.06, 0.94);
-    return `<div class="bal" aria-hidden="true"><i style="width:${(share * 100).toFixed(1)}%;background:${css(GOLD)}"></i><i style="flex:1;background:#4a3590"></i></div><p class="verdict"><b style="color:${col}">${o.verdict}</b><span>your light · their dark</span></p>`;
+    const dark = `<div class="str"><span class="lab">Its dark</span><b class="dk">${fmt(s.dark)}</b></div>`;
+    if (opt.strength === 'number') return dark;
+    return `<div class="two"><div class="str"><span class="lab">Your light</span><b class="lt" id="lt">${fmt(s.light)}</b></div>${dark}</div>`;
   }
   function renderCard(): void {
     const pi = cardAt;
@@ -1432,8 +1407,7 @@ async function main(): Promise<void> {
     let html = '';
     const fighting = [0, 1].filter((gi) => units.some((u) => u.g === gi && u.p === pi && u.mode === 'attack'));
     if (p.side === 1 && pi !== HOME) {
-      const c = liveShades(pi).length;
-      const sub = shadowWord(c) + (p.held ? ` · ${word(p.held, 'Held spark lives', 'Held sparks live')} under it` : '');
+      const sub = p.held ? `The Gloom holds it · ${word(p.held, 'Held spark lives', 'Held sparks live')} under it` : 'The Gloom holds it';
       html = `<div class="hd"><span>${planetName(pi)}</span>${closeBtn}</div><p class="sub">${sub}</p>`;
       const groupsHtml = [0, 1]
         .map((gi) => {
@@ -1442,13 +1416,12 @@ async function main(): Promise<void> {
           return `<button data-gi="${gi}" aria-pressed="${card.gi === gi && k > 0}" ${k ? '' : 'disabled'}><i style="background:${css(g.col)}"></i>${g.name} · ${k}</button>`;
         })
         .join('');
-      const o = odds(pi);
-      html += `<div class="pick" role="group" aria-label="Whose sparks attack">${groupsHtml}</div>`;
+      const o = sides(pi);
+      html += `<div id="odds">${strengthHtml(pi)}</div><div class="pick" role="group" aria-label="Whose sparks attack">${groupsHtml}</div>`;
       if (o.S) {
         html +=
           `<div class="cnt"><input id="cn" type="range" min="1" max="${o.S}" value="${o.n}" aria-label="How many attack"><output id="cout">${word(o.n, 'spark', 'sparks')}</output></div>` +
           `<div class="quick"><button data-q=".25">¼</button><button data-q=".5">½</button><button data-q=".75">¾</button><button data-q="1">All</button></div>` +
-          `<div id="odds">${oddsHtml(pi)}</div>` +
           `<button class="go" data-attack>Attack with ${o.n}</button>` +
           `<p class="small">${o.n < o.S ? 'The rest stay in orbit and fight what comes out at them. ' : ''}${(groups[card.gi] as Group).at === pi ? '' : 'They fly there first. '}</p>`;
       } else html += '<p class="small">Every spark of theirs is already fighting here.</p>';
@@ -1499,7 +1472,7 @@ async function main(): Promise<void> {
   };
   const giveable = (pi: number): number => Math.floor(givers(pi).reduce((a, u) => a + Math.max(0, u.hp - 15), 0) / 10) * 10;
   function updCount(): void {
-    const o = odds(cardAt);
+    const o = sides(cardAt);
     const set = (sel: string, t: string): void => {
       const e = $('pc').querySelector(sel);
       if (e) e.textContent = t;
@@ -1507,7 +1480,7 @@ async function main(): Promise<void> {
     set('#cout', word(o.n, 'spark', 'sparks'));
     set('[data-attack]', `Attack with ${o.n}`);
     const od = document.getElementById('odds');
-    if (od) od.innerHTML = oddsHtml(cardAt);
+    if (od) od.innerHTML = strengthHtml(cardAt);
   }
   function give(pi: number): void {
     const p = planets[pi] as Planet;
@@ -1560,10 +1533,10 @@ async function main(): Promise<void> {
       card.n = 0;
       renderCard();
     } else if (b.dataset['q']) {
-      card.n = Math.max(1, Math.round(odds(pi).S * Number(b.dataset['q'])));
+      card.n = Math.max(1, Math.round(sides(pi).S * Number(b.dataset['q'])));
       renderCard();
     } else if (b.hasAttribute('data-attack')) {
-      const n = odds(pi).n;
+      const n = sides(pi).n;
       attackWith(card.gi, pi, n);
       toast(`${(groups[card.gi] as Group).name}: ${word(n, 'spark attacks', 'sparks attack')}`);
       hint('');
@@ -1612,8 +1585,8 @@ async function main(): Promise<void> {
       if (b) b.textContent = `Give ${card.give} light`;
     }
   });
-  for (const c of [$('pc'), $('warnbar')]) for (const t of ['pointerdown', 'wheel']) c.addEventListener(t, (e) => e.stopPropagation());
-  // The card keeps up with the fight: the shadow's word, the odds, who can still go.
+  for (const c of [$('pc')]) for (const t of ['pointerdown', 'wheel']) c.addEventListener(t, (e) => e.stopPropagation());
+  // The card keeps up with the fight: its dark, who can still go.
   setInterval(() => {
     if (cardAt < 0) return;
     const p = planets[cardAt] as Planet;
@@ -1621,6 +1594,18 @@ async function main(): Promise<void> {
   }, 1000);
   /** A tap on a planet opens its card; a tap on open space closes it. */
   function tapAt(px: number, py: number): void {
+    // A tap in the warning, near the screen's edge on its side, goes to Home.
+    if (warned) {
+      const dx = px - W / 2;
+      const dy = py - (H - dockH) / 2;
+      const edge = Math.max(Math.abs(dx) / (W / 2), Math.abs(dy) / ((H - dockH) / 2));
+      if (edge > 0.7 && (dx * warnDir.x + dy * warnDir.y) / (Math.hypot(dx, dy) || 1) > 0.3) {
+        stopPilot();
+        closeCard();
+        viewHomeFight();
+        return;
+      }
+    }
     let best = -1;
     let bd = Infinity;
     planets.forEach((p, i) => {

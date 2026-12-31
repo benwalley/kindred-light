@@ -3,7 +3,7 @@ title: The Gloom
 status: approved
 owner: Project owner
 last_updated: 2026-12-30
-decisions: [DEC-0019, DEC-0020, DEC-0034, DEC-0064, DEC-0091, DEC-0110, DEC-0127, DEC-0134, DEC-0135, DEC-0136, DEC-0137, DEC-0138, DEC-0139, DEC-0140, DEC-0141, DEC-0142, DEC-0143, DEC-0144]
+decisions: [DEC-0019, DEC-0020, DEC-0034, DEC-0064, DEC-0091, DEC-0110, DEC-0127, DEC-0134, DEC-0135, DEC-0136, DEC-0137, DEC-0138, DEC-0139, DEC-0140, DEC-0141, DEC-0142, DEC-0143, DEC-0144, DEC-0145]
 ---
 
 # The Gloom
@@ -29,9 +29,9 @@ The Gloom is darkness that spreads. It is the game's one rival, a swarm of **sha
 
 | ID | Rule |
 |---|---|
-| GLM-10 | **Attack from the planet card** (DEC-0134): orbit a Gloom planet (fly there in Lead, or send a group in Send), tap it to open its planet card, and choose how many sparks attack, as you choose how many go onto your own planet (DEC-0119). Its shades come out to meet them (GLM-44). The rest stay in orbit and fight any shades that come out at them. Bright sparks last longer (LGT-33). It is always light pushing back dark (GLM-23). Where Held sparks live under the Gloom, you beat the Gloom first and then choose what to do with them (GLM-41, DEC-0110, DEC-0135). |
+| GLM-10 | **Attack from the planet card** (DEC-0134): orbit a Gloom planet (fly there in Lead, or send a group in Send), tap it to open its planet card, and choose how many sparks attack, as you choose how many go onto your own planet (DEC-0119). The card shows how strong the Gloom is, never whether you have enough (DEC-0145). Its shades come out to meet them (GLM-44). The rest stay in orbit and fight any shades that come out at them. Bright sparks last longer (LGT-33). It is always light pushing back dark (GLM-23). Where Held sparks live under the Gloom, you beat the Gloom first and then choose what to do with them (GLM-41, DEC-0110, DEC-0135). |
 | GLM-43 | **Shades ring their planet** (DEC-0137) the way your sparks ring yours (OUT-02): one ring just above its surface, evenly spaced, slowly turning, each shade with a tiny drift of its own. How full the ring is shows how strong the planet is. |
-| GLM-11 | A Gloom planet's **shadow** is dark smoke covering it (DEC-0136), wrapped round it like a shell, blackest at its edge (DEC-0142), nearly black over the planet and smoking off its edge (DEC-0143, approved in UI-025, DEC-0144), as thick as the shades it holds; it thins as they go. It shows how many by how much of the planet it covers and how thick it is, never as a number during play. Which side is stronger is readable before you commit (LGT-32). |
+| GLM-11 | A Gloom planet's **shadow** is dark smoke covering it (DEC-0136), wrapped round it like a shell, blackest at its edge (DEC-0142), nearly black over the planet and smoking off its edge (DEC-0143, approved in UI-025, DEC-0144), as thick as the shades it holds; it thins as they go. It shows how many by how much of the planet it covers and how thick it is, never as a number during play. Before you commit, its planet card shows how strong the Gloom is, never who has more (LGT-32, DEC-0145). |
 | GLM-12 | When freed, the shadow shrinks and flees in a big, slowed-down burst of light. This is the game's signature moment and gets real effort ([progression.md](progression.md#the-big-moments)). |
 | GLM-13 | **Freeing alone earns nothing** (DEC-0135): a freed planet gives no gift, trust or sparks just for being freed; what follows is your choice (GLM-41) and how its people react (GLM-42). (Was: a small light gift, a large trust gain and often one or two sparks.) |
 | GLM-16 | **A freed planet with only shades is empty again** (DEC-0134): settle it from its planet card, like home (DEC-0119), if you want it. |
