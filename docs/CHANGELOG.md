@@ -15,6 +15,7 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Docs
 
+- **Mockup UI-026 rev 1, attacking, the Held and the warning** (PH5.1, GLM-10, GLM-37, GLM-41, GLM-42, LGT-32): the planet card's attack section with three ways to show which side is stronger, the choice at the Held, and three warnings when a swarm enters Home's light, drawn with the approved shades, fight and smoke; awaiting the owner's approval.
 - **How the smoke looks** (PH5.1, DEC-0144): the owner approved mockup UI-025 rev 4 with the Smoking edge and their settings: nearly black inside, draining inward, little light, smoke streaming off the edge.
 - **Mockup UI-025 rev 4, the smoke** (PH5.1, DEC-0143): rev 3's nearly black inside, draining inward, with UI-024's smoke streaming off the edge, now without a seam (Smoking, Longer), and a Smoke light slider that takes its light down to black; the owner's settings are now its defaults (smoke light 30%, no embers, slower, draining in faster); awaiting the owner's approval.
 - **Mockup UI-025 rev 3, the smoke** (PH5.1, DEC-0143): the drawn tendrils are gone; past a black edge the smoke is noise again, coarser than the inside, reaching out in dark wisps (Shroud, Wisps, Curl); awaiting the owner's approval.
