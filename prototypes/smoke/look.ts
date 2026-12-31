@@ -26,6 +26,7 @@ export interface ShroudLook {
   veil: number;
   detail: number;
   fold: number;
+  light: number;
   ember: number;
   rim: number;
   flow: number;
@@ -67,6 +68,7 @@ export function createShroud(): {
           uFlow: f1(1),
           uPull: f1(1),
           uCount: f1(1),
+          uLight: f1(1),
         });
         const positions = new Float32Array(8);
         const geometry = new Geometry({
@@ -104,6 +106,7 @@ export function createShroud(): {
       u['uVeil'] = o.veil;
       u['uDetail'] = o.detail;
       u['uFold'] = o.fold;
+      u['uLight'] = o.light;
       u['uEmber'] = o.ember;
       u['uRim'] = o.rim;
       u['uFlow'] = o.flow;

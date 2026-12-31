@@ -36,6 +36,7 @@ uniform float uEmber;  // embers glinting in it
 uniform float uRim;    // the planet's light caught at its rim
 uniform float uFlow;   // how fast it moves
 uniform float uPull;   // how fast the inside drains inward
+uniform float uLight;  // all the light in the smoke: its tops, violet and rim; 0 is black
 uniform float uCount;  // how many strands round the planet, times the look's own
 
 const float TAU = 6.2831853;
@@ -106,7 +107,7 @@ void main() {
   // Thinning: holes open and widen as the Gloom goes.
   face *= clamp(cover * 1.7 - (1.0 - n) * (1.0 - cover) * 1.6, 0.0, 1.0);
   float tops = smoothstep(0.5, 0.82, n + 0.3 * (nn.y - 0.5));
-  vec3 inkIn = mix(vec3(0.003, 0.002, 0.007), vec3(0.16, 0.105, 0.26), tops * 0.8);
+  vec3 inkIn = mix(vec3(0.003, 0.002, 0.007), vec3(0.16, 0.105, 0.26), tops * 0.8) * uLight;
 
   // Outside: UI-024's smoke, streaming off the edge. Only worked out near and past the edge.
   float mixOut = smoothstep(0.9, 1.04, d);
@@ -129,10 +130,10 @@ void main() {
     densOut = max(densOut, (1.0 - smoothstep(0.0, 0.05, d - 1.0)) * smoothstep(0.0, 0.2, cover));
     densOut = clamp(densOut, 0.0, 1.0) * smoothstep(0.0, 0.2, cover);
     float topsO = smoothstep(0.45, 0.8, no + 0.25 * w.y);
-    vec3 inkO = mix(vec3(0.012, 0.008, 0.026), vec3(0.15, 0.11, 0.24), topsO * 0.7);
+    vec3 inkO = mix(vec3(0.012, 0.008, 0.026), vec3(0.15, 0.11, 0.24), topsO * 0.7) * uLight;
     float fold = pow(clamp(1.0 - abs(no - w.x) * 1.6, 0.0, 1.0), 4.0) * smoothstep(0.35, 0.7, no);
     float sheen = smoothstep(0.05, 0.3, densOut) * smoothstep(0.85, 0.35, densOut);
-    vec3 glint = vec3(0.56, 0.38, 1.0) * (fold * 0.4 + sheen * 0.2 * no) * uFold;
+    vec3 glint = vec3(0.56, 0.38, 1.0) * (fold * 0.4 + sheen * 0.2 * no) * uFold * uLight;
     colOut = (inkO + glint) * densOut;
   }
 
@@ -141,7 +142,7 @@ void main() {
   vec3 col = mix(inkIn * clamp(face, 0.0, 1.0), colOut, mixOut) * uDark;
   // The planet's last light caught at its rim, broken by the dark.
   float rim = exp(-pow((d - 1.0) / 0.022, 2.0)) * (0.2 + 0.9 * smoothstep(0.45, 0.8, n));
-  col += vec3(0.55, 0.4, 1.0) * rim * uRim * 0.3 * smoothstep(0.0, 0.3, cover);
+  col += vec3(0.55, 0.4, 1.0) * rim * uRim * uLight * 0.3 * smoothstep(0.0, 0.3, cover);
   // Embers: a few faint points that glint and fade, drawn inward with the dark.
   vec2 g = p * 4.5 * exp2(ph) + s;
   vec2 id = floor(g);

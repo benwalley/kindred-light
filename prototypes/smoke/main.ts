@@ -49,6 +49,8 @@ const DEF = {
   /** Octaves of the inside's noise: more is finer. */
   detail: 6,
   fold: 0.6,
+  /** All the light in the smoke (its tops, violet and rim light): 0 is black. */
+  light: 1,
   ember: 0.8,
   rim: 0.8,
   flow: 1,
@@ -439,6 +441,7 @@ async function main(): Promise<void> {
     veil: pct,
     detail: (v) => String(v),
     fold: pct,
+    light: pct,
     ember: pct,
     rim: pct,
     flow: (v) => '×' + v.toFixed(1),
