@@ -15,6 +15,8 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Docs
 
+- **Mockup UI-025 rev 1, the smoke** (PH5.1, DEC-0142): the Gloom's smoke as a shell wrapped round its planet, blackest at its edge, with violet threads, embers and rim light; Shroud, Maelstrom and Corona to compare with the earlier smoke; Free it thins it away as the shades go; awaiting the owner's approval.
+- **The Gloom's smoke wraps its planet** (DEC-0142): blacker, finer and more foreboding, encircling the planet instead of sitting on top of it (GLM-11, gloom Look).
 - **How a fight looks** (DEC-0141): mockup UI-024 rev 4 approved; its values recorded as the starting look (bunched defenders, close moving duels, ribbon beams at 40%, 48 sparks a second lasting 0.35 s, a burst for the loser, 1.5 light a second).
 - **Mockup UI-024 rev 4, the fight** (PH5.1): fewer, shorter-lived sparks where beams meet, with sliders for how many and how long they last; awaiting the owner's approval.
 - **Mockup UI-024 rev 3, the fight** (PH5.1, DEC-0140): defenders bunch in a short line on the side the attackers come from; more glitter where beams meet; the owner's fight speed, beam strength and Burst pop as defaults; awaiting the owner's approval.

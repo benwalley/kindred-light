@@ -3,7 +3,7 @@ title: The Gloom
 status: approved
 owner: Project owner
 last_updated: 2026-12-30
-decisions: [DEC-0019, DEC-0020, DEC-0034, DEC-0064, DEC-0091, DEC-0110, DEC-0127, DEC-0134, DEC-0135, DEC-0136, DEC-0137, DEC-0138, DEC-0139, DEC-0140, DEC-0141]
+decisions: [DEC-0019, DEC-0020, DEC-0034, DEC-0064, DEC-0091, DEC-0110, DEC-0127, DEC-0134, DEC-0135, DEC-0136, DEC-0137, DEC-0138, DEC-0139, DEC-0140, DEC-0141, DEC-0142]
 ---
 
 # The Gloom
@@ -31,7 +31,7 @@ The Gloom is darkness that spreads. It is the game's one rival, a swarm of **sha
 |---|---|
 | GLM-10 | **Attack from the planet card** (DEC-0134): orbit a Gloom planet (fly there in Lead, or send a group in Send), tap it to open its planet card, and choose how many sparks attack, as you choose how many go onto your own planet (DEC-0119). Its shades come out to meet them (GLM-44). The rest stay in orbit and fight any shades that come out at them. Bright sparks last longer (LGT-33). It is always light pushing back dark (GLM-23). Where Held sparks live under the Gloom, you beat the Gloom first and then choose what to do with them (GLM-41, DEC-0110, DEC-0135). |
 | GLM-43 | **Shades ring their planet** (DEC-0137) the way your sparks ring yours (OUT-02): one ring just above its surface, evenly spaced, slowly turning, each shade with a tiny drift of its own. How full the ring is shows how strong the planet is. |
-| GLM-11 | A Gloom planet's **shadow** is dark smoke covering it (DEC-0136), as thick as the shades it holds; it thins as they go. It shows how many by how much of the planet it covers and how thick it is, never as a number during play. Which side is stronger is readable before you commit (LGT-32). |
+| GLM-11 | A Gloom planet's **shadow** is dark smoke covering it (DEC-0136), wrapped round it like a shell, blackest at its edge (DEC-0142), as thick as the shades it holds; it thins as they go. It shows how many by how much of the planet it covers and how thick it is, never as a number during play. Which side is stronger is readable before you commit (LGT-32). |
 | GLM-12 | When freed, the shadow shrinks and flees in a big, slowed-down burst of light. This is the game's signature moment and gets real effort ([progression.md](progression.md#the-big-moments)). |
 | GLM-13 | **Freeing alone earns nothing** (DEC-0135): a freed planet gives no gift, trust or sparks just for being freed; what follows is your choice (GLM-41) and how its people react (GLM-42). (Was: a small light gift, a large trust gain and often one or two sparks.) |
 | GLM-16 | **A freed planet with only shades is empty again** (DEC-0134): settle it from its planet card, like home (DEC-0119), if you want it. |
@@ -79,7 +79,7 @@ DEC-0134. The Gloom is only its shades and the planets it holds.
 
 ## Look
 
-A shade looks like a spark, but dark: a purple core with blackness round it. Approved in UI-023 rev 2 (DEC-0138): a dim violet core in a blackness 2.5 times a spark's glow, no violet edge; in flight the core is small and fades softly to its edge, on a planet's ring it is a ring spark's size. Shades ring their planet as your sparks ring yours, the Held closer in and slower (GLM-43, GLM-45). A Gloom planet is covered in dark, slowly rolling smoke, in the spirit of the space behind (UI-015) and the wave of energy (UI-019) (DEC-0136). Mocked up first (VIS-06, PH5.1, UI-022), then piece by piece (DEC-0137): the shades (UI-023, approved, DEC-0138), the fight (UI-024: two beams meeting in a knot, tiny pops, DEC-0139; bunched defenders, moving duels, ribbons and a burst, DEC-0140; approved, DEC-0141), the smoke, see [visual-direction.md](visual-direction.md).
+A shade looks like a spark, but dark: a purple core with blackness round it. Approved in UI-023 rev 2 (DEC-0138): a dim violet core in a blackness 2.5 times a spark's glow, no violet edge; in flight the core is small and fades softly to its edge, on a planet's ring it is a ring spark's size. Shades ring their planet as your sparks ring yours, the Held closer in and slower (GLM-43, GLM-45). A Gloom planet is wrapped in dark, slowly rolling smoke, a shell blackest at its edge with a veil over its face, violet light in its folds and faint embers (DEC-0142), in the spirit of the space behind (UI-015) and the wave of energy (UI-019) (DEC-0136). Mocked up first (VIS-06, PH5.1, UI-022), then piece by piece (DEC-0137): the shades (UI-023, approved, DEC-0138), the fight (UI-024: two beams meeting in a knot, tiny pops, DEC-0139; bunched defenders, moving duels, ribbons and a burst, DEC-0140; approved, DEC-0141), the smoke (UI-025), see [visual-direction.md](visual-direction.md).
 
 ## How it scales
 
