@@ -60,3 +60,4 @@ Full records for decisions big enough to need context, options and consequences.
 | [DEC-0137 Shades ring their planet as your sparks ring yours; defenders come out to meet attackers; longer fights that show who is winning](DEC-0137-shades-ring-defenders-come-out.md) | Accepted |
 | [DEC-0150 PH5.2 builds Gloom planets from the seed in an optional Gloom system, their shades worked out from play time, with a gloom save section (schema 5)](DEC-0150-gloom-planets-from-the-seed.md) | Accepted |
 | [DEC-0151 PH5.3 builds the fight and roaming swarms as individual shades in fixed room, in the Gloom system run before Light, with gloom section version 2 (schema 6)](DEC-0151-swarms-and-the-fight.md) | Accepted |
+| [DEC-0153 PH5.4 builds attacking from the planet card, defenders, freeing and the Held's choice in the Gloom system, other planets you hold in Home, with schema 7](DEC-0153-attacking-and-the-held.md) | Accepted |

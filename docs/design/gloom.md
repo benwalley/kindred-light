@@ -3,7 +3,7 @@ title: The Gloom
 status: approved
 owner: Project owner
 last_updated: 2026-12-30
-decisions: [DEC-0019, DEC-0020, DEC-0034, DEC-0064, DEC-0091, DEC-0110, DEC-0127, DEC-0134, DEC-0135, DEC-0136, DEC-0137, DEC-0138, DEC-0139, DEC-0140, DEC-0141, DEC-0142, DEC-0143, DEC-0144, DEC-0145, DEC-0146, DEC-0147, DEC-0148, DEC-0149, DEC-0150, DEC-0151]
+decisions: [DEC-0019, DEC-0020, DEC-0034, DEC-0064, DEC-0091, DEC-0110, DEC-0127, DEC-0134, DEC-0135, DEC-0136, DEC-0137, DEC-0138, DEC-0139, DEC-0140, DEC-0141, DEC-0142, DEC-0143, DEC-0144, DEC-0145, DEC-0146, DEC-0147, DEC-0148, DEC-0149, DEC-0150, DEC-0151, DEC-0152, DEC-0153]
 ---
 
 # The Gloom
@@ -37,6 +37,8 @@ The Gloom is darkness that spreads. It is the game's one rival, a swarm of **sha
 | GLM-16 | **A freed planet with only shades is empty again** (DEC-0134): settle it from its planet card, like home (DEC-0119), if you want it. |
 | GLM-14 | Removed (DEC-0134): there is no capture, so freeing a planet releases no sparks of yours. |
 
+**As built (PH5.4, [DEC-0153](../decisions/DEC-0153-attacking-and-the-held.md)):** tap a Gloom planet (in Lead within `gloom.alert`, 300 px, of it; in Send from anywhere) for its card: whose sparks (in Send), how many with a slider and ¼ ½ ¾ All, and Attack with n, as UI-026 rev 3 shows. The n brightest go to stand just off its surface on the side they came from, the rest wait behind them; a group not there flies there first. The planet sends its whole ring out to meet them, in a line between it and the attackers (GLM-44). While yours fight there, the card offers Pull back for each group; with no attackers within `gloom.alert` or coming, the defenders go home and the ring fills again from what is left. With the ring and its defenders gone it is freed: "Freed" shows for now (the moment itself, GLM-12, is PH5.7), its smoke and shades are gone and it never fills again. With no Held it is empty, and its card puts sparks on it like home (GLM-16, DEC-0152).
+
 ## Gloom planets with Held sparks
 
 DEC-0135. Some Gloom planets hold only shades; others also keep a people prisoner.
@@ -48,6 +50,8 @@ DEC-0135. Some Gloom planets hold only shades; others also keep a people prisone
 | GLM-40 | **Only shades fight:** when you attack, the Held huddle dim and never fight, so you cannot harm them by accident. |
 | GLM-41 | **Then you choose,** from the planet card, once its last shade is gone. **Take it:** destroy the Held; the planet becomes yours in your colour and some of them join you as Bound (DEC-0110, SOC-51, SOC-53), with every cost of attacking (SOC-54). **Leave them:** they stay a free, dim settlement that brightens slowly on its own; the Gloom can come back for it (GLM-31), and you can come back later. **Give them light** (GLM-42). |
 | GLM-42 | **Giving the Held light:** they brighten by how much light you give. How they take it varies: they may trust you a little or a lot, or even attack you, and a planet that attacked you may still come to side with you in time. What decides it is [OQ-41](../open-questions.md#oq-41); their reaction is built with trust (PH6). |
+
+**As built (PH5.4, DEC-0152, DEC-0153):** 1.6 s after a planet with Held is freed its card opens on them: "The Held, n sparks, dim · The Gloom is gone. What now?" with **Take it** (in the warning colour), **Leave them** (only until you choose) and **Give them light**. They stay dim (`gloom.heldDim`, 15% of full) until you choose. Left or given light, they brighten by `gloom.heldBrighten` (2% of full) a minute, up to full. Giving opens how much light (in tens, ¼ ½ ¾ All): your sparks within `gloom.giveReach` (200 px) give it, the fullest first, each keeping `gloom.giveKeep` (15); the Held brighten by what was given over their number × `gloom.giveWorth` (80), and warm motes fly down to them. Take it makes the planet yours at once, settled and gold, and a third of them (at least one) bud on its ring as plain sparks of yours; they become Bound when PH6.2 builds Bound sparks (DEC-0152). How they react to light, and what their kin remember, comes with trust (PH6).
 
 ## Strays and the Gloom
 
@@ -89,6 +93,7 @@ A shade looks like a spark, but dark: a purple core with blackness round it. App
 - **As built (PH5.2, DEC-0150):** which planets the Gloom holds, how many shades each holds when full, how strong they are and the Held come from the seed, planet by planet; only a planet whose shades have changed is kept, as the shades it held and when, and its shades now are worked out when asked. Its smoke and rings are drawn from those counts. A step costs nothing for a planet nobody fights over, and the save grows only with the planets fought over.
 - A swarm out of sight is one record (shade count, strength, position, target) moving straight at a low rate, and becomes individual shades only near the camera or your sparks. The number of swarms out at once has a cap.
 - **As built (PH5.3, DEC-0151):** every shade out is an individual in a fixed room (256 shades, 8 swarms), and the swarm cap keeps them well inside it; so far swarms only hunt groups near their planet, so the one-record swarm out of sight waits until they act far from you (PH5.5). A step costs at most the room, each shade looking only at the sparks near it through the spatial hash.
+- **As built (PH5.4, DEC-0153):** a planet attacked sends its ring out as one defending swarm in the same fixed room, outside the swarm cap; a freed planet is one more changed planet kept (freed, the choice about its Held, and how bright they were at a tick), so its Held brighten from play time at no cost per step.
 - Only Gloom planets within a set reach of your planets or groups send swarms.
 - So cost per step grows with the shades on screen and the swarm cap, never with the world's size, distances or play time.
 

@@ -2,8 +2,8 @@
 title: Outposts
 status: approved
 owner: Project owner
-last_updated: 2026-12-29
-decisions: [DEC-0019, DEC-0020, DEC-0021, DEC-0064, DEC-0107, DEC-0110, DEC-0119, DEC-0121, DEC-0122, DEC-0127]
+last_updated: 2026-12-30
+decisions: [DEC-0019, DEC-0020, DEC-0021, DEC-0064, DEC-0107, DEC-0110, DEC-0119, DEC-0121, DEC-0122, DEC-0127, DEC-0152, DEC-0153]
 ---
 
 # Outposts: settling the world
@@ -25,6 +25,8 @@ You don't just carry the flock through the world, you settle it. Leave part of y
 | OUT-16 | **Crystals** (DEC-0127, PRG-09): from a planet's card you set crystals from your stores into a planet you hold, for good. Swarm crystals help the whole swarm wherever they are set; planet crystals (holds more sparks, makes sparks faster, defence) help only that planet. If the planet is taken, every crystal in it is lost, swarm crystals too, so where you set the best ones matters. |
 | OUT-15 | **The limit:** a full planet makes nothing until sparks leave it, so leaving the game open past that earns nothing (NO-05). The limit grows with its level. |
 | OUT-06 | **Keepers:** you can leave a veteran in charge of an outpost. It grows faster and remembers what happened there. |
+
+**As built (PH5.4, [DEC-0152](../DECISIONS.md), [DEC-0153](../decisions/DEC-0153-attacking-and-the-held.md)):** any planet nobody holds (not a rock-field rock, not the Gloom's or its Held's) is settled the same way as home, from the same planet card: "An empty planet · Put sparks on it to make it yours", then "Settling…", then "Your planet". Each holds `home.holds` (20) × its radius over the start planet's, at least one, and buds and lets sparks off as home does; once settled it turns gold. A planet left empty before it is settled is let go. A freed Gloom planet with no Held is empty again (GLM-16), and Take it makes a Held planet yours at once (GLM-41). Levels, light, guards and crystals stay with home for now.
 
 ## Strays who settle
 

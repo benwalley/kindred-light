@@ -3,7 +3,7 @@ title: Starting numbers (tuning reference)
 status: living
 owner: Lead developer
 last_updated: 2026-12-30
-decisions: [DEC-0016, DEC-0017, DEC-0022, DEC-0025, DEC-0032, DEC-0033, DEC-0035, DEC-0038, DEC-0039, DEC-0040, DEC-0042, DEC-0043, DEC-0044, DEC-0046, DEC-0047, DEC-0054, DEC-0055, DEC-0056, DEC-0057, DEC-0058, DEC-0061, DEC-0065, DEC-0068, DEC-0071, DEC-0072, DEC-0073, DEC-0076, DEC-0078, DEC-0080, DEC-0082, DEC-0083, DEC-0084, DEC-0085, DEC-0086, DEC-0089, DEC-0090, DEC-0094, DEC-0095, DEC-0098, DEC-0104, DEC-0105, DEC-0107, DEC-0111, DEC-0113, DEC-0115, DEC-0116, DEC-0117, DEC-0118, DEC-0122, DEC-0126, DEC-0129, DEC-0130, DEC-0131, DEC-0132, DEC-0150, DEC-0151]
+decisions: [DEC-0016, DEC-0017, DEC-0022, DEC-0025, DEC-0032, DEC-0033, DEC-0035, DEC-0038, DEC-0039, DEC-0040, DEC-0042, DEC-0043, DEC-0044, DEC-0046, DEC-0047, DEC-0054, DEC-0055, DEC-0056, DEC-0057, DEC-0058, DEC-0061, DEC-0065, DEC-0068, DEC-0071, DEC-0072, DEC-0073, DEC-0076, DEC-0078, DEC-0080, DEC-0082, DEC-0083, DEC-0084, DEC-0085, DEC-0086, DEC-0089, DEC-0090, DEC-0094, DEC-0095, DEC-0098, DEC-0104, DEC-0105, DEC-0107, DEC-0111, DEC-0113, DEC-0115, DEC-0116, DEC-0117, DEC-0118, DEC-0122, DEC-0126, DEC-0129, DEC-0130, DEC-0131, DEC-0132, DEC-0150, DEC-0151, DEC-0153]
 ---
 
 # Starting numbers
@@ -274,6 +274,9 @@ All are on the debug tuning panel.
 | `gloom.swarmEvery`, `swarmReach`, `swarmChance`, `stayGrow`, `swarmChanceMax`, `stayNear` | Swarms (GLM-35): how often each group may draw one; from a Gloom planet this near; the chance, plus this a minute the group has stayed within `stayNear` of one place, up to this | — | 10 s, 3 screens, 10%, +15%/min, 60%, 400 px |
 | `gloom.swarmShare`, `swarmMin`, `swarmMax`, `swarmCap`, `swarmEach` | How big: this share of the planet's shades, from this to this many; at most this many swarms out, this many after one group | — | 40%, 3, 12, 4, 2 |
 | `gloom.giveUp`, `leash` | A swarm goes home after this long without a fight, or once its group is this far from its planet | — | 20 s, 5 screens |
+| `gloom.alert`, `post` | Attacking (GLM-10, GLM-44, DEC-0153): a Gloom planet's defenders stay out while attackers are this near its surface or heading there (and in Lead its card opens this near); attackers stand this far off its surface, plus `duel` | — | 300 px, 24 px |
+| `gloom.heldDim`, `heldBrighten` | The Held (GLM-41): how bright they are under the Gloom and until you choose; left or given light, how much brighter a minute, up to full | — | 15%, 2%/min |
+| `gloom.giveReach`, `giveKeep`, `giveWorth` | Giving the Held light (GLM-42): your sparks this near its surface give, each keeping this much; it takes this much light for each Held to go from dark to full | — | 200 px, 15, 80 |
 | `sight.reach`, `sight.spread` | You see this far round each group's middle, plus this many times its sparks' spread (WLD-16; upgradable later, PRG-09) | 1,250 px, 1.5 | 625, 1.5 (PH4.3, DEC-0116) |
 | `sight.homeLight` | Your planet lights this far past its surface (WLD-15) | 1,500 px | 1,500 (PH4.3, UI-017) |
 | `sight.markEvery` | How often where your groups can see is added to where you have been (WLD-17) | 0.1 s | 0.1 (PH4.3, DEC-0118) |
