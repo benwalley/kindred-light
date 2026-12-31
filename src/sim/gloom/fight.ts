@@ -22,8 +22,8 @@ import { leaderOf, type SwarmRules } from './swarms';
  * - **Draining, both ways:** each shade drains its spark `gloom.drain` light a second. Each spark
  *   with shades on it drains one of them back, `gloom.drain` × `gloom.worth` a second (LGT-31,
  *   worth 1 until species, veterans and upgrades). Spare sparks (no shade on them) within reach of
- *   a shade in a fight drain it too, up to `gloom.gang` on one shade, shared out a round at a time,
- *   the nearest first: so outnumbering wins sooner, either way (LGT-33). Not one for one: light,
+ *   a shade in a fight drain it too, each the nearest with room, up to `gloom.gang` on one shade:
+ *   so outnumbering wins sooner, either way (LGT-33). Not one for one: light,
  *   worth and numbers decide it (GLM-32).
  * - **Going out:** a spark's loss is asked of Light (`LightDelta`, MOD-02), which puts it out at
  *   none (`SparkOut`); a shade at none goes out here (`ShadeOut`) and its slot is free.
@@ -40,8 +40,9 @@ import { leaderOf, type SwarmRules } from './swarms';
  *
  * How it scales (DEC-0079): every step looks at the shade slots (`SHADE_ROOM`); for each shade out
  * it looks at the sparks in the spatial hash's cells within reach, and a shade near its group now
- * and then at those within `AIM_REACH` × reach. Nothing grows with the world, the distances or
- * play time.
+ * and then at those within `AIM_REACH` × reach; while any shade fights, each spark is passed over
+ * with one look at a mask unless a fight is near, and then looks at the shades round it. Nothing grows with the world, the
+ * distances or play time.
  */
 
 const TAU = Math.PI * 2;
@@ -58,6 +59,12 @@ const AIM_NEAR = 600;
 const AIM_EVERY = 8;
 /** A spark another shade is on or heading for counts this many reaches farther when picking. */
 const CLAIMED = 2;
+/** The spatial hash is built before this step's movement: sparks move less than this a step, px. */
+const MOVED = 4;
+/** Slots in the bin of shades in a fight, for spare sparks to find them (a power of 2). */
+const BIN = 64;
+/** Slots in the mask of cells near a shade in a fight (a power of 2). */
+const MASK = 4096;
 /** Duel motion (DEC-0140): how far it presses in and backs off, and circles, of `gloom.duel`. */
 const PRESS = 0.4;
 const PRESS_FAST = 0.12;
@@ -93,6 +100,13 @@ export class FightRules {
   private activeCount = 0;
   /** Per swarm slot, this step: whether any of its shades fought. */
   private readonly fought = new Uint8Array(SWARM_ROOM);
+  /** The shades in a fight, binned by `gloom.reach` cells: slot starts, order and each one's cell. */
+  private readonly binStart = new Int32Array(BIN + 1);
+  private readonly binFill = new Int32Array(BIN);
+  private readonly mask = new Uint8Array(MASK);
+  private readonly binOrder = new Int16Array(SHADE_ROOM);
+  private readonly binX = new Int32Array(SHADE_ROOM);
+  private readonly binY = new Int32Array(SHADE_ROOM);
 
   constructor(private readonly swarms: SwarmRules) {}
 
@@ -328,6 +342,96 @@ export class FightRules {
     }
   }
 
+  private static hash(cx: number, cy: number): number {
+    return Math.imul(cx, 73856093) ^ Math.imul(cy, 19349663);
+  }
+
+  /**
+   * Each spare spark (no shade on it) in play drains the nearest shade in a fight within `reach`
+   * that has fewer than `gang` spare sparks on it already, the sparks taken in order. The shades
+   * in a fight are binned by `reach` cells first, with a mask of the cells round them: a spark
+   * far from every fight is passed over at a glance, and one near looks only at the shades in
+   * the cells round it that still have room (a shade leaves the bin once it has `gang`).
+   */
+  private spares(state: SimState, gang: number, reach: number): void {
+    const { shades } = state.gloom;
+    const { posX, posY } = state;
+    const cell = Math.max(1, reach);
+    const { binStart, binFill, binOrder, binX, binY, mask } = this;
+    binStart.fill(0);
+    mask.fill(0);
+    let fighting = 0;
+    for (let a = 0; a < this.activeCount; a++) {
+      const i = this.active[a] ?? 0;
+      if ((shades.foe[i] ?? -1) < 0) continue;
+      const cx = Math.floor((shades.x[i] ?? 0) / cell);
+      const cy = Math.floor((shades.y[i] ?? 0) / cell);
+      binX[i] = cx;
+      binY[i] = cy;
+      const b = (FightRules.hash(cx, cy) & (BIN - 1)) + 1;
+      binStart[b] = (binStart[b] ?? 0) + 1;
+      for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) mask[FightRules.hash(cx + dx, cy + dy) & (MASK - 1)] = 1;
+      }
+      fighting++;
+    }
+    if (fighting === 0) return;
+    for (let b = 0; b < BIN; b++) binStart[b + 1] = (binStart[b + 1] ?? 0) + (binStart[b] ?? 0);
+    binFill.set(binStart.subarray(0, BIN));
+    for (let a = 0; a < this.activeCount; a++) {
+      const i = this.active[a] ?? 0;
+      if ((shades.foe[i] ?? -1) < 0) continue;
+      const b = FightRules.hash(binX[i] ?? 0, binY[i] ?? 0) & (BIN - 1);
+      const at = binFill[b] ?? 0;
+      binFill[b] = at + 1;
+      binOrder[at] = i;
+    }
+    // From here `binFill` is where each slot's shades with room end.
+    let room = fighting;
+    for (let j = 0; j < state.sparkCount && room > 0; j++) {
+      if ((this.on[j] ?? 0) > 0 || (this.pick[j] ?? -1) >= 0) continue;
+      const x = posX[j] ?? 0;
+      const y = posY[j] ?? 0;
+      const cx = Math.floor(x / cell);
+      const cy = Math.floor(y / cell);
+      if (mask[FightRules.hash(cx, cy) & (MASK - 1)] === 0 || !FightRules.fights(state, j))
+        continue;
+      let best = -1;
+      let bestK = -1;
+      let bestB = -1;
+      let bestD = reach;
+      for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          const b = FightRules.hash(cx + dx, cy + dy) & (BIN - 1);
+          const end = binFill[b] ?? 0;
+          for (let k = binStart[b] ?? 0; k < end; k++) {
+            const i = binOrder[k] ?? 0;
+            if (binX[i] !== cx + dx || binY[i] !== cy + dy) continue;
+            const d = len((shades.x[i] ?? 0) - x, (shades.y[i] ?? 0) - y);
+            if (d <= bestD) {
+              bestD = d;
+              best = i;
+              bestK = k;
+              bestB = b;
+            }
+          }
+        }
+      }
+      if (best < 0) continue;
+      this.touch(j);
+      this.pick[j] = best;
+      const n = (this.gang[best] ?? 0) + 1;
+      this.gang[best] = n;
+      if (n < gang) continue;
+      // Full: out of the bin, swapped with the last of its slot that has room.
+      const last = (binFill[bestB] ?? 0) - 1;
+      binOrder[bestK] = binOrder[last] ?? 0;
+      binOrder[last] = best;
+      binFill[bestB] = last;
+      room--;
+    }
+  }
+
   /** Locks, drains both ways, puts out shades with no light left and lists the duels. */
   fight(state: SimState, ctx: StepContext): void {
     const g = ctx.tuning.gloom;
@@ -335,7 +439,7 @@ export class FightRules {
     const { shades, swarms, duels } = state.gloom;
     const { grid, posX, posY } = state;
     const reach = g.reach;
-    const search = reach + grid.cellSize;
+    const search = reach + MOVED;
     duels.count = 0;
     this.fought.fill(0);
     this.gang.fill(0);
@@ -379,34 +483,8 @@ export class FightRules {
       if (f >= 0 && (this.pick[f] ?? -1) < 0) this.pick[f] = i;
     }
 
-    // Spare sparks join in, up to `gloom.gang` on a shade, one more each round, nearest first.
-    for (let round = 0; round < g.gang; round++) {
-      let any = false;
-      for (let a = 0; a < this.activeCount; a++) {
-        const i = this.active[a] ?? 0;
-        if ((shades.foe[i] ?? -1) < 0 || (this.gang[i] ?? 0) !== round) continue;
-        const x = shades.x[i] ?? 0;
-        const y = shades.y[i] ?? 0;
-        const n = this.sparksNear(state, grid, x, y, search);
-        let best = -1;
-        let bestD = reach;
-        for (let k = 0; k < n; k++) {
-          const j = this.near[k] ?? 0;
-          if ((this.on[j] ?? 0) > 0 || (this.pick[j] ?? -1) >= 0) continue;
-          const d = len((posX[j] ?? 0) - x, (posY[j] ?? 0) - y);
-          if (d <= bestD) {
-            bestD = d;
-            best = j;
-          }
-        }
-        if (best < 0) continue;
-        this.touch(best);
-        this.pick[best] = i;
-        this.gang[i] = round + 1;
-        any = true;
-      }
-      if (!any) break;
-    }
+    // Spare sparks join in: each the nearest shade in a fight within reach with room for one more.
+    if (g.gang >= 1) this.spares(state, g.gang, reach);
 
     // Drains: each shade its spark; each spark the shade it picked.
     const drain = g.drain * dt;

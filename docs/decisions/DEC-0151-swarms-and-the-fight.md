@@ -38,7 +38,7 @@ Simplifications, for now: shades pass over planets (they are darkness, not bodie
 
 ## Consequences
 
-- A step costs the shade and swarm slots, each shade out looking at the sparks in nearby cells of the spatial hash: a fixed ceiling, never more with the world, the distances or play time. Separation between shades of a swarm is at most the room squared, about 30,000 checks, and only when the room is full.
+- A step costs the shade and swarm slots, each shade out looking at the sparks in nearby cells of the spatial hash, and while a fight is on, one look per spark at a mask of the cells near a fight (spare sparks find their shade through a small bin of the shades fighting): a fixed ceiling, never more with the world, the distances or play time. Separation between shades of a swarm is at most the room squared, about 30,000 checks, and only when the room is full. Measured on a desktop, every shade in a fight: at the default cap (48 shades) a step costs about 0.05 ms more than without, at 600 sparks and at 4,000; with the room full (256, only at the tuning panel's maximum) 0.4 to 0.6 ms more.
 - With every number on the panel, the fight is tuned by feel on the phone.
 - A swarm out of sight costs as much as one in sight; if swarms ever hunt far from the player (taking planets while you are away, PH5.5), option B's single record may come back for those.
 - Pillars: the Gloom is always the enemy (GLM-36); its strength is seen in how many shades come and how they shrink and fade, never a number (NO-09, DEC-0146).
