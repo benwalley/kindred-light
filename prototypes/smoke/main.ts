@@ -1,19 +1,20 @@
 /**
- * Mockup UI-025 rev 3: the smoke (PH5.1, VIS-06, GLM-11, DEC-0136, DEC-0137, DEC-0142, DEC-0143). The last
+ * Mockup UI-025 rev 4: the smoke (PH5.1, VIS-06, GLM-11, DEC-0136, DEC-0137, DEC-0142, DEC-0143). The last
  * of the pieces UI-022 was split into, after the shades (approved, DEC-0138) and the fight
  * (approved, DEC-0141). The owner, of UI-024's Full smoke: "more forboding with more black and more
  * detail and interest and more scary beauty… it encircles it instead of sitting on top of it"; then
  * of rev 1's Shroud: "darker more like it's sucking in all darkness… the inside should be mostly
  * dark with some texture and the outside should have slight tendrils that are not as detailed as
  * the inside reaching out and being interesting."; then of rev 2's drawn tendrils: "I don't want
- * tendrils like that. The noise was fine. Just not ideal".
+ * tendrils like that. The noise was fine. Just not ideal"; then of rev 3: "The 'before' where it
+ * looks like it's smoking off the edge is the closest. I like the inside of the others. But the
+ * outside of 'before'".
  *
  * Drawn with the game's own pieces: the display, the Aurora sky and stars, planet bodies, home's
  * ring of sparks as home-layer.ts draws it, the approved shades (DEC-0138) ringing the Gloom's
  * planets, and the wave of energy when a planet is freed. The smoke is shroud.frag: nearly black
- * over the planet, its texture draining inward, and past its black edge smoke made of noise,
- * stretched outward into dark wisps drifting in. Three edges to compare (Shroud, Wisps, Curl) and
- * the smoke as it was in UI-024 (Before). Free it thins the middle planet's smoke away as its shades go out one by one, with the
+ * over the planet, its texture draining inward, and past its edge UI-024's smoke streaming off it.
+ * Two edges to compare (Smoking, Longer) and the smoke as it was in UI-024 (Before). Free it thins the middle planet's smoke away as its shades go out one by one, with the
  * wave; Gloom returns brings it back.
  *
  * Built by build.mjs into prototypes/smoke-mockup.html.
@@ -38,22 +39,22 @@ import { createGloomSmoke } from '../gloom/look';
 import { createShroud, type ShroudStyle } from './look';
 
 const DEF = {
-  style: 'shroud',
+  style: 'smoking',
   /** How black at its thickest. */
-  dark: 1,
-  /** How far it reaches past the planet's edge, in planet radii. */
-  thick: 0.7,
+  dark: 0.95,
+  /** How far it reaches past the planet's edge, roughly in planet radii. */
+  thick: 0.5,
   /** How dark the planet's face is. */
   veil: 0.95,
   /** Octaves of the inside's noise: more is finer. */
   detail: 6,
-  fold: 0.7,
+  fold: 0.6,
   ember: 0.8,
   rim: 0.8,
   flow: 1,
   /** How fast the inside drains inward. */
   pull: 1,
-  /** How many wisps round the planet, times the look's own. */
+  /** How many strands round the planet, times the look's own. */
   count: 1,
 };
 type Opt = typeof DEF;
@@ -289,7 +290,7 @@ async function main(): Promise<void> {
         else shroud.draw(X, Y, R, p.cover, t, i * 3.1 + 1, { ...opt, style: opt.style as ShroudStyle });
       }
       const nameT = names[i] as Text;
-      nameT.position.set(X, Y + R * (1 + (p.kind === 'home' ? 0 : opt.thick * 0.6 * p.cover)) + 22);
+      nameT.position.set(X, Y + R * (1 + (p.kind === 'home' ? 0 : (0.2 + opt.thick) * p.cover)) + 22);
       // The Held: closer in, turning very slowly, dim.
       for (let k = 0; k < p.held; k++) {
         const a = t * SHADE.hturn + (TAU * k) / p.held + 0.03 * Math.sin(t * (0.06 + hash(k, 9) * 0.1) + hash(k, 8) * TAU);
@@ -487,11 +488,11 @@ async function main(): Promise<void> {
       await sleep(2500, id);
       flyTo(GLOOM.x, GLOOM.y, fit(GLOOM.r * 3.4), 1.6);
       await sleep(2000, id);
-      for (const s of ['shroud', 'wisps', 'curl', 'before']) {
+      for (const s of ['smoking', 'longer', 'before']) {
         setStyle(s);
         await sleep(3500, id);
       }
-      setStyle('shroud');
+      setStyle('smoking');
       await sleep(1500, id);
       setFree(true);
       await sleep(6000, id);

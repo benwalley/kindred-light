@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>The smoke</title>
-<meta name="claude:search" content="An interactive mockup for Kindred Light, drawn with the game's own sky and planets: the Gloom's dark smoke wrapped round the planets it holds, nearly black over the planet and draining inward, with dark wisps of smoke reaching out from its edge. Three edges to compare (Shroud, Wisps, Curl) and the earlier smoke, sliders for blackness, reach, detail, wisps and light, and a button that frees a planet as its shades go out one by one.">
+<meta name="claude:search" content="An interactive mockup for Kindred Light, drawn with the game's own sky and planets: the Gloom's dark smoke wrapped round the planets it holds, nearly black over the planet and draining inward, with smoke streaming off its edge. Two edges to compare (Smoking, Longer) and the earlier smoke, sliders for blackness, reach, detail, strands and light, and a button that frees a planet as its shades go out one by one.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600&display=swap">
 <style>
 /* VOICE  the game's: quiet, a few words; the panel speaks plainly
-   IDEA   UI-025 rev 3 (PH5.1, VIS-06, GLM-11, DEC-0136, DEC-0142, DEC-0143): the smoke alone, wrapped round the planet: nearly black inside, draining inward, with dark wisps of smoke reaching out
+   IDEA   UI-025 rev 4 (PH5.1, VIS-06, GLM-11, DEC-0136, DEC-0142, DEC-0143): the smoke alone, wrapped round the planet: nearly black inside, draining inward, smoking off its edge
    PICTURE the game's renderer: Aurora sky, planets, home's ring of sparks, the approved shades; home, a Gloom planet, a Gloom planet keeping the Held
    COLOUR the game's: gold for you and home; black, violet and a little magenta for the Gloom
    TYPE   Figtree */
@@ -83,22 +83,22 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radiu
 <body>
 <div id="game"></div>
 <div class="more" id="more" role="dialog" aria-label="Options">
-  <p class="note"><b>UI-025 rev 3, the smoke (PH5.1, GLM-11, DEC-0136, DEC-0142, DEC-0143).</b> The last of three pieces, after the shades (DEC-0138) and the fight (DEC-0141). <b>Inside</b>, over the planet, the smoke is nearly black, its texture slowly <b>draining inward</b> and turning, as if the planet sucks in all the dark round it. <b>Outside</b>, past a black edge, it is smoke again, as in rev 1, but coarser than the inside and stretched out from the planet into <b>dark wisps</b> that drift slowly in, thinning and breaking up as they reach out, a faint violet at their thin edges. Faint embers glint inside, and the planet's last light catches at its rim. The shades ring it inside the black.</p>
-  <p class="note"><b>Shroud</b>: rev 1's billowy edge. <b>Wisps</b>: longer, stretched out from the planet. <b>Curl</b>: more twisted. <b>Before</b>: UI-024's Full smoke, to compare. <b>Free it</b> thins the middle planet's smoke away as its shades go out one by one, with the wave of energy; <b>Gloom returns</b> brings it back.</p>
+  <p class="note"><b>UI-025 rev 4, the smoke (PH5.1, GLM-11, DEC-0136, DEC-0142, DEC-0143).</b> The last of three pieces, after the shades (DEC-0138) and the fight (DEC-0141). <b>Inside</b>, over the planet, the smoke is nearly black, as in revs 2 and 3, its texture slowly <b>draining inward</b> and turning, as if the planet sucks in all the dark round it. <b>Outside</b>, it is UI-024's smoke again, <b>smoking off the edge</b>: strands streaming out from the planet, their tops catching a dusky light, violet where they fold. They now wrap all the way round without a seam. Faint embers glint inside, and the planet's last light catches at its rim. The shades ring it inside the black.</p>
+  <p class="note"><b>Smoking</b>: Before's edge on the new inside. <b>Longer</b>: the same, the strands reaching further, slower and fewer. <b>Before</b>: UI-024's Full smoke as it was, to compare. <b>Free it</b> thins the middle planet's smoke away as its shades go out one by one, with the wave of energy; <b>Gloom returns</b> brings it back.</p>
   <div class="row"><label for="s-dark">Black</label><input id="s-dark" type="range" min="0.4" max="1" step="0.02"><output id="o-dark"></output></div>
   <div class="row"><label for="s-thick">Reach</label><input id="s-thick" type="range" min="0.15" max="1.3" step="0.05"><output id="o-thick"></output></div>
   <div class="row"><label for="s-veil">Face darkness</label><input id="s-veil" type="range" min="0" max="1" step="0.05"><output id="o-veil"></output></div>
   <div class="row"><label for="s-detail">Inside detail</label><input id="s-detail" type="range" min="3" max="7" step="0.5"><output id="o-detail"></output></div>
-  <div class="row"><label for="s-fold">Violet edge</label><input id="s-fold" type="range" min="0" max="2" step="0.05"><output id="o-fold"></output></div>
+  <div class="row"><label for="s-fold">Violet folds</label><input id="s-fold" type="range" min="0" max="2" step="0.05"><output id="o-fold"></output></div>
   <div class="row"><label for="s-ember">Embers</label><input id="s-ember" type="range" min="0" max="2" step="0.05"><output id="o-ember"></output></div>
   <div class="row"><label for="s-rim">Rim light</label><input id="s-rim" type="range" min="0" max="2" step="0.05"><output id="o-rim"></output></div>
-  <div class="row"><label for="s-count">Wisps</label><input id="s-count" type="range" min="0.4" max="2.5" step="0.1"><output id="o-count"></output></div>
+  <div class="row"><label for="s-count">Strands</label><input id="s-count" type="range" min="0.4" max="2.5" step="0.1"><output id="o-count"></output></div>
   <div class="row"><label for="s-pull">Drains in</label><input id="s-pull" type="range" min="0" max="4" step="0.1"><output id="o-pull"></output></div>
   <div class="row"><label for="s-flow">Moves</label><input id="s-flow" type="range" min="0" max="3" step="0.1"><output id="o-flow"></output></div>
-  <p class="note">Reach: how far past the planet's edge the smoke goes, in planet radii. Face darkness: how dark the planet's face is (its edge is always black). Inside detail: how fine the inside's texture is. Wisps: how many round the planet, times the look's own. Drains in: how fast the inside flows inward. Moves: how fast it all turns and writhes. Pinch or use View to look closer.</p>
+  <p class="note">Reach: how far past the planet's edge the smoke goes, in planet radii. Face darkness: how dark the planet's face is (its edge is always black). Inside detail: how fine the inside's texture is. Strands: how many round the planet, times the look's own. Drains in: how fast the inside flows inward. Moves: how fast it all turns and writhes. Pinch or use View to look closer.</p>
 </div>
 <div class="dock" id="dock">
-  <div class="seg" role="group" aria-label="Smoke look" style="--n:4"><span>Smoke</span><button data-o="style:shroud">Shroud</button><button data-o="style:wisps">Wisps</button><button data-o="style:curl">Curl</button><button data-o="style:before">Before</button></div>
+  <div class="seg" role="group" aria-label="Smoke look"><span>Smoke</span><button data-o="style:smoking">Smoking</button><button data-o="style:longer">Longer</button><button data-o="style:before">Before</button></div>
   <div class="seg" role="group" aria-label="View"><span>View</span><button data-v="close">Close</button><button data-v="mid">Mid</button><button data-v="map">Map</button></div>
   <div class="dacts">
     <button class="act tog" id="pilot" aria-pressed="false">Show me</button>
@@ -1768,25 +1768,24 @@ void main() {
 `.includes(Cb))throw Error(`UI-022: smoke.frag changed`);G6.replace(`uniform float uFront;`,`uniform vec3 uEdgeCol;
 uniform vec3 uTrailCol;
 uniform float uFront;`).replace(Sb,`vec3 gold = uEdgeCol;`).replace(Cb,`vec3 blue = uTrailCol;`);var wb=`// Mockup UI-025 (GLM-11, DEC-0136, DEC-0142, DEC-0143): the Gloom's smoke round a planet it
-// holds, wrapped round it. Rev 3. The owner, of rev 1's Shroud: "darker more like it's sucking in
-// all darkness… the inside should be mostly dark with some texture and the outside should have
-// slight tendrils that are not as detailed as the inside reaching out"; of rev 2's drawn tendrils:
-// "I don't want tendrils like that. The noise was fine. Just not ideal".
+// holds, wrapped round it. Rev 4. The owner, of rev 3: "The 'before' where it looks like it's
+// smoking off the edge is the closest. I like the inside of the others. But the outside of
+// 'before'".
 //
-// Two parts. Inside (the face): nearly black, its texture flowing slowly inward and turning, as if
-// the planet drains the dark into itself (two layers of the same domain-warped noise zooming in,
-// crossfaded, so it never runs out). Outside: smoke made of noise, as rev 1, but coarser than the
-// inside (three octaves), stretched outward from the planet into dark wisps that drift slowly in,
-// thinning and breaking up as they reach out, a faint violet at their thin edges. A black edge
-// joins the two.
+// Two parts. Inside (the face), as revs 2 and 3: nearly black, its texture flowing slowly inward
+// and turning, as if the planet drains the dark into itself (two layers of the same domain-warped
+// noise zooming in, crossfaded, so it never runs out). Outside, UI-024's smoke ("Before") as it
+// was: warped noise with strands streaming out from the planet, as if it smokes off the edge, its
+// tops catching a dusky light and violet where it folds. The strands now wrap round the planet
+// without a seam. The two meet just inside the planet's edge.
 //
-// Edge (uStyle): 0 Shroud (rev 1's billowy edge), 1 Wisps (longer, stretched out), 2 Curl (more
-// twisted). Light in the dark: dusky tops on the inside's texture, faint embers, the planet's last
-// light caught at its rim, violet at the wisps' edges.
+// Edge (uStyle): 0 Smoking (Before's edge), 1 Longer (the strands reach further, slower and
+// fewer). Light in the dark: dusky tops, faint embers inside, the planet's last light caught at its
+// rim, violet where the outside smoke folds.
 //
-// \`uCover\` is how much of the Gloom is left on it: the wisps draw in, holes open in the inside and
-// it is gone at 0. Output is premultiplied (normal blend): it darkens what is under it, and its
-// light adds on top.
+// \`uCover\` is how much of the Gloom is left on it: the outside smoke draws in, holes open in the
+// inside and it is gone at 0. Output is premultiplied (normal blend): it darkens what is under it,
+// and its light adds on top.
 precision highp float;
 
 in vec2 vUV;
@@ -1795,18 +1794,18 @@ out vec4 finalColor;
 uniform float uCover;  // 1 full, 0 gone
 uniform float uTime;   // seconds
 uniform float uSeed;   // each planet's own pattern
-uniform float uStyle;  // 0 shroud, 1 wisps, 2 curl
+uniform float uStyle;  // 0 smoking, 1 longer
 uniform float uDark;   // how black at its thickest, 0 to 1
 uniform float uReach;  // the quad reaches this many planet radii from the middle
-uniform float uThick;  // how far the smoke reaches past the edge, in planet radii
+uniform float uThick;  // how far the smoke reaches past the edge, roughly in planet radii
 uniform float uVeil;   // how dark the face is, 0 to 1
 uniform float uDetail; // 3 to 7: octaves of the inside's noise
-uniform float uFold;   // violet at the wisps' thin edges
+uniform float uFold;   // violet where the outside smoke folds
 uniform float uEmber;  // embers glinting in it
 uniform float uRim;    // the planet's light caught at its rim
 uniform float uFlow;   // how fast it moves
 uniform float uPull;   // how fast the inside drains inward
-uniform float uCount;  // how many wisps round the planet, times the look's own
+uniform float uCount;  // how many strands round the planet, times the look's own
 
 const float TAU = 6.2831853;
 
@@ -1828,11 +1827,24 @@ float fbm(vec2 p) {
   }
   return v / tot;
 }
-/** Coarser noise for the outside: three octaves. */
-float fbm3(vec2 p) {
+/** The outside's noise: UI-024's, five octaves. */
+float fbm5(vec2 p) {
   float v = 0.0, a = 0.5;
-  for (int k = 0; k < 3; k++) { v += a * noise(p); p = mat2(1.6, 1.2, -1.2, 1.6) * p + vec2(1.7, 9.2); a *= 0.5; }
-  return v / 0.875;
+  for (int k = 0; k < 5; k++) { v += a * noise(p); p = p * 2.03 + vec2(1.7, 9.2); a *= 0.5; }
+  return v;
+}
+/** Noise that repeats every \`P\` along x (P whole), so strands wrap round the planet seamlessly. */
+float noiseP(vec2 p, float P) {
+  vec2 i = floor(p), f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  float i0 = mod(i.x, P), i1 = mod(i.x + 1.0, P);
+  return mix(mix(hash(vec2(i0, i.y)), hash(vec2(i1, i.y)), u.x),
+             mix(hash(vec2(i0, i.y + 1.0)), hash(vec2(i1, i.y + 1.0)), u.x), u.y);
+}
+float fbmP(vec2 p, float P) {
+  float v = 0.0, a = 0.5;
+  for (int k = 0; k < 5; k++) { v += a * noiseP(p, P); p = p * 2.0 + vec2(1.7, 9.2); P *= 2.0; a *= 0.5; }
+  return v;
 }
 mat2 rot(float a) { float c = cos(a), s = sin(a); return mat2(c, -s, s, c); }
 
@@ -1858,44 +1870,44 @@ void main() {
   vec2 nn = mix(A, B, ph);
   float n = nn.x;
 
-  // Outside: noise stretched outward from the planet. Sampled along each ray from the middle, so
-  // features run out from the planet (long along a ray, narrow across it), drifting slowly in.
-  float T = uThick * (0.4 + 0.6 * cover);
-  float x = max(0.0, d - 1.0);
-  float around, outward, curlK;
-  if (uStyle < 0.5) {
-    around = 3.2; outward = 2.4; curlK = 1.1;    // Shroud
-  } else if (uStyle < 1.5) {
-    around = 5.0; outward = 0.9; curlK = 0.55;   // Wisps
-  } else {
-    around = 3.6; outward = 1.6; curlK = 2.2;    // Curl
-  }
-  vec2 dir = p / max(d, 0.001);
-  vec2 u = dir * (around * uCount + x * outward + t * 0.05 * uPull) + s;
-  u += curlK * (vec2(fbm3(u * 0.7 + vec2(0.0, t * 0.04)), fbm3(u * 0.7 + vec2(5.2, -t * 0.04))) - 0.5);
-  float fo = fbm3(u);
-  // Thinner and broken further out, gone past its reach.
-  float far = clamp(x / max(0.05, T), 0.0, 1.5);
-  float lo = mix(0.32, 0.64, clamp(far, 0.0, 1.0));
-  float wisp = smoothstep(lo, lo + 0.2, fo) * (1.0 - smoothstep(0.55, 1.3, far));
-  float fringe = (smoothstep(lo - 0.1, lo, fo) - smoothstep(lo, lo + 0.12, fo)) * (1.0 - smoothstep(0.3, 1.2, far));
-  // The black edge joining the inside to the wisps.
-  float edge = 1.0 - smoothstep(0.05, 0.15 + 0.12 * T, x - 0.06 * (fo - 0.5));
-
-  // Density: the face dark with texture, nearly black at the edge, then the wisps.
+  // Inside's density: nearly black, a little texture, black at the edge.
   float face = mix(uVeil * (0.9 + 0.2 * (n - 0.5)), 1.0, pow(smoothstep(0.65, 1.0, d), 1.5));
-  float dens = d < 1.0 ? face : max(edge, wisp);
-  // Thinning: the face's holes open and widen as the Gloom goes; the wisps draw in (T above).
-  dens *= clamp(cover * 1.7 - (1.0 - n) * (1.0 - cover) * 1.6, 0.0, 1.0);
-  dens = clamp(dens, 0.0, 1.0);
-  float a = dens * uDark;
+  // Thinning: holes open and widen as the Gloom goes.
+  face *= clamp(cover * 1.7 - (1.0 - n) * (1.0 - cover) * 1.6, 0.0, 1.0);
+  float tops = smoothstep(0.5, 0.82, n + 0.3 * (nn.y - 0.5));
+  vec3 inkIn = mix(vec3(0.003, 0.002, 0.007), vec3(0.16, 0.105, 0.26), tops * 0.8);
 
-  // Colour: near black; the inside's texture catches a dusky violet light on its tops.
-  float tops = smoothstep(0.5, 0.82, n + 0.3 * (nn.y - 0.5)) * (1.0 - smoothstep(0.85, 1.05, d));
-  vec3 ink = mix(vec3(0.003, 0.002, 0.007), vec3(0.16, 0.105, 0.26), tops * 0.8);
-  vec3 col = ink * a;
-  // A faint violet at the wisps' thin edges.
-  col += vec3(0.42, 0.24, 1.0) * fringe * step(1.0, d) * uFold * 0.2 * cover;
+  // Outside: UI-024's smoke, streaming off the edge. Only worked out near and past the edge.
+  float mixOut = smoothstep(0.9, 1.04, d);
+  float densOut = 0.0;
+  vec3 colOut = vec3(0.0);
+  if (mixOut > 0.0) {
+    float lenK, P, rad, speed;
+    if (uStyle < 0.5) { lenK = 1.0; P = 44.0; rad = 2.0; speed = 0.3; }   // Smoking
+    else { lenK = 1.7; P = 30.0; rad = 1.3; speed = 0.2; }               // Longer
+    P = max(4.0, floor(P * uCount + 0.5));
+    vec2 q = p * 1.7 + s;
+    vec2 w = vec2(fbm5(q + vec2(0.0, t * 0.11)), fbm5(q + vec2(5.2, -t * 0.09)));
+    float no = fbm5(q + 2.3 * w + vec2(t * 0.05, -t * 0.04));
+    float around = ang / TAU + 0.5;
+    float strands = fbmP(vec2(around * P + 2.0 * w.x, d * rad - t * speed) + s, P);
+    float R = 0.6 + (0.4 + uThick) * cover;
+    float edge = R + (no - 0.5) * 0.3 + 0.5 * lenK * strands * strands * cover;
+    densOut = smoothstep(edge, edge - 0.35 * mix(1.0, lenK, 0.5), d) * (0.45 + 0.9 * strands);
+    // A thin black band holds the edge, so the inside never shows through at the rim.
+    densOut = max(densOut, (1.0 - smoothstep(0.0, 0.05, d - 1.0)) * smoothstep(0.0, 0.2, cover));
+    densOut = clamp(densOut, 0.0, 1.0) * smoothstep(0.0, 0.2, cover);
+    float topsO = smoothstep(0.45, 0.8, no + 0.25 * w.y);
+    vec3 inkO = mix(vec3(0.012, 0.008, 0.026), vec3(0.15, 0.11, 0.24), topsO * 0.7);
+    float fold = pow(clamp(1.0 - abs(no - w.x) * 1.6, 0.0, 1.0), 4.0) * smoothstep(0.35, 0.7, no);
+    float sheen = smoothstep(0.05, 0.3, densOut) * smoothstep(0.85, 0.35, densOut);
+    vec3 glint = vec3(0.56, 0.38, 1.0) * (fold * 0.4 + sheen * 0.2 * no) * uFold;
+    colOut = (inkO + glint) * densOut;
+  }
+
+  float dens = clamp(mix(face, densOut, mixOut), 0.0, 1.0);
+  float a = dens * uDark;
+  vec3 col = mix(inkIn * clamp(face, 0.0, 1.0), colOut, mixOut) * uDark;
   // The planet's last light caught at its rim, broken by the dark.
   float rim = exp(-pow((d - 1.0) / 0.022, 2.0)) * (0.2 + 0.9 * smoothstep(0.45, 0.8, n));
   col += vec3(0.55, 0.4, 1.0) * rim * uRim * 0.3 * smoothstep(0.0, 0.3, cover);
@@ -1906,10 +1918,11 @@ void main() {
   float h = hash(id);
   vec2 off = vec2(hash(id + 3.1), hash(id + 7.7)) - 0.5;
   float ember = smoothstep(0.09, 0.0, length(f - off * 0.7)) * step(0.9, h)
-    * pow(0.5 + 0.5 * sin(uTime * (0.7 + h * 2.5) + h * 40.0), 3.0) * sin(ph * 3.14159) * smoothstep(0.3, 0.7, dens);
+    * pow(0.5 + 0.5 * sin(uTime * (0.7 + h * 2.5) + h * 40.0), 3.0) * sin(ph * 3.14159)
+    * smoothstep(0.3, 0.7, face) * (1.0 - mixOut);
   col += vec3(0.78, 0.62, 1.0) * ember * uEmber * 0.8;
   finalColor = vec4(col, a);
 }
-`,Tb=e=>({value:e,type:`f32`}),Eb={shroud:0,wisps:1,curl:2};function Db(){let e=new K({label:`gloom shroud`}),t=[],n=0;return{layer:e,begin(){n=0},draw(r,i,a,o,s,c,l){if(o<=.001)return;let u=t[n];if(!u){let n=new Ms({uCover:Tb(1),uTime:Tb(0),uSeed:Tb(0),uStyle:Tb(0),uDark:Tb(1),uReach:Tb(1),uThick:Tb(.7),uVeil:Tb(.5),uDetail:Tb(6),uFold:Tb(1),uEmber:Tb(1),uRim:Tb(1),uFlow:Tb(1),uPull:Tb(1),uCount:Tb(1)}),r=new Float32Array(8),i=new dc({attributes:{aPosition:r,aUV:new Float32Array([0,0,1,0,1,1,0,1])},indexBuffer:new Uint32Array([0,1,2,0,2,3])}),a=new D4({geometry:i,shader:Ps.from({gl:{vertex:m3,fragment:wb},resources:{shroudUniforms:n}})});e.addChild(a),u={mesh:a,positions:r,geometry:i,uniforms:n},t.push(u)}n++;let d=1+l.thick*1.4+.2,f=a*d,p=u.positions;p[0]=r-f,p[1]=i-f,p[2]=r+f,p[3]=i-f,p[4]=r+f,p[5]=i+f,p[6]=r-f,p[7]=i+f,u.geometry.getBuffer(`aPosition`).update();let m=u.uniforms.uniforms;m.uCover=o,m.uTime=s,m.uSeed=c,m.uStyle=Eb[l.style],m.uDark=l.dark,m.uReach=d,m.uThick=l.thick,m.uVeil=l.veil,m.uDetail=l.detail,m.uFold=l.fold,m.uEmber=l.ember,m.uRim=l.rim,m.uFlow=l.flow,m.uPull=l.pull,m.uCount=l.count,u.uniforms.update(),u.mesh.visible=!0},end(){for(let e=n;e<t.length;e++){let n=t[e];n&&(n.mesh.visible=!1)}}}}var Ob={style:`shroud`,dark:1,thick:.7,veil:.95,detail:6,fold:.7,ember:.8,rim:.8,flow:1,pull:1,count:1},kb={hue:266,bright:.2,ringCore:1,dark:2.5,gap:6,turn:.34,count:30,hgap:1,hturn:.05,held:.25},Ab=e=>document.getElementById(e),jb=Math.PI*2,Mb=(e,t,n)=>Math.max(t,Math.min(n,e)),Nb=e=>1-(1-Mb(e,0,1))**3,Pb=matchMedia(`(prefers-reduced-motion: reduce)`).matches,Fb=0xffd27a,Ib=0xfff2d6,Lb=0xa79fc4;function Rb(e,t){let n=Math.sin(e*12.9898+t*78.233)*43758.5453;return n-Math.floor(n)}function zb(e,t,n){let r=t=>(t+e/30)%12,i=t*Math.min(n,1-n),a=e=>n-i*Math.max(-1,Math.min(r(e)-3,Math.min(9-r(e),1)));return Math.round(a(0)*255)<<16|Math.round(a(8)*255)<<8|Math.round(a(4)*255)}async function Bb(){let e=Ab(`game`),t=await t3(e),{renderer:n,stage:r}=t,i=Y4(),a={...Ob},o=sb(.6),s=cb(),c=lb(),l=ob(ib),u=new K,d=W6({renderer:n,tuning:i,sparks:u,starTexture:c,glowTexture:s}),f=rb({tuning:i,webgl:n.type===Cs.WEBGL,glow:s}),p=Db(),m=xb(),h=new K,g=new Yy,_=new K,v=new K({blendMode:`add`}),y=new K({blendMode:`add`}),b=new K({blendMode:`add`}),x=new Yy;u.addChild(b,x);let S=new K;r.addChild(d.back,h,g,p.layer,m.layer,_,v,y,u,f.layer,S,d.glow);function C(e,t){let n=[],r=0;return{get(){let i=n[r];return i||(i=new na({texture:t,anchor:.5}),n.push(i),e.addChild(i)),r++,i.visible=!0,i},end(){for(let e=r;e<n.length;e++){let t=n[e];t&&(t.visible=!1)}r=0}}}let w={body:C(h,s),homeGlow:C(h,l),halo:C(_,s),glow:C(v,s),core:C(y,o),sglow:C(b,s)},T=[{name:`Home`,x:-230,y:-40,r:52,tex:mb(fb),kind:`home`,held:0,cover:0,want:0},{name:`Gloom planet`,x:60,y:-60,r:56,tex:mb(ub[0]??[225,160,120],db),kind:`gloom`,held:0,cover:1,want:1},{name:`The Held`,x:370,y:-10,r:62,tex:mb(ub[6]??[165,105,215],db),kind:`held`,held:12,cover:1,want:1}],E=T[1],D=-99,O=0,k=0,ee=0,te=170,A=null,j={x:0,y:0,z:1};function ne(){k=t.size.cssWidth,ee=t.size.cssHeight,te=Ab(`dock`).getBoundingClientRect().height+10,document.documentElement.style.setProperty(`--dock`,te+`px`)}t.onResize(ne);let re=()=>(ee-te)/2,ie=e=>k/2+(e-j.x)*j.z,ae=e=>re()+(e-j.y)*j.z,oe=(e,t)=>({x:j.x+(e-k/2)/j.z,y:j.y+(t-re())/j.z});function M(e,t,n,r=1.2){A={x0:j.x,y0:j.y,z0:j.z,x:e,y:t,z:n,t:0,dur:Pb?.01:r}}function se(e,t,n){let r=oe(t,n);j.z=Mb(j.z*e,.22,4.4);let i=oe(t,n);j.x+=r.x-i.x,j.y+=r.y-i.y}let ce=e=>Mb(Math.min((k-24)/e,(ee-te-60)/e),.22,4.4);function le(e){if(e===`map`)M(70,-30,ce(860));else if(e===`mid`)M(-80,-50,ce(480));else{let e=E,t=1/0;for(let n of T){let r=Math.hypot(n.x-j.x,n.y-j.y);r<t&&(t=r,e=n)}M(e.x,e.y,ce(e.r*3.4))}}function ue(e){E.want=+!e,e&&(D=O),Ab(`freeBtn`).textContent=e?`Gloom returns`:`Free it`}function de(e){O+=e;for(let t of T){let n=t.want<t.cover?.25:.4;t.cover=t.want<t.cover?Math.max(t.want,t.cover-n*e):Math.min(t.want,t.cover+n*e)}}let fe=zb(kb.hue,.85,.32+.38*kb.bright);function pe(e,t,n,r,i,a){let o=1+.06*Math.sin((Pb?0:O)*1.3+i*2.1),s=w.halo.get();s.position.set(e,t),s.width=s.height=r*kb.dark*o,s.tint=0,s.alpha=a;let c=w.glow.get();c.position.set(e,t),c.width=c.height=r*.7,c.tint=fe,c.alpha=.35*kb.bright*a;let l=w.core.get();l.position.set(e,t),l.width=l.height=n*2*kb.ringCore,l.tint=fe,l.alpha=(.5+.5*kb.bright)*a}let me={fontFamily:`Figtree, system-ui, sans-serif`,fontSize:13,fontWeight:`600`,fill:0xffffff},he=T.map(e=>{let t=new q4({text:e.name,style:{...me,fill:e.kind===`home`?Fb:e.kind===`held`?0xc9bde6:0xa98bff},anchor:.5,resolution:2});return t.alpha=.7,S.addChild(t),t});function ge(e){let t=j.z,n=Pb?0:O;d.begin(j.x,j.y,t,k,ee,e);for(let e of Object.values(w))e.end();g.clear(),x.clear(),p.begin(),m.begin();let r=Math.min(1.6,Math.max(.35,t)),o=Math.max(.7,+r),s=Math.max(4,6.5*r);T.forEach((e,r)=>{let c=ie(e.x),l=ae(e.y),u=e.r*t;if(e.kind===`home`){let e=w.homeGlow.get();e.position.set(c,l),e.width=e.height=u*2*1.4,e.alpha=.3}let d=w.body.get();d.texture=e.tex,d.position.set(c,l),d.width=d.height=u*2;let f=e.kind!==`home`&&e.cover<.01;g.circle(c,l,u).stroke({width:1.2,color:e.kind===`home`||f?Fb:0xa98bff,alpha:e.kind===`home`?.5:f?.35:.2*e.cover}),e.kind!==`home`&&(a.style===`before`?m.draw(c,l,u,e.cover,{time:n,seed:r*3.1+1,style:`wisps`,dark:.92,violet:.6}):p.draw(c,l,u,e.cover,n,r*3.1+1,{...a,style:a.style})),he[r].position.set(c,l+u*(1+(e.kind===`home`?0:a.thick*.6*e.cover))+22);for(let r=0;r<e.held;r++){let i=n*kb.hturn+jb*r/e.held+.03*Math.sin(n*(.06+Rb(r,9)*.1)+Rb(r,8)*jb),a=u+kb.hgap*t,d=c+Math.cos(i)*a,f=l+Math.sin(i)*a,p=w.sglow.get();p.position.set(d,f),p.width=p.height=s,p.tint=Lb,p.alpha=.45*kb.held,x.circle(d,f,o*.9).fill({color:Lb,alpha:.35+.6*kb.held})}let h=e.kind===`home`,_=h?16:kb.count,v=jb/_,y=Math.min(.06,v*.07),b=n*(h?i.home.ringTurn:kb.turn),S=u+(h?i.home.ringGap:kb.gap)*t;for(let t=0;t<_;t++){let i=1;if(!h){let n=Rb(t+r*50,21);if(i=Mb((e.cover-n*.95)*12,0,1),i<=0)continue}let a=.08+Rb(t+r*50,11)*.14,u=b+v*t+y*Math.sin(n*a+Rb(t+r*50,12)*jb),d=c+Math.cos(u)*S,f=l+Math.sin(u)*S;if(h){let e=w.sglow.get();e.position.set(d,f),e.width=e.height=s,e.tint=Fb,e.alpha=.65,x.circle(d,f,o).fill({color:Ib,alpha:1})}else pe(d,f,o,s,t+r*50,i)}}),p.end(),m.end(),f.begin(e);let c=(O-D)/i.wave.time;c>=0&&c<1&&f.draw(ie(E.x),ae(E.y),(E.r+Q6(i.wave,c)*300)*t,c,t,3),f.end(),d.end()}let _e=performance.now();function ve(e){let n=Math.min(.05,(e-_e)/1e3);if(_e=e,A){A.t+=n/A.dur;let e=Nb(A.t);j.x=A.x0+(A.x-A.x0)*e,j.y=A.y0+(A.y-A.y0)*e,j.z=Math.exp(Math.log(A.z0)+(Math.log(A.z)-Math.log(A.z0))*e),A.t>=1&&(A=null)}de(n),ge(n),t.render(),requestAnimationFrame(ve)}let ye=new Map,be=null,xe=null;e.addEventListener(`pointerdown`,t=>{if(e.setPointerCapture(t.pointerId),ye.set(t.pointerId,{x:t.clientX,y:t.clientY}),A=null,ye.size===1)be={x:t.clientX,y:t.clientY,cx:j.x,cy:j.y};else if(ye.size===2){let[e,t]=[...ye.values()];xe={d:Math.hypot(e.x-t.x,e.y-t.y)||1,z:j.z}}}),e.addEventListener(`pointermove`,e=>{if(ye.has(e.pointerId)){if(ye.set(e.pointerId,{x:e.clientX,y:e.clientY}),xe&&ye.size>=2){let[e,t]=[...ye.values()];se(xe.z*Math.hypot(e.x-t.x,e.y-t.y)/xe.d/j.z,(e.x+t.x)/2,(e.y+t.y)/2)}else be&&(j.x=be.cx-(e.clientX-be.x)/j.z,j.y=be.cy-(e.clientY-be.y)/j.z)}});let Se=e=>{if(ye.delete(e.pointerId),ye.size<2&&(xe=null),ye.size===1){let[e]=[...ye.values()];be={x:e.x,y:e.y,cx:j.x,cy:j.y}}ye.size||(be=null)};e.addEventListener(`pointerup`,Se),e.addEventListener(`pointercancel`,Se),e.addEventListener(`wheel`,e=>{e.preventDefault(),A=null,se(Math.exp(-e.deltaY*.0015),e.clientX,e.clientY)},{passive:!1});let Ce=a;function we(){for(let e of document.querySelectorAll(`[data-o]`)){let[t,n]=(e.dataset.o??``).split(`:`);e.setAttribute(`aria-pressed`,String(Ce[t]===n))}}document.querySelectorAll(`[data-o]`).forEach(e=>e.addEventListener(`click`,()=>{let[t,n]=(e.dataset.o??``).split(`:`);Ce[t]=n,we()})),document.querySelectorAll(`[data-v]`).forEach(e=>e.addEventListener(`click`,()=>{ke(),le(e.dataset.v??`mid`)})),Ab(`freeBtn`).addEventListener(`click`,()=>{ke(),ue(E.want>0)});for(let e of[Ab(`more`),Ab(`dock`)])for(let t of[`pointerdown`,`wheel`])e.addEventListener(t,e=>e.stopPropagation());let Te=e=>Math.round(e*100)+`%`,N={dark:Te,thick:e=>`×`+e.toFixed(2),veil:Te,detail:e=>String(e),fold:Te,ember:Te,rim:Te,flow:e=>`×`+e.toFixed(1),pull:e=>`×`+e.toFixed(1),count:e=>`×`+e.toFixed(1)};for(let[e,t]of Object.entries(N)){let n=Ab(`s-`+e),r=Ab(`o-`+e);n.value=String(Ce[e]),r.textContent=t(Number(Ce[e])),n.addEventListener(`input`,()=>{Ce[e]=Number(n.value),r.textContent=t(Number(Ce[e]))})}Ab(`moreBtn`).addEventListener(`click`,()=>{let e=Ab(`more`).classList.toggle(`on`);Ab(`moreBtn`).setAttribute(`aria-expanded`,String(e))});let Ee=!1,De=0,Oe=(e,t)=>new Promise((n,r)=>setTimeout(()=>t===De&&Ee?n():r(Error(`stopped`)),e));function ke(){Ee=!1,De++,Ab(`pilot`).setAttribute(`aria-pressed`,`false`)}let Ae=e=>{a.style=e,we()};async function je(){let e=++De;Ee=!0,Ab(`pilot`).setAttribute(`aria-pressed`,`true`),Ab(`more`).classList.remove(`on`);try{ue(!1),E.cover=1,le(`map`),await Oe(2500,e),le(`mid`),await Oe(2500,e),M(E.x,E.y,ce(E.r*3.4),1.6),await Oe(2e3,e);for(let t of[`shroud`,`wisps`,`curl`,`before`])Ae(t),await Oe(3500,e);Ae(`shroud`),await Oe(1500,e),ue(!0),await Oe(6e3,e),ue(!1),await Oe(4500,e);let t=T[2];M(t.x,t.y,ce(t.r*3.4),1.8),await Oe(4500,e),le(`mid`),await Oe(2e3,e),ke()}catch{}}Ab(`pilot`).addEventListener(`click`,()=>Ee?ke():void je()),document.addEventListener(`pointerdown`,e=>{Ee&&e.isTrusted&&!e.target.closest(`#pilot`)&&ke()},!0),ne(),j.z=ce(480),j.x=-80,j.y=-50,we(),requestAnimationFrame(ve),window.__ui025={opt:a,cam:j,view:le,planets:T,setFree:ue,fit:ce,flyTo:M,autopilot:()=>void je(),syncSegs:we}}Bb()})();</script>
+`,Tb=e=>({value:e,type:`f32`}),Eb={smoking:0,longer:1};function Db(){let e=new K({label:`gloom shroud`}),t=[],n=0;return{layer:e,begin(){n=0},draw(r,i,a,o,s,c,l){if(o<=.001)return;let u=t[n];if(!u){let n=new Ms({uCover:Tb(1),uTime:Tb(0),uSeed:Tb(0),uStyle:Tb(0),uDark:Tb(1),uReach:Tb(1),uThick:Tb(.7),uVeil:Tb(.5),uDetail:Tb(6),uFold:Tb(1),uEmber:Tb(1),uRim:Tb(1),uFlow:Tb(1),uPull:Tb(1),uCount:Tb(1)}),r=new Float32Array(8),i=new dc({attributes:{aPosition:r,aUV:new Float32Array([0,0,1,0,1,1,0,1])},indexBuffer:new Uint32Array([0,1,2,0,2,3])}),a=new D4({geometry:i,shader:Ps.from({gl:{vertex:m3,fragment:wb},resources:{shroudUniforms:n}})});e.addChild(a),u={mesh:a,positions:r,geometry:i,uniforms:n},t.push(u)}n++;let d=(l.style===`longer`?2.3:1.95)+l.thick,f=a*d,p=u.positions;p[0]=r-f,p[1]=i-f,p[2]=r+f,p[3]=i-f,p[4]=r+f,p[5]=i+f,p[6]=r-f,p[7]=i+f,u.geometry.getBuffer(`aPosition`).update();let m=u.uniforms.uniforms;m.uCover=o,m.uTime=s,m.uSeed=c,m.uStyle=Eb[l.style],m.uDark=l.dark,m.uReach=d,m.uThick=l.thick,m.uVeil=l.veil,m.uDetail=l.detail,m.uFold=l.fold,m.uEmber=l.ember,m.uRim=l.rim,m.uFlow=l.flow,m.uPull=l.pull,m.uCount=l.count,u.uniforms.update(),u.mesh.visible=!0},end(){for(let e=n;e<t.length;e++){let n=t[e];n&&(n.mesh.visible=!1)}}}}var Ob={style:`smoking`,dark:.95,thick:.5,veil:.95,detail:6,fold:.6,ember:.8,rim:.8,flow:1,pull:1,count:1},kb={hue:266,bright:.2,ringCore:1,dark:2.5,gap:6,turn:.34,count:30,hgap:1,hturn:.05,held:.25},Ab=e=>document.getElementById(e),jb=Math.PI*2,Mb=(e,t,n)=>Math.max(t,Math.min(n,e)),Nb=e=>1-(1-Mb(e,0,1))**3,Pb=matchMedia(`(prefers-reduced-motion: reduce)`).matches,Fb=0xffd27a,Ib=0xfff2d6,Lb=0xa79fc4;function Rb(e,t){let n=Math.sin(e*12.9898+t*78.233)*43758.5453;return n-Math.floor(n)}function zb(e,t,n){let r=t=>(t+e/30)%12,i=t*Math.min(n,1-n),a=e=>n-i*Math.max(-1,Math.min(r(e)-3,Math.min(9-r(e),1)));return Math.round(a(0)*255)<<16|Math.round(a(8)*255)<<8|Math.round(a(4)*255)}async function Bb(){let e=Ab(`game`),t=await t3(e),{renderer:n,stage:r}=t,i=Y4(),a={...Ob},o=sb(.6),s=cb(),c=lb(),l=ob(ib),u=new K,d=W6({renderer:n,tuning:i,sparks:u,starTexture:c,glowTexture:s}),f=rb({tuning:i,webgl:n.type===Cs.WEBGL,glow:s}),p=Db(),m=xb(),h=new K,g=new Yy,_=new K,v=new K({blendMode:`add`}),y=new K({blendMode:`add`}),b=new K({blendMode:`add`}),x=new Yy;u.addChild(b,x);let S=new K;r.addChild(d.back,h,g,p.layer,m.layer,_,v,y,u,f.layer,S,d.glow);function C(e,t){let n=[],r=0;return{get(){let i=n[r];return i||(i=new na({texture:t,anchor:.5}),n.push(i),e.addChild(i)),r++,i.visible=!0,i},end(){for(let e=r;e<n.length;e++){let t=n[e];t&&(t.visible=!1)}r=0}}}let w={body:C(h,s),homeGlow:C(h,l),halo:C(_,s),glow:C(v,s),core:C(y,o),sglow:C(b,s)},T=[{name:`Home`,x:-230,y:-40,r:52,tex:mb(fb),kind:`home`,held:0,cover:0,want:0},{name:`Gloom planet`,x:60,y:-60,r:56,tex:mb(ub[0]??[225,160,120],db),kind:`gloom`,held:0,cover:1,want:1},{name:`The Held`,x:370,y:-10,r:62,tex:mb(ub[6]??[165,105,215],db),kind:`held`,held:12,cover:1,want:1}],E=T[1],D=-99,O=0,k=0,ee=0,te=170,A=null,j={x:0,y:0,z:1};function ne(){k=t.size.cssWidth,ee=t.size.cssHeight,te=Ab(`dock`).getBoundingClientRect().height+10,document.documentElement.style.setProperty(`--dock`,te+`px`)}t.onResize(ne);let re=()=>(ee-te)/2,ie=e=>k/2+(e-j.x)*j.z,ae=e=>re()+(e-j.y)*j.z,oe=(e,t)=>({x:j.x+(e-k/2)/j.z,y:j.y+(t-re())/j.z});function M(e,t,n,r=1.2){A={x0:j.x,y0:j.y,z0:j.z,x:e,y:t,z:n,t:0,dur:Pb?.01:r}}function se(e,t,n){let r=oe(t,n);j.z=Mb(j.z*e,.22,4.4);let i=oe(t,n);j.x+=r.x-i.x,j.y+=r.y-i.y}let ce=e=>Mb(Math.min((k-24)/e,(ee-te-60)/e),.22,4.4);function le(e){if(e===`map`)M(70,-30,ce(860));else if(e===`mid`)M(-80,-50,ce(480));else{let e=E,t=1/0;for(let n of T){let r=Math.hypot(n.x-j.x,n.y-j.y);r<t&&(t=r,e=n)}M(e.x,e.y,ce(e.r*3.4))}}function ue(e){E.want=+!e,e&&(D=O),Ab(`freeBtn`).textContent=e?`Gloom returns`:`Free it`}function de(e){O+=e;for(let t of T){let n=t.want<t.cover?.25:.4;t.cover=t.want<t.cover?Math.max(t.want,t.cover-n*e):Math.min(t.want,t.cover+n*e)}}let fe=zb(kb.hue,.85,.32+.38*kb.bright);function pe(e,t,n,r,i,a){let o=1+.06*Math.sin((Pb?0:O)*1.3+i*2.1),s=w.halo.get();s.position.set(e,t),s.width=s.height=r*kb.dark*o,s.tint=0,s.alpha=a;let c=w.glow.get();c.position.set(e,t),c.width=c.height=r*.7,c.tint=fe,c.alpha=.35*kb.bright*a;let l=w.core.get();l.position.set(e,t),l.width=l.height=n*2*kb.ringCore,l.tint=fe,l.alpha=(.5+.5*kb.bright)*a}let me={fontFamily:`Figtree, system-ui, sans-serif`,fontSize:13,fontWeight:`600`,fill:0xffffff},he=T.map(e=>{let t=new q4({text:e.name,style:{...me,fill:e.kind===`home`?Fb:e.kind===`held`?0xc9bde6:0xa98bff},anchor:.5,resolution:2});return t.alpha=.7,S.addChild(t),t});function ge(e){let t=j.z,n=Pb?0:O;d.begin(j.x,j.y,t,k,ee,e);for(let e of Object.values(w))e.end();g.clear(),x.clear(),p.begin(),m.begin();let r=Math.min(1.6,Math.max(.35,t)),o=Math.max(.7,+r),s=Math.max(4,6.5*r);T.forEach((e,r)=>{let c=ie(e.x),l=ae(e.y),u=e.r*t;if(e.kind===`home`){let e=w.homeGlow.get();e.position.set(c,l),e.width=e.height=u*2*1.4,e.alpha=.3}let d=w.body.get();d.texture=e.tex,d.position.set(c,l),d.width=d.height=u*2;let f=e.kind!==`home`&&e.cover<.01;g.circle(c,l,u).stroke({width:1.2,color:e.kind===`home`||f?Fb:0xa98bff,alpha:e.kind===`home`?.5:f?.35:.2*e.cover}),e.kind!==`home`&&(a.style===`before`?m.draw(c,l,u,e.cover,{time:n,seed:r*3.1+1,style:`wisps`,dark:.92,violet:.6}):p.draw(c,l,u,e.cover,n,r*3.1+1,{...a,style:a.style})),he[r].position.set(c,l+u*(1+(e.kind===`home`?0:(.2+a.thick)*e.cover))+22);for(let r=0;r<e.held;r++){let i=n*kb.hturn+jb*r/e.held+.03*Math.sin(n*(.06+Rb(r,9)*.1)+Rb(r,8)*jb),a=u+kb.hgap*t,d=c+Math.cos(i)*a,f=l+Math.sin(i)*a,p=w.sglow.get();p.position.set(d,f),p.width=p.height=s,p.tint=Lb,p.alpha=.45*kb.held,x.circle(d,f,o*.9).fill({color:Lb,alpha:.35+.6*kb.held})}let h=e.kind===`home`,_=h?16:kb.count,v=jb/_,y=Math.min(.06,v*.07),b=n*(h?i.home.ringTurn:kb.turn),S=u+(h?i.home.ringGap:kb.gap)*t;for(let t=0;t<_;t++){let i=1;if(!h){let n=Rb(t+r*50,21);if(i=Mb((e.cover-n*.95)*12,0,1),i<=0)continue}let a=.08+Rb(t+r*50,11)*.14,u=b+v*t+y*Math.sin(n*a+Rb(t+r*50,12)*jb),d=c+Math.cos(u)*S,f=l+Math.sin(u)*S;if(h){let e=w.sglow.get();e.position.set(d,f),e.width=e.height=s,e.tint=Fb,e.alpha=.65,x.circle(d,f,o).fill({color:Ib,alpha:1})}else pe(d,f,o,s,t+r*50,i)}}),p.end(),m.end(),f.begin(e);let c=(O-D)/i.wave.time;c>=0&&c<1&&f.draw(ie(E.x),ae(E.y),(E.r+Q6(i.wave,c)*300)*t,c,t,3),f.end(),d.end()}let _e=performance.now();function ve(e){let n=Math.min(.05,(e-_e)/1e3);if(_e=e,A){A.t+=n/A.dur;let e=Nb(A.t);j.x=A.x0+(A.x-A.x0)*e,j.y=A.y0+(A.y-A.y0)*e,j.z=Math.exp(Math.log(A.z0)+(Math.log(A.z)-Math.log(A.z0))*e),A.t>=1&&(A=null)}de(n),ge(n),t.render(),requestAnimationFrame(ve)}let ye=new Map,be=null,xe=null;e.addEventListener(`pointerdown`,t=>{if(e.setPointerCapture(t.pointerId),ye.set(t.pointerId,{x:t.clientX,y:t.clientY}),A=null,ye.size===1)be={x:t.clientX,y:t.clientY,cx:j.x,cy:j.y};else if(ye.size===2){let[e,t]=[...ye.values()];xe={d:Math.hypot(e.x-t.x,e.y-t.y)||1,z:j.z}}}),e.addEventListener(`pointermove`,e=>{if(ye.has(e.pointerId)){if(ye.set(e.pointerId,{x:e.clientX,y:e.clientY}),xe&&ye.size>=2){let[e,t]=[...ye.values()];se(xe.z*Math.hypot(e.x-t.x,e.y-t.y)/xe.d/j.z,(e.x+t.x)/2,(e.y+t.y)/2)}else be&&(j.x=be.cx-(e.clientX-be.x)/j.z,j.y=be.cy-(e.clientY-be.y)/j.z)}});let Se=e=>{if(ye.delete(e.pointerId),ye.size<2&&(xe=null),ye.size===1){let[e]=[...ye.values()];be={x:e.x,y:e.y,cx:j.x,cy:j.y}}ye.size||(be=null)};e.addEventListener(`pointerup`,Se),e.addEventListener(`pointercancel`,Se),e.addEventListener(`wheel`,e=>{e.preventDefault(),A=null,se(Math.exp(-e.deltaY*.0015),e.clientX,e.clientY)},{passive:!1});let Ce=a;function we(){for(let e of document.querySelectorAll(`[data-o]`)){let[t,n]=(e.dataset.o??``).split(`:`);e.setAttribute(`aria-pressed`,String(Ce[t]===n))}}document.querySelectorAll(`[data-o]`).forEach(e=>e.addEventListener(`click`,()=>{let[t,n]=(e.dataset.o??``).split(`:`);Ce[t]=n,we()})),document.querySelectorAll(`[data-v]`).forEach(e=>e.addEventListener(`click`,()=>{ke(),le(e.dataset.v??`mid`)})),Ab(`freeBtn`).addEventListener(`click`,()=>{ke(),ue(E.want>0)});for(let e of[Ab(`more`),Ab(`dock`)])for(let t of[`pointerdown`,`wheel`])e.addEventListener(t,e=>e.stopPropagation());let Te=e=>Math.round(e*100)+`%`,N={dark:Te,thick:e=>`×`+e.toFixed(2),veil:Te,detail:e=>String(e),fold:Te,ember:Te,rim:Te,flow:e=>`×`+e.toFixed(1),pull:e=>`×`+e.toFixed(1),count:e=>`×`+e.toFixed(1)};for(let[e,t]of Object.entries(N)){let n=Ab(`s-`+e),r=Ab(`o-`+e);n.value=String(Ce[e]),r.textContent=t(Number(Ce[e])),n.addEventListener(`input`,()=>{Ce[e]=Number(n.value),r.textContent=t(Number(Ce[e]))})}Ab(`moreBtn`).addEventListener(`click`,()=>{let e=Ab(`more`).classList.toggle(`on`);Ab(`moreBtn`).setAttribute(`aria-expanded`,String(e))});let Ee=!1,De=0,Oe=(e,t)=>new Promise((n,r)=>setTimeout(()=>t===De&&Ee?n():r(Error(`stopped`)),e));function ke(){Ee=!1,De++,Ab(`pilot`).setAttribute(`aria-pressed`,`false`)}let Ae=e=>{a.style=e,we()};async function je(){let e=++De;Ee=!0,Ab(`pilot`).setAttribute(`aria-pressed`,`true`),Ab(`more`).classList.remove(`on`);try{ue(!1),E.cover=1,le(`map`),await Oe(2500,e),le(`mid`),await Oe(2500,e),M(E.x,E.y,ce(E.r*3.4),1.6),await Oe(2e3,e);for(let t of[`smoking`,`longer`,`before`])Ae(t),await Oe(3500,e);Ae(`smoking`),await Oe(1500,e),ue(!0),await Oe(6e3,e),ue(!1),await Oe(4500,e);let t=T[2];M(t.x,t.y,ce(t.r*3.4),1.8),await Oe(4500,e),le(`mid`),await Oe(2e3,e),ke()}catch{}}Ab(`pilot`).addEventListener(`click`,()=>Ee?ke():void je()),document.addEventListener(`pointerdown`,e=>{Ee&&e.isTrusted&&!e.target.closest(`#pilot`)&&ke()},!0),ne(),j.z=ce(480),j.x=-80,j.y=-50,we(),requestAnimationFrame(ve),window.__ui025={opt:a,cam:j,view:le,planets:T,setFree:ue,fit:ce,flyTo:M,autopilot:()=>void je(),syncSegs:we}}Bb()})();</script>
 </body>
 </html>
