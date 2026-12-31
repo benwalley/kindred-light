@@ -3,7 +3,7 @@ title: The Gloom
 status: approved
 owner: Project owner
 last_updated: 2026-12-30
-decisions: [DEC-0019, DEC-0020, DEC-0034, DEC-0064, DEC-0091, DEC-0110, DEC-0127, DEC-0134, DEC-0135, DEC-0136, DEC-0137, DEC-0138, DEC-0139, DEC-0140, DEC-0141, DEC-0142, DEC-0143, DEC-0144, DEC-0145, DEC-0146, DEC-0147, DEC-0148, DEC-0149, DEC-0150]
+decisions: [DEC-0019, DEC-0020, DEC-0034, DEC-0064, DEC-0091, DEC-0110, DEC-0127, DEC-0134, DEC-0135, DEC-0136, DEC-0137, DEC-0138, DEC-0139, DEC-0140, DEC-0141, DEC-0142, DEC-0143, DEC-0144, DEC-0145, DEC-0146, DEC-0147, DEC-0148, DEC-0149, DEC-0150, DEC-0151]
 ---
 
 # The Gloom
@@ -20,7 +20,7 @@ The Gloom is darkness that spreads. It is the game's one rival, a swarm of **sha
 | GLM-32 | **Swarms cancel out:** where sparks and shades meet they drain each other's light until one goes out, but not one for one: light, worth and numbers decide it ([LGT-30](flock-and-light.md#fighting-the-glooms-swarm), LGT-33, DEC-0136). |
 | GLM-33 | **Freeing a Gloom planet** means wiping out every shade it holds. When the last is gone the planet is freed, with the freeing moment (GLM-12). |
 | GLM-34 | **The only rival empire:** species never expand against you. You win them by kindness; attacking one stays a choice with its costs (SOC-54). |
-| GLM-35 | **Small swarms roam** and attack your groups. The longer your groups stay at one planet, the more come for it. A planet you hold, home included, can be taken while you are away, while the game is open (GLM-37, DEC-0110). |
+| GLM-35 | **Small swarms roam** and attack your groups. The longer your groups stay at one planet, the more come for it. A planet you hold, home included, can be taken while you are away, while the game is open (GLM-37, DEC-0110). As built (PH5.3, DEC-0151): every 10 s each of your groups may draw a swarm from the nearest Gloom planet within 3 screens, a 10% chance plus 15% a minute it has stayed in one place, up to 60%; it brings 40% of the planet's shades (3 to 12), at most 4 swarms out and 2 after one group, and gives up after 20 s without a fight, or once its group is 5 screens from its planet, and goes home to rejoin the ring. Taking your planets comes in PH5.5. |
 | GLM-37 | **Coming for your planet** (DEC-0134): you are warned when a swarm enters the light round a planet you hold (WLD-15): the Journal's glyph turns red and beats like a heart until you open it, and the Journal says what is happening, with Go there (DEC-0147, DEC-0148). It attacks slowly at first, then faster; the sparks on the planet and in orbit round it come out to meet it on their own (GLM-44). With no sparks left to defend it, the planet is taken: it becomes a Gloom planet and loses every crystal set in it (OUT-16). Leaving sparks on or near a planet to guard it is part of the strategy. |
 | GLM-44 | **Defenders come out** (DEC-0137): whenever an attacking force comes near a planet, its defenders come out to meet it and fight rather than waiting to be attacked: a Gloom planet's shades against your sparks, your planet's sparks and guards against a swarm. They stay close to their planet while they fight, between it and the attackers, so the two sides stay apart and it is plain who is winning: bunched in a short line, two or three rows deep, on the side the attackers come from, not spread round the planet (DEC-0140). The two in a duel keep moving, pressing in and backing off. |
 | GLM-38 | **Wherever you hold a planet**, while the game is open and never while it is closed (NO-06, DEC-0134): the Gloom acts near your groups and your planets, however far apart they are. Elsewhere it waits (see [how it scales](#how-it-scales)). |
@@ -88,12 +88,15 @@ A shade looks like a spark, but dark: a purple core with blackness round it. App
 - Gloom planets live in the world's planet index. One far from everything of yours is a count of shades and when it last filled; it is brought up to date from play time when it is next needed, costing nothing per step.
 - **As built (PH5.2, DEC-0150):** which planets the Gloom holds, how many shades each holds when full, how strong they are and the Held come from the seed, planet by planet; only a planet whose shades have changed is kept, as the shades it held and when, and its shades now are worked out when asked. Its smoke and rings are drawn from those counts. A step costs nothing for a planet nobody fights over, and the save grows only with the planets fought over.
 - A swarm out of sight is one record (shade count, strength, position, target) moving straight at a low rate, and becomes individual shades only near the camera or your sparks. The number of swarms out at once has a cap.
+- **As built (PH5.3, DEC-0151):** every shade out is an individual in a fixed room (256 shades, 8 swarms), and the swarm cap keeps them well inside it; so far swarms only hunt groups near their planet, so the one-record swarm out of sight waits until they act far from you (PH5.5). A step costs at most the room, each shade looking only at the sparks near it through the spatial hash.
 - Only Gloom planets within a set reach of your planets or groups send swarms.
 - So cost per step grows with the shades on screen and the swarm cap, never with the world's size, distances or play time.
 
 ## Tuning questions for PH5
 
 Starting numbers (PH5.2, DEC-0150), on the tuning panel under `gloom`: about one ring 2 planet in three is Gloom-held with about 7 shades; in ring 3 about half, with about 13; past it most, with 17 to 25 and stronger shades. A Gloom planet makes a shade every 30 s up to its limit.
+
+The fight and swarms (PH5.3, DEC-0151): a shade drains its spark 1.5 light a second and is drained back as fast (times worth), with up to 2 spare sparks helping; a group that stays put near a Gloom planet draws a swarm every minute or two. Set by feel on the phone.
 
 - How fast the Gloom comes for an unguarded planet, against how fast a player can get back to it.
 - How many shades a "large" Gloom planet holds, and how strong, so freeing it needs a full, healthy flock but not perfection.

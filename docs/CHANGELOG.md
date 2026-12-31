@@ -15,18 +15,22 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Added
 
+- **The fight and roaming swarms** (PH5.3, LGT-30 to LGT-33, GLM-32, GLM-35, DEC-0151): a group that stays near a Gloom planet draws small swarms, more the longer it stays; their shades share your sparks out, lock on and drain them while your sparks drain them back, spare sparks helping, drawn as UI-024's ribbon beams with glitter, shrinking shades and bursts. Fly away to break off: shades can't keep up with a sent group. A swarm that finds no fight goes home. The tuning panel's Send a swarm brings one at once.
 - **Gloom planets** (PH5.2, GLM-30, GLM-11, GLM-39, DEC-0150): some planets start Gloom-held from the seed, more and stronger farther out (about a third of ring 2's, half of ring 3's, most past it). Each is wrapped in the approved smoke (UI-025), thicker the more shades it holds, ringed by its shades (UI-023) and, at some, its dim Held closer in (UI-026). A Gloom planet below its limit makes a shade every 30 s of play. The tuning panel's Jump to a Gloom planet and Thin the Gloom (it keeps one shade and fills again) let you see them; tapping one does nothing until attacking comes (PH5.4).
 
 ### Save format
 
+- **Schema 6** (PH5.3, DEC-0151): the `gloom` section goes to version 2 with the shades and swarms out and how long each group has stayed; older saves load with none out. Golden save `tests/saves/v6.json`.
 - **Schema 5** (PH5.2, DEC-0150): a `gloom` section, the Gloom planets whose shades have changed; older saves load with every Gloom planet full. Golden save `tests/saves/v5.json`.
 
 ### Tuning
 
+- **`gloom.*` fight and swarms** (PH5.3, DEC-0151): drain, worth, reach, breakAt, gang, duel, the shades' speed and turning, and how often, how big and how many swarms come and when they give up.
 - **`gloom.*`** (PH5.2, DEC-0150): which planets are held and how strongly, the Held, how fast shades come back, and how the smoke thins.
 
 ### Docs
 
+- **The fight and swarms built** (PH5.3, DEC-0151): gloom.md and flock-and-light.md (as built), simulation.md and modularity.md (the Gloom now runs before Light), save-system.md, tuning-reference.md and phases.md.
 - **PH5.2 done** (DEC-0150): the owner confirmed Gloom planets, their shades, smoke and Held.
 - **Gloom planets built** (PH5.2, DEC-0150): gloom.md (as built), simulation.md, modularity.md, save-system.md, tuning-reference.md and phases.md.
 

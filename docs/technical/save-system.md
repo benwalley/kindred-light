@@ -3,7 +3,7 @@ title: Save system
 status: approved
 owner: Lead developer
 last_updated: 2026-12-30
-decisions: [DEC-0004, DEC-0014, DEC-0016, DEC-0028, DEC-0098, DEC-0104, DEC-0114, DEC-0115, DEC-0118, DEC-0123, DEC-0124, DEC-0129, DEC-0131, DEC-0132, DEC-0150]
+decisions: [DEC-0004, DEC-0014, DEC-0016, DEC-0028, DEC-0098, DEC-0104, DEC-0114, DEC-0115, DEC-0118, DEC-0123, DEC-0124, DEC-0129, DEC-0131, DEC-0132, DEC-0150, DEC-0151]
 ---
 
 # Save system
@@ -39,7 +39,7 @@ Each simulation system owns its part of the save (MOD-10). The save is a set of 
 | `explored` | Sight (optional) | where you have been: 128 px cells, a byte each, in 64 × 64 chunks (4 KiB a chunk) | only the chunks changed since the last write (`ExploredMap.takeChanged`); rewritten whole after a debug clear |
 | `home` | Home (optional) | home's phase, settling, next bud, ring, landings and buds | whole |
 | `crystals` | Crystals (optional, PH4.7, DEC-0129) | the glowing rocks mined (IDs), the jobs under way (groups waiting, each rock's progress, the miners), your stores and the crystals set; the boosts are worked out on load | whole (grows only with the rocks you mine) |
-| `gloom` | Gloom (optional, PH5.2, DEC-0150) | the Gloom planets whose shades have changed, each as `[planet ID, shades then, tick then]`; the rest are full, from the seed | whole (grows only with the planets fought over) |
+| `gloom` | Gloom (optional, PH5.2, DEC-0150) | the Gloom planets whose shades have changed, each as `[planet ID, shades then, tick then]`; the rest are full, from the seed. From version 2 (PH5.3, DEC-0151): the shades out (where, how fast, their light, the spark each is locked onto and heading for), the swarms (from where, after which group, how calm) and how long each group has stayed in one place, in fixed room | whole (grows only with the planets fought over; the rest is fixed room) |
 
 **Schema 2** (PH4.7): adds the `crystals` section. A schema 1 save has no `crystals` section and loads as a world with no crystals yet; golden saves `tests/saves/v1.json` and `v2.json` both load.
 
@@ -48,6 +48,8 @@ Each simulation system owns its part of the save (MOD-10). The save is a set of 
 **Schema 4** (DEC-0132): the `flock` section goes to version 3. Light lives in the sparks, so `pool` goes. The migration (`flockTo3`) spreads the pool over the sparks in play, the emptiest first, up to 100 (the starting limit), as a gathered mote's light is spread; what no spark can hold is lost. Golden save `tests/saves/v4.json`; v1 to v3 migrate to it.
 
 **Schema 5** (PH5.2, DEC-0150): adds the `gloom` section. An older save has none and loads with every Gloom planet full, as the seed made it; golden save `tests/saves/v5.json`, v1 to v4 load.
+
+**Schema 6** (PH5.3, DEC-0151): the `gloom` section goes to version 2, adding the shades and swarms out and how long groups have stayed. The migration (`gloomTo2`) adds them empty: an older save loads with no swarm out. The fight's duels are rebuilt every step and not saved. Golden save `tests/saves/v6.json` (with a swarm out); v1 to v5 load.
 
 Planned with the systems that bring them: `social`, `outposts`, `veterans`, `journal`.
 
