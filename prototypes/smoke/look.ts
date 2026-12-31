@@ -17,8 +17,8 @@ interface Quad {
   uniforms: UniformGroup;
 }
 
-export type ShroudStyle = 'shroud' | 'maelstrom' | 'corona';
-const STYLE: Record<ShroudStyle, number> = { shroud: 0, maelstrom: 1, corona: 2 };
+export type ShroudStyle = 'writhe' | 'reach' | 'claw';
+const STYLE: Record<ShroudStyle, number> = { writhe: 0, reach: 1, claw: 2 };
 export interface ShroudLook {
   style: ShroudStyle;
   dark: number;
@@ -29,6 +29,8 @@ export interface ShroudLook {
   ember: number;
   rim: number;
   flow: number;
+  pull: number;
+  count: number;
 }
 
 export function createShroud(): {
@@ -63,6 +65,8 @@ export function createShroud(): {
           uEmber: f1(1),
           uRim: f1(1),
           uFlow: f1(1),
+          uPull: f1(1),
+          uCount: f1(1),
         });
         const positions = new Float32Array(8);
         const geometry = new Geometry({
@@ -76,8 +80,8 @@ export function createShroud(): {
         quads.push(q);
       }
       used++;
-      // Reach past the farthest a flame can go.
-      const reach = 1 + o.thick * 2.2 + 0.1;
+      // Reach past the farthest a tendril can go.
+      const reach = 1 + o.thick * 2.3 + 0.12;
       const h = r * reach;
       const p = q.positions;
       p[0] = x - h;
@@ -103,6 +107,8 @@ export function createShroud(): {
       u['uEmber'] = o.ember;
       u['uRim'] = o.rim;
       u['uFlow'] = o.flow;
+      u['uPull'] = o.pull;
+      u['uCount'] = o.count;
       q.uniforms.update();
       q.mesh.visible = true;
     },

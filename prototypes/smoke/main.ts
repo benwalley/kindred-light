@@ -1,16 +1,19 @@
 /**
- * Mockup UI-025 rev 1: the smoke (PH5.1, VIS-06, GLM-11, DEC-0136, DEC-0137). The last of the
- * pieces UI-022 was split into, after the shades (approved, DEC-0138) and the fight (approved,
- * DEC-0141). The owner, of UI-024's Full smoke: "close… I just want it a little more forboding with
- * more black and more detail and interest and more scary beauty", and "it should be more the shape
- * of the planet like it encircles it instead of sitting on top of it".
+ * Mockup UI-025 rev 2: the smoke (PH5.1, VIS-06, GLM-11, DEC-0136, DEC-0137, DEC-0142). The last
+ * of the pieces UI-022 was split into, after the shades (approved, DEC-0138) and the fight
+ * (approved, DEC-0141). The owner, of UI-024's Full smoke: "more forboding with more black and more
+ * detail and interest and more scary beauty… it encircles it instead of sitting on top of it"; then
+ * of rev 1's Shroud: "darker more like it's sucking in all darkness… the inside should be mostly
+ * dark with some texture and the outside should have slight tendrils that are not as detailed as
+ * the inside reaching out and being interesting."
  *
  * Drawn with the game's own pieces: the display, the Aurora sky and stars, planet bodies, home's
  * ring of sparks as home-layer.ts draws it, the approved shades (DEC-0138) ringing the Gloom's
- * planets, and the wave of energy when a planet is freed. The smoke is shroud.frag: a shell round
- * the planet, blackest at its edge. Three looks to compare (Shroud, Maelstrom, Corona) and the
- * smoke as it was (Before). Free it thins the middle planet's smoke away as its shades go out one
- * by one, with the wave; Gloom returns brings it back.
+ * planets, and the wave of energy when a planet is freed. The smoke is shroud.frag: nearly black
+ * over the planet, its texture draining inward, with smooth dark tendrils reaching out from its
+ * edge. Three kinds of tendril to compare (Writhe, Reach, Claw) and the smoke as it was in UI-024
+ * (Before). Free it thins the middle planet's smoke away as its shades go out one by one, with the
+ * wave; Gloom returns brings it back.
  *
  * Built by build.mjs into prototypes/smoke-mockup.html.
  */
@@ -34,19 +37,23 @@ import { createGloomSmoke } from '../gloom/look';
 import { createShroud, type ShroudStyle } from './look';
 
 const DEF = {
-  style: 'shroud',
+  style: 'writhe',
   /** How black at its thickest. */
   dark: 1,
-  /** How far past the planet's edge it reaches, in planet radii. */
+  /** How far its tendrils reach past the planet's edge, in planet radii. */
   thick: 0.6,
-  /** How much of the planet's face it veils. */
-  veil: 0.9,
-  /** Octaves of noise: more is finer. */
+  /** How dark the planet's face is. */
+  veil: 0.95,
+  /** Octaves of the inside's noise: more is finer. */
   detail: 6,
   fold: 0.7,
   ember: 0.8,
   rim: 0.8,
   flow: 1,
+  /** How fast the inside drains inward. */
+  pull: 1,
+  /** How many tendrils, times the look's own. */
+  count: 1,
 };
 type Opt = typeof DEF;
 /** The approved shade (UI-023 rev 2, DEC-0138). */
@@ -433,6 +440,8 @@ async function main(): Promise<void> {
     ember: pct,
     rim: pct,
     flow: (v) => '×' + v.toFixed(1),
+    pull: (v) => '×' + v.toFixed(1),
+    count: (v) => '×' + v.toFixed(1),
   };
   for (const [k, f] of Object.entries(SL)) {
     const s = $('s-' + k) as HTMLInputElement;
@@ -477,11 +486,11 @@ async function main(): Promise<void> {
       await sleep(2500, id);
       flyTo(GLOOM.x, GLOOM.y, fit(GLOOM.r * 3.4), 1.6);
       await sleep(2000, id);
-      for (const s of ['shroud', 'maelstrom', 'corona', 'before']) {
+      for (const s of ['writhe', 'reach', 'claw', 'before']) {
         setStyle(s);
         await sleep(3500, id);
       }
-      setStyle('shroud');
+      setStyle('writhe');
       await sleep(1500, id);
       setFree(true);
       await sleep(6000, id);
