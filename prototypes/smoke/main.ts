@@ -41,21 +41,21 @@ import { createShroud, type ShroudStyle } from './look';
 const DEF = {
   style: 'smoking',
   /** How black at its thickest. */
-  dark: 0.95,
+  dark: 1,
   /** How far it reaches past the planet's edge, roughly in planet radii. */
   thick: 0.5,
   /** How dark the planet's face is. */
   veil: 0.95,
   /** Octaves of the inside's noise: more is finer. */
   detail: 6,
-  fold: 0.6,
+  fold: 1.1,
   /** All the light in the smoke (its tops, violet and rim light): 0 is black. */
-  light: 1,
-  ember: 0.8,
-  rim: 0.8,
-  flow: 1,
+  light: 0.3,
+  ember: 0,
+  rim: 1,
+  flow: 0.5,
   /** How fast the inside drains inward. */
-  pull: 1,
+  pull: 2.5,
   /** How many strands round the planet, times the look's own. */
   count: 1,
 };

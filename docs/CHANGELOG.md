@@ -15,7 +15,7 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Docs
 
-- **Mockup UI-025 rev 4, the smoke** (PH5.1, DEC-0143): rev 3's nearly black inside, draining inward, with UI-024's smoke streaming off the edge, now without a seam (Smoking, Longer), and a Smoke light slider that takes its light down to black; awaiting the owner's approval.
+- **Mockup UI-025 rev 4, the smoke** (PH5.1, DEC-0143): rev 3's nearly black inside, draining inward, with UI-024's smoke streaming off the edge, now without a seam (Smoking, Longer), and a Smoke light slider that takes its light down to black; the owner's settings are now its defaults (smoke light 30%, no embers, slower, draining in faster); awaiting the owner's approval.
 - **Mockup UI-025 rev 3, the smoke** (PH5.1, DEC-0143): the drawn tendrils are gone; past a black edge the smoke is noise again, coarser than the inside, reaching out in dark wisps (Shroud, Wisps, Curl); awaiting the owner's approval.
 - **Mockup UI-025 rev 2, the smoke** (PH5.1, DEC-0143): nearly black over the planet and drawing inward, with smooth dark tendrils reaching out (Writhe, Reach, Claw); sliders for how many tendrils and how fast it drains in; awaiting the owner's approval.
 - **The smoke draws the dark in, with dark wisps** (DEC-0143): mostly dark inside with some texture, wisps of noise-made smoke reaching out past its edge, not drawn tendrils (GLM-11, gloom Look).
