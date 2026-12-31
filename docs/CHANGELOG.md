@@ -2,7 +2,7 @@
 title: Changelog
 status: living
 owner: Lead developer
-last_updated: 2026-12-30
+last_updated: 2026-12-31
 ---
 
 # Changelog
@@ -15,24 +15,29 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Added
 
+- **The Gloom comes for your planets** (PH5.5, GLM-31, GLM-37, GLM-38, GLM-44, OUT-16, DEC-0154): now and then a raid sets out from a Gloom planet near a planet you hold. It drifts in slowly; as it enters the planet's light the Journal's glyph turns red and beats until you open it, and the Journal says what is happening, with Go there (UI-026 rev 3). Then it comes faster. The sparks on the planet come off as a group to guard it, and it makes no sparks while it is attacked; beaten, they go back on and the Journal says it held. With nothing left to defend it the planet is taken: a Gloom planet, its crystals lost. Home can be taken too, and freed and settled again. The Gloom also takes empty planets near you, and planets whose Held you left. On the tuning panel, Raid a planet.
 - **Attacking and freeing Gloom planets, and the Held's choice** (PH5.4, GLM-10, GLM-33, GLM-16, GLM-41, GLM-42, GLM-44, DEC-0152, DEC-0153): tap a Gloom planet for its card (UI-026 rev 3): whose sparks and how many, then Attack with n; the brightest go, the rest wait behind them. Its shades come out in a line to meet them; Pull back sends yours away and the defenders home. With its last shade gone it is freed, never to fill again: with no Held it is empty and yours to settle; with Held, its card opens on them: Take it (the planet is yours and a third of them join you as plain sparks), Leave them (free, slowly brightening) or Give them light (from your sparks nearby, the fullest first; warm motes fly down and they brighten). Any planet nobody holds can now be settled like home, from the same card, holding sparks by its size and turning gold once settled. On the tuning panel, Jump to the Held.
 - **The fight and roaming swarms** (PH5.3, LGT-30 to LGT-33, GLM-32, GLM-35, DEC-0151): a group that stays near a Gloom planet draws small swarms, more the longer it stays; their shades share your sparks out, lock on and drain them while your sparks drain them back, spare sparks helping, drawn as UI-024's ribbon beams with glitter, shrinking shades and bursts. Fly away to break off: shades can't keep up with a sent group. A swarm that finds no fight goes home. The tuning panel's Send a swarm brings one at once.
 - **Gloom planets** (PH5.2, GLM-30, GLM-11, GLM-39, DEC-0150): some planets start Gloom-held from the seed, more and stronger farther out (about a third of ring 2's, half of ring 3's, most past it). Each is wrapped in the approved smoke (UI-025), thicker the more shades it holds, ringed by its shades (UI-023) and, at some, its dim Held closer in (UI-026). A Gloom planet below its limit makes a shade every 30 s of play. The tuning panel's Jump to a Gloom planet and Thin the Gloom (it keeps one shade and fills again) let you see them; tapping one does nothing until attacking comes (PH5.4).
 
 ### Save format
 
+- **Schema 8** (PH5.5, DEC-0154): the `home` section goes to version 3 with each planet's guards, and the `gloom` section to version 4 with planets the Gloom took and the raids out; older saves load with nothing taken and no raid out. Golden save `tests/saves/v8.json`.
 - **Schema 7** (PH5.4, DEC-0153): the `home` section goes to version 2 with the other planets you hold, and the `gloom` section to version 3 with freed planets, their Held's choice and brightness, the defenders and the tick the Gloom last ran; older saves load with nothing freed and no other planet held. Golden save `tests/saves/v7.json`.
 - **Schema 6** (PH5.3, DEC-0151): the `gloom` section goes to version 2 with the shades and swarms out and how long each group has stayed; older saves load with none out. Golden save `tests/saves/v6.json`.
 - **Schema 5** (PH5.2, DEC-0150): a `gloom` section, the Gloom planets whose shades have changed; older saves load with every Gloom planet full. Golden save `tests/saves/v5.json`.
 
 ### Tuning
 
+- **`gloom.raidReach`, `raidChance`, `raidShare`, `raidMax`, `raidCap`, `raidSpeed`, `raidSlow`, `raidAccel`, `takeTime`, `spreadChance`, `spreadReach`** (PH5.5, DEC-0154): how often raids come for your planets, how big, how fast they come in and speed up, how long an undefended planet holds out, and how the Gloom spreads to empty planets.
 - **`gloom.alert`, `post`, `heldDim`, `heldBrighten`, `giveReach`, `giveKeep`, `giveWorth`** (PH5.4, DEC-0153): how near attackers keep the defenders out, where attackers stand, how dim the Held are and how fast they brighten, and giving them light.
 - **`gloom.*` fight and swarms** (PH5.3, DEC-0151): drain, worth, reach, breakAt, gang, duel, the shades' speed and turning, and how often, how big and how many swarms come and when they give up.
 - **`gloom.*`** (PH5.2, DEC-0150): which planets are held and how strongly, the Held, how fast shades come back, and how the smoke thins.
 
 ### Docs
 
+- **Raids and taken planets built** (PH5.5, DEC-0154): gloom.md, outposts.md and information-and-journal.md (as built), simulation.md, modularity.md, save-system.md, tuning-reference.md and phases.md; decision record DEC-0154.
+- **PH5.4 done**: the owner confirmed attacking, freeing and the Held's choice.
 - **Attacking and the Held built** (PH5.4, DEC-0152, DEC-0153): gloom.md and outposts.md (as built), simulation.md, modularity.md, save-system.md, tuning-reference.md and phases.md; decision record DEC-0153.
 - **Any planet can be held, from PH5.4** (DEC-0152, the owner): settling any empty planet like home is built now, so a freed planet can be settled and Take it makes a Held planet yours; the Held who join you are plain sparks until Bound sparks come (PH6.2).
 - **PH5.3 done** (DEC-0151): the owner confirmed the fight and roaming swarms.

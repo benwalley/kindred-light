@@ -2,8 +2,8 @@
 title: Decision records
 status: living
 owner: Project owner
-last_updated: 2026-12-30
-decisions: [DEC-0030, DEC-0034, DEC-0035, DEC-0036, DEC-0037, DEC-0067, DEC-0072, DEC-0079, DEC-0080, DEC-0084, DEC-0089, DEC-0095, DEC-0098, DEC-0102, DEC-0104, DEC-0107, DEC-0110, DEC-0115, DEC-0119, DEC-0131]
+last_updated: 2026-12-31
+decisions: [DEC-0030, DEC-0034, DEC-0035, DEC-0036, DEC-0037, DEC-0067, DEC-0072, DEC-0079, DEC-0080, DEC-0084, DEC-0089, DEC-0095, DEC-0098, DEC-0102, DEC-0104, DEC-0107, DEC-0110, DEC-0115, DEC-0119, DEC-0131, DEC-0154]
 ---
 
 # Decision records
@@ -61,3 +61,4 @@ Full records for decisions big enough to need context, options and consequences.
 | [DEC-0150 PH5.2 builds Gloom planets from the seed in an optional Gloom system, their shades worked out from play time, with a gloom save section (schema 5)](DEC-0150-gloom-planets-from-the-seed.md) | Accepted |
 | [DEC-0151 PH5.3 builds the fight and roaming swarms as individual shades in fixed room, in the Gloom system run before Light, with gloom section version 2 (schema 6)](DEC-0151-swarms-and-the-fight.md) | Accepted |
 | [DEC-0153 PH5.4 builds attacking from the planet card, defenders, freeing and the Held's choice in the Gloom system, other planets you hold in Home, with schema 7](DEC-0153-attacking-and-the-held.md) | Accepted |
+| [DEC-0154 PH5.5 builds raids on your planets and the Gloom taking planets in the Gloom system, guards in Home, with schema 8](DEC-0154-raids-and-taken-planets.md) | Accepted |

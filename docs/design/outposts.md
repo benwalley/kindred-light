@@ -2,8 +2,8 @@
 title: Outposts
 status: approved
 owner: Project owner
-last_updated: 2026-12-30
-decisions: [DEC-0019, DEC-0020, DEC-0021, DEC-0064, DEC-0107, DEC-0110, DEC-0119, DEC-0121, DEC-0122, DEC-0127, DEC-0152, DEC-0153]
+last_updated: 2026-12-31
+decisions: [DEC-0019, DEC-0020, DEC-0021, DEC-0064, DEC-0107, DEC-0110, DEC-0119, DEC-0121, DEC-0122, DEC-0127, DEC-0152, DEC-0153, DEC-0154]
 ---
 
 # Outposts: settling the world
@@ -28,6 +28,8 @@ You don't just carry the flock through the world, you settle it. Leave part of y
 
 **As built (PH5.4, [DEC-0152](../DECISIONS.md), [DEC-0153](../decisions/DEC-0153-attacking-and-the-held.md)):** any planet nobody holds (not a rock-field rock, not the Gloom's or its Held's) is settled the same way as home, from the same planet card: "An empty planet · Put sparks on it to make it yours", then "Settling…", then "Your planet". Each holds `home.holds` (20) × its radius over the start planet's, at least one, and buds and lets sparks off as home does; once settled it turns gold. A planet left empty before it is settled is let go. A freed Gloom planet with no Held is empty again (GLM-16), and Take it makes a Held planet yours at once (GLM-41). Levels, light, guards and crystals stay with home for now.
 
+**As built (PH5.5, [DEC-0154](../decisions/DEC-0154-raids-and-taken-planets.md)):** the Gloom raids any planet you hold, home included (OUT-10, GLM-37): when the raid reaches it, the sparks on its ring come off as a group of guards to meet it, and it makes none while the raid lasts; beaten, the guards still near go back on. With nothing left to defend it the planet is the Gloom's and every crystal set in it is lost (OUT-16). Home taken is empty and the Gloom's until you free it, then yours to settle again.
+
 ## Strays who settle
 
 | ID | Rule |
@@ -41,7 +43,7 @@ You don't just carry the flock through the world, you settle it. Leave part of y
 | ID | Rule |
 |---|---|
 | OUT-10 | The Gloom's swarm attacks your outposts, home included, and the longer you stay at one the more it comes (DEC-0064, DEC-0110, GLM-35; [GLM-31](gloom.md#the-glooms-swarm)): a weak or isolated outpost can be taken. It attacks them far from you too, while the game is open (DEC-0110); how much warning, and how far it acts, is [OQ-32](../open-questions.md). |
-| OUT-11 | You always get a warning first (it flickers on the map), then can return to defend it or call its sparks home. |
+| OUT-11 | You always get a warning first, then can return to defend it or call its sparks home. The warning is the Journal turning red and beating (GLM-37, DEC-0147, DEC-0148); it was a flicker on the map. |
 | OUT-12 | Neighbors notice: settlements near your outposts slowly warm to you if you have been kind, and grow wary if you have been attacking. |
 | OUT-13 | Outposts never grow, decay or fall while the app is closed (NO-06). Pressure only builds while you play nearby (unless OQ-32 decides otherwise). |
 

@@ -2,8 +2,8 @@
 title: Starting numbers (tuning reference)
 status: living
 owner: Lead developer
-last_updated: 2026-12-30
-decisions: [DEC-0016, DEC-0017, DEC-0022, DEC-0025, DEC-0032, DEC-0033, DEC-0035, DEC-0038, DEC-0039, DEC-0040, DEC-0042, DEC-0043, DEC-0044, DEC-0046, DEC-0047, DEC-0054, DEC-0055, DEC-0056, DEC-0057, DEC-0058, DEC-0061, DEC-0065, DEC-0068, DEC-0071, DEC-0072, DEC-0073, DEC-0076, DEC-0078, DEC-0080, DEC-0082, DEC-0083, DEC-0084, DEC-0085, DEC-0086, DEC-0089, DEC-0090, DEC-0094, DEC-0095, DEC-0098, DEC-0104, DEC-0105, DEC-0107, DEC-0111, DEC-0113, DEC-0115, DEC-0116, DEC-0117, DEC-0118, DEC-0122, DEC-0126, DEC-0129, DEC-0130, DEC-0131, DEC-0132, DEC-0150, DEC-0151, DEC-0153]
+last_updated: 2026-12-31
+decisions: [DEC-0016, DEC-0017, DEC-0022, DEC-0025, DEC-0032, DEC-0033, DEC-0035, DEC-0038, DEC-0039, DEC-0040, DEC-0042, DEC-0043, DEC-0044, DEC-0046, DEC-0047, DEC-0054, DEC-0055, DEC-0056, DEC-0057, DEC-0058, DEC-0061, DEC-0065, DEC-0068, DEC-0071, DEC-0072, DEC-0073, DEC-0076, DEC-0078, DEC-0080, DEC-0082, DEC-0083, DEC-0084, DEC-0085, DEC-0086, DEC-0089, DEC-0090, DEC-0094, DEC-0095, DEC-0098, DEC-0104, DEC-0105, DEC-0107, DEC-0111, DEC-0113, DEC-0115, DEC-0116, DEC-0117, DEC-0118, DEC-0122, DEC-0126, DEC-0129, DEC-0130, DEC-0131, DEC-0132, DEC-0150, DEC-0151, DEC-0153, DEC-0154]
 ---
 
 # Starting numbers
@@ -277,6 +277,10 @@ All are on the debug tuning panel.
 | `gloom.alert`, `post` | Attacking (GLM-10, GLM-44, DEC-0153): a Gloom planet's defenders stay out while attackers are this near its surface or heading there (and in Lead its card opens this near); attackers stand this far off its surface, plus `duel` | — | 300 px, 24 px |
 | `gloom.heldDim`, `heldBrighten` | The Held (GLM-41): how bright they are under the Gloom and until you choose; left or given light, how much brighter a minute, up to full | — | 15%, 2%/min |
 | `gloom.giveReach`, `giveKeep`, `giveWorth` | Giving the Held light (GLM-42): your sparks this near its surface give, each keeping this much; it takes this much light for each Held to go from dark to full | — | 200 px, 15, 80 |
+| `gloom.raidReach`, `raidChance`, `raidShare`, `raidMax`, `raidCap` | Raids on your planets (GLM-37, DEC-0154): a Gloom planet this near a planet you hold may raid it, by this chance every `swarmEvery`; it takes this share of its shades (at least `swarmMin`), at most this many; at most this many raids out at once | — | 6 screens, 3%, 0.5, 16, 2 |
+| `gloom.raidSpeed`, `raidSlow`, `raidAccel` | How a raid comes (GLM-37, UI-026): this fast until it is in the planet's light (`sight.homeLight`), then from this slowly, this much faster each second, up to `shadeSpeed` | — | 40 px/s, 25 px/s, 4 px/s² |
+| `gloom.takeTime` | A raid at a planet with no spark of yours within `alert` of it and none on it takes it after this long (GLM-37) | — | 4 s |
+| `gloom.spreadChance`, `spreadReach` | The Gloom spreads (GLM-31): near each of your planets and groups, by this chance every `swarmEvery`, the nearest Gloom planet raids the empty planet nearest it within this | — | 2%, 4 screens |
 | `sight.reach`, `sight.spread` | You see this far round each group's middle, plus this many times its sparks' spread (WLD-16; upgradable later, PRG-09) | 1,250 px, 1.5 | 625, 1.5 (PH4.3, DEC-0116) |
 | `sight.homeLight` | Your planet lights this far past its surface (WLD-15) | 1,500 px | 1,500 (PH4.3, UI-017) |
 | `sight.markEvery` | How often where your groups can see is added to where you have been (WLD-17) | 0.1 s | 0.1 (PH4.3, DEC-0118) |
