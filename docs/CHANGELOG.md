@@ -15,6 +15,7 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Docs
 
+- **The Journal's warning beats** (PH5.1, DEC-0148): the owner chose Beat from mockup UI-026 rev 3; the glyph turns red and beats like a heart while the Gloom comes for a planet you hold.
 - **Mockup UI-026 rev 3, attacking, the Held and the warning** (PH5.1, DEC-0146, DEC-0147): the attack card says nothing about the Gloom's strength; the warning is the Journal's glyph turning red (Blink, Glow, Beat), and the Journal says what is happening, with Go there; awaiting the owner's approval.
 - **Mockup UI-026 rev 2, attacking, the Held and the warning** (PH5.1, DEC-0145): the card shows how strong the Gloom is and never who has more (Number, Both, or Pips without a number, NO-09); the warning is drawn on the screen on Home's side (Pulse, Red fog, Dark fog, Red pulse) and a tap on it goes to Home; awaiting the owner's approval.
 - **Mockup UI-026 rev 1, attacking, the Held and the warning** (PH5.1, GLM-10, GLM-37, GLM-41, GLM-42, LGT-32): the planet card's attack section with three ways to show which side is stronger, the choice at the Held, and three warnings when a swarm enters Home's light, drawn with the approved shades, fight and smoke; awaiting the owner's approval.

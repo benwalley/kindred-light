@@ -48,8 +48,8 @@ import { createShroud, type ShroudLook } from '../smoke/look';
 const DEF = {
   zap: 'ribbon',
   pop: 'burst',
-  /** The warning: the Journal's glyph turns red and blinks, glows or beats. */
-  warn: 'blink',
+  /** The warning: the Journal's glyph turns red and beats like a heart (the owner chose Beat, DEC-0148). */
+  warn: 'beat',
   /** How the Held take light (built with trust in PH6): little, lot or turn. */
   react: 'little',
   drain: 1.5,

@@ -3,7 +3,7 @@ title: The Gloom
 status: approved
 owner: Project owner
 last_updated: 2026-12-30
-decisions: [DEC-0019, DEC-0020, DEC-0034, DEC-0064, DEC-0091, DEC-0110, DEC-0127, DEC-0134, DEC-0135, DEC-0136, DEC-0137, DEC-0138, DEC-0139, DEC-0140, DEC-0141, DEC-0142, DEC-0143, DEC-0144, DEC-0145, DEC-0146, DEC-0147]
+decisions: [DEC-0019, DEC-0020, DEC-0034, DEC-0064, DEC-0091, DEC-0110, DEC-0127, DEC-0134, DEC-0135, DEC-0136, DEC-0137, DEC-0138, DEC-0139, DEC-0140, DEC-0141, DEC-0142, DEC-0143, DEC-0144, DEC-0145, DEC-0146, DEC-0147, DEC-0148]
 ---
 
 # The Gloom
@@ -21,7 +21,7 @@ The Gloom is darkness that spreads. It is the game's one rival, a swarm of **sha
 | GLM-33 | **Freeing a Gloom planet** means wiping out every shade it holds. When the last is gone the planet is freed, with the freeing moment (GLM-12). |
 | GLM-34 | **The only rival empire:** species never expand against you. You win them by kindness; attacking one stays a choice with its costs (SOC-54). |
 | GLM-35 | **Small swarms roam** and attack your groups. The longer your groups stay at one planet, the more come for it. A planet you hold, home included, can be taken while you are away, while the game is open (GLM-37, DEC-0110). |
-| GLM-37 | **Coming for your planet** (DEC-0134): you are warned when a swarm enters the light round a planet you hold (WLD-15): the Journal's glyph turns red until you open it, and the Journal says what is happening, with Go there (DEC-0147). It attacks slowly at first, then faster; the sparks on the planet and in orbit round it come out to meet it on their own (GLM-44). With no sparks left to defend it, the planet is taken: it becomes a Gloom planet and loses every crystal set in it (OUT-16). Leaving sparks on or near a planet to guard it is part of the strategy. |
+| GLM-37 | **Coming for your planet** (DEC-0134): you are warned when a swarm enters the light round a planet you hold (WLD-15): the Journal's glyph turns red and beats like a heart until you open it, and the Journal says what is happening, with Go there (DEC-0147, DEC-0148). It attacks slowly at first, then faster; the sparks on the planet and in orbit round it come out to meet it on their own (GLM-44). With no sparks left to defend it, the planet is taken: it becomes a Gloom planet and loses every crystal set in it (OUT-16). Leaving sparks on or near a planet to guard it is part of the strategy. |
 | GLM-44 | **Defenders come out** (DEC-0137): whenever an attacking force comes near a planet, its defenders come out to meet it and fight rather than waiting to be attacked: a Gloom planet's shades against your sparks, your planet's sparks and guards against a swarm. They stay close to their planet while they fight, between it and the attackers, so the two sides stay apart and it is plain who is winning: bunched in a short line, two or three rows deep, on the side the attackers come from, not spread round the planet (DEC-0140). The two in a duel keep moving, pressing in and backing off. |
 | GLM-38 | **Wherever you hold a planet**, while the game is open and never while it is closed (NO-06, DEC-0134): the Gloom acts near your groups and your planets, however far apart they are. Elsewhere it waits (see [how it scales](#how-it-scales)). |
 
