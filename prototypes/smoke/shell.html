@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>The smoke</title>
-<meta name="claude:search" content="An interactive mockup for Kindred Light, drawn with the game's own sky and planets: the Gloom's dark smoke wrapped round the planets it holds, nearly black over the planet and draining inward, with smooth dark tendrils reaching out from its edge. Three kinds of tendril to compare (Writhe, Reach, Claw) and the earlier smoke, sliders for blackness, reach, detail, tendrils and light, and a button that frees a planet as its shades go out one by one.">
+<meta name="claude:search" content="An interactive mockup for Kindred Light, drawn with the game's own sky and planets: the Gloom's dark smoke wrapped round the planets it holds, nearly black over the planet and draining inward, with dark wisps of smoke reaching out from its edge. Three edges to compare (Shroud, Wisps, Curl) and the earlier smoke, sliders for blackness, reach, detail, wisps and light, and a button that frees a planet as its shades go out one by one.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600&display=swap">
 <style>
 /* VOICE  the game's: quiet, a few words; the panel speaks plainly
-   IDEA   UI-025 rev 2 (PH5.1, VIS-06, GLM-11, DEC-0136, DEC-0142): the smoke alone, wrapped round the planet: nearly black inside, draining inward, with dark tendrils reaching out
+   IDEA   UI-025 rev 3 (PH5.1, VIS-06, GLM-11, DEC-0136, DEC-0142, DEC-0143): the smoke alone, wrapped round the planet: nearly black inside, draining inward, with dark wisps of smoke reaching out
    PICTURE the game's renderer: Aurora sky, planets, home's ring of sparks, the approved shades; home, a Gloom planet, a Gloom planet keeping the Held
    COLOUR the game's: gold for you and home; black, violet and a little magenta for the Gloom
    TYPE   Figtree */
@@ -83,22 +83,22 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radiu
 <body>
 <div id="game"></div>
 <div class="more" id="more" role="dialog" aria-label="Options">
-  <p class="note"><b>UI-025 rev 2, the smoke (PH5.1, GLM-11, DEC-0136, DEC-0142).</b> The last of three pieces, after the shades (DEC-0138) and the fight (DEC-0141). The Gloom's smoke wraps round its planet. <b>Inside</b> it is nearly black, its texture slowly <b>draining inward</b> and turning, as if the planet sucks in all the dark round it. <b>Outside</b>, smooth dark <b>tendrils</b> grow from its black edge, thick at the root and thin at the tip, each reaching its own length and slowly writhing, a faint violet along their sides. Faint embers glint inside, and the planet's last light catches at its rim. The shades ring it inside the black.</p>
-  <p class="note"><b>Writhe</b>: tendrils that curl. <b>Reach</b>: more of them, long and straighter, like fingers. <b>Claw</b>: a few thick, hooked ones. <b>Before</b>: UI-024's Full smoke, to compare. <b>Free it</b> thins the middle planet's smoke away as its shades go out one by one, with the wave of energy; <b>Gloom returns</b> brings it back.</p>
+  <p class="note"><b>UI-025 rev 3, the smoke (PH5.1, GLM-11, DEC-0136, DEC-0142, DEC-0143).</b> The last of three pieces, after the shades (DEC-0138) and the fight (DEC-0141). <b>Inside</b>, over the planet, the smoke is nearly black, its texture slowly <b>draining inward</b> and turning, as if the planet sucks in all the dark round it. <b>Outside</b>, past a black edge, it is smoke again, as in rev 1, but coarser than the inside and stretched out from the planet into <b>dark wisps</b> that drift slowly in, thinning and breaking up as they reach out, a faint violet at their thin edges. Faint embers glint inside, and the planet's last light catches at its rim. The shades ring it inside the black.</p>
+  <p class="note"><b>Shroud</b>: rev 1's billowy edge. <b>Wisps</b>: longer, stretched out from the planet. <b>Curl</b>: more twisted. <b>Before</b>: UI-024's Full smoke, to compare. <b>Free it</b> thins the middle planet's smoke away as its shades go out one by one, with the wave of energy; <b>Gloom returns</b> brings it back.</p>
   <div class="row"><label for="s-dark">Black</label><input id="s-dark" type="range" min="0.4" max="1" step="0.02"><output id="o-dark"></output></div>
-  <div class="row"><label for="s-thick">Tendrils reach</label><input id="s-thick" type="range" min="0.15" max="1.3" step="0.05"><output id="o-thick"></output></div>
+  <div class="row"><label for="s-thick">Reach</label><input id="s-thick" type="range" min="0.15" max="1.3" step="0.05"><output id="o-thick"></output></div>
   <div class="row"><label for="s-veil">Face darkness</label><input id="s-veil" type="range" min="0" max="1" step="0.05"><output id="o-veil"></output></div>
   <div class="row"><label for="s-detail">Inside detail</label><input id="s-detail" type="range" min="3" max="7" step="0.5"><output id="o-detail"></output></div>
-  <div class="row"><label for="s-fold">Violet edges</label><input id="s-fold" type="range" min="0" max="2" step="0.05"><output id="o-fold"></output></div>
+  <div class="row"><label for="s-fold">Violet edge</label><input id="s-fold" type="range" min="0" max="2" step="0.05"><output id="o-fold"></output></div>
   <div class="row"><label for="s-ember">Embers</label><input id="s-ember" type="range" min="0" max="2" step="0.05"><output id="o-ember"></output></div>
   <div class="row"><label for="s-rim">Rim light</label><input id="s-rim" type="range" min="0" max="2" step="0.05"><output id="o-rim"></output></div>
-  <div class="row"><label for="s-count">Tendrils</label><input id="s-count" type="range" min="0.4" max="2.5" step="0.1"><output id="o-count"></output></div>
+  <div class="row"><label for="s-count">Wisps</label><input id="s-count" type="range" min="0.4" max="2.5" step="0.1"><output id="o-count"></output></div>
   <div class="row"><label for="s-pull">Drains in</label><input id="s-pull" type="range" min="0" max="4" step="0.1"><output id="o-pull"></output></div>
   <div class="row"><label for="s-flow">Moves</label><input id="s-flow" type="range" min="0" max="3" step="0.1"><output id="o-flow"></output></div>
-  <p class="note">Tendrils reach: how far past the planet's edge they go, in planet radii. Face darkness: how dark the planet's face is (its edge is always black). Inside detail: how fine the inside's texture is. Tendrils: how many, times the look's own. Drains in: how fast the inside flows inward. Moves: how fast it all turns and writhes. Pinch or use View to look closer.</p>
+  <p class="note">Reach: how far past the planet's edge the smoke goes, in planet radii. Face darkness: how dark the planet's face is (its edge is always black). Inside detail: how fine the inside's texture is. Wisps: how many round the planet, times the look's own. Drains in: how fast the inside flows inward. Moves: how fast it all turns and writhes. Pinch or use View to look closer.</p>
 </div>
 <div class="dock" id="dock">
-  <div class="seg" role="group" aria-label="Smoke look" style="--n:4"><span>Smoke</span><button data-o="style:writhe">Writhe</button><button data-o="style:reach">Reach</button><button data-o="style:claw">Claw</button><button data-o="style:before">Before</button></div>
+  <div class="seg" role="group" aria-label="Smoke look" style="--n:4"><span>Smoke</span><button data-o="style:shroud">Shroud</button><button data-o="style:wisps">Wisps</button><button data-o="style:curl">Curl</button><button data-o="style:before">Before</button></div>
   <div class="seg" role="group" aria-label="View"><span>View</span><button data-v="close">Close</button><button data-v="mid">Mid</button><button data-v="map">Map</button></div>
   <div class="dacts">
     <button class="act tog" id="pilot" aria-pressed="false">Show me</button>

@@ -17,8 +17,8 @@ interface Quad {
   uniforms: UniformGroup;
 }
 
-export type ShroudStyle = 'writhe' | 'reach' | 'claw';
-const STYLE: Record<ShroudStyle, number> = { writhe: 0, reach: 1, claw: 2 };
+export type ShroudStyle = 'shroud' | 'wisps' | 'curl';
+const STYLE: Record<ShroudStyle, number> = { shroud: 0, wisps: 1, curl: 2 };
 export interface ShroudLook {
   style: ShroudStyle;
   dark: number;
@@ -80,8 +80,8 @@ export function createShroud(): {
         quads.push(q);
       }
       used++;
-      // Reach past the farthest a tendril can go.
-      const reach = 1 + o.thick * 2.3 + 0.12;
+      // Reach past the farthest a wisp can go.
+      const reach = 1 + o.thick * 1.4 + 0.2;
       const h = r * reach;
       const p = q.positions;
       p[0] = x - h;
