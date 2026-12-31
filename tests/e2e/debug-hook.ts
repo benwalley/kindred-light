@@ -99,6 +99,17 @@ declare global {
         mined: number;
         boosts: Record<string, number>;
       };
+      /** The Gloom planet nearest the leader of the group you fly (PH5.2), or null. */
+      gloom(): {
+        id: number;
+        x: number;
+        y: number;
+        r: number;
+        shades: number;
+        limit: number;
+        held: number;
+        light: number;
+      } | null;
       save(): {
         status: string;
         note: string;

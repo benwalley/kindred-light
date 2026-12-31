@@ -13,6 +13,7 @@ import {
   RockSites,
   type RockSite,
 } from '../crystals/sites';
+import { GloomFinder, type GloomList } from '../gloom/find';
 import { MoteField, type MoteList } from '../motes/field';
 import { RockField, type RockList } from '../rocks';
 import {
@@ -205,6 +206,24 @@ export interface SimQueries {
   getNextGroupColour(): number;
   /** How wide a group of `followers` sparks round its leader is, px (a split's new group, UI-007). */
   getGroupRadius(followers: number): number;
+  /**
+   * The Gloom planets whose disc, widened by `pad` px, overlaps the box, written into `out` with
+   * the shades each holds now, its limit, its shades' light and the Held it keeps (PH5.2,
+   * GLM-30, GLM-39). None while the Gloom is switched off. Allocates only to grow `out`.
+   */
+  getGloomPlanets(
+    minX: number,
+    minY: number,
+    maxX: number,
+    maxY: number,
+    pad: number,
+    out: GloomList,
+  ): GloomList;
+  /**
+   * The Gloom planet nearest (`x`, `y`) within `reach` px of its surface, as `out`'s only entry,
+   * or `out.count` 0 (debug tools, PH5.2).
+   */
+  getGloomNear(x: number, y: number, reach: number, out: GloomList): GloomList;
 }
 
 /** The groups in use (PH1.12): `count` entries, yours first. Fixed room for `MAX_GROUPS`. */
@@ -429,6 +448,7 @@ export function createQueries(
 ): SimQueries {
   const heading = createHeadingPredictor(state, tuning);
   const field = new RockField();
+  const gloomFinder = new GloomFinder();
   const motes = new MoteField();
   const beaconSites = new BeaconSites();
   const rockSites = new RockSites();
@@ -696,6 +716,17 @@ export function createQueries(
         ? (state.groups.name[group] ?? '')
         : '',
     getGroupRadius: (followers) => groupRadius(tuning, followers),
+    getGloomPlanets(minX, minY, maxX, maxY, pad, out) {
+      out.count = 0;
+      if (!activeSystems().includes('gloom')) return out;
+      const { seed, gloom, tick } = state;
+      return gloomFinder.inBox(seed, tuning, gloom, tick, minX, minY, maxX, maxY, pad, out);
+    },
+    getGloomNear(x, y, reach, out) {
+      out.count = 0;
+      if (!activeSystems().includes('gloom')) return out;
+      return gloomFinder.nearest(state.seed, tuning, state.gloom, state.tick, x, y, reach, out);
+    },
     getNextGroupColour: () => nextGroupColour(state.groups, firstFreeSlot(state)),
     chooseSplit(group, count, out) {
       const n = state.sparkCount;

@@ -267,6 +267,8 @@ describe('PH4.5 SAV-02: golden saves', () => {
     w.state.crystals.mined.add(rockId(siteId(1, 0), 2));
     w.state.crystals.stores.push({ kind: CrystalKind.speed, ring: 2 });
     w.state.crystals.set.push({ kind: CrystalKind.holds, ring: 1, planet: START_PLANET_ID });
+    // From schema 5 (PH5.2): a Gloom planet thinned, filling up again.
+    w.state.gloom.planets.set(123_456, { shades: 3, since: 600 });
     writeFileSync(file, `${saveToJson(wholeSave(w.state, { ...TAKE, now: 1_767_052_800_000 }))}\n`);
   }
 

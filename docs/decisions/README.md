@@ -58,3 +58,4 @@ Full records for decisions big enough to need context, options and consequences.
 | [DEC-0135 Some Gloom planets keep Held sparks; once the Gloom is beaten you take, leave or give light](DEC-0135-held-sparks.md) | Accepted |
 | [DEC-0136 Fights take time; sparks and shades drain each other, and the Gloom looks like dark sparks and smoke](DEC-0136-fights-take-time.md) | Accepted |
 | [DEC-0137 Shades ring their planet as your sparks ring yours; defenders come out to meet attackers; longer fights that show who is winning](DEC-0137-shades-ring-defenders-come-out.md) | Accepted |
+| [DEC-0150 PH5.2 builds Gloom planets from the seed in an optional Gloom system, their shades worked out from play time, with a gloom save section (schema 5)](DEC-0150-gloom-planets-from-the-seed.md) | Accepted |

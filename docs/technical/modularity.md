@@ -3,7 +3,7 @@ title: Systems, contracts and safe change
 status: approved
 owner: Lead developer
 last_updated: 2026-12-30
-decisions: [DEC-0003, DEC-0011, DEC-0014, DEC-0016, DEC-0019, DEC-0020, DEC-0026, DEC-0033, DEC-0035, DEC-0039, DEC-0042, DEC-0043, DEC-0044, DEC-0046, DEC-0047, DEC-0054, DEC-0055, DEC-0056, DEC-0068, DEC-0071, DEC-0076, DEC-0077, DEC-0080, DEC-0082, DEC-0086, DEC-0089, DEC-0090, DEC-0093, DEC-0095, DEC-0098, DEC-0104, DEC-0108, DEC-0115, DEC-0118, DEC-0122, DEC-0123, DEC-0126, DEC-0129, DEC-0131, DEC-0132, DEC-0133, DEC-0134]
+decisions: [DEC-0003, DEC-0011, DEC-0014, DEC-0016, DEC-0019, DEC-0020, DEC-0026, DEC-0033, DEC-0035, DEC-0039, DEC-0042, DEC-0043, DEC-0044, DEC-0046, DEC-0047, DEC-0054, DEC-0055, DEC-0056, DEC-0068, DEC-0071, DEC-0076, DEC-0077, DEC-0080, DEC-0082, DEC-0086, DEC-0089, DEC-0090, DEC-0093, DEC-0095, DEC-0098, DEC-0104, DEC-0108, DEC-0115, DEC-0118, DEC-0122, DEC-0123, DEC-0126, DEC-0129, DEC-0131, DEC-0132, DEC-0133, DEC-0134, DEC-0150]
 ---
 
 # Systems, contracts and safe change
@@ -83,7 +83,7 @@ Update this table whenever a system is added or its contract changes. **Built so
 | Beacons (built, PH4.3, DEC-0118; optional) | `seed`, `led`, `groups` (any group's leader stopped near a beacon feeds it, DEC-0131), positions, velocities | `beaconFill`, `beaconsLit` | `BeaconFed` | `BeaconFeed` (a request to Light), `BeaconLit` | — (beacons are placed by `BeaconSites` from the seed and `beacons.*`) |
 | Light | `LightDelta` requests, healing sources (built, PH2.1: `sparkCount`, positions, the debug `debugLight` command; PH2.2: `LightDelta`, `group`; PH2.5: `tick`, `MoteTaken`; PH4.3: `BeaconFeed`) | `light` (built, PH2.1, DEC-0086; up to `light.limit`, and gathered light spreads into it, DEC-0132) | `LightDelta`, `MoteTaken`, `BeaconFeed` (PH4.3), `give`, `attack` | `SparkOut`, `BeaconFed` (PH4.3), `Healed` | — (the spend model went with the pool, DEC-0132; healing rules are the Healing model's, DEC-0095) |
 | Sight (built, PH4.3, DEC-0118; optional) | `tick`, positions, `group`, `groups` | `explored` (where you have been, for good) | — | — | — |
-| Gloom | planets, positions, spark light and worth | Gloom planets, shades, swarms | `Contact` | `Freed`, `PlanetTaken`, `GloomWarning`, `LightDelta` | `tuning.gloom.model` |
+| Gloom (built in part, PH5.2, DEC-0150; optional) | `tick`, `seed` (its planets, limits and Held come from the seed and the planet field, `sim/gloom/sites.ts`); later positions, spark light and worth | `gloom` (the Gloom planets whose shades changed, each with the tick; shades now are worked out when asked); later shades in fights, swarms | `debugGloom` (debug only); later `Contact` | — for now; later `Freed`, `PlanetTaken`, `GloomWarning`, `LightDelta` | later `tuning.gloom.model` |
 | Social | events, commands | trust, kin reputation, joiners | `give`, `attack`, `Freed` | `TrustChanged`, `Joined`, `RivalChanged` | `tuning.trust.model` |
 | Home (built, PH4.4, DEC-0122; optional) | `tick`, `seed`, positions, `group`, `groups`, `light` | `home`, `sparkCount` | `putOn`, `takeOff` | `PutOn`, `TakeOff`, `Landed`, `Budded`, `HomeSettled`, `LightDelta` (filling sparks taken off) | — |
 | Crystals (built, PH4.7, DEC-0129; optional) | `tick`, `seed`, `sparkCount`, positions, `group`, `groups`, `home` | `crystals` | `mine`, `setCrystal`, `debugCrystal` (debug only) | `MineOn`, `MineOff`, `RockMined`, `CrystalSet` | — (its boosts are applied by `BoostedTuning`, contract-tested) |

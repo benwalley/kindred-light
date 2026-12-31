@@ -6,7 +6,7 @@
 //   query   URL query string, default "?debug"
 //   outDir  where PNGs go, default test-results/screenshots (git-ignored)
 //   only    "fx" for just the render passes' shots (the sky, PH3.2, the PH3.1 passes and the
-//           PH3.3 quality tiers)
+//           PH3.3 quality tiers); "gloom" for just the Gloom planets' (PH5.2)
 //
 // Serves dist/ with Vite's preview server on a free port, so nothing else needs to be running.
 import { mkdir } from 'node:fs/promises';
@@ -50,7 +50,51 @@ try {
   await page.goto(new URL(query, url).href);
   await page.waitForSelector('html[data-boot]');
   const boot = await page.locator('html').getAttribute('data-boot');
-  if (only !== 'fx') {
+  // Gloom planets (PH5.2, UI-023, UI-025): Jump to a Gloom planet, its smoke and ring of shades
+  // close up and zoomed out; then Thin the Gloom, the smoke thin over its one shade.
+  const gloomShots = async () => {
+    if ((await page.locator('.kl-tune-button').count()) === 0) return;
+    await page.reload();
+    await page.waitForSelector('html[data-boot]');
+    await page.setViewportSize(PHONE);
+    await page.mouse.move(195, 420);
+    const zoomTo = async (target) => {
+      for (let i = 0; i < 30; i++) {
+        const zoomNow = await page.evaluate(() => window.klDebug?.zoom() ?? 1);
+        if (Math.abs(Math.log(zoomNow / target)) < 0.02) break;
+        const px = Math.log(zoomNow / target) / 0.0015;
+        await page.mouse.wheel(0, Math.max(-240, Math.min(240, px)));
+        await page.waitForTimeout(40);
+      }
+    };
+    const panel = async (action) => {
+      await page.locator('.kl-tune-button').click();
+      await page.locator(`[data-action="${action}"]`).click();
+      await page.getByRole('button', { name: 'Close' }).click();
+    };
+    await panel('gloom');
+    await zoomTo(1.2);
+    await page.waitForTimeout(1500);
+    for (const [name, zoom] of [
+      ['gloom', 1.2],
+      ['gloom-out', 0.4],
+    ]) {
+      await zoomTo(zoom);
+      await page.waitForTimeout(600);
+      const f = resolve(outDir, `portrait-${name}.png`);
+      await page.screenshot({ path: f });
+      console.log(f);
+    }
+    await zoomTo(1.2);
+    await panel('thin-gloom');
+    await page.waitForTimeout(1200);
+    const thin = resolve(outDir, 'portrait-gloom-thin.png');
+    await page.screenshot({ path: thin });
+    console.log(thin);
+  };
+  if (only === 'gloom') await gloomShots();
+
+  if (only !== 'fx' && only !== 'gloom') {
     const shots = [
       ['portrait', PHONE],
       ['landscape', { width: PHONE.height, height: PHONE.width }],
@@ -398,13 +442,15 @@ try {
       console.log(map);
       await page.evaluate((k) => localStorage.removeItem(k), key);
     }
+
+    await gloomShots();
   }
 
   // The render passes: the sky (PH3.2, UI-015 rev 7, on by default) in each style, off, and
   // zoomed in and out; then the PH3.1 passes (DEC-0100, each off by default) one at a time and
   // all together; then the quality tiers below T3 (PH3.3). Each is a fresh page flown for a moment at its zoom, so trails and the light
   // map show.
-  if ((await page.locator('.kl-tune-button').count()) > 0) {
+  if (only !== 'gloom' && (await page.locator('.kl-tune-button').count()) > 0) {
     const key = `kindred-light:debug:tuning${base === '/' ? '' : `@${base}`}`;
     const passes = [
       ['sky', {}, 1.5],

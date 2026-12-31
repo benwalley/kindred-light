@@ -25,6 +25,7 @@ import { motesSystem } from './motes/system';
 import { homeSystem } from './home/system';
 import { crystalsSystem } from './crystals/system';
 import { sightSystem } from './sight/system';
+import { gloomSystem } from './gloom/system';
 import { spatialHash } from './spatial-hash/system';
 import type { FieldInfo } from './state';
 import { steering } from './steering/system';
@@ -59,7 +60,8 @@ import type { SimSystem, StepContext, SystemContract } from './system';
  * remembering where your groups have seen (DEC-0118). PH4.4: Home, right after the commands and
  * before Groups, so the sparks it puts on, takes off or makes reach Groups in the same step
  * (DEC-0122). PH4.7: Crystals, right after Home and before Groups for the same reason: the sparks
- * it sends to mine and brings back reach Groups in the same step (DEC-0127).
+ * it sends to mine and brings back reach Groups in the same step (DEC-0127). PH5.2: Gloom, last: for
+ * now it only acts on its commands; its planets fill from play time when asked (DEC-0150).
  */
 const GAME_ORDER = [
   'inputApply',
@@ -79,6 +81,7 @@ const GAME_ORDER = [
   'beacons',
   'light',
   'sight',
+  'gloom',
 ] as const;
 export type GameSystemName = (typeof GAME_ORDER)[number];
 
@@ -107,6 +110,7 @@ export function gameSystems(swap: Partial<Record<GameSystemName, SimSystem>> = {
     beacons: beaconsSystem,
     light,
     sight: sightSystem,
+    gloom: gloomSystem,
     ...swap,
   };
   return GAME_ORDER.map((name) => parts[name]);

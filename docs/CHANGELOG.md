@@ -13,7 +13,21 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ## Unreleased
 
+### Added
+
+- **Gloom planets** (PH5.2, GLM-30, GLM-11, GLM-39, DEC-0150): some planets start Gloom-held from the seed, more and stronger farther out (about a third of ring 2's, half of ring 3's, most past it). Each is wrapped in the approved smoke (UI-025), thicker the more shades it holds, ringed by its shades (UI-023) and, at some, its dim Held closer in (UI-026). A Gloom planet below its limit makes a shade every 30 s of play. The tuning panel's Jump to a Gloom planet and Thin the Gloom (it keeps one shade and fills again) let you see them; tapping one does nothing until attacking comes (PH5.4).
+
+### Save format
+
+- **Schema 5** (PH5.2, DEC-0150): a `gloom` section, the Gloom planets whose shades have changed; older saves load with every Gloom planet full. Golden save `tests/saves/v5.json`.
+
+### Tuning
+
+- **`gloom.*`** (PH5.2, DEC-0150): which planets are held and how strongly, the Held, how fast shades come back, and how the smoke thins.
+
 ### Docs
+
+- **Gloom planets built** (PH5.2, DEC-0150): gloom.md (as built), simulation.md, modularity.md, save-system.md, tuning-reference.md and phases.md.
 
 - **PH5.1 done** (DEC-0149): the owner approved mockup UI-026 rev 3, attacking from the planet card and the Held's choice; with the shades, the fight and the smoke, every PH5.1 mockup is approved.
 - **The Journal's warning beats** (PH5.1, DEC-0148): the owner chose Beat from mockup UI-026 rev 3; the glyph turns red and beats like a heart while the Gloom comes for a planet you hold.

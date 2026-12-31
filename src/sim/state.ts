@@ -153,6 +153,11 @@ export interface SimState {
    * planets, and what they give (`boosts`).
    */
   crystals: Crystals;
+  /**
+   * The Gloom (Gloom, PH5.2, GLM-30): which planets it holds comes from the seed (gloom/sites.ts);
+   * only those whose shades have changed are kept here, each brought up to date from play time.
+   */
+  gloom: Gloom;
 }
 
 /**
@@ -246,6 +251,27 @@ export function noBoosts(): Boosts {
 
 export function createCrystals(): Crystals {
   return { mined: new IdSet(), jobs: [], stores: [], set: [], boosts: noBoosts(), boostsOf: -1 };
+}
+
+/**
+ * A Gloom planet whose shades have changed (PH5.2, GLM-30): it held `shades` at tick `since`, and
+ * makes one more every `gloom.refill` seconds of play after, up to its limit (gloom/shades.ts).
+ */
+export interface GloomPlanet {
+  shades: number;
+  since: number;
+}
+
+export interface Gloom {
+  /**
+   * By planet ID. A Gloom planet not here holds its full limit: so a world played for months
+   * keeps only the planets it has fought over, never one per planet seen (DEC-0079).
+   */
+  planets: Map<number, GloomPlanet>;
+}
+
+export function createGloom(): Gloom {
+  return { planets: new Map() };
 }
 
 /** Where home is in its life (DEC-0119). */
@@ -608,6 +634,10 @@ export const STATE_FIELDS = {
     saved: true,
     note: 'Glowing rocks mined and being mined, your stores, crystals set and what they give (PH4.7, DEC-0127)',
   },
+  gloom: {
+    saved: true,
+    note: 'The Gloom planets whose shades have changed, and when (PH5.2, GLM-30)',
+  },
 } as const satisfies Record<string, FieldInfo>;
 
 export type StateField = keyof typeof STATE_FIELDS;
@@ -702,6 +732,7 @@ export function createState(options: StateOptions = {}): SimState {
     explored: new ExploredMap(),
     home: createHome(),
     crystals: createCrystals(),
+    gloom: createGloom(),
   };
   const rng = createRng(seed, 'spawn');
   const radius = options.startRadius ?? 0;

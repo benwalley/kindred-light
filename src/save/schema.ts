@@ -2,6 +2,7 @@ import { STAR_NAMES } from '../sim/groups/names';
 import { spreadLight } from '../sim/light/spread';
 import {
   createCrystals,
+  createGloom,
   CRYSTAL_KINDS,
   FIRST_GROUP_NAME,
   GroupKind,
@@ -28,9 +29,10 @@ import {
  * (SAV-11), so changing one system migrates only its section. Schema 2 (PH4.7) adds the `crystals`
  * section; a schema 1 save loads without it, as a world with no crystals yet. Schema 3 (DEC-0131)
  * brings `flock` 2, where no spark is you (`flockTo2`). Schema 4 (DEC-0132) brings `flock` 3, with
- * no pool: light lives in the sparks (`flockTo3`).
+ * no pool: light lives in the sparks (`flockTo3`). Schema 5 (PH5.2) adds the `gloom` section; an
+ * older save loads without it, its Gloom planets all full, as they were from the seed.
  */
-export const SCHEMA_VERSION = 4;
+export const SCHEMA_VERSION = 5;
 
 /** How the world is made from the seed (GEN-04): saved so a later generator can tell. */
 export const GENERATOR_VERSION = 1;
@@ -377,6 +379,32 @@ export const SECTIONS: readonly SectionDef[] = [
         planet: planet ?? 0,
       }));
       state.crystals = c;
+    },
+  },
+  {
+    // The Gloom (PH5.2, GLM-30): the Gloom planets whose shades have changed, each as
+    // [id, shades then, tick then]. The rest come from the seed, full.
+    name: 'gloom',
+    version: 1,
+    owner: 'gloom',
+    fields: ['gloom'],
+    migrations: {},
+    save: (state) => ({
+      planets: [...state.gloom.planets].map(([id, p]) => [id, p.shades, p.since]),
+    }),
+    load(state, data) {
+      const d = objectOf(data, 'gloom');
+      const g = createGloom();
+      for (const [id, shades, since] of tuples(d['planets'], 3, 'gloom.planets')) {
+        if (!Number.isInteger(id) || (id ?? -1) < 0) {
+          throw new SaveShapeError('gloom.planets', `bad planet ${id}`);
+        }
+        if (!Number.isInteger(shades) || (shades ?? -1) < 0) {
+          throw new SaveShapeError('gloom.planets', `bad shades ${shades}`);
+        }
+        g.planets.set(id ?? 0, { shades: shades ?? 0, since: since ?? 0 });
+      }
+      state.gloom = g;
     },
   },
 ];

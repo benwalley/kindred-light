@@ -7,6 +7,7 @@ import type { Display } from '../render/display';
 import type { SceneSkyDraws } from '../render/play-scene';
 import {
   createBeaconList,
+  createGloomList,
   createGlowRockList,
   createGroupList,
   createLeaderSummary,
@@ -44,7 +45,8 @@ export interface DebugTools {
  * governor is doing, PH3.3), `.beacon()` (the beacon Jump to a beacon goes to), `.explored()`
  * (the map of where you have been, PH4.3) and `.save()` (how the world began and
  * what the saver has done, PH4.5), `.rocks()` (the glowing rocks Jump to glowing rocks goes to)
- * and `.crystals()` (your stores, the crystals set and the jobs, PH4.7).
+ * and `.crystals()` (your stores, the crystals set and the jobs, PH4.7), `.gloom()` (the Gloom
+ * planet nearest the leader of the group you fly, PH5.2).
  */
 export interface DebugHook {
   leader(): { x: number; y: number; velX: number; velY: number; speed: number };
@@ -90,6 +92,17 @@ export interface DebugHook {
     mined: number;
     boosts: Record<string, number>;
   };
+  /** The Gloom planet nearest the leader of the group you fly (PH5.2), or null. */
+  gloom(): {
+    id: number;
+    x: number;
+    y: number;
+    r: number;
+    shades: number;
+    limit: number;
+    held: number;
+    light: number;
+  } | null;
   /** How the world began (`new`, `loaded`, ...) and what the saver has done (PH4.5). */
   save(): {
     status: string;
@@ -139,6 +152,39 @@ export interface NearRocks {
 
 /** `Jump to glowing rocks` stops you this far below them, px, near enough to tap (DEC-0128). */
 const ROCKS_JUMP_BELOW = 200;
+/** `Jump to a Gloom planet` stops you this far below its surface, px (PH5.2). */
+const GLOOM_JUMP_BELOW = 140;
+/** It skips any Gloom planet this close to you, screens, so each press finds another. */
+const GLOOM_JUMP_AWAY = 1;
+const gloomList = createGloomList(64);
+
+/** The nearest Gloom planet to (`x`, `y`) at least `GLOOM_JUMP_AWAY` screens away, or none. */
+function nextGloom(
+  sim: Sim,
+  tuning: Tuning,
+  x: number,
+  y: number,
+): { x: number; y: number; r: number } | undefined {
+  const screen = tuning.field.screen;
+  const reach = tuning.gloom.debugReach * screen;
+  for (let half = 4 * screen; ; half *= 2) {
+    const h = Math.min(half, reach);
+    sim.queries.getGloomPlanets(x - h, y - h, x + h, y + h, 0, gloomList);
+    let best = -1;
+    let bestD = Infinity;
+    for (let k = 0; k < gloomList.count; k++) {
+      const d = Math.hypot((gloomList.x[k] ?? 0) - x, (gloomList.y[k] ?? 0) - y);
+      if (d - (gloomList.r[k] ?? 0) < GLOOM_JUMP_AWAY * screen || d > h || d >= bestD) continue;
+      bestD = d;
+      best = k;
+    }
+    if (best >= 0) {
+      return { x: gloomList.x[best] ?? 0, y: gloomList.y[best] ?? 0, r: gloomList.r[best] ?? 0 };
+    }
+    if (h >= reach) return undefined;
+  }
+}
+
 /** The kind `Give a crystal` gives next. */
 let crystalTurn = 0;
 
@@ -313,6 +359,26 @@ export function startDebugTools(
         },
       },
       {
+        label: 'Jump to a Gloom planet',
+        name: 'gloom',
+        run() {
+          // The nearest not beside you (PH5.2); you stop just below it.
+          const { x, y } = sim.queries.getLeader(createLeaderSummary());
+          const near = nextGloom(sim, tuning, x, y);
+          if (near)
+            play.queue({ t: 'debugJump', x: near.x, y: near.y + near.r + GLOOM_JUMP_BELOW });
+        },
+      },
+      {
+        label: 'Thin the Gloom',
+        name: 'thin-gloom',
+        run() {
+          // The Gloom planet nearest you keeps one shade and fills up again (PH5.2).
+          const { x, y } = sim.queries.getLeader(createLeaderSummary());
+          play.queue({ t: 'debugGloom', x, y });
+        },
+      },
+      {
         label: 'Heal all',
         name: 'heal',
         run() {
@@ -404,6 +470,22 @@ export function startDebugTools(
         })),
         mined: c.mined.size,
         boosts: { ...c.boosts },
+      };
+    },
+    gloom() {
+      const { x, y } = sim.queries.getLeader(createLeaderSummary());
+      const reach = tuning.gloom.debugReach * tuning.field.screen;
+      const g = sim.queries.getGloomNear(x, y, reach, gloomList);
+      if (g.count === 0) return null;
+      return {
+        id: g.id[0] ?? 0,
+        x: g.x[0] ?? 0,
+        y: g.y[0] ?? 0,
+        r: g.r[0] ?? 0,
+        shades: g.shades[0] ?? 0,
+        limit: g.limit[0] ?? 0,
+        held: g.held[0] ?? 0,
+        light: g.light[0] ?? 0,
       };
     },
     explored: () => ({ chunks: sim.queries.getExploredChunks() }),

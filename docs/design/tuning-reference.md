@@ -3,7 +3,7 @@ title: Starting numbers (tuning reference)
 status: living
 owner: Lead developer
 last_updated: 2026-12-30
-decisions: [DEC-0016, DEC-0017, DEC-0022, DEC-0025, DEC-0032, DEC-0033, DEC-0035, DEC-0038, DEC-0039, DEC-0040, DEC-0042, DEC-0043, DEC-0044, DEC-0046, DEC-0047, DEC-0054, DEC-0055, DEC-0056, DEC-0057, DEC-0058, DEC-0061, DEC-0065, DEC-0068, DEC-0071, DEC-0072, DEC-0073, DEC-0076, DEC-0078, DEC-0080, DEC-0082, DEC-0083, DEC-0084, DEC-0085, DEC-0086, DEC-0089, DEC-0090, DEC-0094, DEC-0095, DEC-0098, DEC-0104, DEC-0105, DEC-0107, DEC-0111, DEC-0113, DEC-0115, DEC-0116, DEC-0117, DEC-0118, DEC-0122, DEC-0126, DEC-0129, DEC-0130, DEC-0131, DEC-0132]
+decisions: [DEC-0016, DEC-0017, DEC-0022, DEC-0025, DEC-0032, DEC-0033, DEC-0035, DEC-0038, DEC-0039, DEC-0040, DEC-0042, DEC-0043, DEC-0044, DEC-0046, DEC-0047, DEC-0054, DEC-0055, DEC-0056, DEC-0057, DEC-0058, DEC-0061, DEC-0065, DEC-0068, DEC-0071, DEC-0072, DEC-0073, DEC-0076, DEC-0078, DEC-0080, DEC-0082, DEC-0083, DEC-0084, DEC-0085, DEC-0086, DEC-0089, DEC-0090, DEC-0094, DEC-0095, DEC-0098, DEC-0104, DEC-0105, DEC-0107, DEC-0111, DEC-0113, DEC-0115, DEC-0116, DEC-0117, DEC-0118, DEC-0122, DEC-0126, DEC-0129, DEC-0130, DEC-0131, DEC-0132, DEC-0150]
 ---
 
 # Starting numbers
@@ -262,6 +262,12 @@ All are on the debug tuning panel.
 | `crystals.perRock`, `mineTime`, `reach`, `leadReach`, `waitTime` | Mining: sparks to a rock before another opens; seconds 10 sparks take on one rock; how near a group's leader must be to start; how near the leader of the group you fly must be to tap rocks in Lead (and for that group to start; DEC-0131); how long a group sent to mine may take to arrive | — | 10, 15 s, 170 px, 320 px, 90 s |
 | `crystals.landSpeed`, `landMax`, `peckReach`, `peckTime`, `takeOffSpeed` | How it looks: miners fly in at this speed, at most this long; dart in from this far out, once this often; leave their rock at this speed | — | 240 px/s, 2.5 s, 26 px, 1.3 s, 60 px/s |
 | `crystals.first`, `farther`, `holdsFirst`, `budsFirst` | What a ring 1 crystal gives (Speed, Toughness, Sight, Light: a share more; Holds more: sparks; Makes faster: a share faster), and how many times more each ring out, with no ceiling (PRG-09) | — | 5%, 1.8, 4 sparks, 10% |
+| `gloom.homeClear`, `chance1`, `chance2`, `chance3`, `farFrom`, `farChance`, `chanceMax` | Which planets start Gloom-held, from the seed (GLM-30, DEC-0150): none this close to home; each ring's share; past this far out, this much more a screen, up to this much (not live: they move the Gloom) | — | 2 screens; 15%, 35%, 50%; 15 screens, +1%, 75% |
+| `gloom.shades1`, `shades2`, `shades3`, `light1`, `light2`, `light3`, `farGrow` | How strong (GLM-30): a full Gloom planet's shades per 100 px of its radius in each ring (±15%, at most 64), each shade's light (a spark holds 100), and how much more of both a screen past `farFrom` (not live) | — | 14, 16, 20; 30, 45, 60; +5% |
+| `gloom.heldChance`, `held` | The Held (GLM-39): the share of Gloom planets that keep them, and about how many per 100 px of radius (at most 32; not live) | — | 30%, 10 |
+| `gloom.refill` | A Gloom planet below its limit makes a shade this often, while the game is open (GLM-30) | — | 30 s |
+| `gloom.fullCover`, `thinnest` | Its smoke (GLM-11): full from this many shades; with one shade left, this much of it | — | 24, 0.6 |
+| `gloom.debugReach` | The debug tools look this far for a Gloom planet | — | 40 screens |
 | `sight.reach`, `sight.spread` | You see this far round each group's middle, plus this many times its sparks' spread (WLD-16; upgradable later, PRG-09) | 1,250 px, 1.5 | 625, 1.5 (PH4.3, DEC-0116) |
 | `sight.homeLight` | Your planet lights this far past its surface (WLD-15) | 1,500 px | 1,500 (PH4.3, UI-017) |
 | `sight.markEvery` | How often where your groups can see is added to where you have been (WLD-17) | 0.1 s | 0.1 (PH4.3, DEC-0118) |

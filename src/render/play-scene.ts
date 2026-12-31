@@ -38,6 +38,7 @@ import { createHud } from './hud';
 import { createBeaconMoment, createBeaconsLayer } from './beacons-layer';
 import { createDarkness } from './effects/darkness';
 import { createSmokeWaves } from './effects/smoke-wave';
+import { createGloomLayer } from './gloom-layer';
 import { createHomeLayer } from './home-layer';
 import { createRocksLayer } from './rocks-layer';
 import { createMapMarks, type MapMark } from './map/map-marks';
@@ -692,6 +693,14 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
     host: options.host,
     ...(options.glyphAt ? { glyphAt: options.glyphAt } : {}),
   });
+  // Gloom planets (PH5.2, UI-023, UI-025, UI-026): their smoke, shades and Held, under the dark.
+  const gloom = createGloomLayer({
+    queries,
+    tuning,
+    webgl: display.renderer.type === RendererType.WEBGL,
+    glow: sharpGlow,
+    dot: sharpDot,
+  });
   const moment = createBeaconMoment(tuning);
   const sightGroups = createGroupList();
   const root = new Container({ label: 'play' });
@@ -708,6 +717,7 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
     moteHearts,
     beacons.under,
     glowRocks.under,
+    gloom.under,
     darkness.mesh,
     home.over,
     smokeWaves.layer,
@@ -1532,6 +1542,7 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
         seconds,
         reduced,
       );
+      gloom.draw(sx, sy, { camX: camera.x, camY: camera.y, zoom, w, h }, alpha, reduced);
       drawMotes(w, h, zoom, sx, sy, alpha, seconds, reduced);
       drawDark(w, h, zoom, sx, sy, lx, ly, seconds, reduced, alpha);
       smokeWaves.end();
@@ -1972,6 +1983,7 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
       beacons.destroy();
       home.destroy();
       glowRocks.destroy();
+      gloom.destroy();
       smokeWaves.destroy();
       darkness.destroy();
       root.destroy({ children: true });

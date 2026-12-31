@@ -63,6 +63,8 @@
  *   planet you hold (for now only home, once settled), for good.
  * - `debugCrystal` (debug builds only, PH4.7): a crystal of kind `kind` from ring `ring` goes into
  *   your stores, so the planet card's crystal row can be tried on the phone.
+ * - `debugGloom` (debug builds only, PH5.2): the Gloom planet nearest world point `x`, `y`, within
+ *   `gloom.debugReach` screens, is left with one shade, so it can be watched filling up again.
  *
  * Which groups are selected is view state, not a command: it never changes what a step does,
  * and each command names its groups (DEC-0068, DEC-0072). The how-many card's `count` on `send`
@@ -140,6 +142,12 @@ export type Command =
       readonly tick: number;
       readonly kind: number;
       readonly ring: number;
+    }
+  | {
+      readonly t: 'debugGloom';
+      readonly tick: number;
+      readonly x: number;
+      readonly y: number;
     }
   | {
       readonly t: 'takeOff';

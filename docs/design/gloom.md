@@ -3,7 +3,7 @@ title: The Gloom
 status: approved
 owner: Project owner
 last_updated: 2026-12-30
-decisions: [DEC-0019, DEC-0020, DEC-0034, DEC-0064, DEC-0091, DEC-0110, DEC-0127, DEC-0134, DEC-0135, DEC-0136, DEC-0137, DEC-0138, DEC-0139, DEC-0140, DEC-0141, DEC-0142, DEC-0143, DEC-0144, DEC-0145, DEC-0146, DEC-0147, DEC-0148, DEC-0149]
+decisions: [DEC-0019, DEC-0020, DEC-0034, DEC-0064, DEC-0091, DEC-0110, DEC-0127, DEC-0134, DEC-0135, DEC-0136, DEC-0137, DEC-0138, DEC-0139, DEC-0140, DEC-0141, DEC-0142, DEC-0143, DEC-0144, DEC-0145, DEC-0146, DEC-0147, DEC-0148, DEC-0149, DEC-0150]
 ---
 
 # The Gloom
@@ -86,11 +86,14 @@ A shade looks like a spark, but dark: a purple core with blackness round it. App
 [DEC-0079](../decisions/DEC-0079-built-for-a-huge-world.md); the lead developer's plan, recorded in DEC-0134 and checked as PH5.2 to PH5.5 are built.
 
 - Gloom planets live in the world's planet index. One far from everything of yours is a count of shades and when it last filled; it is brought up to date from play time when it is next needed, costing nothing per step.
+- **As built (PH5.2, DEC-0150):** which planets the Gloom holds, how many shades each holds when full, how strong they are and the Held come from the seed, planet by planet; only a planet whose shades have changed is kept, as the shades it held and when, and its shades now are worked out when asked. Its smoke and rings are drawn from those counts. A step costs nothing for a planet nobody fights over, and the save grows only with the planets fought over.
 - A swarm out of sight is one record (shade count, strength, position, target) moving straight at a low rate, and becomes individual shades only near the camera or your sparks. The number of swarms out at once has a cap.
 - Only Gloom planets within a set reach of your planets or groups send swarms.
 - So cost per step grows with the shades on screen and the swarm cap, never with the world's size, distances or play time.
 
 ## Tuning questions for PH5
+
+Starting numbers (PH5.2, DEC-0150), on the tuning panel under `gloom`: about one ring 2 planet in three is Gloom-held with about 7 shades; in ring 3 about half, with about 13; past it most, with 17 to 25 and stronger shades. A Gloom planet makes a shade every 30 s up to its limit.
 
 - How fast the Gloom comes for an unguarded planet, against how fast a player can get back to it.
 - How many shades a "large" Gloom planet holds, and how strong, so freeing it needs a full, healthy flock but not perfection.

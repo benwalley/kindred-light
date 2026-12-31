@@ -3,7 +3,7 @@ title: Technical architecture
 status: approved
 owner: Lead developer
 last_updated: 2026-12-30
-decisions: [DEC-0001, DEC-0002, DEC-0003, DEC-0004, DEC-0011, DEC-0014, DEC-0016, DEC-0020, DEC-0023, DEC-0025, DEC-0026, DEC-0033, DEC-0035, DEC-0039, DEC-0043, DEC-0044, DEC-0046, DEC-0069, DEC-0071, DEC-0076, DEC-0079, DEC-0080, DEC-0082, DEC-0104, DEC-0107, DEC-0108, DEC-0122, DEC-0123, DEC-0126, DEC-0129, DEC-0134]
+decisions: [DEC-0001, DEC-0002, DEC-0003, DEC-0004, DEC-0011, DEC-0014, DEC-0016, DEC-0020, DEC-0023, DEC-0025, DEC-0026, DEC-0033, DEC-0035, DEC-0039, DEC-0043, DEC-0044, DEC-0046, DEC-0069, DEC-0071, DEC-0076, DEC-0079, DEC-0080, DEC-0082, DEC-0104, DEC-0107, DEC-0108, DEC-0122, DEC-0123, DEC-0126, DEC-0129, DEC-0134, DEC-0150]
 ---
 
 # Technical architecture
@@ -89,6 +89,7 @@ src/
     rocks.ts       + planets: the PH1 test field from the seed, pull, touching, routing round them (DEC-0044)
     field/ avoidance/ forces/ + the Field, Avoidance (flow and lookAhead models) and Forces systems (PH1.10)
     crystals/      + glowing rocks: where they are from the seed, the Crystals system, and the boosted tuning (PH4.7, DEC-0129)
+    gloom/         + Gloom planets: which, how strong and the Held from the seed; shades from play time; the Gloom system (PH5.2, DEC-0150)
   render/            reads sim state, never changes it
     shaders/         nebula, bloom, lightmap, gloom, trails (GLSL)
     styles/          the four style-test palettes
@@ -96,6 +97,7 @@ src/
     effects/       + the render passes (sky, nebula cache and its plan, light map, trails, bloom)
     quality/       + what each quality tier draws: caps on the fx values (PH3.3)
     rocks-layer.ts + glowing rocks, their miners and the crystals found; rock-card.ts, crystal-look.ts (PH4.7, DEC-0129)
+    gloom-layer.ts + Gloom planets: the smoke (shroud.frag, UI-025), the shades' and Held's rings (PH5.2, DEC-0150)
   input/             swipe, tap, hold, grab, give/attack gesture
   platform/        + audio, haptics, storage persistence, PWA install, visibility, device preferences (SAV-06)
   save/            + IndexedDB, schema and section versions, migrations, the saver (PH4.5, DEC-0123)
