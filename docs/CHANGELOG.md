@@ -30,6 +30,7 @@ Sections per entry: **Added**, **Changed**, **Fixed**, **Tuning**, **Save format
 
 ### Docs
 
+- **PH5.3 done** (DEC-0151): the owner confirmed the fight and roaming swarms.
 - **The fight and swarms built** (PH5.3, DEC-0151): gloom.md and flock-and-light.md (as built), simulation.md and modularity.md (the Gloom now runs before Light), save-system.md, tuning-reference.md and phases.md.
 - **PH5.2 done** (DEC-0150): the owner confirmed Gloom planets, their shades, smoke and Held.
 - **Gloom planets built** (PH5.2, DEC-0150): gloom.md (as built), simulation.md, modularity.md, save-system.md, tuning-reference.md and phases.md.
