@@ -64,12 +64,14 @@ export class SwarmRules {
   /** Per swarm slot, this step: its shades, counted by `count`. */
   readonly members = new Int16Array(SWARM_ROOM);
 
-  /** Swarms out roaming (not defending), and those hunting group `g`. */
+  /** Swarms out hunting or going home (not defending or raiding), and those hunting group `g`. */
   private out(state: Readonly<SimState>, g = -2): number {
     const { kind, group } = state.gloom.swarms;
     let n = 0;
     for (let s = 0; s < SWARM_ROOM; s++) {
       if (kind[s] === SwarmKind.free || kind[s] === SwarmKind.defend) continue;
+      // Raids have a cap of their own (PH5.5).
+      if (kind[s] === SwarmKind.raid) continue;
       if (g === -2 || (kind[s] === SwarmKind.hunt && group[s] === g)) n++;
     }
     return n;
@@ -432,7 +434,7 @@ export class SwarmRules {
    * Up to `n` shades of light `light` leave swarm `s`'s planet's ring, in a fan facing
    * (`ux`, `uy`); returns how many (the shades' room may be full).
    */
-  private place(
+  place(
     state: SimState,
     s: number,
     n: number,
@@ -481,9 +483,10 @@ export class SwarmRules {
     const now = shadesAt(planet, limit, state.tick, tuning.sim.hz, tuning.gloom.refill);
     // Its planet freed (PH5.4), it has nowhere to go: it fades there. Back to full, the planet
     // needs no record: it is as the seed made it (DEC-0150).
+    // One the Gloom took (PH5.5) keeps its record: without it, it would be nobody's again.
     if (planet?.freed) {
       // Nothing to rejoin.
-    } else if (now + 1 >= limit) planets.delete(id);
+    } else if (now + 1 >= limit && !planet?.taken) planets.delete(id);
     else planets.set(id, { ...planet, shades: now + 1, since: state.tick });
     shades.swarm[i] = -1;
     shades.foe[i] = -1;
@@ -512,8 +515,10 @@ export class SwarmRules {
       if (s >= 0) members[s] = (members[s] ?? 0) + 1;
     }
     for (let s = 0; s < SWARM_ROOM; s++) {
-      // Defenders keep their slot while the attack lasts (`defend` frees it).
-      if (swarms.kind[s] === SwarmKind.free || swarms.kind[s] === SwarmKind.defend) continue;
+      // Defenders keep their slot while the attack lasts (`defend` frees it), raids until theirs
+      // is over (`RaidRules.end`).
+      const kind = swarms.kind[s];
+      if (kind === SwarmKind.free || kind === SwarmKind.defend || kind === SwarmKind.raid) continue;
       if ((members[s] ?? 0) > 0) continue;
       swarms.kind[s] = SwarmKind.free;
       swarms.group[s] = -1;

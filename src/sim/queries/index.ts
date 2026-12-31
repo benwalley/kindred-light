@@ -16,6 +16,7 @@ import {
 import { GloomFinder, type GloomList } from '../gloom/find';
 import { createGloomSite } from '../gloom/sites';
 import { GloomStatus, gloomStatus, heldLit, type PlanetGloom } from '../gloom/status';
+import { yourPlanet } from '../gloom/raids';
 import { MoteField, type MoteList } from '../motes/field';
 import { RockField, type RockList } from '../rocks';
 import {
@@ -30,6 +31,9 @@ import {
   orderOf,
   outOfPlay,
   createGloom,
+  SHADE_ROOM,
+  SWARM_ROOM,
+  SwarmKind,
   type Crystals,
   type Duels,
   type Hold,
@@ -257,6 +261,26 @@ export interface SimQueries {
   getDuels(): Readonly<Duels>;
   /** The swarms out (PH5.3, GLM-35): what each hunts and where it came from (debug tools). */
   getSwarms(): Readonly<Swarms>;
+  /**
+   * How many raids have warned you and go on (PH5.5, GLM-37): each in the light of a planet you
+   * hold. The Journal's glyph is red while there are any. Looks at the swarm slots only.
+   */
+  countRaidsWarned(): number;
+  /** Those raids, for the Journal (PH5.5): a new list each time, so not for every frame. */
+  getRaids(): RaidInfo[];
+}
+
+/** A raid that warned you (PH5.5, GLM-37), as the Journal says it. */
+export interface RaidInfo {
+  /** The planet it goes for, and where it is. */
+  readonly planet: number;
+  readonly x: number;
+  readonly y: number;
+  /** Whether its shades are fighting there yet. */
+  readonly fighting: boolean;
+  /** Sparks on the planet (its ring, landing and budding), and out guarding it. */
+  readonly on: number;
+  readonly guarding: number;
 }
 
 /** The groups in use (PH1.12): `count` entries, yours first. Fixed room for `MAX_GROUPS`. */
@@ -784,6 +808,41 @@ export function createQueries(
     getShades: () => (activeSystems().includes('gloom') ? state.gloom : noGloom).shades,
     getDuels: () => (activeSystems().includes('gloom') ? state.gloom : noGloom).duels,
     getSwarms: () => (activeSystems().includes('gloom') ? state.gloom : noGloom).swarms,
+    countRaidsWarned() {
+      if (!activeSystems().includes('gloom')) return 0;
+      const { swarms } = state.gloom;
+      let n = 0;
+      for (let s = 0; s < SWARM_ROOM; s++) {
+        if (swarms.kind[s] !== SwarmKind.raid || (swarms.warnedAt[s] ?? -1) < 0) continue;
+        if (yourPlanet(state, swarms.to[s] ?? 0)) n++;
+      }
+      return n;
+    },
+    getRaids() {
+      const list: RaidInfo[] = [];
+      if (!activeSystems().includes('gloom')) return list;
+      const { swarms, shades } = state.gloom;
+      for (let s = 0; s < SWARM_ROOM; s++) {
+        if (swarms.kind[s] !== SwarmKind.raid || (swarms.warnedAt[s] ?? -1) < 0) continue;
+        const planet = swarms.to[s] ?? 0;
+        const rec = yourPlanet(state, planet);
+        if (!rec) continue;
+        let fighting = false;
+        for (let i = 0; i < SHADE_ROOM && !fighting; i++)
+          fighting = shades.swarm[i] === s && (shades.foe[i] ?? -1) >= 0;
+        let guarding = 0;
+        for (const i of rec.guards) if (!outOfPlay(state.group[i] ?? 0)) guarding++;
+        list.push({
+          planet,
+          x: swarms.toX[s] ?? 0,
+          y: swarms.toY[s] ?? 0,
+          fighting,
+          on: rec.ring.length + rec.landing.length + rec.buds.length,
+          guarding,
+        });
+      }
+      return list;
+    },
     getNextGroupColour: () => nextGroupColour(state.groups, firstFreeSlot(state)),
     chooseSplit(group, count, out) {
       const n = state.sparkCount;

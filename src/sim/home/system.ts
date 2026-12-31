@@ -2,7 +2,7 @@ import type { Tuning } from '../../config/tuning';
 import { EventType, NO_ID } from '../events';
 import { createGloomSite } from '../gloom/sites';
 import { GloomStatus, gloomStatus } from '../gloom/status';
-import { createRockList, RockField, START_PLANET_ID } from '../rocks';
+import { createRockList, RockField, START_PLANET_ID, START_PLANET_LOOK } from '../rocks';
 import { ROCK_LOOK } from '../rings-field';
 import {
   createHold,
@@ -13,6 +13,9 @@ import {
   inGroup,
   lightLimit,
   MAX_GROUPS,
+  outOfPlay,
+  SWARM_ROOM,
+  SwarmKind,
   type Home,
   type SimState,
 } from '../state';
@@ -58,6 +61,10 @@ interface Planet {
  *    seconds, the first `home.firstBud` after it was settled (`Budded`), in the place of a spark
  *    that went out or else in the spare room; after `home.budTime` the bud joins the ring.
  * 5. **Letting go:** a planet other than home left empty and unsettled is no longer kept.
+ *
+ * PH5.5 (GLM-31, GLM-37, GLM-44): first, a planet the Gloom took (`PlanetTaken`) is let go (home
+ * is empty again); and before landing, each planet's guards come out to meet a raid at it, or go
+ * back down once it is over (`guard`), and a planet under a raid buds nothing.
  *
  * How it scales (DEC-0079): each planet's lists never hold more than its limit; a step looks at
  * the planets you hold (a few numbers each, so it grows with what you hold, never with the world
@@ -117,6 +124,22 @@ export function createHome(): SimSystem {
     const { field: f, home: ht } = tuning;
     if (id === START_PLANET_ID) {
       if (!(f.startPlanetRadius > 0)) return false;
+      // Taken by the Gloom (PH5.5), home is its until freed: nothing goes on it.
+      if (claim !== 'none') {
+        const status = gloomStatus(
+          state.seed,
+          tuning,
+          state.gloom,
+          state.tick,
+          id,
+          f.startPlanetX,
+          f.startPlanetY,
+          f.startPlanetRadius,
+          START_PLANET_LOOK,
+          site,
+        );
+        if (status !== GloomStatus.free) return false;
+      }
       work.id = id;
       work.x = f.startPlanetX;
       work.y = f.startPlanetY;
@@ -182,6 +205,14 @@ export function createHome(): SimSystem {
       const tick = state.tick;
       const seconds = tick * dt;
 
+      // Taken by the Gloom (PH5.5, GLM-31, GLM-37): the planet is yours no more.
+      const { events } = ctx;
+      while (events.next()) {
+        if (events.type !== EventType.PlanetTaken) continue;
+        if (events.rockId === START_PLANET_ID) lose(state.home);
+        else state.holds.delete(events.rockId);
+      }
+
       for (const command of ctx.commands) {
         if (command.t === 'putOn') {
           const g = command.group;
@@ -235,6 +266,7 @@ export function createHome(): SimSystem {
       }
 
       if (planet(state, ctx.tuning, START_PLANET_ID, undefined, undefined, 'none')) {
+        guard(state, ctx, work);
         tend(state, ctx, work);
       }
       for (const hold of state.holds.values()) {
@@ -244,6 +276,7 @@ export function createHome(): SimSystem {
         work.r = hold.r;
         work.rec = hold;
         work.limit = holdsOf(tuning, ctx.tuning.field, hold.r);
+        guard(state, ctx, work);
         tend(state, ctx, work);
       }
       for (const [id, hold] of state.holds) {
@@ -251,11 +284,95 @@ export function createHome(): SimSystem {
           hold.phase === HomePhase.empty &&
           hold.ring.length === 0 &&
           hold.landing.length === 0 &&
-          hold.buds.length === 0;
+          hold.buds.length === 0 &&
+          hold.guards.length === 0;
         if (idle) state.holds.delete(id);
       }
     },
   };
+}
+
+/** Home's record as the Gloom leaves it, once it is taken (PH5.5): empty, nothing on it. */
+function lose(rec: Home): void {
+  rec.phase = HomePhase.empty;
+  rec.progress = 0;
+  rec.settledAt = -1;
+  rec.next = 0;
+  rec.ring.length = 0;
+  rec.landing.length = 0;
+  rec.buds.length = 0;
+  rec.guards.length = 0;
+}
+
+/** The raid slot at planet `id` within `gloom.alert` of it, or -1 (PH5.5). */
+function raidAt(state: Readonly<SimState>, id: number): number {
+  const { swarms } = state.gloom;
+  for (let s = 0; s < SWARM_ROOM; s++) {
+    if (swarms.kind[s] === SwarmKind.raid && swarms.to[s] === id && swarms.near[s] === 1) return s;
+  }
+  return -1;
+}
+
+/**
+ * Guards (PH5.5, GLM-37, GLM-44): with a raid at the planet and none of its guards out, every
+ * spark on its ring comes off (`TakeOff`, filled as any taken off, DEC-0132) and out to meet it
+ * as a new group on the raid's side (`Guarding`). With the raid gone, those still in play within
+ * `gloom.alert` of it fly back down (`PutOn`), as many as it has room for. A planet you are
+ * settling keeps its sparks on it: they guard it by being there.
+ */
+function guard(state: SimState, ctx: StepContext, p: Planet): void {
+  const { rec, id } = p;
+  const g = ctx.tuning.gloom;
+  const ht = ctx.tuning.home;
+  const tick = state.tick;
+  let out = 0;
+  let kept = 0;
+  for (const i of rec.guards) {
+    const grp = state.group[i] ?? GONE;
+    if (outOfPlay(grp)) continue;
+    rec.guards[kept++] = i;
+    out++;
+  }
+  rec.guards.length = kept;
+  const s = raidAt(state, id);
+  if (s >= 0) {
+    if (out > 0 || rec.ring.length === 0 || rec.phase !== HomePhase.home) return;
+    const seconds = tick * ctx.dt;
+    const n = rec.ring.length;
+    for (let k = n - 1; k >= 0; k--) {
+      const i = rec.ring.pop();
+      if (i === undefined) break;
+      ctx.emit(EventType.TakeOff, i, id, ringAngle(ht, k, n, seconds));
+      const missing = lightLimit(ctx.tuning) - (state.light[i] ?? 0);
+      if (missing > 0) ctx.emit(EventType.LightDelta, i, NO_ID, missing);
+      rec.guards.push(i);
+    }
+    const way = Math.atan2(state.gloom.swarms.dy[s] ?? 0, state.gloom.swarms.dx[s] ?? 1);
+    ctx.emit(EventType.Guarding, n, id, way);
+    return;
+  }
+  if (rec.guards.length === 0) return;
+  // The raid is over: back down, those still near.
+  const reach = p.r + g.alert;
+  let k = 0;
+  for (const i of rec.guards) {
+    if (roomOn(rec, p.limit) <= 0) break;
+    const x = state.posX[i] ?? 0;
+    const y = state.posY[i] ?? 0;
+    const d = len(x - p.x, y - p.y);
+    if (d > reach) continue;
+    const surface = Math.max(0, d - p.r - ht.ringGap);
+    const flight = Math.min(
+      Math.max(ht.landMin, surface / Math.max(1, ht.landSpeed)),
+      Math.max(ht.landMin, ht.landMax),
+    );
+    const from = tick + Math.round((k * LAND_STAGGER) / ctx.dt);
+    const to = from + Math.max(1, Math.round(flight / ctx.dt));
+    rec.landing.push({ spark: i, x, y, from, to });
+    ctx.emit(EventType.PutOn, i, id, (to - tick) * ctx.dt);
+    k++;
+  }
+  rec.guards.length = 0;
 }
 
 /** Landing, settling and budding on one planet (rules 2 to 4). */
@@ -277,7 +394,10 @@ function tend(state: SimState, ctx: StepContext, p: Planet): void {
       ctx.emit(EventType.HomeSettled, NO_ID, p.id, 0);
     }
   } else if (rec.phase === HomePhase.home) {
-    if (roomOn(rec, p.limit) > 0) {
+    // Under a raid it makes nothing: the Gloom smothers it (PH5.5).
+    if (raidAt(state, p.id) >= 0) {
+      rec.next = Math.max(rec.next, Math.min(tuning.every, tuning.firstBud));
+    } else if (roomOn(rec, p.limit) > 0) {
       rec.next -= dt;
       if (rec.next <= 0) {
         rec.next = Math.max(dt, tuning.every);

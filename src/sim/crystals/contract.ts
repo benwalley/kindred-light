@@ -24,7 +24,7 @@ export const crystalsContract: SystemContract = {
   reads: ['tick', 'seed', 'sparkCount', 'posX', 'posY', 'group', 'groups', 'home'],
   writes: ['crystals'],
   commands: ['mine', 'setCrystal', 'debugCrystal'],
-  consumes: [],
+  consumes: [EventType.PlanetTaken],
   emits: [EventType.MineOn, EventType.MineOff, EventType.RockMined, EventType.CrystalSet],
   tuning: ['crystals', 'field'],
   content: [],

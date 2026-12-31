@@ -14,11 +14,13 @@ import type { SystemContract } from '../system';
  * group is announced with `Gathered`, for the glint when found (UI-012). PH4.4 (DEC-0122): sparks
  * Home puts on a planet or buds (`PutOn`, `Budded`) are out of play (`HELD`); sparks it takes off
  * (`TakeOff`) join the group the `takeOff` command names, or a new one going where it says.
+ * PH5.5: sparks it takes off to guard a planet from a raid (`Guarding`) make a new group standing
+ * off it on the raid's side.
  */
 export const groupsContract: SystemContract = {
   name: 'groups',
   summary: 'Splits, sends, stops, joins, merges, names and flies groups (CTL-16, FLK-86)',
-  reads: ['sparkCount', 'seed', 'posX', 'posY', 'lateral', 'crystals', 'light'],
+  reads: ['sparkCount', 'seed', 'posX', 'posY', 'lateral', 'crystals', 'light', 'holds'],
   writes: ['group', 'groups', 'loose', 'led'],
   commands: [
     'send',
@@ -42,6 +44,7 @@ export const groupsContract: SystemContract = {
     EventType.Budded,
     EventType.MineOn,
     EventType.MineOff,
+    EventType.Guarding,
   ],
   emits: [EventType.Gathered, EventType.Attacking],
   tuning: ['send', 'field', 'group', 'orbit', 'follow', 'flock', 'gloom'],

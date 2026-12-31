@@ -164,6 +164,7 @@ export {
   type GroupList,
   type LeaderSummary,
   type OrderSummary,
+  type RaidInfo,
   type SimQueries,
   type WorldTally,
 } from './queries';
@@ -197,6 +198,7 @@ export {
   type PlanetGloom,
 } from './gloom/status';
 export { MAX_HELD, MAX_SHADES } from './gloom/sites';
+export { yourPlanet } from './gloom/raids';
 export {
   HeldChoice,
   SHADE_ROOM,

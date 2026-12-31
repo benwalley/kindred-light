@@ -78,6 +78,9 @@
  * - `debugSwarm` (debug builds only, PH5.3): the Gloom planet nearest world point `x`, `y`, within
  *   `gloom.debugReach` screens, sends a swarm of `gloom.swarmMax` shades (as many as it holds)
  *   after the group you fly, so a fight can be tried on the phone whenever you like.
+ * - `debugRaid` (debug builds only, PH5.5): the planet you hold nearest world point `x`, `y`
+ *   draws a raid of `gloom.raidMax` shades from the nearest Gloom planet within
+ *   `gloom.debugReach` screens, so the warning and a planet defending itself can be tried.
  *
  * Which groups are selected is view state, not a command: it never changes what a step does,
  * and each command names its groups (DEC-0068, DEC-0072). The how-many card's `count` on `send`
@@ -189,6 +192,12 @@ export type Command =
     }
   | {
       readonly t: 'debugSwarm';
+      readonly tick: number;
+      readonly x: number;
+      readonly y: number;
+    }
+  | {
+      readonly t: 'debugRaid';
       readonly tick: number;
       readonly x: number;
       readonly y: number;

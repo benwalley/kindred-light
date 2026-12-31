@@ -17,20 +17,38 @@ import type { SystemContract } from '../system';
  * as defenders in a short line facing them (GLM-44); with its last shade gone it is freed
  * (`GloomFreed`, GLM-33), and its Held, if any, are taken, left or given light from its card
  * (`held`, `give`; held.ts, GLM-41, GLM-42), the light given asked of Light too (`HeldGiven` for
- * the motes). Its coming for your planets (PH5.5) will grow this.
+ * the motes). PH5.5: it comes for your planets (raids.ts, GLM-37): a raid sets out slowly, warns
+ * you as it enters the planet's light (`RaidWarned`), comes faster, fights the planet's guards
+ * and your groups there, and with nothing left to defend it takes it (`PlanetTaken`, then Home
+ * lets it go and Crystals loses its crystals); it also takes empty planets near you (GLM-31). It
+ * reads Home's planets to know which are yours and whether sparks are still on them.
  *
  * `debugGloom` leaves the Gloom planet nearest a point with one shade, so filling up again can be
- * watched on the phone; `debugSwarm` sends a swarm from it after the group you fly.
+ * watched on the phone; `debugSwarm` sends a swarm from it after the group you fly; `debugRaid`
+ * sends a raid at the planet you hold nearest the point.
  *
  * Optional (MOD-07): without it the Gloom holds no planet and nothing fights.
  */
 export const gloomContract: SystemContract = {
   name: 'gloom',
   summary:
-    'Gloom planets from the seed making shades (GLM-30); swarms that hunt your groups (GLM-35); the fight (LGT-33)',
-  reads: ['tick', 'seed', 'sparkCount', 'posX', 'posY', 'group', 'groups', 'light', 'led', 'grid'],
+    'Gloom planets from the seed making shades (GLM-30); swarms that hunt your groups (GLM-35); the fight (LGT-33); raids that take planets (GLM-31, GLM-37)',
+  reads: [
+    'tick',
+    'seed',
+    'sparkCount',
+    'posX',
+    'posY',
+    'group',
+    'groups',
+    'light',
+    'led',
+    'grid',
+    'home',
+    'holds',
+  ],
   writes: ['gloom'],
-  commands: ['debugGloom', 'debugSwarm', 'held', 'give'],
+  commands: ['debugGloom', 'debugSwarm', 'debugRaid', 'held', 'give'],
   consumes: [EventType.Attacking],
   emits: [
     EventType.LightDelta,
@@ -38,6 +56,10 @@ export const gloomContract: SystemContract = {
     EventType.ShadeOut,
     EventType.GloomFreed,
     EventType.HeldGiven,
+    EventType.RaidSent,
+    EventType.RaidWarned,
+    EventType.RaidOver,
+    EventType.PlanetTaken,
   ],
   tuning: ['gloom', 'field', 'sim'],
   content: [],

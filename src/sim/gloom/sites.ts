@@ -121,6 +121,58 @@ export function gloomSite(
 }
 
 /**
+ * Planet `id`'s Gloom once the Gloom has taken it (PH5.5, GLM-31, GLM-37), written into `out`: a
+ * planet the seed gave it is as the seed made it; any other (yours, home too, or an empty one)
+ * holds shades by its size and ring as one from the seed would, without the jitter, and keeps no
+ * Held. Rock-field rocks are never taken.
+ */
+export function takenSite(
+  seed: number,
+  tuning: Tuning,
+  id: number,
+  x: number,
+  y: number,
+  r: number,
+  look: number,
+  out: GloomSite,
+): GloomSite {
+  gloomSite(seed, tuning, id, x, y, r, look, out);
+  if (out.gloom || look === ROCK_LOOK) return out;
+  const { gloom: g, field } = tuning;
+  const screen = Math.max(1, field.screen);
+  const d = Math.sqrt(x * x + y * y);
+  const ring = planetRing(field, look, d);
+  const far = Math.max(0, d / screen - g.farFrom);
+  const grow = 1 + Math.max(0, g.farGrow) * far;
+  const per = ring === 0 ? g.shades1 : ring === 1 ? g.shades2 : g.shades3;
+  out.gloom = true;
+  out.ring = ring;
+  out.limit = Math.max(1, Math.min(MAX_SHADES, Math.round((r / 100) * per * grow)));
+  out.light = (ring === 0 ? g.light1 : ring === 1 ? g.light2 : g.light3) * grow;
+  out.held = 0;
+  return out;
+}
+
+/**
+ * Planet `id`'s Gloom now, written into `out`: from the seed, or as `takenSite` if the Gloom took
+ * it (`changed.taken`).
+ */
+export function siteNow(
+  seed: number,
+  tuning: Tuning,
+  changed: Readonly<GloomPlanet> | undefined,
+  id: number,
+  x: number,
+  y: number,
+  r: number,
+  look: number,
+  out: GloomSite,
+): GloomSite {
+  if (changed?.taken) return takenSite(seed, tuning, id, x, y, r, look, out);
+  return gloomSite(seed, tuning, id, x, y, r, look, out);
+}
+
+/**
  * The shades a Gloom planet holds at tick `tick`: its full `limit` if nothing has changed, else
  * what it held then plus one each `gloom.refill` seconds since, up to `limit` (GLM-30). Worked out
  * when asked, so a planet far away costs nothing per step (gloom.md, how it scales).

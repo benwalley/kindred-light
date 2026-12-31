@@ -2,7 +2,7 @@ import type { Tuning } from '../../config/tuning';
 import { createRockList, RockField } from '../rocks';
 import { HeldChoice, type Gloom } from '../state';
 import { len } from '../vec';
-import { createGloomSite, gloomSite, shadesAt } from './sites';
+import { createGloomSite, shadesAt, siteNow } from './sites';
 import { heldLit } from './status';
 
 /**
@@ -109,7 +109,8 @@ export class GloomFinder {
       const x = rocks.x[k] ?? 0;
       const y = rocks.y[k] ?? 0;
       const r = rocks.r[k] ?? 0;
-      const site = gloomSite(seed, tuning, id, x, y, r, rocks.look[k] ?? 0, this.site);
+      const planet = gloom.planets.get(id);
+      const site = siteNow(seed, tuning, planet, id, x, y, r, rocks.look[k] ?? 0, this.site);
       if (!site.gloom) continue;
       if (out.count === out.id.length) grow(out);
       const n = out.count++;
@@ -119,7 +120,6 @@ export class GloomFinder {
       out.r[n] = r;
       out.ring[n] = site.ring;
       out.limit[n] = site.limit;
-      const planet = gloom.planets.get(id);
       out.shades[n] = shadesAt(planet, site.limit, tick, tuning.sim.hz, tuning.gloom.refill);
       out.light[n] = site.light;
       out.freed[n] = planet?.freed ? 1 : 0;

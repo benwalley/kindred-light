@@ -196,6 +196,11 @@ export function startPlay(
   const rockEvents = sim.createEventReader([EventType.RockMined, EventType.CrystalSet]);
   // A Gloom planet freed, and light given to its Held (PH5.4, GLM-33, GLM-41).
   const gloomEvents = sim.createEventReader([EventType.GloomFreed, EventType.HeldGiven]);
+  const raidEvents = sim.createEventReader([
+    EventType.RaidWarned,
+    EventType.RaidOver,
+    EventType.PlanetTaken,
+  ]);
   const taps = createTapSorter(tuning.input);
   const point = { x: 0, y: 0 };
   const place = { x: 0, y: 0 };
@@ -519,7 +524,7 @@ export function startPlay(
    */
   const nearCard = (p: PlanetHit): boolean => {
     if (orbiting(p)) return true;
-    if (p.id === START_PLANET_ID || scene.mode !== 'lead' || leaderNow.index < 0) return false;
+    if (scene.mode !== 'lead' || leaderNow.index < 0) return false;
     sim.queries.getPlanetGloom(p.id, p.x, p.y, p.r, p.look, cardGloom);
     return (
       cardGloom.status !== GloomStatus.free &&
@@ -671,7 +676,7 @@ export function startPlay(
         ? 'Every spark of theirs is already fighting here.'
         : `${n < max ? 'The rest stay in orbit and fight what comes out at them. ' : ''}${there ? '' : 'They fly there first.'}`.trim();
     planetCard.show({
-      title: 'Gloom planet',
+      title: card.planet.id === START_PLANET_ID ? 'Home, taken' : 'Gloom planet',
       sub:
         held > 0
           ? `The Gloom holds it · ${held} Held ${held === 1 ? 'spark lives' : 'sparks live'} under it`
@@ -729,7 +734,8 @@ export function startPlay(
     const isHome = card.planet.id === START_PLANET_ID;
     const { x: px, y: py, r: pr, look } = card.planet;
     sim.queries.getPlanetGloom(card.planet.id, px, py, pr, look, cardGloom);
-    if (!isHome && cardGloom.status === GloomStatus.gloom) {
+    // Home too, once the Gloom has taken it (PH5.5).
+    if (cardGloom.status === GloomStatus.gloom) {
       paintAttack();
       return;
     }
@@ -1479,6 +1485,21 @@ export function startPlay(
             heldCard = { at: performance.now() + HELD_CARD_AFTER * 1000, planet };
         }
       }
+      // The Gloom comes for a planet of yours (PH5.5, GLM-37): the Journal beats red, and says
+      // under Lately how it ended; a planet's card closes once the Gloom takes it.
+      raidEvents.open();
+      while (raidEvents.next()) {
+        const id = raidEvents.rockId;
+        if (raidEvents.type === EventType.RaidWarned) journal.warned();
+        else if (raidEvents.type === EventType.RaidOver) {
+          const hold = sim.queries.getHolds().get(id);
+          const { field } = tuning;
+          const x = id === START_PLANET_ID ? field.startPlanetX : (hold?.x ?? Number.NaN);
+          const y = id === START_PLANET_ID ? field.startPlanetY : (hold?.y ?? Number.NaN);
+          journal.raidOver(id, x, y, raidEvents.value === 1);
+        } else if (card.open && card.planet.id === id) closeCard();
+      }
+      journal.update();
       // Light poured into a beacon flies to it; a beacon lit flares and the moment begins (UI-017).
       beaconEvents.open();
       while (beaconEvents.next()) {

@@ -17,12 +17,19 @@ export interface JournalRow {
   readonly value?: string;
   /** A link at the end of the row, such as "Show on map" (INF-03). */
   readonly link?: { readonly id: string; readonly label: string };
+  /** Said in the warning colour: the Gloom coming for a planet of yours (PH5.5, GLM-37). */
+  readonly alert?: boolean;
 }
 
 export interface JournalSection {
   readonly title: string;
   readonly rows: readonly JournalRow[];
+  /** A calm line under the rows (PH5.5: what is happening, and what to do). */
+  readonly note?: string;
 }
+
+/** How the glyph warns (PH5.5, GLM-37, DEC-0148): not at all, red and beating, or steady red. */
+export type JournalAlert = 'off' | 'beat' | 'red';
 
 /** A crystal on the Stores page (PH4.7, mockup UI-021 rev 2). */
 export interface JournalCrystal {
@@ -92,6 +99,8 @@ export interface JournalUi {
   hide(): void;
   /** The glyph glows while something new is worth seeing. */
   setNew(on: boolean): void;
+  /** The glyph turns red, beating or steady, while the Gloom comes for a planet (PH5.5). */
+  setAlert(alert: JournalAlert): void;
   /** The glyph's middle on screen, CSS px. */
   glyphAt(): { x: number; y: number } | undefined;
   destroy(): void;
@@ -128,6 +137,11 @@ const CSS = `
 .kl-jg svg { width: 24px; height: 24px; fill: none; stroke: var(--kl-ink); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .kl-gui .kl-jg button.kl-new { opacity: 0.9; animation: kl-jglow 2.4s ease-in-out infinite; }
 .kl-jg button.kl-new svg { stroke: var(--kl-gold); }
+.kl-gui .kl-jg button.kl-red { opacity: 0.95; filter: drop-shadow(0 0 4px rgba(255, 80, 70, 0.6)); }
+.kl-jg button.kl-red svg { stroke: #ff6b62; }
+.kl-gui .kl-jg button.kl-red.kl-beat { animation: kl-jbeat 1.5s ease-out infinite; }
+@keyframes kl-jbeat { 0% { transform: scale(1); filter: drop-shadow(0 0 3px rgba(255, 80, 70, 0.5)); } 7% { transform: scale(1.22); filter: drop-shadow(0 0 12px rgba(255, 60, 50, 1)); } 16% { transform: scale(1); filter: drop-shadow(0 0 4px rgba(255, 80, 70, 0.6)); } 24% { transform: scale(1.14); filter: drop-shadow(0 0 10px rgba(255, 60, 50, 0.9)); } 40%, 100% { transform: scale(1); filter: drop-shadow(0 0 3px rgba(255, 80, 70, 0.5)); } }
+.kl-jn-row.kl-alert > span { color: #ff9a90; font-weight: 600; }
 @keyframes kl-jglow { 0%, 100% { filter: drop-shadow(0 0 2px rgba(255, 216, 154, 0.4)); } 50% { filter: drop-shadow(0 0 9px rgba(255, 216, 154, 0.95)); } }
 .kl-jn { position: fixed; inset: 0; z-index: 20; }
 .kl-jn[hidden] { display: none; }
@@ -158,9 +172,10 @@ const CSS = `
 .kl-gui .kl-jn-hold { position: relative; overflow: hidden; width: 100%; margin-top: 10px; background: rgba(255, 120, 110, 0.1); color: #ffb3a8; }
 .kl-jn-hold i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: rgba(255, 120, 110, 0.24); }
 .kl-jn-hold span { position: relative; }
-@media (prefers-reduced-motion: reduce) { .kl-gui .kl-jg button.kl-new { animation: none; } }
-:root[data-motion='less'] .kl-gui .kl-jg button.kl-new { animation: none; }
+@media (prefers-reduced-motion: reduce) { .kl-gui .kl-jg button.kl-new, .kl-gui .kl-jg button.kl-red.kl-beat { animation: none; } }
+:root[data-motion='less'] .kl-gui .kl-jg button.kl-new, :root[data-motion='less'] .kl-gui .kl-jg button.kl-red.kl-beat { animation: none; }
 :root[data-motion='full'] .kl-gui .kl-jg button.kl-new { animation: kl-jglow 2.4s ease-in-out infinite; }
+:root[data-motion='full'] .kl-gui .kl-jg button.kl-red.kl-beat { animation: kl-jbeat 1.5s ease-out infinite; }
 `;
 
 const el = <K extends keyof HTMLElementTagNameMap>(
@@ -251,7 +266,7 @@ export function createJournalUi(host: HTMLElement, handlers: JournalHandlers): J
     for (const section of sections) {
       el('div', 'kl-jn-sect', body, section.title);
       for (const row of section.rows) {
-        const r = el('div', 'kl-jn-row', body);
+        const r = el('div', row.alert ? 'kl-jn-row kl-alert' : 'kl-jn-row', body);
         el('span', '', r, row.label);
         if (row.value !== undefined) el('b', '', r, row.value);
         if (row.link) {
@@ -259,6 +274,7 @@ export function createJournalUi(host: HTMLElement, handlers: JournalHandlers): J
           button(r, label, () => handlers.link(id));
         }
       }
+      if (section.note) el('p', 'kl-jn-small', body, section.note);
     }
   };
   const crystalRows = (list: readonly JournalCrystal[], empty: string): void => {
@@ -399,7 +415,20 @@ export function createJournalUi(host: HTMLElement, handlers: JournalHandlers): J
     },
     setNew(on) {
       glyph.classList.toggle('kl-new', on);
-      glyph.setAttribute('aria-label', on ? 'Journal, something new' : 'Journal');
+      if (!glyph.classList.contains('kl-red'))
+        glyph.setAttribute('aria-label', on ? 'Journal, something new' : 'Journal');
+    },
+    setAlert(alert) {
+      glyph.classList.toggle('kl-red', alert !== 'off');
+      glyph.classList.toggle('kl-beat', alert === 'beat');
+      glyph.setAttribute(
+        'aria-label',
+        alert !== 'off'
+          ? 'Journal, the Gloom is coming for your planet'
+          : glyph.classList.contains('kl-new')
+            ? 'Journal, something new'
+            : 'Journal',
+      );
     },
     destroy() {
       cancelAnimationFrame(holdFrame);

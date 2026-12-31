@@ -16,6 +16,12 @@ import type { SystemContract } from '../system';
  * them in a group, Integrate sets them off from the ring) and asks Light to fill them (sparks
  * resting at home come off full, `LightDelta`).
  *
+ * PH5.5 (GLM-37, GLM-44): with a raid at a planet you hold (the Gloom's `near`), its ring's sparks
+ * come off and out to guard it (`TakeOff`, then `Guarding`), and it makes no sparks; with the
+ * raid over, the guards still near fly back down. A planet the Gloom took (`PlanetTaken`) is let
+ * go: home is empty again, another planet is no longer kept; and nothing goes on it while it is
+ * the Gloom's.
+ *
  * Optional (MOD-07): without it no planet takes sparks or makes them.
  */
 export const homeContract: SystemContract = {
@@ -25,7 +31,7 @@ export const homeContract: SystemContract = {
   reads: ['tick', 'seed', 'posX', 'posY', 'group', 'groups', 'light', 'gloom'],
   writes: ['home', 'holds', 'sparkCount'],
   commands: ['putOn', 'takeOff', 'held'],
-  consumes: [],
+  consumes: [EventType.PlanetTaken],
   emits: [
     EventType.PutOn,
     EventType.TakeOff,
@@ -33,6 +39,7 @@ export const homeContract: SystemContract = {
     EventType.Budded,
     EventType.HomeSettled,
     EventType.LightDelta,
+    EventType.Guarding,
   ],
   tuning: ['home', 'field', 'light', 'gloom'],
   content: [],

@@ -26,7 +26,9 @@ const RING_LIMIT = 9;
 /**
  * Crystals (PH4.7, PRG-09, OUT-16, DEC-0127). Each step, in order:
  *
- * 1. **Boosts:** after a crystal is set, or on load, what the set crystals give is added up again.
+ * 1. **Boosts:** after a crystal is set or lost, or on load, what the set crystals give is added
+ *    up again. A planet the Gloom took (`PlanetTaken`, PH5.5) loses every crystal set in it
+ *    (OUT-16).
  * 2. **Commands:**
  *    - `mine`: a group of rocks with any left unmined gets a job (one per group of rocks, at most
  *      `MAX_JOBS`), and each named group waits to arrive (a group waits for one job only).
@@ -62,6 +64,16 @@ export function createCrystalsSystem(): SimSystem {
     step(state: SimState, ctx: StepContext) {
       const c = state.crystals;
       const ct = ctx.tuning.crystals;
+      // A planet the Gloom took loses every crystal set in it, swarm crystals too (OUT-16, PH5.5).
+      const { events } = ctx;
+      while (events.next()) {
+        if (events.type !== EventType.PlanetTaken) continue;
+        const kept = c.set.filter((k) => k.planet !== events.rockId);
+        if (kept.length === c.set.length) continue;
+        c.set.length = 0;
+        c.set.push(...kept);
+        c.boostsOf = -1;
+      }
       if (c.boostsOf !== c.set.length) {
         sumBoosts(c.set, ct, c.boosts);
         c.boostsOf = c.set.length;

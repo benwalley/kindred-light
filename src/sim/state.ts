@@ -273,6 +273,12 @@ export interface GloomPlanet {
   /** How bright its Held are, 0 to 1, at tick `litAt`; they brighten from there (GLM-41, GLM-42). */
   lit?: number;
   litAt?: number;
+  /**
+   * Taken by the Gloom (PH5.5, GLM-31, GLM-37): a planet the seed didn't give it (yours, home
+   * too, or an empty one) is the Gloom's while this is set and it isn't freed, holding shades by
+   * its size and ring (sites.ts `takenSite`). Never dropped while it is the Gloom's.
+   */
+  taken?: true;
 }
 
 /** What became of a freed planet's Held (PH5.4, GLM-41, DEC-0135). */
@@ -333,6 +339,12 @@ export const SwarmKind = {
    * planet, in a short line on the attackers' side (`dx`, `dy`).
    */
   defend: 3,
+  /**
+   * A raid (PH5.5, GLM-31, GLM-37): going for planet `to`, yours or nobody's, slowly at first and
+   * faster once in its light; at it, its shades fight whatever sparks defend it, and with none
+   * left for `gloom.takeTime` the planet is the Gloom's.
+   */
+  raid: 4,
 } as const;
 export type SwarmKindId = (typeof SwarmKind)[keyof typeof SwarmKind];
 
@@ -378,6 +390,17 @@ export interface Swarms {
   /** Per slot, defenders (PH5.4): the way from the planet to the attackers, a unit vector. */
   readonly dx: Float32Array;
   readonly dy: Float32Array;
+  /** Per slot, raids (PH5.5): the planet it goes for (a rock ID), where it is and how big. */
+  readonly to: Uint32Array;
+  readonly toX: Float32Array;
+  readonly toY: Float32Array;
+  readonly toR: Float32Array;
+  /** Per slot, raids: the tick its shades entered the light of a planet of yours, or -1. */
+  readonly warnedAt: Int32Array;
+  /** Per slot, raids: 1 while any of its shades is within `gloom.alert` of its planet's surface. */
+  readonly near: Uint8Array;
+  /** Per slot, raids: seconds its planet has had no defender, while it is there. */
+  readonly took: Float32Array;
 }
 
 /** Per group slot (PH5.3, GLM-35): where it settled, and seconds it has stayed near there. */
@@ -420,6 +443,13 @@ export function createGloom(): Gloom {
       calm: new Float32Array(SWARM_ROOM),
       dx: new Float32Array(SWARM_ROOM),
       dy: new Float32Array(SWARM_ROOM),
+      to: new Uint32Array(SWARM_ROOM),
+      toX: new Float32Array(SWARM_ROOM),
+      toY: new Float32Array(SWARM_ROOM),
+      toR: new Float32Array(SWARM_ROOM),
+      warnedAt: new Int32Array(SWARM_ROOM).fill(-1),
+      near: new Uint8Array(SWARM_ROOM),
+      took: new Float32Array(SWARM_ROOM),
     },
     stay: {
       x: new Float32Array(MAX_GROUPS),
@@ -465,6 +495,11 @@ export interface Home {
   readonly landing: Landing[];
   /** Sparks budding on its surface, each `HELD`: the spark and the tick it pops into the ring. */
   readonly buds: Bud[];
+  /**
+   * Its sparks out guarding it from a raid (PH5.5, GLM-37, GLM-44): taken off its ring to meet
+   * the shades, in play in a group, and put back on when the raid is over. At most its limit.
+   */
+  readonly guards: number[];
 }
 
 /**
@@ -508,6 +543,7 @@ export function createHome(): Home {
     ring: [],
     landing: [],
     buds: [],
+    guards: [],
   };
 }
 

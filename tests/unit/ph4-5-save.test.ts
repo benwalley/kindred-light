@@ -317,6 +317,28 @@ describe('PH4.5 SAV-02: golden saves', () => {
     hold.progress = 1;
     hold.settledAt = 900;
     w.state.holds.set(hold.id, hold);
+    // From schema 8 (PH5.5, DEC-0154): a planet the Gloom took; a raid on the planet held, warned,
+    // one shade there; and one of its sparks out guarding it.
+    w.state.gloom.planets.set(567_890, { shades: 4, since: 950, taken: true });
+    swarms.kind[2] = SwarmKind.raid;
+    swarms.from[2] = 567_890;
+    swarms.fromX[2] = hold.x - 3_000;
+    swarms.fromY[2] = hold.y;
+    swarms.fromR[2] = 32;
+    swarms.limit[2] = 6;
+    swarms.to[2] = hold.id;
+    swarms.toX[2] = hold.x;
+    swarms.toY[2] = hold.y;
+    swarms.toR[2] = hold.r;
+    swarms.warnedAt[2] = 940;
+    swarms.near[2] = 1;
+    swarms.dx[2] = -1;
+    shades.swarm[2] = 2;
+    shades.x[2] = hold.x - hold.r - 60;
+    shades.y[2] = hold.y;
+    shades.light[2] = 30;
+    shades.full[2] = 30;
+    hold.guards.push(1);
     writeFileSync(file, `${saveToJson(wholeSave(w.state, { ...TAKE, now: 1_767_052_800_000 }))}\n`);
   }
 

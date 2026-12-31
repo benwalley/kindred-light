@@ -4,6 +4,7 @@ import { gloomContract } from './contract';
 import { createGloomList, GloomFinder } from './find';
 import { FightRules } from './fight';
 import { HeldRules } from './held';
+import { RaidRules } from './raids';
 import { SwarmRules } from './swarms';
 
 /**
@@ -23,7 +24,11 @@ import { SwarmRules } from './swarms';
  *    pick a spark of their own and head for it, and those going home rejoin their planet's ring.
  * 5. **The fight** (fight.ts): sparks and shades lock within reach and drain each other's light,
  *    both ways (LGT-33); spark losses are asked of Light (`LightDelta`), shades go out here.
- * 6. **Tidying:** a swarm with no shades left frees its slot.
+ * 6. **Raids** (raids.ts, PH5.5): every `gloom.swarmEvery` seconds a raid may set out for each
+ *    planet you hold, and the Gloom may spread to an empty planet near you (GLM-31, GLM-37);
+ *    each step, whether each raid is in its planet's light (`RaidWarned`) and near it, and after
+ *    the fight, whether it is over (`RaidOver`) or has taken its planet (`PlanetTaken`).
+ * 7. **Tidying:** a swarm with no shades left frees its slot.
  *
  * How it scales (DEC-0079): a Gloom planet's shades are worked out from play time when asked
  * (`shadesAt`), and only those that have changed are kept. Swarms and shades out have fixed room
@@ -35,6 +40,7 @@ export function createGloomSystem(): SimSystem {
   const found = createGloomList(16);
   const swarms = new SwarmRules();
   const fight = new FightRules(swarms);
+  const raids = new RaidRules(swarms);
   const held = new HeldRules();
   return {
     contract: gloomContract,
@@ -52,6 +58,10 @@ export function createGloomSystem(): SimSystem {
           swarms.debug(state, ctx, x, y);
           continue;
         }
+        if (command.t === 'debugRaid') {
+          raids.debug(state, ctx, x, y);
+          continue;
+        }
         if (command.t !== 'debugGloom') continue;
         const reach = Math.max(1, tuning.gloom.debugReach) * Math.max(1, tuning.field.screen);
         finder.nearest(state.seed, tuning, state.gloom, state.tick, x, y, reach, found);
@@ -64,12 +74,17 @@ export function createGloomSystem(): SimSystem {
         });
       }
       const every = Math.max(1, Math.round(tuning.gloom.swarmEvery * tuning.sim.hz));
-      if (state.tick % every === 0) swarms.consider(state, ctx, every / tuning.sim.hz);
+      if (state.tick % every === 0) {
+        swarms.consider(state, ctx, every / tuning.sim.hz);
+        raids.consider(state, ctx);
+      }
       swarms.target(state, tuning);
+      raids.target(state, ctx);
       swarms.defend(state, ctx);
       fight.prepare(state, tuning);
       fight.move(state, tuning, ctx.dt);
       fight.fight(state, ctx);
+      raids.end(state, ctx);
       swarms.count(state);
     },
   };

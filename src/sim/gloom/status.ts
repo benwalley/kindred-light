@@ -1,6 +1,6 @@
 import type { Tuning } from '../../config/tuning';
 import { HeldChoice, type Gloom, type GloomPlanet, type HeldChoiceId } from '../state';
-import { gloomSite, type GloomSite } from './sites';
+import { siteNow, type GloomSite } from './sites';
 
 /** Who a planet belongs to, as far as the Gloom goes (PH5.4). */
 export const GloomStatus = {
@@ -16,7 +16,7 @@ export type GloomStatusId = (typeof GloomStatus)[keyof typeof GloomStatus];
 /**
  * Whether planet `id` is the Gloom's, its Held's or nobody's now (PH5.4, GLM-16, GLM-41): a Gloom
  * planet from the seed is the Gloom's until it is freed, then its Held's while they live, then
- * nobody's. With the Gloom switched off (it did not run last step, `gloom.ranAt`) every planet is
+ * nobody's. One the Gloom took (PH5.5) is the Gloom's in the same way. With the Gloom switched off (it did not run last step, `gloom.ranAt`) every planet is
  * nobody's (MOD-07). `site` is filled in with the planet's Gloom from the seed.
  */
 export function gloomStatus(
@@ -32,9 +32,9 @@ export function gloomStatus(
   site: GloomSite,
 ): GloomStatusId {
   if (gloom.ranAt !== tick - 1 && gloom.ranAt !== tick) return GloomStatus.free;
-  gloomSite(seed, tuning, id, x, y, r, look, site);
-  if (!site.gloom) return GloomStatus.free;
   const planet = gloom.planets.get(id);
+  siteNow(seed, tuning, planet, id, x, y, r, look, site);
+  if (!site.gloom) return GloomStatus.free;
   if (!planet?.freed) return GloomStatus.gloom;
   if (site.held > 0 && planet.choice !== HeldChoice.taken) return GloomStatus.held;
   return GloomStatus.free;

@@ -4,7 +4,8 @@ import type { SpatialGrid } from '../spatial-grid';
 import { outOfPlay, SHADE_ROOM, SWARM_ROOM, SwarmKind, type SimState } from '../state';
 import type { StepContext } from '../system';
 import { len } from '../vec';
-import { leaderOf, type SwarmRules } from './swarms';
+import { RaidRules } from './raids';
+import { leaderOf, RING_GAP, type SwarmRules } from './swarms';
 
 /**
  * The fight (PH5.3, LGT-30 to LGT-33, GLM-32, DEC-0136, DEC-0137, DEC-0140, DEC-0141), as mockup
@@ -30,6 +31,10 @@ import { leaderOf, type SwarmRules } from './swarms';
  * - **Defenders** (PH5.4, GLM-44, DEC-0140): a planet's shades out to meet attackers stand in a
  *   short line `gloom.post` off its surface on the attackers' side, one to three rows deep, and
  *   lock onto any spark in reach; locked, each leans in to its spark and back from its place.
+ * - **Raids** (PH5.5, GLM-37): a raid's shades head for its planet, no faster than
+ *   `RaidRules.speed` (slowly, then faster once in its light); near it they pick the sparks
+ *   defending it as hunters pick their group's, and with none to pick settle onto its ring on the
+ *   side they come from. They lock onto any spark in reach on the way, too.
  * - **Moving:** a shade in a fight stands about `gloom.duel` from its spark and keeps moving,
  *   pressing in, backing off and circling a little, each at its own pace (DEC-0140); one heading
  *   for a spark comes to that distance from it; one going home heads for its planet's ring.
@@ -75,6 +80,8 @@ const ROW_GAP = 10;
 const PRESS = 0.4;
 const PRESS_FAST = 0.12;
 const CIRCLE = 0.35;
+/** A raid's shades come onto its planet's ring spread over this much of a turn, rad (PH5.5). */
+const RAID_SPREAD = 2.4;
 
 /** A steady number from 0 to 1 for `a`, `b`: the same on every engine (integer hashing). */
 export function hash01(a: number, b: number): number {
@@ -116,6 +123,9 @@ export class FightRules {
   private readonly binOrder = new Int16Array(SHADE_ROOM);
   private readonly binX = new Int32Array(SHADE_ROOM);
   private readonly binY = new Int32Array(SHADE_ROOM);
+
+  /** Where a shade wants to be, from `duelAt`. */
+  private readonly at = { x: 0, y: 0 };
 
   constructor(private readonly swarms: SwarmRules) {}
 
@@ -187,7 +197,8 @@ export class FightRules {
       const s = shades.swarm[i] ?? -1;
       if (s < 0) continue;
       this.active[this.activeCount++] = i;
-      const hunting = swarms.kind[s] === SwarmKind.hunt;
+      // Raids (PH5.5) hunt the sparks defending their planet as hunters do their group.
+      const hunting = swarms.kind[s] === SwarmKind.hunt || swarms.kind[s] === SwarmKind.raid;
       const fighting = hunting || swarms.kind[s] === SwarmKind.defend;
       const f = shades.foe[i] ?? -1;
       if (f >= 0) {
@@ -298,6 +309,40 @@ export class FightRules {
           tx += (fx / d) * Math.min(lean, d) - oy * slide;
           ty += (fy / d) * Math.min(lean, d) + ox * slide;
         }
+      } else if (swarms.kind[s] === SwarmKind.raid) {
+        // A raid (PH5.5, GLM-37): to its planet; there, at the sparks defending it.
+        const f = shades.foe[i] ?? -1;
+        const px = swarms.toX[s] ?? 0;
+        const py = swarms.toY[s] ?? 0;
+        const pr = swarms.toR[s] ?? 0;
+        if (f >= 0) {
+          this.duelAt(state, tuning, i, f, t);
+          tx = this.at.x;
+          ty = this.at.y;
+        } else {
+          const there = len(x - px, y - py) - pr <= g.alert + g.reach * AIM_REACH;
+          const turn = (state.tick + i) % AIM_EVERY === 0;
+          if (there && (turn || (shades.aim[i] ?? -1) < 0)) this.aimAt(state, tuning, i);
+          const aim = shades.aim[i] ?? -1;
+          if (aim >= 0) {
+            const ax = state.posX[aim] ?? x;
+            const ay = state.posY[aim] ?? y;
+            const d = len(x - ax, y - ay) || 1;
+            tx = ax + ((x - ax) / d) * g.duel;
+            ty = ay + ((y - ay) / d) * g.duel;
+          } else {
+            // Onto its ring, each to its own place on the side it comes from.
+            const d = len(x - px, y - py) || 1;
+            const a = (hash01(i, 6) - 0.5) * RAID_SPREAD;
+            const ca = Math.cos(a);
+            const sa = Math.sin(a);
+            const ux = (x - px) / d;
+            const uy = (y - py) / d;
+            const out = pr + RING_GAP;
+            tx = px + (ux * ca - uy * sa) * out;
+            ty = py + (ux * sa + uy * ca) * out;
+          }
+        }
       } else if (swarms.kind[s] === SwarmKind.home) {
         if (this.swarms.home(state, i)) {
           this.swarms.rejoin(state, tuning, i);
@@ -336,21 +381,9 @@ export class FightRules {
           }
         } else {
           // In a duel: stand off from the spark, pressing in, backing off, circling a little.
-          const fx = state.posX[f] ?? x;
-          const fy = state.posY[f] ?? y;
-          const d = len(x - fx, y - fy) || 1;
-          const pace = 0.3 + 0.35 * hash01(i, 9);
-          const phase = hash01(i, 8) * TAU;
-          const dd =
-            g.duel *
-            (1 +
-              PRESS * Math.sin(t * pace + phase) +
-              PRESS_FAST * Math.sin(t * pace * 2.6 + phase * 2));
-          const side = CIRCLE * g.duel * Math.sin(t * pace * 0.7 + phase * 3);
-          const ux = (x - fx) / d;
-          const uy = (y - fy) / d;
-          tx = fx + ux * dd - uy * side;
-          ty = fy + uy * dd + ux * side;
+          this.duelAt(state, tuning, i, f, t);
+          tx = this.at.x;
+          ty = this.at.y;
         }
       }
       let vx = shades.vx[i] ?? 0;
@@ -358,9 +391,14 @@ export class FightRules {
       vx += ((tx - x) * g.shadeSpring - vx * g.shadeDamp) * dt;
       vy += ((ty - y) * g.shadeSpring - vy * g.shadeDamp) * dt;
       const v = len(vx, vy);
-      if (v > g.shadeSpeed) {
-        vx *= g.shadeSpeed / v;
-        vy *= g.shadeSpeed / v;
+      // A raid comes slowly, then faster once in its planet's light (PH5.5, GLM-37).
+      const top =
+        swarms.kind[s] === SwarmKind.raid
+          ? Math.min(g.shadeSpeed, RaidRules.speed(state, tuning, s))
+          : g.shadeSpeed;
+      if (v > top) {
+        vx *= top / v;
+        vy *= top / v;
       }
       shades.vx[i] = vx;
       shades.vy[i] = vy;
@@ -387,6 +425,27 @@ export class FightRules {
         shades.y[j] = (shades.y[j] ?? 0) + dy * push;
       }
     }
+  }
+
+  /** Where shade `i`, in a duel with spark `f`, wants to be at `t` s, written into `at`. */
+  private duelAt(state: Readonly<SimState>, tuning: Tuning, i: number, f: number, t: number) {
+    const g = tuning.gloom;
+    const { shades } = state.gloom;
+    const x = shades.x[i] ?? 0;
+    const y = shades.y[i] ?? 0;
+    const fx = state.posX[f] ?? x;
+    const fy = state.posY[f] ?? y;
+    const d = len(x - fx, y - fy) || 1;
+    const pace = 0.3 + 0.35 * hash01(i, 9);
+    const phase = hash01(i, 8) * TAU;
+    const dd =
+      g.duel *
+      (1 + PRESS * Math.sin(t * pace + phase) + PRESS_FAST * Math.sin(t * pace * 2.6 + phase * 2));
+    const side = CIRCLE * g.duel * Math.sin(t * pace * 0.7 + phase * 3);
+    const ux = (x - fx) / d;
+    const uy = (y - fy) / d;
+    this.at.x = fx + ux * dd - uy * side;
+    this.at.y = fy + uy * dd + ux * side;
   }
 
   private static hash(cx: number, cy: number): number {
@@ -496,7 +555,8 @@ export class FightRules {
       const i = this.active[a] ?? 0;
       const s = shades.swarm[i] ?? -1;
       const kind = swarms.kind[s];
-      if (s < 0 || (kind !== SwarmKind.hunt && kind !== SwarmKind.defend)) continue;
+      const locks = kind === SwarmKind.hunt || kind === SwarmKind.defend || kind === SwarmKind.raid;
+      if (s < 0 || !locks) continue;
       if ((shades.foe[i] ?? -1) >= 0) continue;
       const x = shades.x[i] ?? 0;
       const y = shades.y[i] ?? 0;

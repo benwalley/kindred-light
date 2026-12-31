@@ -160,6 +160,32 @@ export const EventType = {
   GloomFreed: 47,
   /** Gloom: spark `sparkId` gave `value` light to the Held of freed planet `rockId` (PH5.4, GLM-42). */
   HeldGiven: 48,
+  /**
+   * Gloom: a raid of `value` shades set out for planet `rockId`, yours or nobody's (PH5.5,
+   * GLM-31, GLM-37). `sparkId` is its swarm slot.
+   */
+  RaidSent: 49,
+  /**
+   * Gloom: a raid's shades entered the light round planet `rockId`, one you hold (PH5.5, GLM-37):
+   * the warning. `value` is how many shades. The Journal beats red (DEC-0148).
+   */
+  RaidWarned: 50,
+  /**
+   * Gloom: the raid on planet `rockId` that warned you is over (PH5.5): `value` 1 if the Gloom
+   * took the planet, 0 if it held.
+   */
+  RaidOver: 51,
+  /**
+   * Gloom: the Gloom took planet `rockId` (PH5.5, GLM-31, GLM-37); `value` 1 if it was yours. Home
+   * lets it go, and Crystals loses every crystal set in it (OUT-16).
+   */
+  PlanetTaken: 52,
+  /**
+   * Home: the last `sparkId` sparks it took off planet `rockId` (`TakeOff`, just before) come out
+   * to guard it from a raid (PH5.5, GLM-37, GLM-44): Groups makes them a new group going to stand
+   * off the planet on the raid's side. `value` is the way to the raid from the planet, rad.
+   */
+  Guarding: 53,
 } as const;
 
 export type EventTypeName = keyof typeof EventType;

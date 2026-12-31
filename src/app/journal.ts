@@ -4,6 +4,7 @@ import { STRINGS } from '../content/strings';
 import type { DevicePrefs } from '../platform/device-prefs';
 import {
   createJournalUi,
+  type JournalAlert,
   type JournalPage,
   type JournalSection,
   type MotionChoice,
@@ -13,10 +14,14 @@ import {
 import { crystalLook, crystalValue, crystalWhere, fmt } from '../render/crystal-look';
 import {
   createGroupList,
+  createPlanetGloom,
   createWorldTally,
+  GloomStatus,
   HomePhase,
   homeRoom,
   START_PLANET_ID,
+  START_PLANET_LOOK,
+  type RaidInfo,
   type SimQueries,
 } from '../sim';
 import type { Loop } from './loop';
@@ -50,6 +55,15 @@ export interface Journal {
   readonly open: boolean;
   /** Something new is worth seeing: the glyph glows until the Journal is opened. */
   markNew(): void;
+  /**
+   * A raid entered the light of planet `planet` of yours (PH5.5, GLM-37, DEC-0148): the glyph
+   * beats red until the Journal is opened, then stays red until every raid is over.
+   */
+  warned(): void;
+  /** The raid on planet `planet` (at `x`, `y`) is over: it held, or the Gloom `taken` it. */
+  raidOver(planet: number, x: number, y: number, taken: boolean): void;
+  /** Each frame: the glyph red while raids that warned you go on, beating until seen. */
+  update(): void;
   /** The glyph's middle on screen, CSS px (found crystals fly to it, PH4.7). */
   glyphAt(): { x: number; y: number } | undefined;
   close(): void;
@@ -167,6 +181,72 @@ export function saveNote(status: string, fresh: readonly string[]): string {
   return `Part of the saved world couldn't be read, so ${said}.`;
 }
 
+/** How a raid's end is said under Lately (PH5.5): which planet, where, and whether it held. */
+export interface RaidNews {
+  readonly planet: number;
+  readonly x: number;
+  readonly y: number;
+  readonly taken: boolean;
+}
+
+/** A planet's name in the Journal's words: "Home", or "your planet" (PH5.5). */
+export function placeWords(planet: number, capital = false): string {
+  if (planet === START_PLANET_ID) return 'Home';
+  return capital ? 'Your planet' : 'your planet';
+}
+
+/**
+ * The World page's Now and Lately (PH5.5, GLM-37, UI-026 rev 3): each raid that warned you, what
+ * it is doing, with Go there and how many are on the planet and guarding it; else how the last
+ * one ended. Empty when there is nothing to say.
+ */
+export function raidSections(
+  raids: readonly RaidInfo[],
+  news: RaidNews | undefined,
+): JournalSection[] {
+  if (raids.length > 0) {
+    const out: JournalSection[] = [];
+    raids.forEach((r, k) => {
+      const name = placeWords(r.planet);
+      const its = r.planet === START_PLANET_ID ? 'Home’s' : 'your planet’s';
+      out.push({
+        title: k === 0 ? 'Now' : '',
+        rows: [
+          {
+            label: r.fighting ? `The Gloom is attacking ${name}` : `Shades are in ${its} light`,
+            link: { id: `raid:${r.planet}`, label: 'Go there' },
+            alert: true,
+          },
+          { label: `On ${r.planet === START_PLANET_ID ? 'Home' : 'it'}`, value: String(r.on) },
+          { label: 'Guarding it', value: String(r.guarding) },
+        ],
+        note: `${r.fighting ? 'Its sparks are fighting them off.' : 'A swarm is coming for it, slowly at first, then faster.'} Sparks on it and orbiting it meet it on their own; send more to help.`,
+      });
+    });
+    return out;
+  }
+  if (!news) return [];
+  const name = placeWords(news.planet);
+  return [
+    {
+      title: 'Lately',
+      rows: [
+        news.taken
+          ? {
+              label: `The Gloom took ${name}`,
+              link: { id: `at:${news.x},${news.y}`, label: 'Show' },
+              alert: true,
+            }
+          : {
+              label: `${placeWords(news.planet, true)} held against the Gloom`,
+              link: { id: `at:${news.x},${news.y}`, label: 'Show' },
+            },
+      ],
+      ...(news.taken ? { note: 'Its crystals are lost. Free it to have it back.' } : {}),
+    },
+  ];
+}
+
 export interface WorldFacts {
   readonly seconds: number;
   readonly sparks: number;
@@ -180,15 +260,19 @@ export interface WorldFacts {
   readonly started: readonly number[];
   readonly startedAll: number;
   readonly motes: number;
+  /** Home is the Gloom's (PH5.5). */
+  readonly homeTaken?: boolean;
 }
 
 /** The World page (PH4.6): how far you have come, each place with Show on map (INF-03). */
 export function worldSections(f: WorldFacts): JournalSection[] {
   const show = (id: string): { id: string; label: string } => ({ id, label: 'Show on map' });
   const places: JournalSection['rows'][number][] = [
-    f.homeSettled
-      ? { label: `Home · ${f.homeOn} on it, holds ${f.homeHolds}`, link: show('home') }
-      : { label: 'Your first planet · empty', link: show('home') },
+    f.homeTaken
+      ? { label: 'Home, taken', link: show('home'), alert: true }
+      : f.homeSettled
+        ? { label: `Home · ${f.homeOn} on it, holds ${f.homeHolds}`, link: show('home') }
+        : { label: 'Your first planet · empty', link: show('home') },
     { label: `Beacons lit · ${f.beaconsLit}`, ...(f.beaconsLit > 0 ? { link: show('map') } : {}) },
   ];
   for (const id of f.started)
@@ -220,6 +304,11 @@ export function createJournal(options: JournalOptions): Journal {
   const at = { x: 0, y: 0 };
   /** Paused by the Journal (not by anything else). */
   let pausedHere = false;
+  /** PH5.5: whether the Journal was opened since the last warning, and how the last raid ended. */
+  let seen = true;
+  let news: RaidNews | undefined;
+  let alert: JournalAlert = 'off';
+  const homeGloom = createPlanetGloom();
 
   const facts = (): WorldFacts => {
     queries.getTally(tally);
@@ -243,6 +332,15 @@ export function createJournal(options: JournalOptions): Journal {
       started: Array.from(started.subarray(0, Math.min(STARTED_LISTED, startedAll))),
       startedAll,
       motes: tally.motes,
+      homeTaken:
+        queries.getPlanetGloom(
+          START_PLANET_ID,
+          field.startPlanetX,
+          field.startPlanetY,
+          field.startPlanetRadius,
+          START_PLANET_LOOK,
+          homeGloom,
+        ).status === GloomStatus.gloom,
     };
   };
 
@@ -272,7 +370,10 @@ export function createJournal(options: JournalOptions): Journal {
     if (page === 'stores' && !crystalsOn()) page = 'world';
     ui.show({
       page,
-      world: page === 'world' ? worldSections(facts()) : [],
+      world:
+        page === 'world'
+          ? [...raidSections(queries.getRaids(), news), ...worldSections(facts())]
+          : [],
       note: saveNote(world?.status ?? 'off', world?.fresh ?? []),
       ...(crystalsOn() ? { stores: storesView(queries, tuning) } : {}),
       settings: settings(),
@@ -293,6 +394,7 @@ export function createJournal(options: JournalOptions): Journal {
         return;
       }
       ui.setNew(false);
+      seen = true;
       if (!loop.paused) {
         loop.paused = true;
         pausedHere = true;
@@ -321,6 +423,19 @@ export function createJournal(options: JournalOptions): Journal {
       } else if (id === 'map') {
         close();
         options.onShow(Number.NaN, Number.NaN);
+      } else if (id.startsWith('raid:')) {
+        const planet = Number(id.slice(5));
+        const r = queries.getRaids().find((k) => k.planet === planet);
+        if (r) {
+          close();
+          options.onShow(r.x, r.y);
+        }
+      } else if (id.startsWith('at:')) {
+        const [x, y] = id.slice(3).split(',').map(Number);
+        if (Number.isFinite(x) && Number.isFinite(y)) {
+          close();
+          options.onShow(x ?? 0, y ?? 0);
+        }
       } else if (id.startsWith('beacon:')) {
         if (queries.getBeaconAt(Number(id.slice(7)), at)) {
           close();
@@ -339,6 +454,21 @@ export function createJournal(options: JournalOptions): Journal {
     },
     markNew() {
       if (!ui.open) ui.setNew(true);
+    },
+    warned() {
+      news = undefined;
+      if (!ui.open) seen = false;
+    },
+    raidOver(planet, x, y, taken) {
+      news = { planet, x, y, taken };
+      if (!ui.open) ui.setNew(true);
+      else paint();
+    },
+    update() {
+      const next: JournalAlert = queries.countRaidsWarned() > 0 ? (seen ? 'red' : 'beat') : 'off';
+      if (next === alert) return;
+      alert = next;
+      ui.setAlert(next);
     },
     glyphAt: () => ui.glyphAt(),
     close,

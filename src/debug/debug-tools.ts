@@ -407,6 +407,15 @@ export function startDebugTools(
         },
       },
       {
+        label: 'Raid a planet',
+        name: 'raid',
+        run() {
+          // The planet you hold nearest you draws a raid from the nearest Gloom planet (PH5.5).
+          const { x, y } = sim.queries.getLeader(createLeaderSummary());
+          play.queue({ t: 'debugRaid', x, y });
+        },
+      },
+      {
         label: 'Heal all',
         name: 'heal',
         run() {

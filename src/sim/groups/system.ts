@@ -1,6 +1,6 @@
 import type { Tuning } from '../../config/tuning';
 import { flockRadius } from '../plume';
-import { clearOfRocks, createRockList, RockField } from '../rocks';
+import { clearOfRocks, createRockList, RockField, START_PLANET_ID } from '../rocks';
 import { EventType } from '../events';
 import {
   GONE,
@@ -79,6 +79,10 @@ export function groupRadius(tuning: Tuning, followers: number): number {
  *   use, or else make a new group going to the command's point (clear of planets, as a send is),
  *   led by the first of them, with the next star name and the first colour not in use. With no
  *   free slot they join the group you fly, if there is one. Integrate sets them off from the ring.
+ * - `Guarding` (PH5.5, GLM-44): the sparks Home just took off to meet a raid make a new group
+ *   going to stand `gloom.post` and `gloom.duel` off the planet on the raid's side (as attackers
+ *   stand off a Gloom planet), with the next star name and colour; with no free slot they wait
+ *   on their own (`LONE`). They are a group like any other: you can send them elsewhere.
  *
  * Before all that, this step's news from last step's hits (PH2.2, DEC-0089):
  * - `SparkOut`: the spark is `GONE`, out of play for good (LGT-04), whichever it is (DEC-0131).
@@ -98,6 +102,12 @@ export function createGroupsSystem(): SimSystem {
   const merging: number[] = [];
   /** Sparks Home took off a planet this step, in the order of its `takeOff` commands. */
   const offs: number[] = [];
+  /**
+   * Guards Home took off this step (PH5.5): their sparks, and for each planet guarded, its ID,
+   * the way to the raid and how many of `guardSparks` are its, in order.
+   */
+  const guardSparks: number[] = [];
+  const guardJobs: number[] = [];
   // Each group's edge plus `group.gatherReach`, px, or -1 for a free slot (DEC-0078).
   const edge = new Float64Array(MAX_GROUPS);
   const names: string[] = [];
@@ -112,7 +122,9 @@ export function createGroupsSystem(): SimSystem {
       const { tuning } = ctx;
       if (picked.length < n) picked = new Int32Array(state.posX.length);
       offs.length = 0;
-      hits(state, ctx, offs);
+      guardSparks.length = 0;
+      guardJobs.length = 0;
+      hits(state, ctx, offs, guardSparks, guardJobs);
       count(state);
 
       /** The point a send aims at: clear of any planet (DEC-0044). */
@@ -193,6 +205,42 @@ export function createGroupsSystem(): SimSystem {
         goTo(slot);
         return slot;
       };
+
+      // Guards (PH5.5, GLM-44): each planet's sparks Home took off to meet a raid become a new
+      // group going to stand off it on the raid's side; with no free slot they wait (`LONE`).
+      for (let j = 0, at = 0; j < guardJobs.length; j += 3) {
+        const id = guardJobs[j] ?? 0;
+        const way = guardJobs[j + 1] ?? 0;
+        const m = guardJobs[j + 2] ?? 0;
+        const first = at;
+        at += m;
+        const hold = id === START_PLANET_ID ? undefined : state.holds.get(id);
+        const f = tuning.field;
+        const px = hold ? hold.x : f.startPlanetX;
+        const py = hold ? hold.y : f.startPlanetY;
+        const pr = hold ? hold.r : f.startPlanetRadius;
+        const { post, duel } = tuning.gloom;
+        const stand = pr + post + duel + groupRadius(tuning, Math.max(0, m - 1)) * 0.6;
+        point.x = px + Math.cos(way) * stand;
+        point.y = py + Math.sin(way) * stand;
+        const slot = freeSlot();
+        if (slot >= 0) {
+          groups.name[slot] = nextGroupName(groups);
+          groups.colour[slot] = nextGroupColour(groups, slot);
+          groups.leader[slot] = -1;
+          groups.size[slot] = 0;
+          goTo(slot);
+        }
+        for (let k = first; k < first + m; k++) {
+          const i = guardSparks[k] ?? -1;
+          if (i < 0 || i >= n || group[i] !== HELD) continue;
+          group[i] = slot >= 0 ? slot : LONE;
+          state.loose[i] = 0;
+          if (slot < 0) continue;
+          if ((groups.leader[slot] ?? -1) < 0) groups.leader[slot] = i;
+          groups.size[slot] = (groups.size[slot] ?? 0) + 1;
+        }
+      }
 
       const { commands } = ctx;
       let offsUsed = 0;
@@ -479,11 +527,24 @@ function hold(state: SimState, g: number): void {
  * loose drift for a while. Looks only at this step's events, never every spark, except to find a new leader
  * for a sent group whose leader went out (rare: Send never goes past the safe speed).
  */
-function hits(state: SimState, ctx: StepContext, offs: number[]): void {
+function hits(
+  state: SimState,
+  ctx: StepContext,
+  offs: number[],
+  guardSparks: number[],
+  guardJobs: number[],
+): void {
   const { group, groups, loose } = state;
   const n = state.sparkCount;
   const { events } = ctx;
   while (events.next()) {
+    if (events.type === EventType.Guarding) {
+      // The last `sparkId` taken off are guards (PH5.5), not the `takeOff` commands'.
+      const m = Math.min(Math.max(0, events.sparkId), offs.length);
+      for (const i of offs.splice(offs.length - m, m)) guardSparks.push(i);
+      guardJobs.push(events.rockId, events.value, m);
+      continue;
+    }
     const i = events.sparkId;
     if (i < 0 || i >= n) continue;
     const g = group[i] ?? 0;

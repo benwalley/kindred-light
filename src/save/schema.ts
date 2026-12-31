@@ -40,9 +40,11 @@ import {
  * (PH5.3) brings `gloom` 2, with the swarms out, their shades and how long each group has stayed
  * in one place (`gloomTo2`): a `gloom` 1 save has none out. Schema 7 (PH5.4, DEC-0153) brings
  * `home` 2 with the other planets you hold (`homeTo2`) and `gloom` 3 with freed planets, their
- * Held and the defenders' side (`gloomTo3`).
+ * Held and the defenders' side (`gloomTo3`). Schema 8 (PH5.5, DEC-0154) brings `home` 3 with each
+ * planet's guards (`homeTo3`) and `gloom` 4 with planets the Gloom took and the raids out
+ * (`gloomTo4`).
  */
-export const SCHEMA_VERSION = 7;
+export const SCHEMA_VERSION = 8;
 
 /** How the world is made from the seed (GEN-04): saved so a later generator can tell. */
 export const GENERATOR_VERSION = 1;
@@ -159,6 +161,47 @@ function homeTo2(save: StoredSave): void {
   const home = save.sections['home'];
   if (!isPlainObject(home)) return;
   (home as Record<string, SaveValue>)['holds'] = [];
+}
+
+/**
+ * `home` 2 to 3 (PH5.5, DEC-0154): planets you hold send guards out to meet a raid. A `home` 2
+ * save has none out.
+ */
+function homeTo3(save: StoredSave): void {
+  const home = save.sections['home'];
+  if (!isPlainObject(home)) return;
+  const h = home as Record<string, SaveValue>;
+  const inner = h['home'];
+  if (isPlainObject(inner)) (inner as Record<string, SaveValue>)['guards'] = [];
+  const holds = h['holds'];
+  if (Array.isArray(holds)) {
+    for (const hold of holds) {
+      if (isPlainObject(hold)) (hold as Record<string, SaveValue>)['guards'] = [];
+    }
+  }
+}
+
+/**
+ * `gloom` 3 to 4 (PH5.5, DEC-0154): the Gloom takes planets and raids them. Each planet gains
+ * [taken], 0: none taken yet; the swarms gain a raid's planet, warning, nearness and time with no
+ * defender (none raids yet).
+ */
+function gloomTo4(save: StoredSave): void {
+  const gloom = save.sections['gloom'];
+  if (!isPlainObject(gloom)) return;
+  const g = gloom as Record<string, SaveValue>;
+  const planets = g['planets'];
+  if (Array.isArray(planets)) {
+    g['planets'] = planets.map((row) => (Array.isArray(row) ? [...row, 0] : row));
+  }
+  const swarms = g['swarms'];
+  if (isPlainObject(swarms)) {
+    const fresh = createGloom().swarms;
+    const w = swarms as Record<string, SaveValue>;
+    for (const key of ['to', 'toX', 'toY', 'toR', 'warnedAt', 'near', 'took'] as const) {
+      w[key] = cloneData(fresh[key], `gloom.swarms.${key}`);
+    }
+  }
 }
 
 /**
@@ -369,12 +412,13 @@ export const SECTIONS: readonly SectionDef[] = [
   },
   {
     // Home (PH4.4) as it is; from version 2 (PH5.4, DEC-0152) every other planet you hold or are
-    // settling, each as home is with its ID, place and size.
+    // settling, each as home is with its ID, place and size; from version 3 (PH5.5, DEC-0154)
+    // each with its guards out.
     name: 'home',
-    version: 2,
+    version: 3,
     owner: 'home',
     fields: ['home', 'holds'],
-    migrations: { 1: homeTo2 },
+    migrations: { 1: homeTo2, 2: homeTo3 },
     save: (state) => ({
       home: cloneData(state.home, 'home.home'),
       holds: [...state.holds.values()].map((h, i) => cloneData(h, `home.holds[${i}]`)),
@@ -403,9 +447,9 @@ export const SECTIONS: readonly SectionDef[] = [
         const hold = createHold(num('id'), num('x'), num('y'), num('r'));
         const into = { hold } as Record<string, unknown>;
         assignData(into, 'hold', { ...o } as SaveValue, `home.holds[${i}]`);
-        for (const spark of hold.ring) {
+        for (const spark of [...hold.ring, ...hold.guards]) {
           if (!(spark >= 0 && spark < state.sparkCount)) {
-            throw new SaveShapeError(`home.holds[${i}].ring`, `not a spark in use: ${spark}`);
+            throw new SaveShapeError(`home.holds[${i}]`, `not a spark in use: ${spark}`);
           }
         }
         holds.set(hold.id, hold);
@@ -486,12 +530,13 @@ export const SECTIONS: readonly SectionDef[] = [
     // the swarms out, their shades and how long each group has stayed in one place, as they are.
     // The duels are worked out again every step, so they are not saved. PH5.4 (GLM-33, GLM-41,
     // DEC-0153): each planet also as [freed 0 or 1, choice, lit, litAt], -1 where unset; the
-    // tick Gloom last ran, so a load shows Gloom planets held before its first step.
+    // tick Gloom last ran, so a load shows Gloom planets held before its first step. PH5.5
+    // (GLM-31, GLM-37, DEC-0154): each planet also as [taken 0 or 1]; the raids are in the swarms.
     name: 'gloom',
-    version: 3,
+    version: 4,
     owner: 'gloom',
     fields: ['gloom'],
-    migrations: { 1: gloomTo2, 2: gloomTo3 },
+    migrations: { 1: gloomTo2, 2: gloomTo3, 3: gloomTo4 },
     save: (state) => ({
       planets: [...state.gloom.planets].map(([id, p]) => [
         id,
@@ -501,6 +546,7 @@ export const SECTIONS: readonly SectionDef[] = [
         p.choice ?? -1,
         p.lit ?? -1,
         p.litAt ?? -1,
+        p.taken ? 1 : 0,
       ]),
       ranAt: state.gloom.ranAt,
       shades: cloneData(state.gloom.shades, 'gloom.shades'),
@@ -510,7 +556,7 @@ export const SECTIONS: readonly SectionDef[] = [
     load(state, data) {
       const d = objectOf(data, 'gloom');
       const g = createGloom();
-      const rows = tuples(d['planets'], 7, 'gloom.planets');
+      const rows = tuples(d['planets'], 8, 'gloom.planets');
       for (const [
         id = 0,
         shades = 0,
@@ -519,6 +565,7 @@ export const SECTIONS: readonly SectionDef[] = [
         choice = -1,
         lit = -1,
         litAt = -1,
+        taken = 0,
       ] of rows) {
         if (!Number.isInteger(id) || id < 0) {
           throw new SaveShapeError('gloom.planets', `bad planet ${id}`);
@@ -528,6 +575,8 @@ export const SECTIONS: readonly SectionDef[] = [
         }
         if (freed !== 0 && freed !== 1)
           throw new SaveShapeError('gloom.planets', `bad freed ${freed}`);
+        if (taken !== 0 && taken !== 1)
+          throw new SaveShapeError('gloom.planets', `bad taken ${taken}`);
         if (choice !== -1 && !(Object.values(HeldChoice) as number[]).includes(choice)) {
           throw new SaveShapeError('gloom.planets', `bad choice ${choice}`);
         }
@@ -539,6 +588,7 @@ export const SECTIONS: readonly SectionDef[] = [
         if (choice !== -1) p.choice = choice as HeldChoiceId;
         if (lit !== -1) p.lit = lit;
         if (litAt !== -1) p.litAt = litAt;
+        if (taken === 1) p.taken = true;
         g.planets.set(id, p);
       }
       const ranAt = d['ranAt'];
