@@ -224,7 +224,9 @@ describe('PH5.2 shades fill up to the limit (GLM-30)', () => {
   it('nothing per step: a step keeps nothing for planets nobody has fought over (DEC-0079)', () => {
     const w = world(7);
     w.run(5);
-    expect(wholeSave(w.state, TAKE).sections['gloom']).toEqual({ planets: [] });
+    // Swarms and shades out (PH5.3) have fixed room, so only `planets` could grow.
+    const gloom = wholeSave(w.state, TAKE).sections['gloom'] as { planets: unknown[] };
+    expect(gloom.planets).toEqual([]);
   });
 
   it('with the Gloom switched off it holds no planet (MOD-07)', () => {

@@ -137,6 +137,17 @@ export const EventType = {
   RockMined: 42,
   /** Crystals: a crystal of kind `value` was set into planet `rockId`, for good (DEC-0127). */
   CrystalSet: 43,
+  /**
+   * Gloom: Gloom planet `rockId` sent a swarm of `value` shades after group `sparkId` (a group
+   * slot, PH5.3, GLM-35).
+   */
+  SwarmSent: 44,
+  /**
+   * Gloom: shade `sparkId` (a slot of the shades out) ran out of light and went out (LGT-33,
+   * PH5.3); `rockId` is the Gloom planet its swarm came from. Its place is still in the shades'
+   * arrays for the renderer's pop. A spark that runs out in a fight goes out as `SparkOut`.
+   */
+  ShadeOut: 45,
 } as const;
 
 export type EventTypeName = keyof typeof EventType;

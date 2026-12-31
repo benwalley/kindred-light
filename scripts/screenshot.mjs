@@ -6,7 +6,8 @@
 //   query   URL query string, default "?debug"
 //   outDir  where PNGs go, default test-results/screenshots (git-ignored)
 //   only    "fx" for just the render passes' shots (the sky, PH3.2, the PH3.1 passes and the
-//           PH3.3 quality tiers); "gloom" for just the Gloom planets' (PH5.2)
+//           PH3.3 quality tiers); "gloom" for just the Gloom planets' (PH5.2); "fight" for
+//           just a swarm coming and the fight (PH5.3)
 //
 // Serves dist/ with Vite's preview server on a free port, so nothing else needs to be running.
 import { mkdir } from 'node:fs/promises';
@@ -94,7 +95,36 @@ try {
   };
   if (only === 'gloom') await gloomShots();
 
-  if (only !== 'fx' && only !== 'gloom') {
+  // The fight (PH5.3, UI-023, UI-024): beside a Gloom planet, Send a swarm; the shades come and
+  // lock onto your sparks, ribbon beams meeting in knots, and go out in bursts.
+  const fightShots = async () => {
+    if ((await page.locator('.kl-tune-button').count()) === 0) return;
+    await page.reload();
+    await page.waitForSelector('html[data-boot]');
+    await page.setViewportSize(PHONE);
+    await page.mouse.move(195, 420);
+    const panel = async (action) => {
+      await page.locator('.kl-tune-button').click();
+      await page.locator(`[data-action="${action}"]`).click();
+      await page.getByRole('button', { name: 'Close' }).click();
+    };
+    await panel('gloom');
+    await page.waitForTimeout(800);
+    await panel('swarm');
+    for (const [name, wait] of [
+      ['fight-coming', 900],
+      ['fight', 2600],
+      ['fight-later', 3000],
+    ]) {
+      await page.waitForTimeout(wait);
+      const f = resolve(outDir, `portrait-${name}.png`);
+      await page.screenshot({ path: f });
+      console.log(f, JSON.stringify(await page.evaluate(() => window.klDebug?.fight())));
+    }
+  };
+  if (only === 'fight') await fightShots();
+
+  if (only !== 'fx' && only !== 'gloom' && only !== 'fight') {
     const shots = [
       ['portrait', PHONE],
       ['landscape', { width: PHONE.height, height: PHONE.width }],

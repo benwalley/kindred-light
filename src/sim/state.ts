@@ -268,10 +268,129 @@ export interface Gloom {
    * keeps only the planets it has fought over, never one per planet seen (DEC-0079).
    */
   planets: Map<number, GloomPlanet>;
+  /** Shades out of their planets, each in a swarm (PH5.3, GLM-35): a pool of fixed size. */
+  readonly shades: Shades;
+  /** The swarms out (PH5.3, GLM-35): a few slots, `gloom.swarmCap` in use at most. */
+  readonly swarms: Swarms;
+  /** How long each group has stayed in one place (PH5.3, GLM-35): staying draws swarms. */
+  readonly stay: Stay;
+  /**
+   * This step's duels (PH5.3, LGT-33): each a spark and a shade draining each other, for the
+   * renderer's beams. Worked out again every step from the shades and sparks, so never saved.
+   */
+  readonly duels: Duels;
+}
+
+/**
+ * Room for shades out of their planets at once (PH5.3): a capacity, not a feel number.
+ * `gloom.swarmCap` × `gloom.swarmMax` stays within it, so a step's cost has a ceiling (DEC-0079).
+ */
+export const SHADE_ROOM = 256;
+/** Room for swarms out at once (PH5.3): a capacity; `gloom.swarmCap` stays within it. */
+export const SWARM_ROOM = 8;
+
+/** What a swarm slot holds (PH5.3, GLM-35). */
+export const SwarmKind = {
+  /** An empty slot. */
+  free: 0,
+  /** Hunting a group of yours (`group`). */
+  hunt: 1,
+  /** Gave up: going back to its planet, where its shades rejoin the ring. */
+  home: 2,
+} as const;
+export type SwarmKindId = (typeof SwarmKind)[keyof typeof SwarmKind];
+
+/**
+ * Shades out of their planets (PH5.3, LGT-33, GLM-35), `SHADE_ROOM` slots. A shade holds light as
+ * a spark does (its planet's shades' strength), and goes out at none.
+ */
+export interface Shades {
+  /** Per slot: the swarm it is in, or -1 for a free slot. */
+  readonly swarm: Int8Array;
+  /** Per slot: where it is, world px, and how fast it goes, px/s. */
+  readonly x: Float32Array;
+  readonly y: Float32Array;
+  readonly vx: Float32Array;
+  readonly vy: Float32Array;
+  /** Per slot: its light now and when full. */
+  readonly light: Float32Array;
+  readonly full: Float32Array;
+  /** Per slot: the spark it is locked onto and draining (LGT-33), or -1. */
+  readonly foe: Int32Array;
+  /**
+   * Per slot: the spark it is heading for, not yet locked, or -1: each picks its own as it nears
+   * its group, the one fewest others have picked first (UI-024).
+   */
+  readonly aim: Int32Array;
+}
+
+/** The swarms out (PH5.3, GLM-35), `SWARM_ROOM` slots. */
+export interface Swarms {
+  /** Per slot: a `SwarmKind`. */
+  readonly kind: Uint8Array;
+  /** Per slot: the Gloom planet it came from (a rock ID), and where it is: it goes back there. */
+  readonly from: Uint32Array;
+  readonly fromX: Float32Array;
+  readonly fromY: Float32Array;
+  readonly fromR: Float32Array;
+  /** Per slot: the most shades its planet holds, so those that come back fill it no further. */
+  readonly limit: Uint16Array;
+  /** Per slot: the group slot it hunts, or -1. */
+  readonly group: Int8Array;
+  /** Per slot: seconds since any of its shades last fought. */
+  readonly calm: Float32Array;
+}
+
+/** Per group slot (PH5.3, GLM-35): where it settled, and seconds it has stayed near there. */
+export interface Stay {
+  readonly x: Float32Array;
+  readonly y: Float32Array;
+  readonly seconds: Float32Array;
+}
+
+/** This step's duels (PH5.3, LGT-33): spark `spark[k]` and shade slot `shade[k]` drain each other. */
+export interface Duels {
+  count: number;
+  readonly spark: Int32Array;
+  readonly shade: Int16Array;
 }
 
 export function createGloom(): Gloom {
-  return { planets: new Map() };
+  return {
+    planets: new Map(),
+    shades: {
+      swarm: new Int8Array(SHADE_ROOM).fill(-1),
+      x: new Float32Array(SHADE_ROOM),
+      y: new Float32Array(SHADE_ROOM),
+      vx: new Float32Array(SHADE_ROOM),
+      vy: new Float32Array(SHADE_ROOM),
+      light: new Float32Array(SHADE_ROOM),
+      full: new Float32Array(SHADE_ROOM),
+      foe: new Int32Array(SHADE_ROOM).fill(-1),
+      aim: new Int32Array(SHADE_ROOM).fill(-1),
+    },
+    swarms: {
+      kind: new Uint8Array(SWARM_ROOM),
+      from: new Uint32Array(SWARM_ROOM),
+      fromX: new Float32Array(SWARM_ROOM),
+      fromY: new Float32Array(SWARM_ROOM),
+      fromR: new Float32Array(SWARM_ROOM),
+      limit: new Uint16Array(SWARM_ROOM),
+      group: new Int8Array(SWARM_ROOM).fill(-1),
+      calm: new Float32Array(SWARM_ROOM),
+    },
+    stay: {
+      x: new Float32Array(MAX_GROUPS),
+      y: new Float32Array(MAX_GROUPS),
+      seconds: new Float32Array(MAX_GROUPS),
+    },
+    // A shade's lock, and a spare spark's on a shade: at most one each.
+    duels: {
+      count: 0,
+      spark: new Int32Array(SHADE_ROOM * 2),
+      shade: new Int16Array(SHADE_ROOM * 2),
+    },
+  };
 }
 
 /** Where home is in its life (DEC-0119). */
@@ -636,7 +755,7 @@ export const STATE_FIELDS = {
   },
   gloom: {
     saved: true,
-    note: 'The Gloom planets whose shades have changed, and when (PH5.2, GLM-30)',
+    note: 'The Gloom planets whose shades have changed, and when (PH5.2, GLM-30); the swarms out and their shades (PH5.3, GLM-35)',
   },
 } as const satisfies Record<string, FieldInfo>;
 

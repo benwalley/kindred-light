@@ -99,6 +99,8 @@ declare global {
         mined: number;
         boosts: Record<string, number>;
       };
+      /** The swarms and shades out, their light and the duels this step (PH5.3). */
+      fight(): { swarms: number; shades: number; light: number; duels: number };
       /** The Gloom planet nearest the leader of the group you fly (PH5.2), or null. */
       gloom(): {
         id: number;

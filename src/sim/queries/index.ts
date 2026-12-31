@@ -26,11 +26,15 @@ import {
   MAX_GROUPS,
   orderOf,
   outOfPlay,
+  createGloom,
   type Crystals,
+  type Duels,
   type Home,
   type Order,
   type OrderKind,
+  type Shades,
   type SimState,
+  type Swarms,
 } from '../state';
 import { len } from '../vec';
 
@@ -224,6 +228,16 @@ export interface SimQueries {
    * or `out.count` 0 (debug tools, PH5.2).
    */
   getGloomNear(x: number, y: number, reach: number, out: GloomList): GloomList;
+  /**
+   * The shades out of their planets (PH5.3, GLM-35): the renderer's fast path onto their arrays
+   * (MOD-06), read only. A slot whose `swarm` is -1 is free; one that just went out (`ShadeOut`)
+   * keeps its place there for its pop. All free while the Gloom is switched off.
+   */
+  getShades(): Readonly<Shades>;
+  /** This step's duels (PH5.3, LGT-33): each spark and the shade it drains or is drained by. */
+  getDuels(): Readonly<Duels>;
+  /** The swarms out (PH5.3, GLM-35): what each hunts and where it came from (debug tools). */
+  getSwarms(): Readonly<Swarms>;
 }
 
 /** The groups in use (PH1.12): `count` entries, yours first. Fixed room for `MAX_GROUPS`. */
@@ -449,6 +463,8 @@ export function createQueries(
   const heading = createHeadingPredictor(state, tuning);
   const field = new RockField();
   const gloomFinder = new GloomFinder();
+  /** What the fight queries give while the Gloom is switched off: nothing out. */
+  const noGloom = createGloom();
   const motes = new MoteField();
   const beaconSites = new BeaconSites();
   const rockSites = new RockSites();
@@ -727,6 +743,9 @@ export function createQueries(
       if (!activeSystems().includes('gloom')) return out;
       return gloomFinder.nearest(state.seed, tuning, state.gloom, state.tick, x, y, reach, out);
     },
+    getShades: () => (activeSystems().includes('gloom') ? state.gloom : noGloom).shades,
+    getDuels: () => (activeSystems().includes('gloom') ? state.gloom : noGloom).duels,
+    getSwarms: () => (activeSystems().includes('gloom') ? state.gloom : noGloom).swarms,
     getNextGroupColour: () => nextGroupColour(state.groups, firstFreeSlot(state)),
     chooseSplit(group, count, out) {
       const n = state.sparkCount;

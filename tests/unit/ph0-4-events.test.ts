@@ -65,6 +65,8 @@ describe('PH0.4 event types (MOD-05)', () => {
       'MineOff',
       'RockMined',
       'CrystalSet',
+      'SwarmSent',
+      'ShadeOut',
     ]);
   });
 

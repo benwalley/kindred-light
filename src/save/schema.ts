@@ -7,6 +7,7 @@ import {
   FIRST_GROUP_NAME,
   GroupKind,
   LIGHT_START,
+  SwarmKind,
   type CrystalKindId,
   type SimState,
   type StateField,
@@ -30,9 +31,11 @@ import {
  * section; a schema 1 save loads without it, as a world with no crystals yet. Schema 3 (DEC-0131)
  * brings `flock` 2, where no spark is you (`flockTo2`). Schema 4 (DEC-0132) brings `flock` 3, with
  * no pool: light lives in the sparks (`flockTo3`). Schema 5 (PH5.2) adds the `gloom` section; an
- * older save loads without it, its Gloom planets all full, as they were from the seed.
+ * older save loads without it, its Gloom planets all full, as they were from the seed. Schema 6
+ * (PH5.3) brings `gloom` 2, with the swarms out, their shades and how long each group has stayed
+ * in one place (`gloomTo2`): a `gloom` 1 save has none out.
  */
-export const SCHEMA_VERSION = 5;
+export const SCHEMA_VERSION = 6;
 
 /** How the world is made from the seed (GEN-04): saved so a later generator can tell. */
 export const GENERATOR_VERSION = 1;
@@ -144,6 +147,20 @@ function numbers(value: SaveValue | undefined, path: string): number[] {
  * Every section, in load order. `world` and `flock` are required: a save without them can't be
  * loaded. The others belong to optional systems.
  */
+/**
+ * `gloom` 1 to 2 (PH5.3): swarms come in. A `gloom` 1 save has none out, no shades out and no
+ * group that has stayed anywhere yet.
+ */
+function gloomTo2(save: StoredSave): void {
+  const gloom = save.sections['gloom'];
+  if (!isPlainObject(gloom)) return;
+  const g = gloom as Record<string, SaveValue>;
+  const fresh = createGloom();
+  g['shades'] = cloneData(fresh.shades, 'gloom.shades');
+  g['swarms'] = cloneData(fresh.swarms, 'gloom.swarms');
+  g['stay'] = cloneData(fresh.stay, 'gloom.stay');
+}
+
 /**
  * `flock` 1 to 2 (DEC-0131): no spark is you. Your spark's index (`leader`) and your group's
  * order (`order`) go; the group you fly or flew last (`led`) comes in, 0. Slot 0 becomes an
@@ -383,14 +400,19 @@ export const SECTIONS: readonly SectionDef[] = [
   },
   {
     // The Gloom (PH5.2, GLM-30): the Gloom planets whose shades have changed, each as
-    // [id, shades then, tick then]. The rest come from the seed, full.
+    // [id, shades then, tick then]; the rest come from the seed, full. PH5.3 (GLM-35, LGT-33):
+    // the swarms out, their shades and how long each group has stayed in one place, as they are.
+    // The duels are worked out again every step, so they are not saved.
     name: 'gloom',
-    version: 1,
+    version: 2,
     owner: 'gloom',
     fields: ['gloom'],
-    migrations: {},
+    migrations: { 1: gloomTo2 },
     save: (state) => ({
       planets: [...state.gloom.planets].map(([id, p]) => [id, p.shades, p.since]),
+      shades: cloneData(state.gloom.shades, 'gloom.shades'),
+      swarms: cloneData(state.gloom.swarms, 'gloom.swarms'),
+      stay: cloneData(state.gloom.stay, 'gloom.stay'),
     }),
     load(state, data) {
       const d = objectOf(data, 'gloom');
@@ -403,6 +425,23 @@ export const SECTIONS: readonly SectionDef[] = [
           throw new SaveShapeError('gloom.planets', `bad shades ${shades}`);
         }
         g.planets.set(id ?? 0, { shades: shades ?? 0, since: since ?? 0 });
+      }
+      const into = g as unknown as Record<string, unknown>;
+      for (const key of ['shades', 'swarms', 'stay'] as const) {
+        const part = d[key];
+        if (part === undefined) throw new SaveShapeError(`gloom.${key}`, 'is missing');
+        assignData(into, key, part, `gloom.${key}`);
+      }
+      const { swarm, foe } = g.shades;
+      for (let i = 0; i < swarm.length; i++) {
+        const s = swarm[i] ?? -1;
+        if (s >= g.swarms.kind.length || (s >= 0 && g.swarms.kind[s] === SwarmKind.free)) {
+          throw new SaveShapeError('gloom.shades', `shade ${i} is in no swarm out`);
+        }
+        const f = foe[i] ?? -1;
+        if (f >= state.sparkCount) throw new SaveShapeError('gloom.shades', `bad foe ${f}`);
+        const a = g.shades.aim[i] ?? -1;
+        if (a >= state.sparkCount) throw new SaveShapeError('gloom.shades', `bad aim ${a}`);
       }
       state.gloom = g;
     },

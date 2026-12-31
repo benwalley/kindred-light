@@ -23,7 +23,13 @@ import { IdSet } from '../../src/sim/motes/taken';
 import { CHUNK, ExploredMap } from '../../src/sim/sight/explored';
 import { rockId, siteId } from '../../src/sim/crystals/sites';
 import { START_PLANET_ID } from '../../src/sim/rocks';
-import { CrystalKind, HomePhase, STATE_FIELDS, type SimState } from '../../src/sim/state';
+import {
+  CrystalKind,
+  HomePhase,
+  STATE_FIELDS,
+  SwarmKind,
+  type SimState,
+} from '../../src/sim/state';
 import { playedWorld, scripted } from '../support/save-world';
 
 /**
@@ -269,6 +275,22 @@ describe('PH4.5 SAV-02: golden saves', () => {
     w.state.crystals.set.push({ kind: CrystalKind.holds, ring: 1, planet: START_PLANET_ID });
     // From schema 5 (PH5.2): a Gloom planet thinned, filling up again.
     w.state.gloom.planets.set(123_456, { shades: 3, since: 600 });
+    // From schema 6 (PH5.3): a swarm from it out after group 0, two shades heading in.
+    const { swarms, shades } = w.state.gloom;
+    swarms.kind[0] = SwarmKind.hunt;
+    swarms.from[0] = 123_456;
+    swarms.fromX[0] = (w.state.posX[0] ?? 0) - 1_200;
+    swarms.fromY[0] = w.state.posY[0] ?? 0;
+    swarms.fromR[0] = 40;
+    swarms.limit[0] = 8;
+    swarms.group[0] = 0;
+    for (let i = 0; i < 2; i++) {
+      shades.swarm[i] = 0;
+      shades.x[i] = (w.state.posX[0] ?? 0) - 400 - i * 12;
+      shades.y[i] = w.state.posY[0] ?? 0;
+      shades.light[i] = 30;
+      shades.full[i] = 30;
+    }
     writeFileSync(file, `${saveToJson(wholeSave(w.state, { ...TAKE, now: 1_767_052_800_000 }))}\n`);
   }
 

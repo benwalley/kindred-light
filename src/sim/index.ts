@@ -191,6 +191,7 @@ export { homeLight, homeRoom, ringAngle } from './home/ring';
 export { crystalGives } from './crystals/boosts';
 export { createGloomList, type GloomList } from './gloom/find';
 export { MAX_HELD, MAX_SHADES } from './gloom/sites';
+export { SHADE_ROOM, SWARM_ROOM, SwarmKind, type Duels, type Shades, type Swarms } from './state';
 export { createRockSite, MAX_ROCKS, rockId, siteOfRock, type RockSite } from './crystals/sites';
 export {
   CRYSTAL_KINDS,

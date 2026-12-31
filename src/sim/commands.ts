@@ -65,6 +65,9 @@
  *   your stores, so the planet card's crystal row can be tried on the phone.
  * - `debugGloom` (debug builds only, PH5.2): the Gloom planet nearest world point `x`, `y`, within
  *   `gloom.debugReach` screens, is left with one shade, so it can be watched filling up again.
+ * - `debugSwarm` (debug builds only, PH5.3): the Gloom planet nearest world point `x`, `y`, within
+ *   `gloom.debugReach` screens, sends a swarm of `gloom.swarmMax` shades (as many as it holds)
+ *   after the group you fly, so a fight can be tried on the phone whenever you like.
  *
  * Which groups are selected is view state, not a command: it never changes what a step does,
  * and each command names its groups (DEC-0068, DEC-0072). The how-many card's `count` on `send`
@@ -145,6 +148,12 @@ export type Command =
     }
   | {
       readonly t: 'debugGloom';
+      readonly tick: number;
+      readonly x: number;
+      readonly y: number;
+    }
+  | {
+      readonly t: 'debugSwarm';
       readonly tick: number;
       readonly x: number;
       readonly y: number;

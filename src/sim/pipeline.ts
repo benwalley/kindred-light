@@ -61,7 +61,9 @@ import type { SimSystem, StepContext, SystemContract } from './system';
  * before Groups, so the sparks it puts on, takes off or makes reach Groups in the same step
  * (DEC-0122). PH4.7: Crystals, right after Home and before Groups for the same reason: the sparks
  * it sends to mine and brings back reach Groups in the same step (DEC-0127). PH5.2: Gloom, last: for
- * now it only acts on its commands; its planets fill from play time when asked (DEC-0150).
+ * now it only acts on its commands; its planets fill from play time when asked (DEC-0150). PH5.3:
+ * Gloom moves to just before Light, where sparks have moved, so the light its fights take
+ * (`LightDelta`) is taken in the same step and a save between steps loses none (DEC-0151).
  */
 const GAME_ORDER = [
   'inputApply',
@@ -79,9 +81,9 @@ const GAME_ORDER = [
   'healing',
   'motes',
   'beacons',
+  'gloom',
   'light',
   'sight',
-  'gloom',
 ] as const;
 export type GameSystemName = (typeof GAME_ORDER)[number];
 

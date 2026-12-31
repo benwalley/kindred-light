@@ -175,6 +175,8 @@ export function startPlay(
   const thrusts = sim.createEventReader([EventType.Thrust]);
   const contacts = sim.createEventReader([EventType.Contact]);
   const outs = sim.createEventReader([EventType.SparkOut]);
+  // Shades that go out in a fight burst where they were (PH5.3, UI-024).
+  const shadeOuts = sim.createEventReader([EventType.ShadeOut]);
   const gathered = sim.createEventReader([EventType.Gathered]);
   const motesTaken = sim.createEventReader([EventType.MoteTaken]);
   const beaconEvents = sim.createEventReader([EventType.BeaconFed, EventType.BeaconLit]);
@@ -1165,6 +1167,7 @@ export function startPlay(
   return {
     step() {
       flock.capture();
+      scene.beforeStep();
       sim.step(queue.take(sim.queries.getTick()));
       // Each push leaves a ring where it happened (UI-003).
       thrusts.open();
@@ -1174,6 +1177,8 @@ export function startPlay(
       while (contacts.next()) scene.hit(contacts.sparkId, contacts.value);
       outs.open();
       while (outs.next()) scene.wentOut(outs.sparkId);
+      shadeOuts.open();
+      while (shadeOuts.next()) scene.shadeOut(shadeOuts.sparkId);
       // A spark that was waiting on its own is found again: a glint (UI-012, DEC-0093).
       gathered.open();
       while (gathered.next()) scene.found(gathered.sparkId);

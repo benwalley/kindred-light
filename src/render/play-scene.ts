@@ -39,6 +39,7 @@ import { createBeaconMoment, createBeaconsLayer } from './beacons-layer';
 import { createDarkness } from './effects/darkness';
 import { createSmokeWaves } from './effects/smoke-wave';
 import { createGloomLayer } from './gloom-layer';
+import { createFightLayer } from './fight-layer';
 import { createHomeLayer } from './home-layer';
 import { createRocksLayer } from './rocks-layer';
 import { createMapMarks, type MapMark } from './map/map-marks';
@@ -213,8 +214,15 @@ export interface PlayScene {
   touched(group: number, stopped: boolean): void;
   /** Spark `spark` just touched a planet going `speed` px/s into it (a `Contact` event). */
   hit(spark: number, speed: number): void;
-  /** Spark `spark` just went out (a `SparkOut` event): it swells amber and fades (UI-003). */
+  /**
+   * Spark `spark` just went out (a `SparkOut` event): it swells amber and fades (UI-003), or, in
+   * a duel with a shade, goes out in the fight's burst (UI-024).
+   */
   wentOut(spark: number): void;
+  /** Call before each sim step: the fight's shades are drawn between steps (PH5.3). */
+  beforeStep(): void;
+  /** Shade `slot` just went out (a `ShadeOut` event, PH5.3): the burst (UI-024). */
+  shadeOut(slot: number): void;
   /** Spark `spark` was waiting on its own and a group just took it back: a glint (UI-012). */
   found(spark: number): void;
   /** Spark `spark` just gathered loose light mote `mote` (a `MoteTaken` event): Absorb (UI-014). */
@@ -351,6 +359,8 @@ const SHARP_CORE = 0.3;
 const SHARP_CORE_MIN = 0.9;
 const SHARP_NEAR_BIG = 0.3;
 const SHARP_EDGE = 0.6;
+/** A flying shade's core fades softly to its edge (UI-023 rev 2, DEC-0138: Core fades 85%). */
+const SHADE_SOFT_EDGE = 0.85;
 const SHARP_OPACITY = 0.6;
 const SHARP_GLOW = 0.9;
 const SHARP_GLOW_ALPHA = 0.32;
@@ -701,6 +711,16 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
     glow: sharpGlow,
     dot: sharpDot,
   });
+  // The fight (PH5.3, UI-023, UI-024): shades in flight, beams and pops, over the dark.
+  const fight = createFightLayer({
+    queries,
+    tuning,
+    glow: sharpGlow,
+    dot: sharpDot,
+    softDot: sparkDotTexture(SHADE_SOFT_EDGE),
+  });
+  /** Each group slot's colour this frame, for the fight's beams. */
+  const slotColour = new Uint8Array(MAX_GROUPS);
   const moment = createBeaconMoment(tuning);
   const sightGroups = createGroupList();
   const root = new Container({ label: 'play' });
@@ -726,7 +746,9 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
     under,
     fx.trails,
     selection,
+    fight.under,
     sparks,
+    fight.over,
     fx.glow,
     marks,
   );
@@ -1277,8 +1299,18 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
       bursts.push({ kind, x: spark.x, y: spark.y, strength: 0, age: 0 });
       if (i >= 0 && i < flash.length) flash[i] = FLASH_SECONDS;
     },
+    beforeStep() {
+      fight.capture();
+    },
+    shadeOut(slot) {
+      fight.shadeOut(slot);
+    },
     wentOut(i) {
       const { posX, posY } = queries.getSparkArrays();
+      // In a duel (PH5.3): the fight's burst in its group's colour, not the amber swell.
+      const g = queries.getSparkArrays().group[i] ?? 0;
+      const colour = g < MAX_GROUPS ? (slotColour[g] ?? 0) : 0;
+      if (fight.sparkOut(i, posX[i] ?? 0, posY[i] ?? 0, colour)) return;
       // UI-003: it starts as big as its glow was last drawn, in world px so zooming keeps it.
       const wave = waves[i];
       const spark = followers[i];
@@ -1858,9 +1890,33 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
         under.circle(dx, dy, r).stroke({ width: 1.3, color: GOLD, alpha: 0.7 });
       }
 
+      // The fight (PH5.3, UI-024): shades at the sparks' size, beams in their groups' colours.
+      for (let k = 0; k < groupList.count; k++) {
+        slotColour[groupList.id[k] ?? 0] = groupList.colour[k] ?? 0;
+      }
+      fight.draw({
+        sx,
+        sy,
+        zoom,
+        w,
+        h,
+        alpha,
+        seconds,
+        reduced,
+        half: orbitHalf,
+        sparkX: (i, a) => flock.x(i, a),
+        sparkY: (i, a) => flock.y(i, a),
+        colourOf: (i) => {
+          const g = sparkGroup[i] ?? 0;
+          return g < MAX_GROUPS ? (slotColour[g] ?? 0) : 0;
+        },
+      });
+
       // The map takes over (UI-020): sparks, their marks and beacons fade into the map's marks.
       const sparksShown = 1 - Math.min(1, Math.max(0, (mapM - 0.5) / 0.45));
       sparks.alpha = sparksShown;
+      fight.under.alpha = sparksShown;
+      fight.over.alpha = sparksShown;
       selection.alpha = sparksShown;
       fx.glow.alpha = sparksShown;
       under.alpha = 1 - mapM;
@@ -1984,6 +2040,7 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
       home.destroy();
       glowRocks.destroy();
       gloom.destroy();
+      fight.destroy();
       smokeWaves.destroy();
       darkness.destroy();
       root.destroy({ children: true });

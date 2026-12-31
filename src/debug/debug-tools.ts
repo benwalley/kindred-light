@@ -46,7 +46,8 @@ export interface DebugTools {
  * (the map of where you have been, PH4.3) and `.save()` (how the world began and
  * what the saver has done, PH4.5), `.rocks()` (the glowing rocks Jump to glowing rocks goes to)
  * and `.crystals()` (your stores, the crystals set and the jobs, PH4.7), `.gloom()` (the Gloom
- * planet nearest the leader of the group you fly, PH5.2).
+ * planet nearest the leader of the group you fly, PH5.2), `.fight()` (the swarms and shades out
+ * and the duels, PH5.3).
  */
 export interface DebugHook {
   leader(): { x: number; y: number; velX: number; velY: number; speed: number };
@@ -103,6 +104,8 @@ export interface DebugHook {
     held: number;
     light: number;
   } | null;
+  /** The swarms out, the shades out and their light, and this step's duels (PH5.3). */
+  fight(): { swarms: number; shades: number; light: number; duels: number };
   /** How the world began (`new`, `loaded`, ...) and what the saver has done (PH4.5). */
   save(): {
     status: string;
@@ -379,6 +382,15 @@ export function startDebugTools(
         },
       },
       {
+        label: 'Send a swarm',
+        name: 'swarm',
+        run() {
+          // The Gloom planet nearest you sends a swarm after the group you fly (PH5.3).
+          const { x, y } = sim.queries.getLeader(createLeaderSummary());
+          play.queue({ t: 'debugSwarm', x, y });
+        },
+      },
+      {
         label: 'Heal all',
         name: 'heal',
         run() {
@@ -486,6 +498,23 @@ export function startDebugTools(
         limit: g.limit[0] ?? 0,
         held: g.held[0] ?? 0,
         light: g.light[0] ?? 0,
+      };
+    },
+    fight() {
+      const sh = sim.queries.getShades();
+      const kinds = sim.queries.getSwarms().kind;
+      let shades = 0;
+      let light = 0;
+      for (let i = 0; i < sh.swarm.length; i++) {
+        if ((sh.swarm[i] ?? -1) < 0) continue;
+        shades++;
+        light += sh.light[i] ?? 0;
+      }
+      return {
+        swarms: Array.from(kinds).filter((k) => k !== 0).length,
+        shades,
+        light,
+        duels: sim.queries.getDuels().count,
       };
     },
     explored: () => ({ chunks: sim.queries.getExploredChunks() }),

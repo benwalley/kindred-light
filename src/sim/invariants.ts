@@ -1,4 +1,4 @@
-import { GONE, GroupKind, MAX_GROUPS, type SimState } from './state';
+import { GONE, GroupKind, MAX_GROUPS, SwarmKind, type SimState } from './state';
 
 /**
  * Debug invariants (MOD-09): facts that must hold after every system runs. With debug checks
@@ -107,6 +107,36 @@ export const CORE_INVARIANTS: readonly Invariant[] = [
         if (group[i] === GONE && (light[i] ?? 0) !== 0) {
           return `spark ${i} went out with ${light[i]} light`;
         }
+      }
+      return undefined;
+    },
+  },
+  {
+    // PH5.3 (LGT-33, GLM-35): every shade out is in a swarm out, where a number can be, with light
+    // above 0 and no more than when full, and locked onto a spark in use or none.
+    id: 'MOD-09 shades',
+    check: (state) => {
+      const { shades, swarms } = state.gloom;
+      for (let i = 0; i < shades.swarm.length; i++) {
+        const s = shades.swarm[i] ?? -1;
+        if (s < 0) continue;
+        if (s >= swarms.kind.length || swarms.kind[s] === SwarmKind.free) {
+          return `shade ${i} is in swarm ${s}, which is not out`;
+        }
+        const x = shades.x[i] ?? 0;
+        const y = shades.y[i] ?? 0;
+        if (!Number.isFinite(x) || !Number.isFinite(y)) return `shade ${i} is at ${x}, ${y}`;
+        if (!Number.isFinite(shades.vx[i]) || !Number.isFinite(shades.vy[i])) {
+          return `shade ${i} has a speed that is not a finite number`;
+        }
+        const light = shades.light[i] ?? 0;
+        const full = shades.full[i] ?? 0;
+        if (!(light > 0 && light <= full)) return `shade ${i} has ${light} light of ${full}`;
+        const foe = shades.foe[i] ?? -1;
+        if (foe < -1 || foe >= state.sparkCount) return `shade ${i} is locked onto ${foe}`;
+        const aim = shades.aim[i] ?? -1;
+        if (aim < -1 || aim >= state.sparkCount) return `shade ${i} is heading for ${aim}`;
+        if (aim >= 0 && foe >= 0) return `shade ${i} is locked onto ${foe} and heading for ${aim}`;
       }
       return undefined;
     },
