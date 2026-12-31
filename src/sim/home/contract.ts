@@ -3,8 +3,10 @@ import type { SystemContract } from '../system';
 
 /**
  * Home (PH4.4, WLD-20, OUT-02, DEC-0119, DEC-0121, DEC-0122): your first planet, the start planet
- * (`field.startPlanet*`). It owns `home`, whether it is settled and the sparks on it, and
- * `sparkCount`, as the one system that adds sparks.
+ * (`field.startPlanet*`), and from PH5.4 every other planet you hold (DEC-0152). It owns `home`
+ * and `holds`, whether each is settled and the sparks on it, and `sparkCount`, as the one system
+ * that adds sparks. It reads `gloom` so it never settles a planet the Gloom or its Held hold, and
+ * a freed planet whose Held you take (`held` `take`) becomes yours with a third of them.
  *
  * The planet card's `putOn` sends sparks of a group flying down to it (`PutOn`: Groups takes them
  * out of play as `HELD`); each joins its ring as it lands (`Landed`). Once `home.need` are on it
@@ -20,9 +22,9 @@ export const homeContract: SystemContract = {
   name: 'home',
   summary:
     'Your first planet: put sparks on it to settle it, then it makes sparks (WLD-20, OUT-02)',
-  reads: ['tick', 'seed', 'posX', 'posY', 'group', 'groups', 'light'],
-  writes: ['home', 'sparkCount'],
-  commands: ['putOn', 'takeOff'],
+  reads: ['tick', 'seed', 'posX', 'posY', 'group', 'groups', 'light', 'gloom'],
+  writes: ['home', 'holds', 'sparkCount'],
+  commands: ['putOn', 'takeOff', 'held'],
   consumes: [],
   emits: [
     EventType.PutOn,
@@ -32,7 +34,7 @@ export const homeContract: SystemContract = {
     EventType.HomeSettled,
     EventType.LightDelta,
   ],
-  tuning: ['home', 'field', 'light'],
+  tuning: ['home', 'field', 'light', 'gloom'],
   content: [],
   optional: true,
 };

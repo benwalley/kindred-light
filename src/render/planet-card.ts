@@ -14,6 +14,12 @@
  * - On home, the crystal row (PH4.7, DEC-0128, mockup UI-021 rev 2): "Crystals", the gems set in it
  *   and "Set one · n"; that opens your stores in place of putting on and taking off: pick one, read
  *   what it does and the warning, and "Set Speed into Home".
+ * - On a Gloom planet (PH5.4, GLM-10, mockup UI-026 rev 3), in place of putting on: whose sparks
+ *   attack (in Send), how many (slider and ¼ ½ ¾ All), "Attack with n", a small note, and "Pull
+ *   Vega back" for each group fighting there. Never how strong the Gloom is (DEC-0146).
+ * - On a freed planet whose Held live (GLM-41, UI-026 rev 3): Take it (in warning colour), Leave
+ *   them (until a choice is made) and Give them light, which opens how much light: a slider in
+ *   tens, ¼ ½ ¾ All, "Give n light" and Back.
  */
 import { crystalLook, crystalWhere, gemSvg } from './crystal-look';
 
@@ -31,6 +37,32 @@ export interface PlanetCardCrystals {
 export interface PlanetCardChoice {
   readonly id: number;
   readonly label: string;
+  /** A colour dot before the label, CSS; none if unset. */
+  readonly colour?: string;
+  /** Greyed out. */
+  readonly disabled?: boolean;
+}
+
+/** Attacking a Gloom planet (PH5.4, GLM-10). */
+export interface PlanetCardAttack {
+  /** In Send: whose sparks attack, and which is chosen; else empty. */
+  readonly from: readonly PlanetCardChoice[];
+  readonly fromId: number;
+  /** How many at most (0: none can go), and how many now. */
+  readonly max: number;
+  readonly n: number;
+  /** Under the button, or in its place with none to go. */
+  readonly note: string;
+  /** Groups fighting there, each with "Pull <name> back". */
+  readonly back: readonly PlanetCardChoice[];
+}
+
+/** A freed planet's Held (PH5.4, GLM-41). */
+export interface PlanetCardHeld {
+  /** Leave them is offered (until a choice is made). */
+  readonly leave: boolean;
+  /** Give them light is open: how much light at most (under 10: none to give) and now. */
+  readonly giving: { readonly max: number; readonly n: number } | undefined;
 }
 
 export interface PlanetCardView {
@@ -55,6 +87,10 @@ export interface PlanetCardView {
   readonly note: string;
   /** The crystal row, on a planet you hold; else undefined. */
   readonly crystals?: PlanetCardCrystals;
+  /** On a Gloom planet, attacking in place of putting on (PH5.4). */
+  readonly attack?: PlanetCardAttack;
+  /** On a freed planet whose Held live, their choices in place of putting on (PH5.4). */
+  readonly held?: PlanetCardHeld;
 }
 
 export interface PlanetCardHandlers {
@@ -72,6 +108,19 @@ export interface PlanetCardHandlers {
   pickCrystal(index: number): void;
   /** "Set X into Home". */
   setCrystal(): void;
+  /** Attacking (PH5.4): whose sparks, how many, ¼ ½ ¾ All, the button, and Pull back. */
+  attackFrom(id: number): void;
+  attackCount(n: number): void;
+  attackQuick(share: number): void;
+  attack(): void;
+  pullBack(id: number): void;
+  /** The Held (PH5.4): Take it, Leave them, Give them light (open or Back), how much, Give. */
+  take(): void;
+  leave(): void;
+  giving(open: boolean): void;
+  giveCount(n: number): void;
+  giveQuick(share: number): void;
+  give(): void;
 }
 
 export interface PlanetCard {
@@ -123,6 +172,17 @@ const CSS = `
 .kl-pc-warn { margin: 4px 0 0; font-size: 12px; color: #ffb59e; }
 .kl-pc-what:empty, .kl-pc-warn:empty, .kl-pc-empty:empty { display: none; }
 .kl-pc-empty { margin: 4px 0; font-size: 13px; color: var(--kl-dim); }
+.kl-pc-attack[hidden], .kl-pc-held[hidden], .kl-pc-opts[hidden], .kl-pc-give[hidden], .kl-pc-acnt[hidden] { display: none; }
+.kl-pc-pick i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; }
+.kl-gui .kl-pc-pick button:disabled { opacity: 0.4; cursor: default; }
+.kl-gui .kl-pc-dark { width: 100%; margin-top: 8px; min-height: 46px; background: rgba(169, 139, 255, 0.18); color: #dccfff; font-weight: 600; }
+.kl-pc-opts { display: flex; flex-direction: column; gap: 4px; margin: 4px 0; }
+.kl-gui .kl-pc-opts button { display: flex; flex-direction: column; align-items: flex-start; text-align: left; min-height: 52px; padding: 6px 12px; background: rgba(255, 255, 255, 0.05); white-space: normal; }
+.kl-gui .kl-pc-opts button[hidden] { display: none; }
+.kl-pc-opts small { color: var(--kl-dim); font-size: 13px; font-weight: 400; }
+.kl-pc-opts .kl-pc-bad { color: #ffb59e; }
+.kl-pc-small { margin: 8px 0 0; font-size: 13px; line-height: 1.45; color: var(--kl-dim); }
+.kl-pc-small:empty { display: none; }
 `;
 
 const QUICK: readonly (readonly [number, string])[] = [
@@ -210,6 +270,74 @@ export function createPlanetCard(host: HTMLElement, handlers: PlanetCardHandlers
   const go = button(sparks, '', () => handlers.go());
   go.className = 'kl-pc-go';
   const note = el('p', 'kl-pc-note', sparks);
+  // Attacking a Gloom planet (PH5.4), in place of putting on.
+  const attack = el('div', 'kl-pc-attack', card);
+  const attackFrom = el('div', 'kl-pc-pick', attack);
+  attackFrom.setAttribute('role', 'group');
+  attackFrom.setAttribute('aria-label', 'Whose sparks attack');
+  const attackCnt = el('div', 'kl-pc-acnt', attack);
+  const aRow = el('div', 'kl-pc-cnt', attackCnt);
+  const aSlider = el('input', '', aRow);
+  aSlider.type = 'range';
+  aSlider.min = '1';
+  aSlider.step = '1';
+  aSlider.setAttribute('aria-label', 'How many attack');
+  const aOut = el('output', '', aRow);
+  aSlider.addEventListener('input', () => handlers.attackCount(Number(aSlider.value)));
+  const aQuick = el('div', 'kl-pc-quick', attackCnt);
+  for (const [share, label] of QUICK) button(aQuick, label, () => handlers.attackQuick(share));
+  const attackGo = button(attackCnt, '', () => handlers.attack());
+  attackGo.className = 'kl-pc-go';
+  const attackNote = el('p', 'kl-pc-small', attack);
+  const backs = el('div', '', attack);
+  // The Held (PH5.4), in place of putting on.
+  const held = el('div', 'kl-pc-held', card);
+  const opts = el('div', 'kl-pc-opts', held);
+  const option = (
+    label: string,
+    says: string,
+    onClick: () => void,
+    bad = false,
+  ): HTMLButtonElement => {
+    const b = button(opts, '', onClick);
+    el('b', '', b).textContent = label;
+    el('small', bad ? 'kl-pc-bad' : '', b).textContent = says;
+    return b;
+  };
+  option(
+    'Take it',
+    'Destroy them. The planet is yours and some join you, Bound. Their kin will remember.',
+    () => handlers.take(),
+    true,
+  );
+  const leaveOption = option(
+    'Leave them',
+    'They stay free and dim. The Gloom may come back for them.',
+    () => handlers.leave(),
+  );
+  option(
+    'Give them light',
+    'They brighten with what you give. They may trust you, a little or a lot, or turn on you.',
+    () => handlers.giving(true),
+  );
+  const give = el('div', 'kl-pc-give', held);
+  const giveCnt = el('div', 'kl-pc-acnt', give);
+  const gRow = el('div', 'kl-pc-cnt', giveCnt);
+  const gSlider = el('input', '', gRow);
+  gSlider.type = 'range';
+  gSlider.min = '10';
+  gSlider.step = '10';
+  gSlider.setAttribute('aria-label', 'How much light');
+  const gOut = el('output', '', gRow);
+  gSlider.addEventListener('input', () => handlers.giveCount(Number(gSlider.value)));
+  const gQuick = el('div', 'kl-pc-quick', giveCnt);
+  for (const [share, label] of QUICK) button(gQuick, label, () => handlers.giveQuick(share));
+  const giveGo = button(giveCnt, '', () => handlers.give());
+  giveGo.className = 'kl-pc-go';
+  const giveNone = el('p', 'kl-pc-small', give);
+  const giveBack = button(give, 'Back', () => handlers.giving(false));
+  giveBack.className = 'kl-pc-dark';
+  const giveNote = el('p', 'kl-pc-small', give);
 
   // Its touches are its own: using it never steers, pans or sends anyone.
   const keep = (event: Event): void => event.stopPropagation();
@@ -232,12 +360,23 @@ export function createPlanetCard(host: HTMLElement, handlers: PlanetCardHandlers
       for (const c of choices) {
         const b = button(parent, c.label, () => onPick(c.id));
         b.dataset['id'] = String(c.id);
+        b.disabled = !!c.disabled;
+        if (c.colour) {
+          const dot = document.createElement('i');
+          dot.style.background = c.colour;
+          b.prepend(dot);
+        }
       }
     }
     for (const b of parent.querySelectorAll('button')) {
-      b.setAttribute('aria-pressed', String(Number(b.dataset['id']) === chosen));
+      b.setAttribute('aria-pressed', String(Number(b.dataset['id']) === chosen && !b.disabled));
     }
   };
+  /** A slider's fill, as the game's sliders draw it. */
+  const fill = (input: HTMLInputElement, n: number, lo: number, hi: number): void => {
+    input.style.setProperty('--p', `${(((n - lo) / Math.max(1, hi - lo)) * 100).toFixed(1)}%`);
+  };
+  const plural = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
 
   return {
     get open() {
@@ -271,7 +410,58 @@ export function createPlanetCard(host: HTMLElement, handlers: PlanetCardHandlers
       const c = view.crystals;
       crow.hidden = !c;
       stores.hidden = !c?.choosing;
-      sparks.hidden = !!c?.choosing;
+      const a = view.attack;
+      const h = view.held;
+      sparks.hidden = !!c?.choosing || !!a || !!h;
+      attack.hidden = !a;
+      if (a) {
+        picks(attackFrom, a.from, a.fromId, (id) => handlers.attackFrom(id));
+        attackCnt.hidden = a.max < 1;
+        const most = Math.max(1, a.max);
+        aSlider.max = String(most);
+        aSlider.value = String(a.n);
+        aSlider.disabled = a.max <= 1;
+        fill(aSlider, a.n, 1, most);
+        setText(aOut, plural(a.n, 'spark', 'sparks'));
+        setText(attackGo, `Attack with ${a.n}`);
+        setText(attackNote, a.note);
+        const backKey = a.back.map((g) => `${g.id}:${g.label}`).join('|');
+        if (backs.dataset['key'] !== backKey) {
+          backs.dataset['key'] = backKey;
+          backs.replaceChildren();
+          for (const g of a.back) {
+            const b = button(backs, g.label, () => handlers.pullBack(g.id));
+            b.className = 'kl-pc-dark';
+          }
+        }
+      }
+      held.hidden = !h;
+      if (h) {
+        opts.hidden = !!h.giving;
+        leaveOption.hidden = !h.leave;
+        give.hidden = !h.giving;
+        if (h.giving) {
+          const { max: most, n } = h.giving;
+          const can = most >= 10;
+          giveCnt.hidden = !can;
+          gSlider.max = String(Math.max(10, most));
+          gSlider.value = String(n);
+          gSlider.disabled = most <= 10;
+          fill(gSlider, n, 10, Math.max(10, most));
+          setText(gOut, `${n} light`);
+          setText(giveGo, `Give ${n} light`);
+          setText(
+            giveNone,
+            can ? '' : 'Bring a group to orbit them first: light is given from your sparks nearby.',
+          );
+          setText(
+            giveNote,
+            can
+              ? 'From your sparks orbiting them, the fullest first: they dim by what they give.'
+              : '',
+          );
+        }
+      }
       if (c) {
         const gemKey = c.set.join(',');
         if (gems.dataset['key'] !== gemKey) {

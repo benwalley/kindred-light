@@ -1,9 +1,10 @@
 import type { Tuning } from '../../config/tuning';
 import type { StepContext } from '../system';
-import { EventType } from '../events';
+import { EventType, NO_ID } from '../events';
 import { hashName, RngStream } from '../rng';
 import {
   GroupKind,
+  HeldChoice,
   MAX_GROUPS,
   outOfPlay,
   SHADE_ROOM,
@@ -63,12 +64,12 @@ export class SwarmRules {
   /** Per swarm slot, this step: its shades, counted by `count`. */
   readonly members = new Int16Array(SWARM_ROOM);
 
-  /** Swarm slots in use, and those hunting group `g`. */
+  /** Swarms out roaming (not defending), and those hunting group `g`. */
   private out(state: Readonly<SimState>, g = -2): number {
     const { kind, group } = state.gloom.swarms;
     let n = 0;
     for (let s = 0; s < SWARM_ROOM; s++) {
-      if (kind[s] === SwarmKind.free) continue;
+      if (kind[s] === SwarmKind.free || kind[s] === SwarmKind.defend) continue;
       if (g === -2 || (kind[s] === SwarmKind.hunt && group[s] === g)) n++;
     }
     return n;
@@ -205,7 +206,7 @@ export class SwarmRules {
       shades.aim[i] = -1;
       placed++;
     }
-    planets.set(id, { shades: Math.max(0, held - placed), since: state.tick });
+    planets.set(id, { ...planets.get(id), shades: Math.max(0, held - placed), since: state.tick });
     ctx.emit(EventType.SwarmSent, group, id, placed);
   }
 
@@ -254,6 +255,219 @@ export class SwarmRules {
   }
 
   /**
+   * Defenders (PH5.4, GLM-44, GLM-33): each `Attacking` group gets its planet's defenders (one
+   * swarm a planet: a later attacker becomes the one it faces). While the attackers are within
+   * `gloom.alert` of its surface, every shade on its ring comes out to meet them, those it makes
+   * too, and the line faces them; while they are on their way, it waits. With the attackers gone
+   * or turned away the defenders go home. With none left on its ring or out, and the attackers
+   * there, the planet is freed (`GloomFreed`).
+   */
+  defend(state: SimState, ctx: StepContext): void {
+    const { tuning, events } = ctx;
+    const g = tuning.gloom;
+    const { swarms, shades, planets } = state.gloom;
+    while (events.next()) {
+      if (events.type === EventType.Attacking)
+        this.answer(state, ctx, events.sparkId, events.rockId);
+    }
+    this.tally(state);
+    for (let s = 0; s < SWARM_ROOM; s++) {
+      if (swarms.kind[s] !== SwarmKind.defend) continue;
+      const id = swarms.from[s] ?? 0;
+      const px = swarms.fromX[s] ?? 0;
+      const py = swarms.fromY[s] ?? 0;
+      const pr = swarms.fromR[s] ?? 0;
+      const group = swarms.group[s] ?? -1;
+      const leader = leaderOf(state, group);
+      const lx = state.posX[leader] ?? 0;
+      const ly = state.posY[leader] ?? 0;
+      const near = leader >= 0 && len(lx - px, ly - py) - pr <= g.alert;
+      const kind = group >= 0 && group < MAX_GROUPS ? state.groups.kind[group] : GroupKind.free;
+      const heading =
+        leader >= 0 &&
+        kind === GroupKind.goto &&
+        len((state.groups.x[group] ?? 0) - px, (state.groups.y[group] ?? 0) - py) - pr <= g.alert;
+      if (!near && !heading) {
+        // The attack is over: home, or the slot is free if none came out.
+        swarms.group[s] = -1;
+        if ((this.members[s] ?? 0) > 0) {
+          swarms.kind[s] = SwarmKind.home;
+          for (let i = 0; i < SHADE_ROOM; i++) {
+            if (shades.swarm[i] !== s) continue;
+            shades.foe[i] = -1;
+            shades.aim[i] = -1;
+          }
+        } else swarms.kind[s] = SwarmKind.free;
+        continue;
+      }
+      if (!near) continue;
+      // The line turns to face them, easing round.
+      const d = len(lx - px, ly - py) || 1;
+      const ease = Math.min(1, ctx.dt * 1.5);
+      let fx = (swarms.dx[s] ?? 0) + (lx / d - px / d - (swarms.dx[s] ?? 0)) * ease;
+      let fy = (swarms.dy[s] ?? 0) + (ly / d - py / d - (swarms.dy[s] ?? 0)) * ease;
+      const f = len(fx, fy) || 1;
+      fx /= f;
+      fy /= f;
+      swarms.dx[s] = fx;
+      swarms.dy[s] = fy;
+      // Every shade on its ring comes out.
+      const planet = planets.get(id);
+      const limit = swarms.limit[s] ?? 0;
+      const ring = shadesAt(planet, limit, state.tick, tuning.sim.hz, g.refill);
+      let placed = 0;
+      if (ring > 0) {
+        const light = this.lightOf(state, tuning, id, px, py);
+        placed = this.place(state, s, ring, light, fx, fy, g.shadeSpeed);
+        if (placed > 0) {
+          planets.set(id, { ...planet, shades: ring - placed, since: state.tick });
+          this.members[s] = (this.members[s] ?? 0) + placed;
+        }
+      }
+      if (ring - placed > 0 || (this.members[s] ?? 0) > 0) continue;
+      // The last shade is gone: freed (GLM-33).
+      const held = this.heldOf(state, tuning, id, px, py);
+      planets.set(id, {
+        shades: 0,
+        since: state.tick,
+        freed: true,
+        choice: HeldChoice.choose,
+        lit: Math.min(1, Math.max(0, g.heldDim)),
+        litAt: state.tick,
+      });
+      swarms.kind[s] = SwarmKind.free;
+      swarms.group[s] = -1;
+      ctx.emit(EventType.GloomFreed, NO_ID, id, held);
+    }
+  }
+
+  /** Counts each swarm's shades into `members`. */
+  private tally(state: Readonly<SimState>): void {
+    const members = this.members;
+    members.fill(0);
+    const { shades } = state.gloom;
+    for (let i = 0; i < SHADE_ROOM; i++) {
+      const s = shades.swarm[i] ?? -1;
+      if (s >= 0) members[s] = (members[s] ?? 0) + 1;
+    }
+  }
+
+  /** Group `group` attacks Gloom planet `id`: its defenders' swarm, made or turned to face it. */
+  private answer(state: SimState, ctx: StepContext, group: number, id: number): void {
+    const { swarms } = state.gloom;
+    const g = ctx.tuning.gloom;
+    if (leaderOf(state, group) < 0) return;
+    for (let s = 0; s < SWARM_ROOM; s++) {
+      if (swarms.kind[s] === SwarmKind.defend && swarms.from[s] === id) {
+        swarms.group[s] = group;
+        return;
+      }
+    }
+    // Where it is: near the point the attackers were sent to.
+    const gx = state.groups.x[group] ?? 0;
+    const gy = state.groups.y[group] ?? 0;
+    const found = this.finder.inBox(
+      state.seed,
+      ctx.tuning,
+      state.gloom,
+      state.tick,
+      gx - g.alert,
+      gy - g.alert,
+      gx + g.alert,
+      gy + g.alert,
+      0,
+      this.found,
+    );
+    let k = 0;
+    while (k < found.count && found.id[k] !== id) k++;
+    if (k === found.count || found.freed[k] === 1) return;
+    let s = 0;
+    while (s < SWARM_ROOM && swarms.kind[s] !== SwarmKind.free) s++;
+    if (s === SWARM_ROOM) return;
+    const px = found.x[k] ?? 0;
+    const py = found.y[k] ?? 0;
+    swarms.kind[s] = SwarmKind.defend;
+    swarms.from[s] = id;
+    swarms.fromX[s] = px;
+    swarms.fromY[s] = py;
+    swarms.fromR[s] = found.r[k] ?? 0;
+    swarms.limit[s] = found.limit[k] ?? 0;
+    swarms.group[s] = group;
+    swarms.calm[s] = 0;
+    const d = len(gx - px, gy - py) || 1;
+    swarms.dx[s] = (gx - px) / d;
+    swarms.dy[s] = (gy - py) / d;
+  }
+
+  /** Gloom planet `id`'s shades' light (from the seed), or 1 if it isn't found at (`x`, `y`). */
+  private lightOf(state: SimState, tuning: Tuning, id: number, x: number, y: number): number {
+    const k = this.lookUp(state, tuning, id, x, y);
+    return k < 0 ? 1 : (this.found.light[k] ?? 1);
+  }
+
+  /** How many Held Gloom planet `id` keeps (from the seed). */
+  private heldOf(state: SimState, tuning: Tuning, id: number, x: number, y: number): number {
+    const k = this.lookUp(state, tuning, id, x, y);
+    return k < 0 ? 0 : (this.found.held[k] ?? 0);
+  }
+
+  private lookUp(state: SimState, tuning: Tuning, id: number, x: number, y: number): number {
+    const found = this.finder.inBox(
+      state.seed,
+      tuning,
+      state.gloom,
+      state.tick,
+      x,
+      y,
+      x,
+      y,
+      1,
+      this.found,
+    );
+    for (let k = 0; k < found.count; k++) if (found.id[k] === id) return k;
+    return -1;
+  }
+
+  /**
+   * Up to `n` shades of light `light` leave swarm `s`'s planet's ring, in a fan facing
+   * (`ux`, `uy`); returns how many (the shades' room may be full).
+   */
+  private place(
+    state: SimState,
+    s: number,
+    n: number,
+    light: number,
+    ux: number,
+    uy: number,
+    speed: number,
+  ): number {
+    const { swarms, shades } = state.gloom;
+    const px = swarms.fromX[s] ?? 0;
+    const py = swarms.fromY[s] ?? 0;
+    const out = (swarms.fromR[s] ?? 0) + RING_GAP;
+    let placed = 0;
+    for (let i = 0; i < SHADE_ROOM && placed < n; i++) {
+      if ((shades.swarm[i] ?? 0) >= 0) continue;
+      const a = n > 1 ? FAN * ((2 * placed) / (n - 1) - 1) : 0;
+      const ca = Math.cos(a);
+      const sa = Math.sin(a);
+      const ox = ux * ca - uy * sa;
+      const oy = ux * sa + uy * ca;
+      shades.swarm[i] = s;
+      shades.x[i] = px + ox * out;
+      shades.y[i] = py + oy * out;
+      shades.vx[i] = ox * speed * 0.5;
+      shades.vy[i] = oy * speed * 0.5;
+      shades.light[i] = light;
+      shades.full[i] = light;
+      shades.foe[i] = -1;
+      shades.aim[i] = -1;
+      placed++;
+    }
+    return placed;
+  }
+
+  /**
    * Shade `i`, going home, reached its planet's ring: it rejoins it, the planet holding one more
    * (up to its limit), and its slot is free.
    */
@@ -263,10 +477,14 @@ export class SwarmRules {
     if (s < 0) return;
     const id = swarms.from[s] ?? 0;
     const limit = swarms.limit[s] ?? 0;
-    const now = shadesAt(planets.get(id), limit, state.tick, tuning.sim.hz, tuning.gloom.refill);
-    // Back to full, it needs no record: it is as the seed made it (DEC-0150).
-    if (now + 1 >= limit) planets.delete(id);
-    else planets.set(id, { shades: now + 1, since: state.tick });
+    const planet = planets.get(id);
+    const now = shadesAt(planet, limit, state.tick, tuning.sim.hz, tuning.gloom.refill);
+    // Its planet freed (PH5.4), it has nowhere to go: it fades there. Back to full, the planet
+    // needs no record: it is as the seed made it (DEC-0150).
+    if (planet?.freed) {
+      // Nothing to rejoin.
+    } else if (now + 1 >= limit) planets.delete(id);
+    else planets.set(id, { ...planet, shades: now + 1, since: state.tick });
     shades.swarm[i] = -1;
     shades.foe[i] = -1;
     shades.aim[i] = -1;
@@ -294,7 +512,9 @@ export class SwarmRules {
       if (s >= 0) members[s] = (members[s] ?? 0) + 1;
     }
     for (let s = 0; s < SWARM_ROOM; s++) {
-      if (swarms.kind[s] === SwarmKind.free || (members[s] ?? 0) > 0) continue;
+      // Defenders keep their slot while the attack lasts (`defend` frees it).
+      if (swarms.kind[s] === SwarmKind.free || swarms.kind[s] === SwarmKind.defend) continue;
+      if ((members[s] ?? 0) > 0) continue;
       swarms.kind[s] = SwarmKind.free;
       swarms.group[s] = -1;
       swarms.calm[s] = 0;

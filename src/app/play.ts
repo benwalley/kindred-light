@@ -21,18 +21,24 @@ import type { DevicePrefs } from '../platform/device-prefs';
 import type { Quality } from './quality/quality';
 import type { World } from './world';
 import { holdProgress, holdStage } from '../input/hold';
-import type { MarkerPlace, SceneSkyDraws } from '../render/play-scene';
+import type { MarkerPlace, PlanetHit, SceneSkyDraws } from '../render/play-scene';
+import { createHome as emptyHome, type Home } from '../sim/state';
 import {
   createGroupList,
   createLeaderSummary,
   createOrderSummary,
+  createPlanetGloom,
   createRockSite,
   EventType,
+  GloomStatus,
   GroupKind,
+  HeldChoice,
+  holdsOf,
   HomePhase,
-  homeRoom,
   MAX_GROUPS,
+  roomOn,
   START_PLANET_ID,
+  START_PLANET_LOOK,
   type GroupList,
   type PlayMode,
   type Sim,
@@ -129,6 +135,8 @@ interface Press {
   choosing: boolean;
 }
 
+/** A freed planet's Held card opens itself this long after it is freed, s (UI-026 rev 3). */
+const HELD_CARD_AFTER = 1.6;
 /** In Lead, the planet card closes this long after the group you fly leaves orbit round home, s. */
 const CARD_AWAY = 1.2;
 /** Everything lost: the notice shows this long before the new world begins, ms (DEC-0131). */
@@ -186,6 +194,8 @@ export function startPlay(
     EventType.HomeSettled,
   ]);
   const rockEvents = sim.createEventReader([EventType.RockMined, EventType.CrystalSet]);
+  // A Gloom planet freed, and light given to its Held (PH5.4, GLM-33, GLM-41).
+  const gloomEvents = sim.createEventReader([EventType.GloomFreed, EventType.HeldGiven]);
   const taps = createTapSorter(tuning.input);
   const point = { x: 0, y: 0 };
   const place = { x: 0, y: 0 };
@@ -231,6 +241,8 @@ export function startPlay(
    */
   const card = {
     open: false,
+    /** The planet it is about (PH5.4): home, another you hold, an empty one or the Gloom's. */
+    planet: { id: START_PLANET_ID, x: 0, y: 0, r: 0, look: START_PLANET_LOOK } as PlanetHit,
     mode: 'lead' as PlayMode,
     dir: 'on' as 'on' | 'off',
     n: 1,
@@ -238,13 +250,32 @@ export function startPlay(
     from: 0,
     dest: -1,
     away: 0,
+    /** Attacking a Gloom planet (PH5.4): whose sparks, and how many (0: all that can). */
+    attackFrom: 0,
+    attackN: 0,
+    /** The Held (PH5.4): Give them light open, and how much. */
+    giving: false,
+    give: 0,
   };
   /** The map's card (PH4.6, UI-020): the mark it is about, while open. */
   let mapCardMark: MapMark | undefined;
   /** The finger touched down on the map: a drag moves the camera, in Lead too (DEC-0126). */
   let mapDrag = false;
-  /** A tap on home in Send, waiting out a double tap: when, and the selection before it. */
-  let planetTap: { time: number; selected: number[]; tap: LastTap } | undefined;
+  /** A tap on a planet in Send, waiting out a double tap: when, the selection before it, where. */
+  let planetTap: { time: number; selected: number[]; tap: LastTap; planet: PlanetHit } | undefined;
+  /** The planet a tap found (PH5.4). */
+  const hitPlanet: PlanetHit = { id: 0, x: 0, y: 0, r: 0, look: 0 };
+  /** The card planet's Gloom (PH5.4). */
+  const cardGloom = createPlanetGloom();
+  /**
+   * Planets you have attacked, by ID, so a freed one's card can open on its Held (PH5.4, UI-026
+   * rev 3); each forgotten once freed. At most a few: one per attack pressed.
+   */
+  const attacked = new Map<number, PlanetHit>();
+  /** A freed planet's Held card, to open at `at` (page ms), as in UI-026 rev 3. */
+  let heldCard: { at: number; planet: PlanetHit } | undefined;
+  /** A planet nobody holds yet, as the card reads it. */
+  const noHold = emptyHome();
   /**
    * The glowing rocks' card (PH4.7): open or not, on which group of rocks, where it was opened,
    * who is picked to go, and how long the group you fly has been away from them (Lead).
@@ -408,23 +439,139 @@ export function startPlay(
       crystalRow.chosen = -1;
       crystalRow.choosing = false;
     },
+    attackFrom(id) {
+      card.attackFrom = id;
+      card.attackN = 0;
+    },
+    attackCount(n) {
+      card.attackN = n;
+    },
+    attackQuick(share) {
+      card.attackN = Math.max(1, Math.round(attackMost() * share));
+    },
+    attack() {
+      const n = Math.min(card.attackN, attackMost());
+      if (n < 1) return;
+      const g = attackSource();
+      const p = card.planet;
+      queue.push({ t: 'attack', rockId: p.id, x: p.x, y: p.y, group: g, count: n });
+      attacked.set(p.id, { ...p });
+      notice.show(`${nameOf(g)}: ${n} ${n === 1 ? 'spark attacks' : 'sparks attack'}`);
+      closeCard();
+    },
+    pullBack(id) {
+      // Back out of the fight, on the side it came from, clear of the planet's alarm.
+      const k = indexOf(id);
+      if (k < 0) return;
+      const p = card.planet;
+      const gx = groups.cx[k] ?? p.x;
+      const gy = groups.cy[k] ?? p.y + 1;
+      const d = Math.hypot(gx - p.x, gy - p.y) || 1;
+      const out = p.r + tuning.gloom.alert * 1.25;
+      go([id], -1, p.x + ((gx - p.x) / d) * out, p.y + ((gy - p.y) / d) * out);
+    },
+    take() {
+      const p = card.planet;
+      queue.push({ t: 'held', rockId: p.id, x: p.x, y: p.y, choice: 'take' });
+      closeCard();
+    },
+    leave() {
+      const p = card.planet;
+      queue.push({ t: 'held', rockId: p.id, x: p.x, y: p.y, choice: 'leave' });
+    },
+    giving(open) {
+      card.giving = open;
+      card.give = 0;
+    },
+    giveCount(n) {
+      card.give = n;
+    },
+    giveQuick(share) {
+      card.give = Math.max(10, Math.round((giveable() * share) / 10) * 10);
+    },
+    give() {
+      const amount = Math.min(card.give, giveable());
+      if (amount < 10) return;
+      const p = card.planet;
+      queue.push({ t: 'give', rockId: p.id, x: p.x, y: p.y, amount });
+      card.giving = false;
+      closeCard();
+    },
   });
   /** Whether the glowing rocks and crystals are on (an optional system, MOD-07). */
   const crystalsOn = (): boolean => sim.queries.getActiveSystems().includes('crystals');
-  /** How far a point is from home's surface, px (Infinity with no home). */
-  const fromHome = (x: number, y: number): number => {
-    const { field } = tuning;
-    if (!(field.startPlanetRadius > 0)) return Infinity;
-    return Math.hypot(x - field.startPlanetX, y - field.startPlanetY) - field.startPlanetRadius;
-  };
-  /** In Lead, the leader of the group you fly orbits home: close to its surface (CTL-20). */
-  const orbitingHome = (): boolean => {
+  /** How far a point is from planet `p`'s surface, px (Infinity with no planet). */
+  const fromPlanet = (p: PlanetHit, x: number, y: number): number =>
+    p.r > 0 ? Math.hypot(x - p.x, y - p.y) - p.r : Infinity;
+  /** In Lead, the leader of the group you fly orbits planet `p`: close to its surface (CTL-20). */
+  const orbiting = (p: PlanetHit): boolean => {
     sim.queries.getLeader(leaderNow);
     return (
       scene.mode === 'lead' &&
       leaderNow.index >= 0 &&
-      fromHome(leaderNow.x, leaderNow.y) < tuning.home.orbitReach
+      fromPlanet(p, leaderNow.x, leaderNow.y) < tuning.home.orbitReach
     );
+  };
+  /**
+   * In Lead, whether planet `p`'s card can open or stay open: orbiting it, or for a Gloom planet or
+   * a freed one's Held within `gloom.alert` of it, so you can attack without flying into its ring
+   * and choose where you won (PH5.4).
+   */
+  const nearCard = (p: PlanetHit): boolean => {
+    if (orbiting(p)) return true;
+    if (p.id === START_PLANET_ID || scene.mode !== 'lead' || leaderNow.index < 0) return false;
+    sim.queries.getPlanetGloom(p.id, p.x, p.y, p.r, p.look, cardGloom);
+    return (
+      cardGloom.status !== GloomStatus.free &&
+      fromPlanet(p, leaderNow.x, leaderNow.y) < Math.max(tuning.home.orbitReach, tuning.gloom.alert)
+    );
+  };
+  /** Whether planet `p` has a card: home (once there is one) or any other (PH5.4). */
+  const cardFor = (p: PlanetHit): boolean =>
+    p.id !== START_PLANET_ID || tuning.field.startPlanetRadius > 0;
+  /** Group slot `k` (in `groups`) is fighting at the card's planet: it stands where attackers do. */
+  const fightingHere = (k: number): boolean => {
+    const { post, duel } = tuning.gloom;
+    const goingThere = groups.kind[k] === GroupKind.goto;
+    const x = goingThere ? (groups.toX[k] ?? 0) : (groups.cx[k] ?? 0);
+    const y = goingThere ? (groups.toY[k] ?? 0) : (groups.cy[k] ?? 0);
+    return fromPlanet(card.planet, x, y) < post + duel + (groups.radius[k] ?? 0) * 0.6 + 24;
+  };
+  /** The group whose sparks attack: the one you fly in Lead, the one chosen in Send. */
+  const attackSource = (): number => (card.mode === 'send' ? card.attackFrom : ledId());
+  /** How many of it can attack: none if it is already fighting here (every spark is). */
+  const attackMost = (): number => {
+    const k = indexOf(attackSource());
+    return k < 0 || fightingHere(k) ? 0 : (groups.size[k] ?? 0);
+  };
+  /**
+   * Light your sparks near the card's planet can give its Held, as Gloom gives it (held.ts): each
+   * spark in play within `gloom.giveReach` of the surface, what it has above `gloom.giveKeep`.
+   * Rounded down to tens, as the slider goes. One pass over the sparks, only while giving is open.
+   */
+  const giveable = (): number => {
+    const { posX, posY, group, light } = sim.queries.getSparkArrays();
+    const { giveReach, giveKeep } = tuning.gloom;
+    const p = card.planet;
+    let total = 0;
+    for (let i = 0; i < sim.queries.getSparkCount(); i++) {
+      if ((group[i] ?? MAX_GROUPS) >= MAX_GROUPS) continue;
+      if (fromPlanet(p, posX[i] ?? 0, posY[i] ?? 0) > giveReach) continue;
+      total += Math.max(0, (light[i] ?? 0) - giveKeep);
+    }
+    return Math.floor(total / 10) * 10;
+  };
+  /** The card's planet as a planet you hold or might: home, another you hold, or none yet. */
+  const cardRec = (): Readonly<Home> =>
+    card.planet.id === START_PLANET_ID
+      ? sim.queries.getHome()
+      : (sim.queries.getHolds().get(card.planet.id) ?? noHold);
+  /** How many the card's planet holds (Holds more crystals count, PH4.7). */
+  const cardLimit = (): number => {
+    const boosted = sim.queries.getTuning();
+    return card.planet.id === START_PLANET_ID
+      ? Math.round(boosted.home.holds)
+      : holdsOf(boosted.home, boosted.field, card.planet.r);
   };
   /** Sparks of group `id` that can go onto a planet or mine: all of them, its leader too (DEC-0133). */
   const free = (id: number): number => Math.max(0, sizeOf(id));
@@ -438,12 +585,13 @@ export function startPlay(
     }
     return out.sort((a, b) => a.id - b.id);
   };
-  /** Your groups orbiting home (their middle near it), which sparks taken off can join. */
+  /** Your groups orbiting the card's planet (their middle near it), which sparks taken off can join. */
   const groupsHere = (): PlanetCardChoice[] => {
     const out: PlanetCardChoice[] = [];
     for (let k = 0; k < groups.count; k++) {
       const id = groups.id[k] ?? 0;
-      if (fromHome(groups.cx[k] ?? 0, groups.cy[k] ?? 0) > tuning.home.joinReach) continue;
+      if (fromPlanet(card.planet, groups.cx[k] ?? 0, groups.cy[k] ?? 0) > tuning.home.joinReach)
+        continue;
       out.push({ id, label: `Join ${nameOf(id)}` });
     }
     return out.sort((a, b) => a.id - b.id);
@@ -452,13 +600,14 @@ export function startPlay(
   const cardSource = (): number => (card.mode === 'send' ? card.from : ledId());
   /** How many can go on or come off now. */
   const cardMost = (): number => {
-    const home = sim.queries.getHome();
+    const rec = cardRec();
     return card.dir === 'on'
-      ? Math.min(free(cardSource()), homeRoom(home, sim.queries.getTuning().home))
-      : home.ring.length;
+      ? Math.min(free(cardSource()), roomOn(rec, cardLimit()))
+      : rec.ring.length;
   };
-  const openCard = (mode: PlayMode, selectedBefore: readonly number[]): void => {
-    const home = sim.queries.getHome();
+  const openCard = (mode: PlayMode, selectedBefore: readonly number[], planet: PlanetHit): void => {
+    card.planet = { ...planet };
+    const home = cardRec();
     card.open = true;
     card.mode = mode;
     card.away = 0;
@@ -473,6 +622,13 @@ export function startPlay(
     card.dir = home.ring.length > 0 && home.phase === HomePhase.home ? 'off' : 'on';
     card.n = card.lastN[card.dir];
     card.dest = -2;
+    card.attackN = 0;
+    card.giving = false;
+    card.give = 0;
+    if (mode === 'send') {
+      const pick = selectedBefore.find((id) => indexOf(id) >= 0) ?? groups.id[0] ?? 0;
+      card.attackFrom = pick;
+    }
     crystalRow.choosing = false;
     crystalRow.chosen = -1;
     closeRocks();
@@ -481,12 +637,110 @@ export function startPlay(
     card.open = false;
     planetCard.hide();
   };
+  /** The card on a Gloom planet: attacking it (PH5.4, GLM-10, UI-026 rev 3). */
+  const paintAttack = (): void => {
+    const held = cardGloom.held;
+    const from: PlanetCardChoice[] = [];
+    const back: PlanetCardChoice[] = [];
+    for (let k = 0; k < groups.count; k++) {
+      const id = groups.id[k] ?? 0;
+      const here = fightingHere(k);
+      if (here) back.push({ id, label: `Pull ${nameOf(id)} back` });
+      if (card.mode !== 'send') continue;
+      const n = here ? 0 : (groups.size[k] ?? 0);
+      from.push({
+        id,
+        label: `${nameOf(id)} · ${n}`,
+        colour: groupCss(groups.colour[k] ?? 0),
+        disabled: n === 0,
+      });
+    }
+    from.sort((a, b) => a.id - b.id);
+    back.sort((a, b) => a.id - b.id);
+    if (card.mode === 'send' && !from.some((g) => g.id === card.attackFrom && !g.disabled)) {
+      card.attackFrom = from.find((g) => !g.disabled)?.id ?? card.attackFrom;
+    }
+    const max = attackMost();
+    if (card.attackN < 1 || card.attackN > max) card.attackN = max;
+    const n = card.attackN;
+    const k = indexOf(attackSource());
+    const there =
+      k >= 0 && fromPlanet(card.planet, groups.cx[k] ?? 0, groups.cy[k] ?? 0) < tuning.gloom.alert;
+    const note =
+      max < 1
+        ? 'Every spark of theirs is already fighting here.'
+        : `${n < max ? 'The rest stay in orbit and fight what comes out at them. ' : ''}${there ? '' : 'They fly there first.'}`.trim();
+    planetCard.show({
+      title: 'Gloom planet',
+      sub:
+        held > 0
+          ? `The Gloom holds it · ${held} Held ${held === 1 ? 'spark lives' : 'sparks live'} under it`
+          : 'The Gloom holds it',
+      need: undefined,
+      dir: 'on',
+      offDisabled: true,
+      from: [],
+      fromId: 0,
+      max: 1,
+      n: 1,
+      dest: [],
+      destId: -1,
+      go: '',
+      goDisabled: true,
+      note: '',
+      attack: { from, fromId: card.attackFrom, max, n, note, back },
+    });
+  };
+  /** The card on a freed planet whose Held live: their choices (PH5.4, GLM-41, UI-026 rev 3). */
+  const paintHeld = (): void => {
+    const { held, choice, lit } = cardGloom;
+    const state =
+      choice === HeldChoice.choose
+        ? 'The Gloom is gone. What now?'
+        : choice === HeldChoice.given
+          ? 'Brighter with your light'
+          : 'Free, and slowly brightening';
+    let giving: { max: number; n: number } | undefined;
+    if (card.giving) {
+      const max = giveable();
+      if (card.give < 10 || card.give > max) card.give = Math.max(10, Math.round(max / 20) * 10);
+      giving = { max, n: Math.min(card.give, Math.max(10, max)) };
+    }
+    planetCard.show({
+      title: 'The Held',
+      sub: `${held} ${held === 1 ? 'spark' : 'sparks'}${lit < 0.4 ? ', dim' : ''} · ${state}`,
+      need: undefined,
+      dir: 'on',
+      offDisabled: true,
+      from: [],
+      fromId: 0,
+      max: 1,
+      n: 1,
+      dest: [],
+      destId: -1,
+      go: '',
+      goDisabled: true,
+      note: '',
+      held: { leave: choice === HeldChoice.choose, giving },
+    });
+  };
   const paintCard = (): void => {
-    const home = sim.queries.getHome();
+    const home = cardRec();
+    const isHome = card.planet.id === START_PLANET_ID;
+    const { x: px, y: py, r: pr, look } = card.planet;
+    sim.queries.getPlanetGloom(card.planet.id, px, py, pr, look, cardGloom);
+    if (!isHome && cardGloom.status === GloomStatus.gloom) {
+      paintAttack();
+      return;
+    }
+    if (!isHome && cardGloom.status === GloomStatus.held) {
+      paintHeld();
+      return;
+    }
     const need = Math.max(1, Math.round(tuning.home.need));
     // Holds more and Makes faster crystals change these (PH4.7).
     const boosted = sim.queries.getTuning().home;
-    const holds = Math.round(boosted.holds);
+    const holds = cardLimit();
     const on = home.ring.length;
     const coming = on + home.landing.length;
     const empty = home.phase === HomePhase.empty;
@@ -511,7 +765,7 @@ export function startPlay(
               ? 'Settle it with 1 spark'
               : `Settle it with ${n}`
             : `Put ${n} on · ${need - coming - n} more needed`;
-    const full = homeRoom(home, boosted) === 0;
+    const full = roomOn(home, holds) === 0;
     const note =
       card.dir === 'on' && max === 0
         ? full
@@ -523,11 +777,19 @@ export function startPlay(
           ? 'They fly there at a safe speed and settle into its ring.'
           : '';
     planetCard.show({
-      title: empty ? 'An empty planet' : home.phase === HomePhase.settling ? 'Settling…' : 'Home',
+      title: empty
+        ? 'An empty planet'
+        : home.phase === HomePhase.settling
+          ? 'Settling…'
+          : isHome
+            ? 'Home'
+            : 'Your planet',
       sub: empty
         ? coming > 0
           ? `${coming} of ${need} on their way or on it`
-          : 'Put sparks on it to make it yours.'
+          : cardGloom.freed
+            ? 'Freed · Put sparks on it to make it yours'
+            : 'Put sparks on it to make it yours.'
         : `${on} on it · holds ${holds}${home.phase === HomePhase.home ? ` · buds one every ${fmt(boosted.every)} s` : ''}`,
       need: empty ? need : undefined,
       dir: card.dir,
@@ -541,7 +803,7 @@ export function startPlay(
       go,
       goDisabled: n < 1,
       note,
-      ...(home.phase === HomePhase.home && crystalsOn()
+      ...(isHome && home.phase === HomePhase.home && crystalsOn()
         ? {
             crystals: {
               set: sim.queries
@@ -668,23 +930,22 @@ export function startPlay(
   /** The card's button: put sparks on, or take them off (PH4.4). */
   const cardGo = (): void => {
     if (card.n < 1) return;
+    const p = card.planet;
     if (card.dir === 'on') {
-      queue.push({ t: 'putOn', rockId: START_PLANET_ID, group: cardSource(), count: card.n });
+      queue.push({ t: 'putOn', rockId: p.id, group: cardSource(), count: card.n, x: p.x, y: p.y });
       return;
     }
-    // A new group goes beside home, a quarter turn round from the group you fly, well clear of it.
-    const { field } = tuning;
+    // A new group goes beside the planet, a quarter turn round from the group you fly, well clear.
     sim.queries.getLeader(leaderNow);
-    const a =
-      Math.atan2(leaderNow.y - field.startPlanetY, leaderNow.x - field.startPlanetX) + Math.PI / 2;
-    const d = field.startPlanetRadius + tuning.home.newGap;
+    const a = Math.atan2(leaderNow.y - p.y, leaderNow.x - p.x) + Math.PI / 2;
+    const d = p.r + tuning.home.newGap;
     queue.push({
       t: 'takeOff',
-      rockId: START_PLANET_ID,
+      rockId: p.id,
       count: card.n,
       into: card.dest,
-      x: field.startPlanetX + Math.cos(a) * d,
-      y: field.startPlanetY + Math.sin(a) * d,
+      x: p.x + Math.cos(a) * d,
+      y: p.y + Math.sin(a) * d,
     });
     if (card.dest < 0) {
       sim.queries.getGroups(groups);
@@ -859,9 +1120,10 @@ export function startPlay(
       scene.recentre();
       return;
     }
-    // A tap on home opens its card once a double tap can no longer come (CTL-23, DEC-0121).
-    if (hit < 0 && scene.onHome(x, y)) {
-      planetTap = { time, selected: [...selected], tap };
+    // A tap on a planet opens its card once a double tap can no longer come (CTL-23, DEC-0121;
+    // any planet from PH5.4).
+    if (hit < 0 && scene.planetAt(x, y, hitPlanet) && cardFor(hitPlanet)) {
+      planetTap = { time, selected: [...selected], tap, planet: { ...hitPlanet } };
       return;
     }
     // So does a tap on glowing rocks (PH4.7).
@@ -1191,10 +1453,30 @@ export function startPlay(
       while (homeEvents.next()) {
         if (homeEvents.type === EventType.TakeOff) flock.snap(homeEvents.sparkId);
         else if (homeEvents.type === EventType.Landed) scene.homeLanded(homeEvents.sparkId);
-        else {
+        else if (homeEvents.rockId === START_PLANET_ID) {
           scene.homeSettled();
           journal.markNew();
           closeCard();
+        } else {
+          // Another planet is yours (PH5.4): it flares and turns gold where it is.
+          notice.show('It’s yours');
+          if (card.open && card.planet.id === homeEvents.rockId) closeCard();
+        }
+      }
+      // A planet freed says so, and its open card turns to the Held or to settling (the moment
+      // itself is PH5.7); light given flies down to the Held.
+      gloomEvents.open();
+      while (gloomEvents.next()) {
+        if (gloomEvents.type === EventType.HeldGiven) {
+          scene.heldGiven(gloomEvents.sparkId, gloomEvents.rockId, gloomEvents.value);
+        } else {
+          notice.show('Freed');
+          const id = gloomEvents.rockId;
+          if (card.open && card.planet.id === id) card.giving = false;
+          const planet = attacked.get(id);
+          attacked.delete(id);
+          if (planet && gloomEvents.value > 0)
+            heldCard = { at: performance.now() + HELD_CARD_AFTER * 1000, planet };
         }
       }
       // Light poured into a beacon flies to it; a beacon lit flares and the moment begins (UI-017).
@@ -1263,7 +1545,13 @@ export function startPlay(
       // The rocks' card (PH4.7): a single tap on rocks you are near in Lead, or any in Send.
       if (!send) {
         const single = taps.due(now);
-        if (single && scene.onHome(single.x, single.y) && orbitingHome()) openCard('lead', []);
+        if (
+          single &&
+          scene.planetAt(single.x, single.y, hitPlanet) &&
+          cardFor(hitPlanet) &&
+          nearCard(hitPlanet)
+        )
+          openCard('lead', [], hitPlanet);
         else if (single) {
           const site = rocksAt(single.x, single.y);
           if (site >= 0 && nearRocks(site)) openRocks('lead', site, []);
@@ -1272,7 +1560,7 @@ export function startPlay(
         const waited = planetTap;
         planetTap = undefined;
         // Only if no second tap came: a double tap switches mode instead.
-        if (lastTap === waited.tap) openCard('send', waited.selected);
+        if (lastTap === waited.tap) openCard('send', waited.selected, waited.planet);
       } else if (rockTap && now - rockTap.time >= tuning.input.doubleTapWindow) {
         const waited = rockTap;
         rockTap = undefined;
@@ -1292,9 +1580,16 @@ export function startPlay(
         journal.markNew();
         notice.show(`${crystalLook(kind).name} crystal · into your stores`);
       }
+      if (heldCard && now >= heldCard.at) {
+        const { planet } = heldCard;
+        heldCard = undefined;
+        if (!card.open && (scene.mode === 'send' || nearCard(planet))) {
+          openCard(scene.mode, selectedList(), planet);
+        }
+      }
       if (card.open) {
         if (card.mode !== scene.mode) closeCard();
-        else if (card.mode === 'lead' && !orbitingHome()) {
+        else if (card.mode === 'lead' && !nearCard(card.planet)) {
           card.away += seconds;
           if (card.away > CARD_AWAY) closeCard();
         } else card.away = 0;

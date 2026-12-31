@@ -14,8 +14,23 @@ export function ringAngle(home: Tuning['home'], k: number, n: number, seconds: n
 
 /** Room left on home for sparks put on or made: its limit less those on it, landing and budding. */
 export function homeRoom(state: Home, tuning: Tuning['home']): number {
+  return roomOn(state, Math.round(tuning.holds));
+}
+
+/** Room left on a planet you hold whose limit is `limit` (PH5.4). */
+export function roomOn(state: Home, limit: number): number {
   const used = state.ring.length + state.landing.length + state.buds.length;
-  return Math.max(0, Math.round(tuning.holds) - used);
+  return Math.max(0, limit - used);
+}
+
+/**
+ * How many sparks a planet of radius `r` you hold can hold (PH5.4, OUT-15, DEC-0152): `home.holds`
+ * for one as big as the start planet, more or fewer by its size; at least 1.
+ */
+export function holdsOf(home: Tuning['home'], field: Tuning['field'], r: number): number {
+  const start = field.startPlanetRadius;
+  const scale = start > 0 ? r / start : 1;
+  return Math.max(1, Math.round(home.holds * scale));
 }
 
 /**

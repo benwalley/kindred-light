@@ -27,6 +27,9 @@ import { leaderOf, type SwarmRules } from './swarms';
  *   worth and numbers decide it (GLM-32).
  * - **Going out:** a spark's loss is asked of Light (`LightDelta`, MOD-02), which puts it out at
  *   none (`SparkOut`); a shade at none goes out here (`ShadeOut`) and its slot is free.
+ * - **Defenders** (PH5.4, GLM-44, DEC-0140): a planet's shades out to meet attackers stand in a
+ *   short line `gloom.post` off its surface on the attackers' side, one to three rows deep, and
+ *   lock onto any spark in reach; locked, each leans in to its spark and back from its place.
  * - **Moving:** a shade in a fight stands about `gloom.duel` from its spark and keeps moving,
  *   pressing in, backing off and circling a little, each at its own pace (DEC-0140); one heading
  *   for a spark comes to that distance from it; one going home heads for its planet's ring.
@@ -65,6 +68,9 @@ const MOVED = 4;
 const BIN = 64;
 /** Slots in the mask of cells near a shade in a fight (a power of 2). */
 const MASK = 4096;
+/** Defenders' line (DEC-0140, UI-024): px between shades along it, and between its rows. */
+const LINE_GAP = 12;
+const ROW_GAP = 10;
 /** Duel motion (DEC-0140): how far it presses in and backs off, and circles, of `gloom.duel`. */
 const PRESS = 0.4;
 const PRESS_FAST = 0.12;
@@ -98,6 +104,9 @@ export class FightRules {
   /** The shade slots in use, this step. */
   private readonly active = new Int16Array(SHADE_ROOM);
   private activeCount = 0;
+  /** Per shade, defenders: its place in its swarm's line; per swarm, how many are in it. */
+  private readonly lineRank = new Int16Array(SHADE_ROOM);
+  private readonly lineCount = new Int16Array(SWARM_ROOM);
   /** Per swarm slot, this step: whether any of its shades fought. */
   private readonly fought = new Uint8Array(SWARM_ROOM);
   /** The shades in a fight, binned by `gloom.reach` cells: slot starts, order and each one's cell. */
@@ -179,10 +188,11 @@ export class FightRules {
       if (s < 0) continue;
       this.active[this.activeCount++] = i;
       const hunting = swarms.kind[s] === SwarmKind.hunt;
+      const fighting = hunting || swarms.kind[s] === SwarmKind.defend;
       const f = shades.foe[i] ?? -1;
       if (f >= 0) {
         const gone =
-          !hunting ||
+          !fighting ||
           !FightRules.fights(state, f) ||
           len(
             (shades.x[i] ?? 0) - (state.posX[f] ?? 0),
@@ -243,6 +253,15 @@ export class FightRules {
     const g = tuning.gloom;
     const { shades, swarms } = state.gloom;
     const t = state.tick / tuning.sim.hz;
+    // Each defender's place in its line, in slot order (PH5.4).
+    this.lineCount.fill(0);
+    for (let a = 0; a < this.activeCount; a++) {
+      const i = this.active[a] ?? 0;
+      const s = shades.swarm[i] ?? -1;
+      if (s < 0 || swarms.kind[s] !== SwarmKind.defend) continue;
+      this.lineRank[i] = this.lineCount[s] ?? 0;
+      this.lineCount[s] = (this.lineCount[s] ?? 0) + 1;
+    }
     for (let a = 0; a < this.activeCount; a++) {
       const i = this.active[a] ?? 0;
       const s = shades.swarm[i] ?? -1;
@@ -251,7 +270,35 @@ export class FightRules {
       const y = shades.y[i] ?? 0;
       let tx = x;
       let ty = y;
-      if (swarms.kind[s] === SwarmKind.home) {
+      if (swarms.kind[s] === SwarmKind.defend) {
+        // A short line, two or three rows deep, off its planet on the attackers' side (DEC-0140).
+        const n = this.lineCount[s] ?? 1;
+        const k = this.lineRank[i] ?? 0;
+        const rows = n > 18 ? 3 : n > 7 ? 2 : 1;
+        const cols = Math.ceil(n / rows);
+        const col = Math.floor(k / rows);
+        const row = k % rows;
+        const along = (col - (cols - 1) / 2) * LINE_GAP + (row % 2 === 1 ? LINE_GAP / 2 : 0);
+        const pr = swarms.fromR[s] ?? 0;
+        const out = Math.max(pr + 6, pr + g.post - row * ROW_GAP);
+        const ox = swarms.dx[s] ?? 1;
+        const oy = swarms.dy[s] ?? 0;
+        tx = (swarms.fromX[s] ?? 0) + ox * out - oy * along;
+        ty = (swarms.fromY[s] ?? 0) + oy * out + ox * along;
+        const f = shades.foe[i] ?? -1;
+        if (f >= 0) {
+          // In its place, it leans in to the one it drains and back, and shifts along the line.
+          const fx = (state.posX[f] ?? x) - x;
+          const fy = (state.posY[f] ?? y) - y;
+          const d = len(fx, fy) || 1;
+          const pace = 0.3 + 0.35 * hash01(i, 9);
+          const phase = hash01(i, 8) * TAU;
+          const lean = 2 + 7 * Math.sin(t * pace + phase);
+          const slide = 4 * Math.sin(t * pace * 0.8 + phase * 2);
+          tx += (fx / d) * Math.min(lean, d) - oy * slide;
+          ty += (fy / d) * Math.min(lean, d) + ox * slide;
+        }
+      } else if (swarms.kind[s] === SwarmKind.home) {
         if (this.swarms.home(state, i)) {
           this.swarms.rejoin(state, tuning, i);
           continue;
@@ -448,7 +495,9 @@ export class FightRules {
     for (let a = 0; a < this.activeCount; a++) {
       const i = this.active[a] ?? 0;
       const s = shades.swarm[i] ?? -1;
-      if (s < 0 || swarms.kind[s] !== SwarmKind.hunt || (shades.foe[i] ?? -1) >= 0) continue;
+      const kind = swarms.kind[s];
+      if (s < 0 || (kind !== SwarmKind.hunt && kind !== SwarmKind.defend)) continue;
+      if ((shades.foe[i] ?? -1) >= 0) continue;
       const x = shades.x[i] ?? 0;
       const y = shades.y[i] ?? 0;
       let foe = -1;

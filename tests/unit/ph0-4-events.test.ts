@@ -67,6 +67,9 @@ describe('PH0.4 event types (MOD-05)', () => {
       'CrystalSet',
       'SwarmSent',
       'ShadeOut',
+      'Attacking',
+      'GloomFreed',
+      'HeldGiven',
     ]);
   });
 

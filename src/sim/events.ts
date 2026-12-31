@@ -148,6 +148,18 @@ export const EventType = {
    * arrays for the renderer's pop. A spark that runs out in a fight goes out as `SparkOut`.
    */
   ShadeOut: 45,
+  /**
+   * Groups: group `sparkId` (a group slot) is attacking Gloom planet `rockId`: the brightest of the
+   * group that the `attack` command named (PH5.4, GLM-10). The Gloom's defenders come out for it.
+   */
+  Attacking: 46,
+  /**
+   * Gloom: Gloom planet `rockId`'s last shade is gone and it is freed (PH5.4, GLM-33); `value` is
+   * how many Held live there (0: it is empty again, GLM-16).
+   */
+  GloomFreed: 47,
+  /** Gloom: spark `sparkId` gave `value` light to the Held of freed planet `rockId` (PH5.4, GLM-42). */
+  HeldGiven: 48,
 } as const;
 
 export type EventTypeName = keyof typeof EventType;

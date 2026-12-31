@@ -49,8 +49,10 @@
  *
  * - `putOn` (PH4.4, DEC-0119, DEC-0122): from the planet card (CTL-23), `count` sparks of group
  *   `group` (never its leader) fly down onto planet `rockId` and join its
- *   ring, as many as it has room for (`home.holds`). For now only home, the start planet, takes
- *   sparks. Replaces OUT-01's old `leave`.
+ *   ring, as many as it has room for (`home.holds`, by its size, `holdsOf`). Home, the start
+ *   planet, or any planet nobody holds (PH5.4, DEC-0152): not a Gloom planet, nor a freed one
+ *   whose Held live there. `x`, `y` say where a planet not yet yours is (its middle, from the
+ *   app); the sim checks a planet with that ID is there. Replaces OUT-01's old `leave`.
  * - `takeOff` (PH4.4): `count` of planet `rockId`'s sparks come off it into group `into`, if
  *   that group is in use, or else a new group going to world point `x`, `y` (a clear place beside
  *   it, chosen by the app). Replaces OUT-01's old `recall`.
@@ -63,6 +65,14 @@
  *   planet you hold (for now only home, once settled), for good.
  * - `debugCrystal` (debug builds only, PH4.7): a crystal of kind `kind` from ring `ring` goes into
  *   your stores, so the planet card's crystal row can be tried on the phone.
+ * - `attack` (PH5.4, GLM-10, DEC-0153): from a Gloom planet's card, the brightest `count` sparks
+ *   of group `group` attack planet `rockId`, whose middle is at `x`, `y`. With fewer than all of
+ *   them, they split off as a new group; the attackers go to stand off the planet on the side
+ *   they come from, and the rest, if the group is not there already, go to it too.
+ * - `give` (PH5.4, GLM-42): your sparks orbiting freed planet `rockId` (at `x`, `y`) give its Held
+ *   `amount` light, the fullest first, each keeping some (`gloom.giveKeep`).
+ * - `held` (PH5.4, GLM-41): at freed planet `rockId` (at `x`, `y`), `take` its Held (they go out,
+ *   the planet is yours, a third join you on its ring) or `leave` them.
  * - `debugGloom` (debug builds only, PH5.2): the Gloom planet nearest world point `x`, `y`, within
  *   `gloom.debugReach` screens, is left with one shade, so it can be watched filling up again.
  * - `debugSwarm` (debug builds only, PH5.3): the Gloom planet nearest world point `x`, `y`, within
@@ -119,14 +129,39 @@ export type Command =
       readonly count: number;
     }
   | { readonly t: 'debugJump'; readonly tick: number; readonly x: number; readonly y: number }
-  | { readonly t: 'give'; readonly tick: number; readonly rockId: number; readonly amount: number }
-  | { readonly t: 'attack'; readonly tick: number; readonly rockId: number }
+  | {
+      readonly t: 'give';
+      readonly tick: number;
+      readonly rockId: number;
+      readonly x: number;
+      readonly y: number;
+      readonly amount: number;
+    }
+  | {
+      readonly t: 'attack';
+      readonly tick: number;
+      readonly rockId: number;
+      readonly x: number;
+      readonly y: number;
+      readonly group: number;
+      readonly count: number;
+    }
+  | {
+      readonly t: 'held';
+      readonly tick: number;
+      readonly rockId: number;
+      readonly x: number;
+      readonly y: number;
+      readonly choice: 'take' | 'leave';
+    }
   | {
       readonly t: 'putOn';
       readonly tick: number;
       readonly rockId: number;
       readonly group: number;
       readonly count: number;
+      readonly x?: number;
+      readonly y?: number;
     }
   | {
       readonly t: 'mine';

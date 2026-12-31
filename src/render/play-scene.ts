@@ -12,6 +12,7 @@ import {
   lightLimit,
   MAX_GROUPS,
   outOfPlay,
+  ROCK_LOOK,
   sightRadius,
   START_PLANET_LOOK,
   type GroupList,
@@ -223,6 +224,8 @@ export interface PlayScene {
   beforeStep(): void;
   /** Shade `slot` just went out (a `ShadeOut` event, PH5.3): the burst (UI-024). */
   shadeOut(slot: number): void;
+  /** Spark `spark` just gave `amount` light to planet `planet`'s Held (a `HeldGiven` event, PH5.4). */
+  heldGiven(spark: number, planet: number, amount: number): void;
   /** Spark `spark` was waiting on its own and a group just took it back: a glint (UI-012). */
   found(spark: number): void;
   /** Spark `spark` just gathered loose light mote `mote` (a `MoteTaken` event): Absorb (UI-014). */
@@ -244,6 +247,12 @@ export interface PlayScene {
   crystalSet(kind: number): void;
   /** Whether screen point `x`, `y` is on home, your first planet, or just round it (CTL-23). */
   onHome(x: number, y: number): boolean;
+  /**
+   * The planet (not a rock-field rock) at screen point `x`, `y` or just round it, nearest first,
+   * written into `out` (PH5.4): home, a planet you hold, an empty one or the Gloom's. False if
+   * there is none.
+   */
+  planetAt(x: number, y: number, out: PlanetHit): boolean;
   /** A finger touched the screen: a moment's zoom out eases back at once. */
   interrupt(): void;
   /** Whether screen point `x`, `y` is on the edge arrow pointing to the leader of the group you fly (Send). */
@@ -458,6 +467,15 @@ const START_GLOW_RADII = 1.4;
 const START_GLOW_ALPHA = 0.3;
 /** A tap this far past home's edge, screen px, still counts as on it (CTL-23). */
 const HOME_HIT = 26;
+
+/** A planet a tap found (`planetAt`, PH5.4). */
+export interface PlanetHit {
+  id: number;
+  x: number;
+  y: number;
+  r: number;
+  look: number;
+}
 /**
  * Glimmer (PH2.4, UI-013, DEC-0094): while a spark heals (its drawn light still rising to the
  * sim's, as light-look.ts decides, LGT-12), it twinkles up to this much whiter, its dot this
@@ -827,6 +845,7 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
 
   // Planets in view (PH1.10): sprites reused frame to frame, outlines redrawn.
   const rocks = createRockList();
+  const hitRocks = createRockList(8);
   const bodySprites: Sprite[] = [];
   const haloSprites: Sprite[] = [];
   const startSprites: Sprite[] = [];
@@ -1175,7 +1194,7 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
       const x = sx(rocks.x[k] ?? 0);
       const y = sy(rocks.y[k] ?? 0);
       const r = Math.max((rocks.r[k] ?? 0) * zoom, PLANET_MAP_DOT * mapM);
-      const look = home.look(rocks.look[k] ?? 0);
+      const look = home.look(rocks.look[k] ?? 0, rocks.id[k] ?? 0);
       if (haloAlpha > 0) {
         const ring = pooled(haloSprites, halos, haloCount++, halo);
         ring.position.set(x, y);
@@ -1305,6 +1324,10 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
     shadeOut(slot) {
       fight.shadeOut(slot);
     },
+    heldGiven(spark, planet, amount) {
+      const { posX, posY } = queries.getSparkArrays();
+      gloom.given(posX[spark] ?? 0, posY[spark] ?? 0, planet, amount);
+    },
     wentOut(i) {
       const { posX, posY } = queries.getSparkArrays();
       // In a duel (PH5.3): the fight's burst in its group's colour, not the amber swell.
@@ -1347,6 +1370,27 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
     },
     homeLanded(spark) {
       home.landed(spark);
+    },
+    planetAt(x, y, out) {
+      const { cssWidth: w, cssHeight: h } = display.size;
+      const wx = screenToWorldX(camera, x, w);
+      const wy = screenToWorldY(camera, y, h);
+      const pad = HOME_HIT / Math.max(1e-3, camera.zoom);
+      queries.getRocks(wx - pad, wy - pad, wx + pad, wy + pad, 0, hitRocks);
+      let best = Infinity;
+      for (let k = 0; k < hitRocks.count; k++) {
+        if ((hitRocks.look[k] ?? 0) === ROCK_LOOK) continue;
+        const d =
+          Math.hypot(wx - (hitRocks.x[k] ?? 0), wy - (hitRocks.y[k] ?? 0)) - (hitRocks.r[k] ?? 0);
+        if (d > pad || d >= best) continue;
+        best = d;
+        out.id = hitRocks.id[k] ?? 0;
+        out.x = hitRocks.x[k] ?? 0;
+        out.y = hitRocks.y[k] ?? 0;
+        out.r = hitRocks.r[k] ?? 0;
+        out.look = hitRocks.look[k] ?? 0;
+      }
+      return best < Infinity;
     },
     onHome(x, y) {
       const { field } = tuning;
@@ -1565,7 +1609,7 @@ export function createPlayScene(options: PlaySceneOptions): PlayScene {
 
       drawPlanets(w, h, zoom, sx, sy);
       smokeWaves.begin(seconds);
-      home.draw(sx, sy, zoom, alpha, seconds, reduced);
+      home.draw(sx, sy, zoom, alpha, seconds, reduced, w, h);
       glowRocks.draw(
         sx,
         sy,

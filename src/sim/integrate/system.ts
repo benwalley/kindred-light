@@ -1,7 +1,7 @@
 import { indexOfRock, RockSites, siteOfRock, createRockSite } from '../crystals/sites';
 import { EventType } from '../events';
 import { moveSpark } from '../motion';
-import { NO_ROCKS, touchRocks, type Touch } from '../rocks';
+import { NO_ROCKS, START_PLANET_ID, touchRocks, type Touch } from '../rocks';
 import { ledLeader, outOfPlay, type SimState } from '../state';
 import type { SimSystem } from '../system';
 import { integrateContract } from './contract';
@@ -70,9 +70,11 @@ export function createIntegrate(): SimSystem {
         const { field, home } = ctx.tuning;
         const ux = Math.cos(events.value);
         const uy = Math.sin(events.value);
-        const r = field.startPlanetRadius + home.ringGap;
-        posX[i] = field.startPlanetX + ux * r;
-        posY[i] = field.startPlanetY + uy * r;
+        // Home, or another planet you hold (PH5.4).
+        const hold = events.rockId === START_PLANET_ID ? undefined : state.holds.get(events.rockId);
+        const r = (hold ? hold.r : field.startPlanetRadius) + home.ringGap;
+        posX[i] = (hold ? hold.x : field.startPlanetX) + ux * r;
+        posY[i] = (hold ? hold.y : field.startPlanetY) + uy * r;
         velX[i] = ux * home.takeOffSpeed;
         velY[i] = uy * home.takeOffSpeed;
       }

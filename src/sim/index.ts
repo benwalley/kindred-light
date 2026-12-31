@@ -186,12 +186,28 @@ export { createMoteList, type MoteList } from './motes/field';
 export { SIGHT_RAMP, sightRadius } from './sight/system';
 export { CHUNK as EXPLORED_CHUNK, EDGE as EXPLORED_EDGE } from './sight/explored';
 export { LONE } from './state';
-export { PLANET_RINGS, RING_HUES, RING_LOOK0 } from './rings-field';
-export { homeLight, homeRoom, ringAngle } from './home/ring';
+export { PLANET_RINGS, RING_HUES, RING_LOOK0, ROCK_LOOK } from './rings-field';
+export { holdsOf, homeLight, homeRoom, ringAngle, roomOn } from './home/ring';
 export { crystalGives } from './crystals/boosts';
 export { createGloomList, type GloomList } from './gloom/find';
+export {
+  createPlanetGloom,
+  GloomStatus,
+  type GloomStatusId,
+  type PlanetGloom,
+} from './gloom/status';
 export { MAX_HELD, MAX_SHADES } from './gloom/sites';
-export { SHADE_ROOM, SWARM_ROOM, SwarmKind, type Duels, type Shades, type Swarms } from './state';
+export {
+  HeldChoice,
+  SHADE_ROOM,
+  SWARM_ROOM,
+  SwarmKind,
+  type Duels,
+  type HeldChoiceId,
+  type Hold,
+  type Shades,
+  type Swarms,
+} from './state';
 export { createRockSite, MAX_ROCKS, rockId, siteOfRock, type RockSite } from './crystals/sites';
 export {
   CRYSTAL_KINDS,

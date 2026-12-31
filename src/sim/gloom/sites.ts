@@ -133,6 +133,8 @@ export function shadesAt(
   refill: number,
 ): number {
   if (!changed) return limit;
+  // Freed (PH5.4): it holds none and never fills again.
+  if (changed.freed) return 0;
   const seconds = Math.max(0, tick - changed.since) / Math.max(1, hz);
   const made = Math.floor(seconds / Math.max(0.01, refill));
   return Math.min(limit, Math.max(0, changed.shades) + made);

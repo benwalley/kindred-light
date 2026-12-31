@@ -27,6 +27,7 @@ export const integrateContract: SystemContract = {
     'flockY',
     'rocks',
     'rockSlot',
+    'holds',
     'group',
     'led',
     'groups',

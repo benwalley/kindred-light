@@ -3,6 +3,7 @@ import type { SimSystem, StepContext } from '../system';
 import { gloomContract } from './contract';
 import { createGloomList, GloomFinder } from './find';
 import { FightRules } from './fight';
+import { HeldRules } from './held';
 import { SwarmRules } from './swarms';
 
 /**
@@ -12,9 +13,12 @@ import { SwarmRules } from './swarms';
  * 1. **Commands.** `debugGloom`: the Gloom planet nearest the point, within `gloom.debugReach`
  *    screens, is left with one shade from now (a `GloomPlanet`), and fills up again from there.
  *    `debugSwarm`: the Gloom planet nearest the point sends a swarm after the group you fly.
+ *    `held`, `give` (held.ts, PH5.4): a freed planet's Held are taken, left or given light.
  * 2. **Swarms** (swarms.ts), every `gloom.swarmEvery` seconds: how long each group has stayed in
  *    one place, and whether a swarm comes for it from a Gloom planet near it (GLM-35).
- * 3. **Targets:** each swarm hunts its group, another near its planet, or goes home.
+ * 3. **Targets:** each swarm hunts its group, another near its planet, or goes home. A Gloom
+ *    planet attacked (`Attacking`, PH5.4) sends its defenders out to meet the attackers, and is
+ *    freed with its last shade gone (`GloomFreed`, GLM-33).
  * 4. **Moving** (fight.ts): each lock kept or broken; shades in a duel keep moving, hunting ones
  *    pick a spark of their own and head for it, and those going home rejoin their planet's ring.
  * 5. **The fight** (fight.ts): sparks and shades lock within reach and drain each other's light,
@@ -31,11 +35,17 @@ export function createGloomSystem(): SimSystem {
   const found = createGloomList(16);
   const swarms = new SwarmRules();
   const fight = new FightRules(swarms);
+  const held = new HeldRules();
   return {
     contract: gloomContract,
     step(state: SimState, ctx: StepContext) {
+      state.gloom.ranAt = state.tick;
       const { tuning } = ctx;
       for (const command of ctx.commands) {
+        if (command.t === 'held' || command.t === 'give') {
+          held.command(state, ctx, command);
+          continue;
+        }
         const { x, y } = command as { x: number; y: number };
         if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
         if (command.t === 'debugSwarm') {
@@ -46,11 +56,17 @@ export function createGloomSystem(): SimSystem {
         const reach = Math.max(1, tuning.gloom.debugReach) * Math.max(1, tuning.field.screen);
         finder.nearest(state.seed, tuning, state.gloom, state.tick, x, y, reach, found);
         if (found.count === 0) continue;
-        state.gloom.planets.set(found.id[0] ?? 0, { shades: 1, since: state.tick });
+        const id = found.id[0] ?? 0;
+        state.gloom.planets.set(id, {
+          ...state.gloom.planets.get(id),
+          shades: 1,
+          since: state.tick,
+        });
       }
       const every = Math.max(1, Math.round(tuning.gloom.swarmEvery * tuning.sim.hz));
       if (state.tick % every === 0) swarms.consider(state, ctx, every / tuning.sim.hz);
       swarms.target(state, tuning);
+      swarms.defend(state, ctx);
       fight.prepare(state, tuning);
       fight.move(state, tuning, ctx.dt);
       fight.fight(state, ctx);

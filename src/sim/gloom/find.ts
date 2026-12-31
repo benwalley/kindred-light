@@ -1,8 +1,9 @@
 import type { Tuning } from '../../config/tuning';
 import { createRockList, RockField } from '../rocks';
-import type { Gloom } from '../state';
+import { HeldChoice, type Gloom } from '../state';
 import { len } from '../vec';
 import { createGloomSite, gloomSite, shadesAt } from './sites';
+import { heldLit } from './status';
 
 /**
  * Gloom planets by place (PH5.2): the planets near a box from the seeded field (rocks.ts), each
@@ -25,8 +26,12 @@ export interface GloomList {
   limit: Uint16Array;
   /** Each shade's light, as a spark's. */
   light: Float32Array;
-  /** The Held it keeps. */
+  /** The Held it keeps (none once taken, PH5.4). */
   held: Uint16Array;
+  /** 1 once freed (PH5.4, GLM-33): no shades, no smoke, never fills again. */
+  freed: Uint8Array;
+  /** How bright its Held are now, 0 to 1 (GLM-41). */
+  lit: Float32Array;
 }
 
 export function createGloomList(capacity = 16): GloomList {
@@ -41,6 +46,8 @@ export function createGloomList(capacity = 16): GloomList {
     limit: new Uint16Array(capacity),
     light: new Float32Array(capacity),
     held: new Uint16Array(capacity),
+    freed: new Uint8Array(capacity),
+    lit: new Float32Array(capacity),
   };
 }
 
@@ -55,6 +62,8 @@ function grow(list: GloomList): void {
   const limit = new Uint16Array(n);
   const light = new Float32Array(n);
   const held = new Uint16Array(n);
+  const freed = new Uint8Array(n);
+  const lit = new Float32Array(n);
   id.set(list.id);
   x.set(list.x);
   y.set(list.y);
@@ -64,7 +73,9 @@ function grow(list: GloomList): void {
   limit.set(list.limit);
   light.set(list.light);
   held.set(list.held);
-  Object.assign(list, { id, x, y, r, ring, shades, limit, light, held });
+  freed.set(list.freed);
+  lit.set(list.lit);
+  Object.assign(list, { id, x, y, r, ring, shades, limit, light, held, freed, lit });
 }
 
 /** The first box `nearest` looks in, screens each way; it doubles until `reach`. */
@@ -108,21 +119,18 @@ export class GloomFinder {
       out.r[n] = r;
       out.ring[n] = site.ring;
       out.limit[n] = site.limit;
-      out.shades[n] = shadesAt(
-        gloom.planets.get(id),
-        site.limit,
-        tick,
-        tuning.sim.hz,
-        tuning.gloom.refill,
-      );
+      const planet = gloom.planets.get(id);
+      out.shades[n] = shadesAt(planet, site.limit, tick, tuning.sim.hz, tuning.gloom.refill);
       out.light[n] = site.light;
-      out.held[n] = site.held;
+      out.freed[n] = planet?.freed ? 1 : 0;
+      out.held[n] = planet?.choice === HeldChoice.taken ? 0 : site.held;
+      out.lit[n] = heldLit(planet, tick, tuning);
     }
     return out;
   }
 
   /**
-   * The Gloom planet nearest (`x`, `y`), surface to point, within `reach` px, written into `out`
+   * The Gloom planet (not freed) nearest (`x`, `y`), surface to point, within `reach` px, written into `out`
    * as its only entry; `out.count` is 0 if there is none. Looks in a small box first, then
    * doubles it, so a near one is found cheaply.
    */
@@ -143,6 +151,8 @@ export class GloomFinder {
       let best = -1;
       let bestD = Infinity;
       for (let k = 0; k < out.count; k++) {
+        // A freed planet is the Gloom's no more (PH5.4).
+        if (out.freed[k] === 1) continue;
         const d = len((out.x[k] ?? 0) - x, (out.y[k] ?? 0) - y) - (out.r[k] ?? 0);
         if (d <= reach && d < bestD) {
           bestD = d;
@@ -160,6 +170,8 @@ export class GloomFinder {
         out.limit[0] = out.limit[best] ?? 0;
         out.light[0] = out.light[best] ?? 0;
         out.held[0] = out.held[best] ?? 0;
+        out.freed[0] = 0;
+        out.lit[0] = out.lit[best] ?? 0;
         out.count = 1;
         return out;
       }

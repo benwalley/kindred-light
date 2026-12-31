@@ -161,12 +161,16 @@ const GLOOM_JUMP_BELOW = 140;
 const GLOOM_JUMP_AWAY = 1;
 const gloomList = createGloomList(64);
 
-/** The nearest Gloom planet to (`x`, `y`) at least `GLOOM_JUMP_AWAY` screens away, or none. */
+/**
+ * The nearest Gloom planet (not freed) to (`x`, `y`) at least `GLOOM_JUMP_AWAY` screens away, or
+ * none; with `held`, only one with Held (PH5.4).
+ */
 function nextGloom(
   sim: Sim,
   tuning: Tuning,
   x: number,
   y: number,
+  held = false,
 ): { x: number; y: number; r: number } | undefined {
   const screen = tuning.field.screen;
   const reach = tuning.gloom.debugReach * screen;
@@ -176,6 +180,7 @@ function nextGloom(
     let best = -1;
     let bestD = Infinity;
     for (let k = 0; k < gloomList.count; k++) {
+      if (gloomList.freed[k] === 1 || (held && (gloomList.held[k] ?? 0) === 0)) continue;
       const d = Math.hypot((gloomList.x[k] ?? 0) - x, (gloomList.y[k] ?? 0) - y);
       if (d - (gloomList.r[k] ?? 0) < GLOOM_JUMP_AWAY * screen || d > h || d >= bestD) continue;
       bestD = d;
@@ -368,6 +373,17 @@ export function startDebugTools(
           // The nearest not beside you (PH5.2); you stop just below it.
           const { x, y } = sim.queries.getLeader(createLeaderSummary());
           const near = nextGloom(sim, tuning, x, y);
+          if (near)
+            play.queue({ t: 'debugJump', x: near.x, y: near.y + near.r + GLOOM_JUMP_BELOW });
+        },
+      },
+      {
+        label: 'Jump to the Held',
+        name: 'held',
+        run() {
+          // The nearest Gloom planet with Held under it (PH5.4): thin it, attack, then choose.
+          const { x, y } = sim.queries.getLeader(createLeaderSummary());
+          const near = nextGloom(sim, tuning, x, y, true);
           if (near)
             play.queue({ t: 'debugJump', x: near.x, y: near.y + near.r + GLOOM_JUMP_BELOW });
         },

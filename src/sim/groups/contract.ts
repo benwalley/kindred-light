@@ -18,7 +18,7 @@ import type { SystemContract } from '../system';
 export const groupsContract: SystemContract = {
   name: 'groups',
   summary: 'Splits, sends, stops, joins, merges, names and flies groups (CTL-16, FLK-86)',
-  reads: ['sparkCount', 'seed', 'posX', 'posY', 'lateral', 'crystals'],
+  reads: ['sparkCount', 'seed', 'posX', 'posY', 'lateral', 'crystals', 'light'],
   writes: ['group', 'groups', 'loose', 'led'],
   commands: [
     'send',
@@ -32,6 +32,7 @@ export const groupsContract: SystemContract = {
     'takeOff',
     'mode',
     'thrust',
+    'attack',
   ],
   consumes: [
     EventType.Scattered,
@@ -42,8 +43,8 @@ export const groupsContract: SystemContract = {
     EventType.MineOn,
     EventType.MineOff,
   ],
-  emits: [EventType.Gathered],
-  tuning: ['send', 'field', 'group', 'orbit', 'follow', 'flock'],
+  emits: [EventType.Gathered, EventType.Attacking],
+  tuning: ['send', 'field', 'group', 'orbit', 'follow', 'flock', 'gloom'],
   content: ['rings.order', 'rings.toScreens'],
   optional: false,
 };

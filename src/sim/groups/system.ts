@@ -58,6 +58,12 @@ export function groupRadius(tuning: Tuning, followers: number): number {
  *      point are left
  *      behind where they are (rule 4), drifting `group.scatterWait` before any group can take
  *      them back.
+ *    - `attack` (PH5.4, GLM-10): the `count` brightest sparks of the group attack planet
+ *      `rockId`: with fewer than all, they split off as a new group (never its leader), as a
+ *      split does. They go to stand off the planet on the side they come from, `gloom.post` and
+ *      `gloom.duel` past its surface and half their width more, facing its defenders' line; the
+ *      rest, if not there yet, go to wait behind them, `gloom.alert` / 2 off its surface.
+ *      `Attacking` tells the Gloom which group attacks which planet.
  * 3. **Joining** (FLK-86): a group joining another follows that group's leader and becomes
  *    part of it once its own leader is within `group.gatherReach` of the other's edge. If the
  *    other is gone, it stops where it is. Groups never merge on their own (DEC-0072).
@@ -95,6 +101,8 @@ export function createGroupsSystem(): SimSystem {
   // Each group's edge plus `group.gatherReach`, px, or -1 for a free slot (DEC-0078).
   const edge = new Float64Array(MAX_GROUPS);
   const names: string[] = [];
+  /** The sparks of a group attacking, brightest first (PH5.4). */
+  const bright: number[] = [];
 
   return {
     contract: groupsContract,
@@ -150,6 +158,40 @@ export function createGroupsSystem(): SimSystem {
         groups.size[slot] = m;
         groups.size[from] = (groups.size[from] ?? 0) - m;
         goTo(slot);
+      };
+
+      /**
+       * Splits the `c` brightest sparks of group `from` (never its leader) off as a new group
+       * going to `point`, led by the one nearest it (PH5.4, GLM-10); its slot, or -1.
+       */
+      const splitBrightest = (from: number, c: number): number => {
+        const slot = freeSlot();
+        if (slot < 0) return -1;
+        const leader = groups.leader[from] ?? -1;
+        bright.length = 0;
+        for (let i = 0; i < n; i++) if (group[i] === from && i !== leader) bright.push(i);
+        const light = state.light;
+        bright.sort((a, b) => (light[b] ?? 0) - (light[a] ?? 0) || a - b);
+        const m = Math.min(c, bright.length);
+        if (m === 0) return -1;
+        let lead = bright[0] ?? 0;
+        let best = Infinity;
+        for (let k = 0; k < m; k++) {
+          const i = bright[k] ?? 0;
+          group[i] = slot;
+          const dd = len((posX[i] ?? 0) - point.x, (posY[i] ?? 0) - point.y);
+          if (dd < best) {
+            best = dd;
+            lead = i;
+          }
+        }
+        groups.name[slot] = nextGroupName(groups);
+        groups.colour[slot] = nextGroupColour(groups, slot);
+        groups.leader[slot] = lead;
+        groups.size[slot] = m;
+        groups.size[from] = (groups.size[from] ?? 0) - m;
+        goTo(slot);
+        return slot;
       };
 
       const { commands } = ctx;
@@ -264,6 +306,44 @@ export function createGroupsSystem(): SimSystem {
               if ((groups.leader[slot] ?? -1) < 0) groups.leader[slot] = i;
               groups.size[slot] = (groups.size[slot] ?? 0) + 1;
             }
+            break;
+          }
+          case 'attack': {
+            const g = command.group;
+            if (!inUse(g) || !(command.count >= 1)) break;
+            const { x: px, y: py, rockId } = command;
+            if (!Number.isFinite(px) || !Number.isFinite(py)) break;
+            // The planet's size, from the seed.
+            field.gather(state.seed, tuning.field, px, py, px, py, 1, 0, near);
+            let pr = -1;
+            for (let k = 0; k < near.count; k++) if (near.id[k] === rockId) pr = near.r[k] ?? 0;
+            if (pr < 0) break;
+            const lead = groups.leader[g] ?? -1;
+            const size = groups.size[g] ?? 0;
+            const want = Math.min(Math.floor(command.count), size);
+            // From the side they come from.
+            const lx = lead >= 0 ? (posX[lead] ?? px) : px + 1;
+            const ly = lead >= 0 ? (posY[lead] ?? py) : py;
+            const d = len(lx - px, ly - py) || 1;
+            const ux = (lx - px) / d;
+            const uy = (ly - py) / d;
+            const { post, duel, alert } = tuning.gloom;
+            const stand = pr + post + duel + groupRadius(tuning, Math.max(0, want - 1)) * 0.6;
+            point.x = px + ux * stand;
+            point.y = py + uy * stand;
+            let slot = g;
+            if (want < size) {
+              slot = splitBrightest(g, want);
+              if (slot < 0) break;
+              // The rest go to it too, if not there yet: behind the attackers, out of the fight.
+              const rest = pr + alert * 0.5;
+              if (d - pr > rest + groupRadius(tuning, Math.max(0, size - want - 1))) {
+                point.x = px + ux * rest;
+                point.y = py + uy * rest;
+                goTo(g);
+              }
+            } else goTo(g);
+            ctx.emit(EventType.Attacking, slot, rockId, want);
             break;
           }
           case 'colour': {

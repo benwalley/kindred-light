@@ -24,7 +24,9 @@ import { CHUNK, ExploredMap } from '../../src/sim/sight/explored';
 import { rockId, siteId } from '../../src/sim/crystals/sites';
 import { START_PLANET_ID } from '../../src/sim/rocks';
 import {
+  createHold,
   CrystalKind,
+  HeldChoice,
   HomePhase,
   STATE_FIELDS,
   SwarmKind,
@@ -291,6 +293,30 @@ describe('PH4.5 SAV-02: golden saves', () => {
       shades.light[i] = 30;
       shades.full[i] = 30;
     }
+    // From schema 7 (PH5.4, DEC-0153): a freed planet whose Held were left, brightening; its
+    // defenders' swarm leaning towards group 0; and a second planet held, settled.
+    w.state.gloom.planets.set(345_678, {
+      shades: 0,
+      since: 900,
+      freed: true,
+      choice: HeldChoice.left,
+      lit: 0.2,
+      litAt: 900,
+    });
+    swarms.kind[1] = SwarmKind.defend;
+    swarms.from[1] = 234_567;
+    swarms.fromX[1] = (w.state.posX[0] ?? 0) + 900;
+    swarms.fromY[1] = w.state.posY[0] ?? 0;
+    swarms.fromR[1] = 36;
+    swarms.limit[1] = 5;
+    swarms.group[1] = 0;
+    swarms.dx[1] = -1;
+    w.state.gloom.planets.set(234_567, { shades: 5, since: 900 });
+    const hold = createHold(456_789, (w.state.posX[0] ?? 0) - 2_400, w.state.posY[0] ?? 0, 30);
+    hold.phase = HomePhase.home;
+    hold.progress = 1;
+    hold.settledAt = 900;
+    w.state.holds.set(hold.id, hold);
     writeFileSync(file, `${saveToJson(wholeSave(w.state, { ...TAKE, now: 1_767_052_800_000 }))}\n`);
   }
 

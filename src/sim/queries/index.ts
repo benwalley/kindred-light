@@ -14,12 +14,15 @@ import {
   type RockSite,
 } from '../crystals/sites';
 import { GloomFinder, type GloomList } from '../gloom/find';
+import { createGloomSite } from '../gloom/sites';
+import { GloomStatus, gloomStatus, heldLit, type PlanetGloom } from '../gloom/status';
 import { MoteField, type MoteList } from '../motes/field';
 import { RockField, type RockList } from '../rocks';
 import {
   flying,
   GONE,
   GroupKind,
+  HeldChoice,
   HomePhase,
   inGroup,
   ledLeader,
@@ -29,6 +32,7 @@ import {
   createGloom,
   type Crystals,
   type Duels,
+  type Hold,
   type Home,
   type Order,
   type OrderKind,
@@ -72,6 +76,8 @@ export interface SimQueries {
    * settled and the sparks on it, landing and budding. The live state: read only.
    */
   getHome(): Readonly<Home>;
+  /** The other planets you hold or are settling, by planet ID (PH5.4, DEC-0152). */
+  getHolds(): ReadonlyMap<number, Readonly<Hold>>;
   /**
    * Glowing rocks and crystals (PH4.7, DEC-0127): the rocks mined, the groups of rocks being mined
    * and their miners, your stores, the crystals set and what they give. The live state: read only.
@@ -228,6 +234,19 @@ export interface SimQueries {
    * or `out.count` 0 (debug tools, PH5.2).
    */
   getGloomNear(x: number, y: number, reach: number, out: GloomList): GloomList;
+  /**
+   * Whose planet `id` (at `x`, `y`, radius `r`, look `look`, as `getRocks` gives it) is, as far as
+   * the Gloom goes (PH5.4): nobody's, the Gloom's or its Held's (`GloomStatus`), with its Held and
+   * the choice made about them, written into `out`. With the Gloom off, nobody's.
+   */
+  getPlanetGloom(
+    id: number,
+    x: number,
+    y: number,
+    r: number,
+    look: number,
+    out: PlanetGloom,
+  ): PlanetGloom;
   /**
    * The shades out of their planets (PH5.3, GLM-35): the renderer's fast path onto their arrays
    * (MOD-06), read only. A slot whose `swarm` is -1 is free; one that just went out (`ShadeOut`)
@@ -465,6 +484,7 @@ export function createQueries(
   const gloomFinder = new GloomFinder();
   /** What the fight queries give while the Gloom is switched off: nothing out. */
   const noGloom = createGloom();
+  const statusSite = createGloomSite();
   const motes = new MoteField();
   const beaconSites = new BeaconSites();
   const rockSites = new RockSites();
@@ -483,6 +503,7 @@ export function createQueries(
     isOut: (i) => state.group[i] === GONE,
     inPlay: (i) => i >= 0 && i < state.sparkCount && !outOfPlay(state.group[i] ?? 0),
     getHome: () => state.home,
+    getHolds: () => state.holds,
     getCrystals: () => state.crystals,
     getTuning: () => boosted.get(tuning, state.crystals.boosts),
     getRockSites(minX, minY, maxX, maxY, out) {
@@ -737,6 +758,23 @@ export function createQueries(
       if (!activeSystems().includes('gloom')) return out;
       const { seed, gloom, tick } = state;
       return gloomFinder.inBox(seed, tuning, gloom, tick, minX, minY, maxX, maxY, pad, out);
+    },
+    getPlanetGloom(id, x, y, r, look, out) {
+      out.status = GloomStatus.free;
+      out.held = 0;
+      out.freed = false;
+      out.choice = HeldChoice.choose;
+      out.lit = 0;
+      if (!activeSystems().includes('gloom')) return out;
+      const { seed, gloom, tick } = state;
+      out.status = gloomStatus(seed, tuning, gloom, tick, id, x, y, r, look, statusSite);
+      if (!statusSite.gloom) return out;
+      const planet = gloom.planets.get(id);
+      out.freed = planet?.freed === true;
+      out.held = out.freed && planet?.choice === HeldChoice.taken ? 0 : statusSite.held;
+      out.choice = planet?.choice ?? HeldChoice.choose;
+      out.lit = heldLit(planet, tick, tuning);
+      return out;
     },
     getGloomNear(x, y, reach, out) {
       out.count = 0;

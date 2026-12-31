@@ -148,6 +148,12 @@ export interface SimState {
    */
   home: Home;
   /**
+   * The other planets you hold or are settling, by planet ID (Home, PH5.4, OUT-01, OUT-02,
+   * DEC-0152): each as home is, with where it is and how big. Only planets you have put sparks on
+   * or taken are kept, so it grows with what you hold, never with the world.
+   */
+  holds: Map<number, Hold>;
+  /**
    * Glowing rocks and crystals (Crystals, PH4.7, PRG-09, DEC-0127): the rocks mined, the groups
    * of rocks being mined and their miners (`HELD`), the crystals in your stores, those set into
    * planets, and what they give (`boosts`).
@@ -260,7 +266,27 @@ export function createCrystals(): Crystals {
 export interface GloomPlanet {
   shades: number;
   since: number;
+  /** Freed (PH5.4, GLM-33): its last shade is gone; it never fills again. */
+  freed?: true;
+  /** Its Held, once it is freed (GLM-41): the choice made about them. */
+  choice?: HeldChoiceId;
+  /** How bright its Held are, 0 to 1, at tick `litAt`; they brighten from there (GLM-41, GLM-42). */
+  lit?: number;
+  litAt?: number;
 }
+
+/** What became of a freed planet's Held (PH5.4, GLM-41, DEC-0135). */
+export const HeldChoice = {
+  /** Not chosen yet: the card asks. */
+  choose: 0,
+  /** Left free and dim, brightening slowly. */
+  left: 1,
+  /** Given light. */
+  given: 2,
+  /** Taken: they went out, the planet is yours, a third joined you. */
+  taken: 3,
+} as const;
+export type HeldChoiceId = (typeof HeldChoice)[keyof typeof HeldChoice];
 
 export interface Gloom {
   /**
@@ -268,6 +294,11 @@ export interface Gloom {
    * keeps only the planets it has fought over, never one per planet seen (DEC-0079).
    */
   planets: Map<number, GloomPlanet>;
+  /**
+   * The tick the Gloom system last ran, or -1 (PH5.4): a system before it reads whether the Gloom
+   * is on (Home won't settle a Gloom planet while it is, MOD-07).
+   */
+  ranAt: number;
   /** Shades out of their planets, each in a swarm (PH5.3, GLM-35): a pool of fixed size. */
   readonly shades: Shades;
   /** The swarms out (PH5.3, GLM-35): a few slots, `gloom.swarmCap` in use at most. */
@@ -297,6 +328,11 @@ export const SwarmKind = {
   hunt: 1,
   /** Gave up: going back to its planet, where its shades rejoin the ring. */
   home: 2,
+  /**
+   * Its planet's defenders (PH5.4, GLM-44): its shades out to meet group `group`, attacking the
+   * planet, in a short line on the attackers' side (`dx`, `dy`).
+   */
+  defend: 3,
 } as const;
 export type SwarmKindId = (typeof SwarmKind)[keyof typeof SwarmKind];
 
@@ -339,6 +375,9 @@ export interface Swarms {
   readonly group: Int8Array;
   /** Per slot: seconds since any of its shades last fought. */
   readonly calm: Float32Array;
+  /** Per slot, defenders (PH5.4): the way from the planet to the attackers, a unit vector. */
+  readonly dx: Float32Array;
+  readonly dy: Float32Array;
 }
 
 /** Per group slot (PH5.3, GLM-35): where it settled, and seconds it has stayed near there. */
@@ -358,6 +397,7 @@ export interface Duels {
 export function createGloom(): Gloom {
   return {
     planets: new Map(),
+    ranAt: -1,
     shades: {
       swarm: new Int8Array(SHADE_ROOM).fill(-1),
       x: new Float32Array(SHADE_ROOM),
@@ -378,6 +418,8 @@ export function createGloom(): Gloom {
       limit: new Uint16Array(SWARM_ROOM),
       group: new Int8Array(SWARM_ROOM).fill(-1),
       calm: new Float32Array(SWARM_ROOM),
+      dx: new Float32Array(SWARM_ROOM),
+      dy: new Float32Array(SWARM_ROOM),
     },
     stay: {
       x: new Float32Array(MAX_GROUPS),
@@ -423,6 +465,22 @@ export interface Home {
   readonly landing: Landing[];
   /** Sparks budding on its surface, each `HELD`: the spark and the tick it pops into the ring. */
   readonly buds: Bud[];
+}
+
+/**
+ * Another planet you hold or are settling (PH5.4, DEC-0152): as home, with the planet's place and
+ * size (from the seed, kept so it needs no looking up). It holds sparks by its size: `home.holds`
+ * for a planet as big as the start planet (`holdsOf`).
+ */
+export interface Hold extends Home {
+  readonly id: number;
+  readonly x: number;
+  readonly y: number;
+  readonly r: number;
+}
+
+export function createHold(id: number, x: number, y: number, r: number): Hold {
+  return { ...createHome(), id, x, y, r };
 }
 
 export interface Landing {
@@ -749,6 +807,10 @@ export const STATE_FIELDS = {
     saved: true,
     note: 'Home: settled or not, the sparks on it and those it is making (PH4.4, DEC-0122)',
   },
+  holds: {
+    saved: true,
+    note: 'The other planets you hold or are settling, each as home (PH5.4, DEC-0152)',
+  },
   crystals: {
     saved: true,
     note: 'Glowing rocks mined and being mined, your stores, crystals set and what they give (PH4.7, DEC-0127)',
@@ -850,6 +912,7 @@ export function createState(options: StateOptions = {}): SimState {
     beaconsLit: new IdSet(),
     explored: new ExploredMap(),
     home: createHome(),
+    holds: new Map(),
     crystals: createCrystals(),
     gloom: createGloom(),
   };

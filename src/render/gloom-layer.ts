@@ -21,7 +21,10 @@ import shroudFrag from './shaders/shroud.frag?raw';
  *   `gloom.fullCover` shades it covers the planet fully, and with fewer it thins (GLM-11).
  * - **The shades** (UI-023 rev 2, DEC-0138): one ring just above the surface, evenly spaced,
  *   slowly turning, each a dim violet core in a blackness 2.5 times a spark's glow (GLM-43).
- * - **The Held** (UI-026, GLM-45): dim, closer in than the shades, turning very slowly.
+ * - **The Held** (UI-026, GLM-45): dim, closer in than the shades, turning very slowly. Freed and
+ *   left or given light (PH5.4, GLM-41), they brighten with their `lit`; taken, they are gone.
+ * - **Given light** (PH5.4, GLM-41): each spark that gives (`HeldGiven`) sends a few warm motes
+ *   down to the Held.
  *
  * Never a number (GLM-11, NO-09): how much smoke there is and how full the ring is show strength.
  *
@@ -38,6 +41,11 @@ export interface GloomLayer {
     alpha: number,
     reduced: boolean,
   ): void;
+  /**
+   * Spark at world `x`, `y` just gave `amount` light to planet `planet`'s Held (a `HeldGiven`
+   * event, PH5.4): motes fly down to them.
+   */
+  given(x: number, y: number, planet: number, amount: number): void;
   destroy(): void;
 }
 
@@ -70,6 +78,13 @@ const HELD_GAP = 1;
 const HELD_TURN = 0.05;
 const HELD_BRIGHT = 0.25;
 const HELD_COL = 0xc9bde6;
+/** Given light (PH5.4): warm motes, this many per this much light (at most `GIVE_MOST`), each taking `GIVE_LIFE` s. */
+const GIVE_COL = 0xffe6b8;
+const GIVE_PER = 8;
+const GIVE_MOST = 5;
+const GIVE_LIFE = 0.7;
+/** The most given motes in flight at once. */
+const GIVE_MAX = 96;
 /** Below this many screen px of radius (the map), only the smoke is drawn. */
 const RING_MIN_PX = 6;
 /** Below this, nothing. */
@@ -80,6 +95,7 @@ const MAX_DOTS = 1600;
 /** World px past the view a planet's smoke can reach into it from. */
 const VIEW_PAD = 600;
 const TAU = Math.PI * 2;
+const clamp01 = (v: number): number => Math.max(0, Math.min(1, v));
 
 function hsl(h: number, s: number, l: number): number {
   const k = (n: number): number => (n + h / 30) % 12;
@@ -141,6 +157,8 @@ export function createGloomLayer(options: {
   const used = new Map<Container, number>();
   let order = new Int32Array(32);
   let dist = new Float64Array(32);
+  /** Given motes in flight: from a world point to a planet, setting off at tick `at`. */
+  const motes: { x: number; y: number; planet: number; at: number; bow: number }[] = [];
 
   const sprite = (parent: Container, texture: Texture): Sprite => {
     let pool = pools.get(parent);
@@ -268,10 +286,14 @@ export function createGloomLayer(options: {
           drawSmoke(smokes++, x, y, R, cover, t, (id % 97) * 0.37 + 1);
         }
         if (R < RING_MIN_PX) continue;
-        // The Held (GLM-45): closest in, very slow, dim.
+        // The Held (GLM-45): closest in, very slow, dim; brightening once freed (GLM-41).
         const held = list.held[k] ?? 0;
         const heldR = R + HELD_GAP * zoom;
-        const grow = 0.85 + 0.6 * HELD_BRIGHT;
+        const dim = tuning.gloom.heldDim;
+        const lit = list.lit[k] ?? dim;
+        const bright =
+          HELD_BRIGHT + (1 - HELD_BRIGHT) * clamp01((lit - dim) / Math.max(0.01, 1 - dim));
+        const grow = 0.85 + 0.6 * bright;
         const heldGlow = Math.max(4, 6.5 * z) * grow * 1.3;
         for (let j = 0; j < held && dots < MAX_DOTS; j++, dots++) {
           const wob = reduced
@@ -284,10 +306,10 @@ export function createGloomLayer(options: {
           g.position.set(px, py);
           g.width = g.height = heldGlow;
           g.tint = HELD_COL;
-          g.alpha = 0.2 + 0.7 * HELD_BRIGHT;
+          g.alpha = 0.2 + 0.7 * bright;
           heldDots
             .circle(px, py, Math.max(0.7, z) * 0.9 * grow)
-            .fill({ color: HELD_COL, alpha: 0.35 + 0.65 * HELD_BRIGHT });
+            .fill({ color: HELD_COL, alpha: 0.35 + 0.65 * bright });
         }
         // The shades (GLM-43): one ring just above the surface, evenly spaced, slowly turning.
         const spacing = TAU / Math.max(1, shades);
@@ -321,6 +343,37 @@ export function createGloomLayer(options: {
           c.alpha = 0.5 + 0.5 * SHADE_BRIGHT;
         }
       }
+      // Given light (PH5.4): each mote bows down to its planet's Held; one whose planet left the
+      // view just goes.
+      const now = queries.getTick() + alpha;
+      for (let m = motes.length - 1; m >= 0; m--) {
+        const mote = motes[m];
+        if (!mote) continue;
+        const age = (now - mote.at) / tuning.sim.hz;
+        let k = -1;
+        for (let j = 0; j < list.count; j++) if (list.id[j] === mote.planet) k = j;
+        if (age > GIVE_LIFE || k < 0) {
+          motes.splice(m, 1);
+          continue;
+        }
+        if (age < 0) continue;
+        const u = age / GIVE_LIFE;
+        const e = u * u * (3 - 2 * u);
+        const tx = list.x[k] ?? 0;
+        const ty = list.y[k] ?? 0;
+        const dx = tx - mote.x;
+        const dy = ty - mote.y;
+        const d = Math.hypot(dx, dy) || 1;
+        const stop = Math.max(0, 1 - ((list.r[k] ?? 0) + HELD_GAP) / d);
+        const bow = Math.sin(Math.PI * e) * mote.bow * d;
+        const wx = mote.x + dx * e * stop - (dy / d) * bow;
+        const wy = mote.y + dy * e * stop + (dx / d) * bow;
+        const g = sprite(heldGlows, glow);
+        g.position.set(sx(wx), sy(wy));
+        g.width = g.height = Math.max(4, 7 * z) * (1 - 0.4 * u);
+        g.tint = GIVE_COL;
+        g.alpha = 0.85 * (1 - u * u);
+      }
       for (let q = smokes; q < quads.length; q++) {
         const quad = quads[q];
         if (quad) quad.mesh.visible = false;
@@ -330,6 +383,14 @@ export function createGloomLayer(options: {
           const s = pool[k];
           if (s) s.visible = false;
         }
+      }
+    },
+    given(x, y, planet, amount) {
+      const n = Math.min(GIVE_MOST, 1 + Math.floor(Math.max(0, amount) / GIVE_PER));
+      const at = queries.getTick();
+      for (let j = 0; j < n; j++) {
+        if (motes.length >= GIVE_MAX) motes.shift();
+        motes.push({ x, y, planet, at: at + j * 6, bow: (hash(at + j, planet % 997) - 0.5) * 0.5 });
       }
     },
     destroy() {

@@ -160,7 +160,7 @@ describe('PH0.4 pipeline step', () => {
     ]);
     const commands: Command[] = [
       { t: 'thrust', tick: 0, angle: 0, strength: 1 },
-      { t: 'give', tick: 0, rockId: 1, amount: 2 },
+      { t: 'give', tick: 0, rockId: 1, x: 0, y: 0, amount: 2 },
     ];
     pipeline.step(fakeState(), commands);
     expect(seen).toEqual(['thrust']);

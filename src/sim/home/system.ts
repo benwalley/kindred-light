@@ -1,8 +1,14 @@
+import type { Tuning } from '../../config/tuning';
 import { EventType, NO_ID } from '../events';
-import { START_PLANET_ID } from '../rocks';
+import { createGloomSite } from '../gloom/sites';
+import { GloomStatus, gloomStatus } from '../gloom/status';
+import { createRockList, RockField, START_PLANET_ID } from '../rocks';
+import { ROCK_LOOK } from '../rings-field';
 import {
+  createHold,
   GONE,
   GroupKind,
+  HeldChoice,
   HomePhase,
   inGroup,
   lightLimit,
@@ -13,7 +19,7 @@ import {
 import type { SimSystem, StepContext } from '../system';
 import { len } from '../vec';
 import { homeContract } from './contract';
-import { homeRoom, ringAngle } from './ring';
+import { holdsOf, ringAngle, roomOn } from './ring';
 
 /**
  * Sparks put on together set off this many seconds apart, one after another, as a string of
@@ -21,28 +27,50 @@ import { homeRoom, ringAngle } from './ring';
  */
 const LAND_STAGGER = 0.12;
 
+/** A planet you hold or are settling, as this step works on it. */
+interface Planet {
+  id: number;
+  x: number;
+  y: number;
+  r: number;
+  rec: Home;
+  limit: number;
+}
+
 /**
- * Home (PH4.4, WLD-20, OUT-02, DEC-0119, DEC-0122). Each step, in order:
+ * Home (PH4.4, WLD-20, OUT-02, DEC-0119, DEC-0122) and every other planet you hold (PH5.4,
+ * DEC-0152), all by the same rules. Each step, in order:
  *
- * 1. **Commands** on the start planet (any other planet takes no sparks yet):
+ * 1. **Commands:**
  *    - `putOn`: up to `count` sparks of the group, its leader too (DEC-0133), the
- *      nearest first, as many as it has room for (`homeRoom`), fly down to it: each one `PutOn`,
- *      landing after its distance at `home.landSpeed`, within `home.landMin` to `home.landMax`.
+ *      nearest first, as many as it has room for (`homeRoom`, `holdsOf`), fly down to the planet:
+ *      each one `PutOn`, landing after its distance at `home.landSpeed`, within `home.landMin` to
+ *      `home.landMax`. Home, the start planet, or another planet nobody holds (`gloomStatus`): one
+ *      not yet yours is kept in `holds` from the first spark put on it.
  *    - `takeOff`: up to `count` of its ring's sparks, the newest first, come off from where they
  *      are on the ring (`TakeOff`), and Light is asked to fill each (`LightDelta`).
+ *    - `held` `take` (GLM-41, DEC-0152): a freed planet whose Held still live there becomes yours
+ *      at once, settled, with a third of its Held (at least one) budding on it as new sparks.
  * 2. **Landing:** a spark whose flight is over joins the ring (`Landed`).
  * 3. **Settling:** an empty planet with `home.need` on its ring starts settling; the gold ring
- *    closes over `home.settleTime`, and then it is home (`HomeSettled`).
- * 4. **Budding** (OUT-02): while home has room it buds a spark every `home.every` seconds, the
- *    first `home.firstBud` after it was settled (`Budded`), in the place of a spark that went out
- *    or else in the spare room; after `home.budTime` the bud joins the ring (`Landed`).
+ *    closes over `home.settleTime`, and then it is yours (`HomeSettled`, with the planet's ID).
+ * 4. **Budding** (OUT-02): while a planet you hold has room it buds a spark every `home.every`
+ *    seconds, the first `home.firstBud` after it was settled (`Budded`), in the place of a spark
+ *    that went out or else in the spare room; after `home.budTime` the bud joins the ring.
+ * 5. **Letting go:** a planet other than home left empty and unsettled is no longer kept.
  *
- * How it scales (DEC-0079): its lists never hold more than `home.holds`; a `putOn` looks at every
- * spark once, and a bud looks for a spark that went out, each only when it happens.
+ * How it scales (DEC-0079): each planet's lists never hold more than its limit; a step looks at
+ * the planets you hold (a few numbers each, so it grows with what you hold, never with the world
+ * or play time); a `putOn` looks at every spark once, and a bud looks for a spark that went out,
+ * each only when it happens.
  */
 export function createHome(): SimSystem {
   let near = new Int32Array(0);
   let dist = new Float64Array(0);
+  const field = new RockField();
+  const found = createRockList(8);
+  const site = createGloomSite();
+  const work: Planet = { id: 0, x: 0, y: 0, r: 0, rec: null as unknown as Home, limit: 0 };
 
   /** Up to `count` sparks of group `g` that may go, nearest the planet first, into `near`. */
   const choose = (state: SimState, g: number, x: number, y: number, count: number): number => {
@@ -59,7 +87,7 @@ export function createHome(): SimSystem {
       dist[m] = len((posX[i] ?? 0) - x, (posY[i] ?? 0) - y);
       m++;
     }
-    // The nearest `count`, by selection: `count` is never more than `home.holds`.
+    // The nearest `count`, by selection: `count` is never more than a planet holds.
     const want = Math.min(count, m);
     for (let a = 0; a < want; a++) {
       let best = a;
@@ -74,27 +102,94 @@ export function createHome(): SimSystem {
     return want;
   };
 
+  /**
+   * Planet `id` as this step works on it, written into `work`: home, one you hold, or (when
+   * `claim`) one nobody holds at about (`x`, `y`), kept from now on. False if there is none.
+   */
+  const planet = (
+    state: SimState,
+    tuning: Tuning,
+    id: number,
+    x: number | undefined,
+    y: number | undefined,
+    claim: 'none' | 'free' | 'held',
+  ): boolean => {
+    const { field: f, home: ht } = tuning;
+    if (id === START_PLANET_ID) {
+      if (!(f.startPlanetRadius > 0)) return false;
+      work.id = id;
+      work.x = f.startPlanetX;
+      work.y = f.startPlanetY;
+      work.r = f.startPlanetRadius;
+      work.rec = state.home;
+      work.limit = Math.round(ht.holds);
+      return true;
+    }
+    const kept = state.holds.get(id);
+    if (kept) {
+      work.id = id;
+      work.x = kept.x;
+      work.y = kept.y;
+      work.r = kept.r;
+      work.rec = kept;
+      work.limit = holdsOf(ht, f, kept.r);
+      return claim !== 'held';
+    }
+    if (claim === 'none' || x === undefined || y === undefined) return false;
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return false;
+    field.gather(state.seed, f, x, y, x, y, 1, 0, found);
+    for (let k = 0; k < found.count; k++) {
+      if (found.id[k] !== id) continue;
+      const look = found.look[k] ?? 0;
+      if (look === ROCK_LOOK) return false;
+      const px = found.x[k] ?? 0;
+      const py = found.y[k] ?? 0;
+      const r = found.r[k] ?? 0;
+      const status = gloomStatus(
+        state.seed,
+        tuning,
+        state.gloom,
+        state.tick,
+        id,
+        px,
+        py,
+        r,
+        look,
+        site,
+      );
+      const want = claim === 'held' ? GloomStatus.held : GloomStatus.free;
+      if (status !== want) return false;
+      if (claim === 'held' && state.gloom.planets.get(id)?.choice === HeldChoice.taken)
+        return false;
+      const hold = createHold(id, px, py, r);
+      state.holds.set(id, hold);
+      work.id = id;
+      work.x = px;
+      work.y = py;
+      work.r = r;
+      work.rec = hold;
+      work.limit = holdsOf(ht, f, r);
+      return true;
+    }
+    return false;
+  };
+
   return {
     contract: homeContract,
     step(state: SimState, ctx) {
-      const { home: tuning, field } = ctx.tuning;
-      const r = field.startPlanetRadius;
-      if (!(r > 0)) return;
-      const home = state.home;
-      const cx = field.startPlanetX;
-      const cy = field.startPlanetY;
+      const { home: tuning } = ctx.tuning;
       const { dt } = ctx;
       const tick = state.tick;
       const seconds = tick * dt;
 
       for (const command of ctx.commands) {
-        if (command.t !== 'putOn' && command.t !== 'takeOff') continue;
-        if (command.rockId !== START_PLANET_ID) continue;
         if (command.t === 'putOn') {
           const g = command.group;
           if (!Number.isInteger(g) || !inGroup(g) || g >= MAX_GROUPS) continue;
           if (state.groups.kind[g] === GroupKind.free) continue;
-          const want = Math.min(Math.floor(command.count), homeRoom(home, tuning));
+          if (!planet(state, ctx.tuning, command.rockId, command.x, command.y, 'free')) continue;
+          const { rec, x: cx, y: cy, r, id, limit } = work;
+          const want = Math.min(Math.floor(command.count), roomOn(rec, limit));
           if (!(want >= 1)) continue;
           const m = choose(state, g, cx, cy, want);
           for (let k = 0; k < m; k++) {
@@ -108,78 +203,118 @@ export function createHome(): SimSystem {
             );
             const from = tick + Math.round((k * LAND_STAGGER) / dt);
             const to = from + Math.max(1, Math.round(flight / dt));
-            home.landing.push({ spark: i, x, y, from, to });
-            ctx.emit(EventType.PutOn, i, START_PLANET_ID, (to - tick) * dt);
+            rec.landing.push({ spark: i, x, y, from, to });
+            ctx.emit(EventType.PutOn, i, id, (to - tick) * dt);
           }
         } else if (command.t === 'takeOff') {
-          const want = Math.min(Math.floor(command.count), home.ring.length);
+          if (!planet(state, ctx.tuning, command.rockId, undefined, undefined, 'none')) continue;
+          const { rec, id } = work;
+          const want = Math.min(Math.floor(command.count), rec.ring.length);
           for (let k = 0; k < want; k++) {
-            const n = home.ring.length;
-            const i = home.ring.pop();
+            const n = rec.ring.length;
+            const i = rec.ring.pop();
             if (i === undefined) break;
-            ctx.emit(EventType.TakeOff, i, START_PLANET_ID, ringAngle(tuning, n - 1, n, seconds));
-            // Off home full, up to the limit (DEC-0132).
+            ctx.emit(EventType.TakeOff, i, id, ringAngle(tuning, n - 1, n, seconds));
+            // Off a planet you hold full, up to the limit (DEC-0132).
             const missing = lightLimit(ctx.tuning) - (state.light[i] ?? 0);
             if (missing > 0) ctx.emit(EventType.LightDelta, i, NO_ID, missing);
           }
+        } else if (command.t === 'held' && command.choice === 'take') {
+          if (!planet(state, ctx.tuning, command.rockId, command.x, command.y, 'held')) continue;
+          const { rec, id, limit } = work;
+          const joiners = Math.min(limit, Math.max(1, Math.round(site.held / 3)));
+          rec.phase = HomePhase.home;
+          rec.progress = 1;
+          rec.settledAt = tick;
+          rec.next = Math.min(Math.max(0, tuning.firstBud), Math.max(0, tuning.every));
+          // They swell on its surface and join its ring, as buds do (Groups keeps them `HELD`).
+          for (let k = 0; k < joiners; k++)
+            bud(state, rec, id, tuning.budTime * (1 + k * 0.15), ctx);
+          ctx.emit(EventType.HomeSettled, NO_ID, id, 0);
         }
       }
 
-      land(home, tick, ctx);
-
-      if (home.phase === HomePhase.empty && home.ring.length >= Math.max(1, tuning.need)) {
-        home.phase = HomePhase.settling;
-        home.progress = 0;
+      if (planet(state, ctx.tuning, START_PLANET_ID, undefined, undefined, 'none')) {
+        tend(state, ctx, work);
       }
-      if (home.phase === HomePhase.settling) {
-        home.progress = Math.min(1, home.progress + dt / Math.max(0.01, tuning.settleTime));
-        if (home.progress >= 1) {
-          home.phase = HomePhase.home;
-          home.settledAt = tick;
-          home.next = Math.min(Math.max(0, tuning.firstBud), Math.max(0, tuning.every));
-          ctx.emit(EventType.HomeSettled, NO_ID, START_PLANET_ID, 0);
-        }
-      } else if (home.phase === HomePhase.home) {
-        if (homeRoom(home, tuning) > 0) {
-          home.next -= dt;
-          if (home.next <= 0) {
-            home.next = Math.max(dt, tuning.every);
-            bud(state, tuning.budTime, ctx);
-          }
-        } else {
-          // Full: the next comes no sooner than a little after room is made.
-          home.next = Math.max(home.next, Math.min(tuning.every, tuning.firstBud));
-        }
+      for (const hold of state.holds.values()) {
+        work.id = hold.id;
+        work.x = hold.x;
+        work.y = hold.y;
+        work.r = hold.r;
+        work.rec = hold;
+        work.limit = holdsOf(tuning, ctx.tuning.field, hold.r);
+        tend(state, ctx, work);
+      }
+      for (const [id, hold] of state.holds) {
+        const idle =
+          hold.phase === HomePhase.empty &&
+          hold.ring.length === 0 &&
+          hold.landing.length === 0 &&
+          hold.buds.length === 0;
+        if (idle) state.holds.delete(id);
       }
     },
   };
 }
 
+/** Landing, settling and budding on one planet (rules 2 to 4). */
+function tend(state: SimState, ctx: StepContext, p: Planet): void {
+  const tuning = ctx.tuning.home;
+  const { dt } = ctx;
+  const { rec } = p;
+  land(rec, p.id, state.tick, ctx);
+  if (rec.phase === HomePhase.empty && rec.ring.length >= Math.max(1, tuning.need)) {
+    rec.phase = HomePhase.settling;
+    rec.progress = 0;
+  }
+  if (rec.phase === HomePhase.settling) {
+    rec.progress = Math.min(1, rec.progress + dt / Math.max(0.01, tuning.settleTime));
+    if (rec.progress >= 1) {
+      rec.phase = HomePhase.home;
+      rec.settledAt = state.tick;
+      rec.next = Math.min(Math.max(0, tuning.firstBud), Math.max(0, tuning.every));
+      ctx.emit(EventType.HomeSettled, NO_ID, p.id, 0);
+    }
+  } else if (rec.phase === HomePhase.home) {
+    if (roomOn(rec, p.limit) > 0) {
+      rec.next -= dt;
+      if (rec.next <= 0) {
+        rec.next = Math.max(dt, tuning.every);
+        bud(state, rec, p.id, tuning.budTime, ctx);
+      }
+    } else {
+      // Full: the next comes no sooner than a little after room is made.
+      rec.next = Math.max(rec.next, Math.min(tuning.every, tuning.firstBud));
+    }
+  }
+}
+
 /** Sparks whose flight or budding is over join the ring (`Landed`), in the order they came. */
-function land(home: Home, tick: number, ctx: StepContext): void {
+function land(rec: Home, id: number, tick: number, ctx: StepContext): void {
   let kept = 0;
-  for (const l of home.landing) {
+  for (const l of rec.landing) {
     if (l.to <= tick) {
-      home.ring.push(l.spark);
-      ctx.emit(EventType.Landed, l.spark, START_PLANET_ID, 0);
-    } else home.landing[kept++] = l;
+      rec.ring.push(l.spark);
+      ctx.emit(EventType.Landed, l.spark, id, 0);
+    } else rec.landing[kept++] = l;
   }
-  home.landing.length = kept;
+  rec.landing.length = kept;
   kept = 0;
-  for (const b of home.buds) {
+  for (const b of rec.buds) {
     if (b.to <= tick) {
-      home.ring.push(b.spark);
-      ctx.emit(EventType.Landed, b.spark, START_PLANET_ID, 0);
-    } else home.buds[kept++] = b;
+      rec.ring.push(b.spark);
+      ctx.emit(EventType.Landed, b.spark, id, 0);
+    } else rec.buds[kept++] = b;
   }
-  home.buds.length = kept;
+  rec.buds.length = kept;
 }
 
 /**
  * Buds a new spark (Bud, OUT-02): in the place of one that went out, or else the next of the
  * spare room (already `HELD`). None when there is neither.
  */
-function bud(state: SimState, budTime: number, ctx: StepContext): void {
+function bud(state: SimState, rec: Home, id: number, budTime: number, ctx: StepContext): void {
   let spark = -1;
   for (let i = 0; i < state.sparkCount; i++) {
     if (state.group[i] === GONE) {
@@ -198,13 +333,13 @@ function bud(state: SimState, budTime: number, ctx: StepContext): void {
   h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d);
   h ^= h >>> 12;
   const at = (h >>> 0) / 4294967296;
-  state.home.buds.push({
+  rec.buds.push({
     spark,
     at,
     from: tick,
     to: tick + Math.max(1, Math.round(budTime / ctx.dt)),
   });
-  ctx.emit(EventType.Budded, spark, START_PLANET_ID, at);
+  ctx.emit(EventType.Budded, spark, id, at);
 }
 
 export const homeSystem: SimSystem = createHome();
